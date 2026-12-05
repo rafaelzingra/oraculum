@@ -532,3 +532,173 @@ tasks.md
 Novos arquivos auxiliares (requirements.md, design.md, notes.md, analysis.md ou equivalentes)
 
 não devem ser criados sem justificativa explícita.
+
+# Testing Strategy
+
+A partir da Feature 004, novas features devem ser desenvolvidas utilizando TDD.
+
+Fluxo esperado:
+
+1. Escrever o teste.
+2. Confirmar que o teste falha.
+3. Implementar a menor solução possível.
+4. Confirmar que o teste passa.
+5. Refatorar mantendo os testes verdes.
+
+---
+
+# Automated Testing Requirements
+
+Novas features devem incluir testes automatizados compatíveis com o escopo implementado.
+
+## Backend
+
+Preferir:
+
+- Unit tests
+- Service tests
+- Integration tests quando necessário
+
+## Frontend
+
+Preferir:
+
+- Component tests
+- Playwright E2E tests para fluxos críticos
+
+---
+
+# Playwright Requirements
+
+Toda feature com interação de usuário deve definir pelo menos um fluxo E2E principal em Playwright.
+
+Exemplos:
+
+Feature 003:
+
+- criar família
+- consultar família existente
+- impedir segunda família
+
+Feature 004:
+
+- adicionar membro
+- visualizar membro
+- impedir duplicidade
+
+---
+
+# Definition of Done
+
+Uma feature não é considerada concluída quando:
+
+- o código funciona manualmente
+- mas não possui cobertura automatizada correspondente
+
+Toda feature deve entregar:
+
+- implementação
+- testes automatizados compatíveis
+- cenários Playwright para os fluxos principais
+
+---
+
+# TDD Enforcement
+
+A partir da Feature 004, todas as novas features devem seguir obrigatoriamente TDD.
+
+Fluxo:
+
+1. Escrever o teste.
+2. Confirmar que o teste falha.
+3. Implementar a menor solução possível.
+4. Confirmar que o teste passa.
+5. Refatorar mantendo todos os testes verdes.
+
+A implementação não deve preceder a criação dos testes.
+
+---
+
+# Tasks Requirements
+
+A partir da Feature 004:
+
+- tasks.md deve incluir tarefas de testes automatizados.
+- tasks.md deve incluir tarefas de Playwright para os fluxos críticos.
+- Uma feature não está pronta para implementação sem os testes previstos.
+
+---
+
+# TDD Branch Rules
+
+Em branches feat/*:
+
+- Não implementar comportamento novo sem teste correspondente.
+- O teste deve existir antes da implementação.
+- O objetivo inicial é fazer o teste falhar (Red).
+- A implementação deve ser a menor necessária para fazer o teste passar (Green).
+- Refatorações devem ocorrer somente após os testes passarem (Refactor).
+
+Fluxo obrigatório:
+
+Red
+↓
+Green
+↓
+Refactor
+
+---
+
+# Playwright Policy
+
+Toda feature que possua interação de usuário deve possuir cenários E2E em Playwright.
+
+Os testes devem validar os fluxos principais da feature.
+
+Exemplos:
+
+Feature 003:
+
+- criar família
+- consultar família existente
+- impedir segunda família
+
+Feature 004:
+
+- adicionar membro
+- visualizar membro
+- impedir duplicidade
+
+---
+
+# Definition of Done
+
+Uma feature não é considerada concluída quando:
+
+- funciona apenas manualmente;
+- não possui testes automatizados correspondentes;
+- não possui cenários Playwright para os fluxos críticos.
+
+Toda feature deve entregar:
+
+- implementação;
+- testes automatizados compatíveis com o escopo;
+- testes Playwright para os principais fluxos do usuário;
+- documentação atualizada quando aplicável.
+
+---
+
+# Pull Request Testing Section
+
+Todo Pull Request de implementação deve incluir uma seção adicional:
+
+### Automated Validation
+
+Listar:
+
+- testes unitários executados;
+- testes de integração executados;
+- cenários Playwright executados;
+- resultado da execução.
+
+Pull Requests sem essa seção não devem ser aprovados.
