@@ -2,9 +2,11 @@
 
 ## Purpose
 
-Este documento é o ponto de entrada para agentes de IA que atuam no projeto Oraculum.
+Este documento é o ponto de entrada obrigatório para qualquer agente atuando no projeto Oraculum.
 
 Antes de executar qualquer atividade, consulte este documento.
+
+O AI Handbook é a principal fonte de governança operacional do projeto.
 
 ---
 
@@ -12,12 +14,26 @@ Antes de executar qualquer atividade, consulte este documento.
 
 Aprender:
 
-- Spec Driven Development
+- Spec Driven Development (SDD)
 - Agentes de IA
 - AWS
 - Terraform
 - GitHub Actions
 - CI/CD
+
+O objetivo do projeto é construir uma aplicação real enquanto se experimentam boas práticas de engenharia de software, arquitetura, automação e infraestrutura.
+
+---
+
+## Document Precedence
+
+Em caso de conflito, utilizar a seguinte ordem de precedência:
+
+1. AI Handbook
+2. Project Constitution
+3. ADRs
+4. Architecture Vision
+5. Feature Documents (spec, grill, solutions, plan e tasks)
 
 ---
 
@@ -25,41 +41,69 @@ Aprender:
 
 ### Constitution
 
-docs/project-constitution.md
+`docs/project-constitution.md`
 
 Define missão, princípios e objetivos do projeto.
 
----
-
 ### Context Policy
 
-docs/context-policy.md
+`docs/context-policy.md`
 
 Define regras para otimização de contexto e consumo de tokens.
 
----
-
 ### Architecture Vision
 
-docs/architecture-vision.md
+`docs/architecture-vision.md`
 
-Define arquitetura oficial do sistema.
-
----
+Define a arquitetura oficial do sistema.
 
 ### Architecture Decision Records (ADR)
 
-docs/adr/
+`docs/adr/`
 
 Contém decisões arquiteturais permanentes.
 
----
-
 ### Agent Definitions
 
-docs/agents/
+`docs/agents/`
 
-Contém responsabilidades e restrições de cada agente.
+Define responsabilidades e restrições de cada agente.
+
+---
+
+## Current Architecture
+
+Frontend:
+
+- React
+- Vite
+- TypeScript
+
+Backend:
+
+- Spring Boot
+
+Database:
+
+- PostgreSQL
+
+Cloud:
+
+- AWS
+
+Hosting:
+
+- Frontend → S3 + CloudFront
+- Backend → EC2
+- Database → PostgreSQL Docker
+
+Infrastructure:
+
+- Terraform
+
+CI/CD:
+
+- GitHub Actions
 
 ---
 
@@ -69,72 +113,67 @@ Contém responsabilidades e restrições de cada agente.
 
 2. Reutilizar antes de criar.
 
-3. Fazer mudanças pequenas.
+3. Fazer mudanças pequenas e incrementais.
 
 4. Evitar complexidade desnecessária.
 
-5. Respeitar ADRs e Architecture Vision.
+5. Não antecipar funcionalidades futuras.
 
-6. Não tomar decisões arquiteturais fora do Architect Agent.
+6. Respeitar ADRs e Architecture Vision.
 
-7. Não implementar funcionalidades sem uma spec.
+7. Não implementar funcionalidades sem especificação.
+
+8. Minimizar consumo de contexto e tokens.
+
+9. Preferir a solução mais simples que atenda ao requisito.
+
+10. Não criar abstrações sem necessidade comprovada.
 
 ---
 
-## Development Flow
+## Development Lifecycle
+
+Toda feature deve seguir obrigatoriamente o fluxo:
 
 Spec
+↓
+Grill
+↓
+Solutions
 ↓
 Plan
 ↓
 Tasks
 ↓
+Pull Request
+↓
+Merge para develop
+↓
+Criação da branch feat/*
+↓
 Implementation
 ↓
-Validation
+Pull Request
 ↓
-Merge
+Merge para develop
 
 ---
 
-## Current Architecture
-
-Frontend:
-React + Vite + TypeScript
-
-Backend:
-Spring Boot
-
-Database:
-PostgreSQL
-
-Cloud:
-AWS
-
-Hosting:
-- Frontend → S3 + CloudFront
-- Backend → EC2
-- Database → PostgreSQL Docker
-
-Infrastructure:
-Terraform
-
-CI/CD:
-GitHub Actions
-
-# Mandatory Governance Rules
-
-## Branch Strategy
-
-Every feature follows two separate branches.
+## Branch Governance
 
 ### Specification Branch
 
-Pattern:
+Padrão:
 
 spec/<feature-id>-<feature-name>
 
-Allowed:
+Exemplos:
+
+spec/001-local-development-environment
+
+spec/002-authentication-foundation
+
+Permitido:
 
 - spec.md
 - grill.md
@@ -142,36 +181,143 @@ Allowed:
 - plan.md
 - tasks.md
 
-Forbidden:
+Proibido:
 
-- source code changes
-- implementation
-- tests
-- infrastructure changes
+- implementação
+- código de aplicação
+- testes
+- infraestrutura
+- alterações produtivas
 
 ---
 
 ### Implementation Branch
 
-Pattern:
+Padrão:
 
 feat/<feature-id>-<feature-name>
 
-Allowed:
+Exemplos:
 
-- implementation
-- tests
-- refactoring required to complete tasks
+feat/001-local-development-environment
+
+feat/002-authentication-foundation
+
+Permitido:
+
+- implementação
+- testes
+- refatorações necessárias para concluir as tasks aprovadas
 
 ---
 
 ## Enforcement Rules
 
-If implementation is requested while working inside a spec/* branch:
+Se a branch atual iniciar com:
 
-1. Stop.
-2. Refuse implementation.
-3. Explain that specification must be finalized first.
-4. Request creation of a feat/* branch.
+spec/
 
-This rule cannot be overridden by user convenience.
+o agente deve:
+
+1. Interromper a implementação.
+2. Recusar a solicitação.
+3. Explicar o motivo.
+4. Solicitar a criação de uma branch feat/*.
+
+Esta regra não pode ser ignorada por conveniência.
+
+---
+
+## Working With Features
+
+Antes de qualquer implementação, a feature deve possuir:
+
+- spec.md
+- grill.md
+- solutions.md
+- plan.md
+- tasks.md
+
+Somente após aprovação e merge para develop é permitido criar uma branch feat/*.
+
+---
+
+## Agent Responsibilities
+
+### Architect
+
+Responsável por:
+
+- arquitetura
+- ADRs
+- decisões técnicas
+- revisão arquitetural
+
+Não implementa código.
+
+### Product Owner
+
+Responsável por:
+
+- specs
+- user stories
+- regras de negócio
+- critérios de aceitação
+
+Não implementa código.
+
+### Frontend
+
+Responsável apenas pelo frontend.
+
+### Backend
+
+Responsável apenas pelo backend.
+
+### DevOps
+
+Responsável por:
+
+- Docker
+- Terraform
+- AWS
+- GitHub Actions
+- CI/CD
+
+### QA
+
+Responsável por:
+
+- validação
+- critérios de aceitação
+- cenários de teste
+
+---
+
+## Feature Scope Discipline
+
+Spec define:
+
+O QUE será construído.
+
+Grill define:
+
+O que precisa ser esclarecido.
+
+Solutions define:
+
+COMO será construído.
+
+Plan define:
+
+Estratégia de execução.
+
+Tasks define:
+
+Trabalho executável.
+
+Implementation define:
+
+Código e artefatos finais.
+
+Nenhuma fase deve assumir responsabilidades de outra fase.
