@@ -514,3 +514,21 @@ T009
 T010
 T011
 T012
+
+## Specification Artifacts
+
+A criação de uma nova feature deve produzir apenas os artefatos previstos pelo workflow oficial.
+
+Artefatos adicionais não devem ser criados sem necessidade explícita e documentada.
+
+Workflow:
+
+spec.md
+grill.md
+solutions.md
+plan.md
+tasks.md
+
+Novos arquivos auxiliares (requirements.md, design.md, notes.md, analysis.md ou equivalentes)
+
+não devem ser criados sem justificativa explícita.
