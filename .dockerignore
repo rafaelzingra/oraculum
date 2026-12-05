@@ -1,0 +1,9 @@
+node_modules
+.git
+.vscode
+.idea
+frontend/node_modules
+frontend/dist
+backend/target
+*.log
+.env*

@@ -1,0 +1,50 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_started
+
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgresql:5432/oraculum
+      DB_USERNAME: oraculum
+      DB_PASSWORD: oraculum
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+    volumes:
+      - ./backend:/workspace
+      - backend-maven-cache:/root/.m2
+      - backend-target:/workspace/target
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  postgresql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: oraculum
+      POSTGRES_USER: oraculum
+      POSTGRES_PASSWORD: oraculum
+    volumes:
+      - postgresql-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oraculum -d oraculum"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  frontend-node-modules:
+  backend-maven-cache:
+  backend-target:
+  postgresql-data:

@@ -182,3 +182,5 @@ Oraculum é desenvolvido seguindo um princípio simples:
 Soluções simples são preferidas a soluções sofisticadas.
 
 Toda complexidade deve ser justificada.
+
+Consulte o [runbook de desenvolvimento local](docs/local-development.md) para preparar o Windows, iniciar os três serviços com Docker Compose e validar o ambiente.
