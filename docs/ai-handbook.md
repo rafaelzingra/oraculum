@@ -121,3 +121,57 @@ Terraform
 
 CI/CD:
 GitHub Actions
+
+# Mandatory Governance Rules
+
+## Branch Strategy
+
+Every feature follows two separate branches.
+
+### Specification Branch
+
+Pattern:
+
+spec/<feature-id>-<feature-name>
+
+Allowed:
+
+- spec.md
+- grill.md
+- solutions.md
+- plan.md
+- tasks.md
+
+Forbidden:
+
+- source code changes
+- implementation
+- tests
+- infrastructure changes
+
+---
+
+### Implementation Branch
+
+Pattern:
+
+feat/<feature-id>-<feature-name>
+
+Allowed:
+
+- implementation
+- tests
+- refactoring required to complete tasks
+
+---
+
+## Enforcement Rules
+
+If implementation is requested while working inside a spec/* branch:
+
+1. Stop.
+2. Refuse implementation.
+3. Explain that specification must be finalized first.
+4. Request creation of a feat/* branch.
+
+This rule cannot be overridden by user convenience.
