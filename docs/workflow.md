@@ -75,3 +75,15 @@ Caso seja solicitada implementação durante uma branch de especificação, o ag
 1. Recusar a implementação.
 2. Informar que a especificação precisa ser aprovada e mergeada.
 3. Solicitar a criação de uma branch feat/* para execução das tarefas.
+
+## Definition of Specification Completion
+
+Uma especificação é considerada concluída quando:
+
+- spec.md aprovado
+- grill.md resolvido
+- solutions.md aprovado
+- plan.md aprovado
+- tasks.md aprovado
+
+Somente após estes artefatos existirem é permitido criar uma branch feat/*.
