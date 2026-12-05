@@ -238,7 +238,71 @@
   word-break: break-all;
 }
 
+.members-panel {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #d6ddd8;
+  padding-top: 16px;
+}
+
+.member-form {
+  display: grid;
+  gap: 12px;
+}
+
+.member-form label {
+  display: grid;
+  gap: 8px;
+  color: #2b3d34;
+  font-weight: 700;
+}
+
+.member-form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #b9c7bf;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #ffffff;
+  color: #173528;
+}
+
+.members-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border: 1px solid #d6ddd8;
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.responsible-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #66766e;
+}
+
+.member-message {
+  margin: 0;
+  color: #66766e;
+}
+
 @media (max-width: 720px) {
+  .member-row {
+    grid-template-columns: 1fr;
+  }
   .app-shell {
     grid-template-columns: 1fr;
     padding: 16px;

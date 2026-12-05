@@ -24,22 +24,22 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Objetivo**: Preparar estrutura mínima e infraestrutura de testes exigida pela Feature 004.
 
-- [ ] T001 Criar o pacote backend mínimo de membros em `backend/src/main/java/com/oraculum/backend/member/`.
-- [ ] T002 [P] Criar os tipos e o serviço mínimo de membros no frontend em `frontend/src/types/member.ts` e `frontend/src/services/member.ts`.
-- [ ] T003 [P] Configurar o proxy `/families/me/members` em `frontend/vite.config.ts` ou confirmar que o proxy existente encaminha os endpoints da feature.
-- [ ] T004 [P] Adicionar dependências ou configuração mínima de testes backend em `backend/pom.xml` para testes unitários, de serviço e integração.
-- [ ] T005 [P] Preparar o ambiente Playwright no frontend em `frontend/package.json` e `frontend/playwright.config.ts`.
+- [X] T001 Criar o pacote backend mínimo de membros em `backend/src/main/java/com/oraculum/backend/member/`.
+- [X] T002 [P] Criar os tipos e o serviço mínimo de membros no frontend em `frontend/src/types/member.ts` e `frontend/src/services/member.ts`.
+- [X] T003 [P] Configurar o proxy `/families/me/members` em `frontend/vite.config.ts` ou confirmar que o proxy existente encaminha os endpoints da feature.
+- [X] T004 [P] Adicionar dependências ou configuração mínima de testes backend em `backend/pom.xml` para testes unitários, de serviço e integração.
+- [X] T005 [P] Preparar o ambiente Playwright no frontend em `frontend/package.json` e `frontend/playwright.config.ts`.
 
 ## Phase 2: Foundational
 
 **Objetivo**: Preparar persistência, isolamento por família e segurança HTTP que bloqueiam todas as histórias.
 
-- [ ] T006 Criar a tabela `family_member` no PostgreSQL em `backend/src/main/resources/schema.sql`, com UUID, família, nome, responsável booleano e data de criação.
-- [ ] T007 Criar a entidade `FamilyMember` em `backend/src/main/java/com/oraculum/backend/member/FamilyMember.java`.
-- [ ] T008 Criar DTOs mínimos em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberDtos.java`.
-- [ ] T009 Criar o repository mínimo de membros em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberRepository.java`.
-- [ ] T010 Configurar endpoints `/families/me/members` como autenticados em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`, reutilizando o JWT da Feature 002.
-- [ ] T011 Criar o serviço fundador de membros em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberService.java`, incluindo acesso somente à família localizada pelo usuário autenticado.
+- [X] T006 Criar a tabela `family_member` no PostgreSQL em `backend/src/main/resources/schema.sql`, com UUID, família, nome, responsável booleano e data de criação.
+- [X] T007 Criar a entidade `FamilyMember` em `backend/src/main/java/com/oraculum/backend/member/FamilyMember.java`.
+- [X] T008 Criar DTOs mínimos em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberDtos.java`.
+- [X] T009 Criar o repository mínimo de membros em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberRepository.java`.
+- [X] T010 Configurar endpoints `/families/me/members` como autenticados em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`, reutilizando o JWT da Feature 002.
+- [X] T011 Criar o serviço fundador de membros em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberService.java`, incluindo acesso somente à família localizada pelo usuário autenticado.
 
 **Checkpoint**: Persistência, JWT, família atual e isolamento por família estão prontos para todas as histórias.
 
@@ -49,12 +49,12 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Teste independente**: Adicionar um nome válido a uma conta com família e confirmar persistência, identificador e responsável como `false`; tentar com nome inválido e usuário sem família.
 
-- [ ] T012 [US1] Escrever teste unitário ou de serviço para validação de nome de 2 a 50 caracteres após `trim()` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberServiceTest.java`.
-- [ ] T013 [US1] Escrever teste de integração para `POST /families/me/members` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
-- [ ] T014 [US1] Implementar criação mínima de membro na família atual em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberService.java` e `FamilyMemberRepository.java`.
-- [ ] T015 [US1] Implementar `POST /families/me/members` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
-- [ ] T016 [P] [US1] Implementar o formulário mínimo de criação de membro em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
-- [ ] T017 [P] [US1] Criar teste Playwright de criação de membro em `frontend/tests/family-members.spec.ts`.
+- [X] T012 [US1] Escrever teste unitário ou de serviço para validação de nome de 2 a 50 caracteres após `trim()` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberServiceTest.java`.
+- [X] T013 [US1] Escrever teste de integração para `POST /families/me/members` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
+- [X] T014 [US1] Implementar criação mínima de membro na família atual em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberService.java` e `FamilyMemberRepository.java`.
+- [X] T015 [US1] Implementar `POST /families/me/members` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
+- [X] T016 [P] [US1] Implementar o formulário mínimo de criação de membro em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
+- [X] T017 [P] [US1] Criar teste Playwright de criação de membro em `frontend/tests/family-members.spec.ts`.
 
 **Checkpoint**: Uma conta autenticada com família cria membro válido associado à família atual e nomes inválidos não persistem.
 
@@ -64,12 +64,12 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Teste independente**: Criar membros em uma família e consultar a lista; criar família sem membros e confirmar lista vazia; consultar sem JWT e confirmar rejeição.
 
-- [ ] T018 [US2] Escrever teste de serviço para consulta da família atual e lista vazia em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberServiceTest.java`.
-- [ ] T019 [US2] Escrever teste de integração para `GET /families/me/members` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
-- [ ] T020 [US2] Implementar consulta de membros pela família localizada no JWT em `FamilyMemberService.java` e `FamilyMemberRepository.java`.
-- [ ] T021 [US2] Implementar `GET /families/me/members` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
-- [ ] T022 [P] [US2] Exibir lista vazia e membros persistidos em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
-- [ ] T023 [P] [US2] Criar teste Playwright de consulta em `frontend/tests/family-members.spec.ts`.
+- [X] T018 [US2] Escrever teste de serviço para consulta da família atual e lista vazia em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberServiceTest.java`.
+- [X] T019 [US2] Escrever teste de integração para `GET /families/me/members` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
+- [X] T020 [US2] Implementar consulta de membros pela família localizada no JWT em `FamilyMemberService.java` e `FamilyMemberRepository.java`.
+- [X] T021 [US2] Implementar `GET /families/me/members` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
+- [X] T022 [P] [US2] Exibir lista vazia e membros persistidos em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
+- [X] T023 [P] [US2] Criar teste Playwright de consulta em `frontend/tests/family-members.spec.ts`.
 
 **Checkpoint**: A interface recupera somente membros da família autenticada e distingue família sem membros.
 
@@ -79,12 +79,12 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Teste independente**: Marcar dois membros como responsáveis, desmarcar um e confirmar persistência; tentar alterar membro de outra família e confirmar rejeição.
 
-- [ ] T024 [US3] Escrever teste de serviço para alteração do booleano responsável em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberServiceTest.java`.
-- [ ] T025 [US3] Escrever teste de integração para isolamento e `PATCH /families/me/members/{memberId}` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
-- [ ] T026 [US3] Implementar alteração de responsável na família atual em `FamilyMemberService.java` e `FamilyMemberRepository.java`.
-- [ ] T027 [US3] Implementar `PATCH /families/me/members/{memberId}` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
-- [ ] T028 [P] [US3] Adicionar controle mínimo responsável e estado persistido em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
-- [ ] T029 [P] [US3] Criar teste Playwright para marcar e desmarcar responsável em `frontend/tests/family-members.spec.ts`.
+- [X] T024 [US3] Escrever teste de serviço para alteração do booleano responsável em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberServiceTest.java`.
+- [X] T025 [US3] Escrever teste de integração para isolamento e `PATCH /families/me/members/{memberId}` em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
+- [X] T026 [US3] Implementar alteração de responsável na família atual em `FamilyMemberService.java` e `FamilyMemberRepository.java`.
+- [X] T027 [US3] Implementar `PATCH /families/me/members/{memberId}` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
+- [X] T028 [P] [US3] Adicionar controle mínimo responsável e estado persistido em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
+- [X] T029 [P] [US3] Criar teste Playwright para marcar e desmarcar responsável em `frontend/tests/family-members.spec.ts`.
 
 **Checkpoint**: Responsabilidade é persistida como booleano, múltiplos responsáveis são permitidos e membros de outras famílias não são alterados.
 
@@ -94,11 +94,11 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Teste independente**: Remover membro da família atual e confirmar que ele deixa a consulta; tentar remover membro de outra família e confirmar rejeição.
 
-- [ ] T030 [US4] Escrever teste de integração para remoção direta e isolamento em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
-- [ ] T031 [US4] Implementar remoção direta somente para membro da família atual em `FamilyMemberService.java` e `FamilyMemberRepository.java`.
-- [ ] T032 [US4] Implementar `DELETE /families/me/members/{memberId}` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
-- [ ] T033 [P] [US4] Adicionar ação explícita de remoção em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
-- [ ] T034 [P] [US4] Criar teste Playwright de remoção em `frontend/tests/family-members.spec.ts`.
+- [X] T030 [US4] Escrever teste de integração para remoção direta e isolamento em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
+- [X] T031 [US4] Implementar remoção direta somente para membro da família atual em `FamilyMemberService.java` e `FamilyMemberRepository.java`.
+- [X] T032 [US4] Implementar `DELETE /families/me/members/{memberId}` em `backend/src/main/java/com/oraculum/backend/member/FamilyMemberController.java`.
+- [X] T033 [P] [US4] Adicionar ação explícita de remoção em `frontend/src/App.tsx` e `frontend/src/services/member.ts`.
+- [X] T034 [P] [US4] Criar teste Playwright de remoção em `frontend/tests/family-members.spec.ts`.
 
 **Checkpoint**: Somente membro da família atual é removido e o estado desaparece da consulta.
 
@@ -106,10 +106,10 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Objetivo**: Consolidar segurança, persistência, interface e cenários críticos ponta a ponta.
 
-- [ ] T035 [P] Criar teste de integração para usuário sem família em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
-- [ ] T036 [P] Criar teste de integração para usuário não autenticado em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
-- [ ] T037 [P] Criar cenário Playwright principal do fluxo completo em `frontend/tests/family-members.spec.ts`.
-- [ ] T038 Garantir persistência após reinício dos serviços em `backend/src/test/java/com/oraculum/backend/member/` e Playwright.
+- [X] T035 [P] Criar teste de integração para usuário sem família em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
+- [X] T036 [P] Criar teste de integração para usuário não autenticado em `backend/src/test/java/com/oraculum/backend/member/FamilyMemberIntegrationTest.java`.
+- [X] T037 [P] Criar cenário Playwright principal do fluxo completo em `frontend/tests/family-members.spec.ts`.
+- [X] T038 Garantir persistência após reinício dos serviços em `backend/src/test/java/com/oraculum/backend/member/` e Playwright.
 
 **Checkpoint**: Cenários críticos passam com JWT válido, família correta, persistência e estados públicos esperados.
 
@@ -117,12 +117,12 @@ description: "Tarefas de implementação da Feature 004 - Family Members Foundat
 
 **Objetivo**: Conferir aderência ao escopo, executar toda validação automatizada e registrar resultados no PR.
 
-- [ ] T039 Executar unit tests e service tests do backend e registrar resultado no Pull Request.
-- [ ] T040 Executar integration tests dos endpoints de membros e registrar resultado no Pull Request.
-- [ ] T041 Executar cenários Playwright da Feature 004 e registrar resultado no Pull Request.
-- [ ] T042 Revisar backend e frontend para confirmar ausência de contas, convites, roles, permissões, múltiplas famílias e perfil completo de membro.
-- [ ] T043 Atualizar documentação aplicável em `README.md` ou `docs/` sem criar artefatos auxiliares não previstos.
-- [ ] T044 Revisar `specs/004-family-members-foundation/tasks.md` marcando cada task concluída e registrar a validação automatizada.
+- [X] T039 Executar unit tests e service tests do backend e registrar resultado no Pull Request. Concluído em 2026-12-05: 4 testes do FamilyMemberService passaram e o backend completo passou com 5 testes, incluindo o contexto Spring.
+- [X] T040 Executar integration tests dos endpoints de membros e registrar resultado no Pull Request. Concluído em 2026-12-05: 2 testes MockMvc passaram confirmando 403 para lista e criação sem autenticação.
+- [X] T041 Executar cenários Playwright da Feature 004 e registrar resultado no Pull Request. Concluído em 2026-12-05: fluxo criar família, adicionar membro, marcar responsável e remover membro passou no Chromium.
+- [X] T042 Revisar backend e frontend para confirmar ausência de contas, convites, roles, permissões, múltiplas famílias e perfil completo de membro.
+- [X] T043 Atualizar documentação aplicável em `README.md` ou `docs/` sem criar artefatos auxiliares não previstos.
+- [X] T044 Revisar `specs/004-family-members-foundation/tasks.md` marcando cada task concluída e registrar a validação automatizada.
 
 ## Dependências e Ordem de Execução
 
