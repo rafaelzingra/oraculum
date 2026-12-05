@@ -182,9 +182,60 @@
   color: #173528;
 }
 
-.auth-message {
+.auth-message,
+.family-message {
   margin: 0;
   color: #66766e;
+}
+
+.family-panel {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #d6ddd8;
+  padding-top: 20px;
+}
+
+.family-form {
+  display: grid;
+  gap: 12px;
+}
+
+.family-form label {
+  display: grid;
+  gap: 8px;
+  color: #2b3d34;
+  font-weight: 700;
+}
+
+.family-form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #b9c7bf;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #ffffff;
+  color: #173528;
+}
+
+.family-state {
+  display: grid;
+  gap: 4px;
+  border: 1px solid #8ec7a9;
+  border-radius: 4px;
+  padding: 16px;
+  background: #edf8f2;
+}
+
+.family-state p {
+  margin: 0;
+}
+
+.family-id {
+  color: #66766e;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
 }
 
 @media (max-width: 720px) {

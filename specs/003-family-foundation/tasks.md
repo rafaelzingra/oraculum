@@ -24,16 +24,16 @@ description: "Tarefas de implementação da Feature 003 - Family Foundation"
 
 **Objetivo**: Preparar a estrutura mínima necessária para família e associação sem ampliar o domínio.
 
-- [ ] T001 [P] Criar os tipos e o serviço mínimo de família no frontend em `frontend/src/types/family.ts` e `frontend/src/services/family.ts`.
+- [X] T001 [P] Criar os tipos e o serviço mínimo de família no frontend em `frontend/src/types/family.ts` e `frontend/src/services/family.ts`.
 
 ## Phase 2: Foundational
 
 **Objetivo**: Preparar persistência e proteção HTTP que bloqueiam todas as histórias.
 
-- [ ] T002 Criar as tabelas mínima de família e associação no PostgreSQL em `backend/src/main/resources/schema.sql`, com identificador, nome, data de criação, usuário associado, família associada e unicidade de `user_id`.
-- [ ] T003 Criar a entidade `Family` e o registro mínimo de associação em `backend/src/main/java/com/oraculum/backend/family/Family.java` e `backend/src/main/java/com/oraculum/backend/family/UserFamily.java`.
-- [ ] T004 Criar o repository mínimo para famílias e associações em `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java`.
-- [ ] T005 Configurar `POST /families` e `GET /families/me` como rotas autenticadas em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`, reutilizando o filtro JWT da Feature 002.
+- [X] T002 Criar as tabelas mínima de família e associação no PostgreSQL em `backend/src/main/resources/schema.sql`, com identificador, nome, data de criação, usuário associado, família associada e unicidade de `user_id`.
+- [X] T003 Criar a entidade `Family` e o registro mínimo de associação em `backend/src/main/java/com/oraculum/backend/family/Family.java` e `backend/src/main/java/com/oraculum/backend/family/UserFamily.java`.
+- [X] T004 Criar o repository mínimo para famílias e associações em `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java`.
+- [X] T005 Configurar `POST /families` e `GET /families/me` como rotas autenticadas em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`, reutilizando o filtro JWT da Feature 002.
 
 **Checkpoint**: Persistência mínima, unicidade por usuário e segurança HTTP estão prontas para todas as histórias.
 
@@ -43,10 +43,10 @@ description: "Tarefas de implementação da Feature 003 - Family Foundation"
 
 **Teste independente**: Efetuar login em uma conta sem família, enviar um nome válido e confirmar que família e associação são persistidas e recuperáveis.
 
-- [ ] T006 [US1] Implementar a validação do nome de 2 a 50 caracteres após `trim()` em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java`.
-- [ ] T007 [US1] Implementar em transação a criação da família e da associação ao usuário autenticado em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java` e `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java`.
-- [ ] T008 [US1] Implementar `POST /families` em `backend/src/main/java/com/oraculum/backend/family/FamilyController.java`, obtendo o identificador somente da identidade JWT autenticada.
-- [ ] T009 [P] [US1] Criar o formulário mínimo de criação de família em `frontend/src/App.tsx` consumindo `frontend/src/services/family.ts`.
+- [X] T006 [US1] Implementar a validação do nome de 2 a 50 caracteres após `trim()` em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java`.
+- [X] T007 [US1] Implementar em transação a criação da família e da associação ao usuário autenticado em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java` e `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java`.
+- [X] T008 [US1] Implementar `POST /families` em `backend/src/main/java/com/oraculum/backend/family/FamilyController.java`, obtendo o identificador somente da identidade JWT autenticada.
+- [X] T009 [P] [US1] Criar o formulário mínimo de criação de família em `frontend/src/App.tsx` consumindo `frontend/src/services/family.ts`.
 
 **Checkpoint**: Uma conta autenticada sem família cria uma única família válida e recebe a confirmação sem persistir dados parciais.
 
@@ -56,9 +56,9 @@ description: "Tarefas de implementação da Feature 003 - Family Foundation"
 
 **Teste independente**: Criar uma família e consultar `GET /families/me`; depois consultar uma conta sem família e confirmar uma resposta explícita de inexistência.
 
-- [ ] T010 [US2] Implementar a consulta da família pelo identificador autenticado em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java` e `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java`.
-- [ ] T011 [US2] Implementar `GET /families/me` em `backend/src/main/java/com/oraculum/backend/family/FamilyController.java`, retornando identificador e nome ou indicação explícita de inexistência.
-- [ ] T012 [P] [US2] Consultar `GET /families/me` após autenticação e apresentar família existente ou estado sem família em `frontend/src/App.tsx` e `frontend/src/services/family.ts`.
+- [X] T010 [US2] Implementar a consulta da família pelo identificador autenticado em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java` e `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java`.
+- [X] T011 [US2] Implementar `GET /families/me` em `backend/src/main/java/com/oraculum/backend/family/FamilyController.java`, retornando identificador e nome ou indicação explícita de inexistência.
+- [X] T012 [P] [US2] Consultar `GET /families/me` após autenticação e apresentar família existente ou estado sem família em `frontend/src/App.tsx` e `frontend/src/services/family.ts`.
 
 **Checkpoint**: A conta autenticada recupera sua família após reinício e recebe estado público claro quando não possui família.
 
@@ -68,9 +68,9 @@ description: "Tarefas de implementação da Feature 003 - Family Foundation"
 
 **Teste independente**: Criar uma família e tentar outra com o mesmo usuário; repetir com duas solicitações simultâneas e confirmar somente uma família e um vínculo.
 
-- [ ] T013 [US3] Implementar a rejeição pública de criação quando a associação do usuário já existir em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java`.
-- [ ] T014 [US3] Garantir que conflito de unicidade por `user_id` seja tratado sem confirmar uma segunda família em `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java` e `backend/src/main/java/com/oraculum/backend/family/FamilyController.java`.
-- [ ] T015 [P] [US3] Exibir no frontend uma mensagem mínima quando `POST /families` rejeitar uma segunda criação em `frontend/src/App.tsx` e `frontend/src/services/family.ts`.
+- [X] T013 [US3] Implementar a rejeição pública de criação quando a associação do usuário já existir em `backend/src/main/java/com/oraculum/backend/family/FamilyService.java`.
+- [X] T014 [US3] Garantir que conflito de unicidade por `user_id` seja tratado sem confirmar uma segunda família em `backend/src/main/java/com/oraculum/backend/family/FamilyRepository.java` e `backend/src/main/java/com/oraculum/backend/family/FamilyController.java`.
+- [X] T015 [P] [US3] Exibir no frontend uma mensagem mínima quando `POST /families` rejeitar uma segunda criação em `frontend/src/App.tsx` e `frontend/src/services/family.ts`.
 
 **Checkpoint**: Uma conta não cria nem vincula uma segunda família em operações sequenciais ou concorrentes.
 
@@ -78,10 +78,10 @@ description: "Tarefas de implementação da Feature 003 - Family Foundation"
 
 **Objetivo**: Conferir consistência de segurança, persistência e aderência estrita ao escopo da Feature 003.
 
-- [ ] T016 Revisar `backend/src/main/java/com/oraculum/backend/family/`, `backend/src/main/resources/schema.sql` e `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java` para confirmar JWT obrigatório, unicidade por usuário e ausência de detalhes internos nas respostas.
-- [ ] T017 Revisar `frontend/src/` para confirmar que não existem telas ou abstrações de membros, convites, responsáveis, papéis, múltiplas famílias, edição ou exclusão.
-- [ ] T018 Executar o quickstart manual da Feature 003 validando criação, consulta, usuário sem família, autenticação ausente, segunda criação, concorrência, limites do nome e persistência após reinício dos serviços.
-- [ ] T019 Revisar `specs/003-family-foundation/` e `README.md` para confirmar consistência dos endpoints, escopo e estado de documentação da feature.
+- [X] T016 Revisar `backend/src/main/java/com/oraculum/backend/family/`, `backend/src/main/resources/schema.sql` e `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java` para confirmar JWT obrigatório, unicidade por usuário e ausência de detalhes internos nas respostas.
+- [X] T017 Revisar `frontend/src/` para confirmar que não existem telas ou abstrações de membros, convites, responsáveis, papéis, múltiplas famílias, edição ou exclusão.
+- [X] T018 Executar o quickstart manual da Feature 003 validando criação, consulta, usuário sem família, autenticação ausente, segunda criação, concorrência, limites do nome e persistência após reinício dos serviços. Validação concluída em 2026-12-05: Docker compilou o backend com Java 21; frontend compilou; registro/login confirmados; usuário sem família recebeu 404; criação com trim recebeu 201; consulta recuperou a família; segunda criação recebeu 409; nome vazio recebeu 400; ausência de JWT foi rejeitada; família permaneceu após reinício do backend.
+- [X] T019 Revisar `specs/003-family-foundation/` e `README.md` para confirmar consistência dos endpoints, escopo e estado de documentação da feature.
 
 ## Dependências e Ordem de Execução
 

@@ -4,3 +4,18 @@ CREATE TABLE IF NOT EXISTS app_user (
     password_hash VARCHAR(100) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS family (
+    id UUID PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_family (
+    user_id UUID NOT NULL,
+    family_id UUID NOT NULL,
+    associated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_user_family_user UNIQUE (user_id),
+    CONSTRAINT fk_user_family_user FOREIGN KEY (user_id) REFERENCES app_user(id),
+    CONSTRAINT fk_user_family_family FOREIGN KEY (family_id) REFERENCES family(id)
+);
