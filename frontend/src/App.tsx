@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { getHealthStatus, type HealthStatus } from './services/health'
+import { createFamily, getCurrentFamily } from './services/family'
 import type { AuthUser } from './types/auth'
+import type { Family } from './types/family'
 import './App.css'
 
 function App() {
@@ -10,6 +12,9 @@ function App() {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [family, setFamily] = useState<Family | null>(null)
+  const [familyName, setFamilyName] = useState('')
+  const [familyMessage, setFamilyMessage] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -19,6 +24,13 @@ function App() {
       if (cancelled) return
       setHealth(nextHealth)
       setUser(authStatus.user ?? null)
+      if (authStatus.user) {
+        const familyStatus = await getCurrentFamily()
+        if (!cancelled) {
+          setFamily(familyStatus.family ?? null)
+          setFamilyMessage(familyStatus.family ? '' : familyStatus.message)
+        }
+      }
     }
 
     void checkStatus()
@@ -38,13 +50,32 @@ function App() {
     if (result.ok) {
       const currentUser = await getCurrentUser()
       setUser(currentUser.user ?? null)
+      if (currentUser.user) {
+        const familyStatus = await getCurrentFamily()
+        setFamily(familyStatus.family ?? null)
+        setFamilyMessage(familyStatus.family ? '' : familyStatus.message)
+      }
     }
   }
 
   async function handleExpire() {
     const result = await expireCookie()
     setMessage(result.message)
-    if (result.ok) setUser(null)
+    if (result.ok) {
+      setUser(null)
+      setFamily(null)
+      setFamilyName('')
+      setFamilyMessage('')
+    }
+  }
+
+  async function handleCreateFamily() {
+    const result = await createFamily(familyName)
+    setFamilyMessage(result.message)
+    if (result.family) {
+      setFamily(result.family)
+      setFamilyName('')
+    }
   }
 
   const healthLabels: Record<HealthStatus, string> = {
@@ -93,6 +124,34 @@ function App() {
         )}
 
         {message && <p className="auth-message" aria-live="polite">{message}</p>}
+
+        {user && (
+          <section className="family-panel">
+            <p className="eyebrow">Family foundation</p>
+            {family ? (
+              <div className="family-state">
+                <p><strong>{family.name}</strong></p>
+                <p className="family-id">{family.id}</p>
+              </div>
+            ) : (
+              <form className="family-form">
+                <label>
+                  Family name
+                  <input
+                    type="text"
+                    value={familyName}
+                    onChange={(event) => setFamilyName(event.target.value)}
+                    minLength={2}
+                    maxLength={50}
+                    required
+                  />
+                </label>
+                <button type="button" onClick={() => void handleCreateFamily()}>Create family</button>
+              </form>
+            )}
+            {familyMessage && <p className="family-message" aria-live="polite">{familyMessage}</p>}
+          </section>
+        )}
       </section>
     </main>
   )
