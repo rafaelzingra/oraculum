@@ -1,0 +1,55 @@
+package com.oraculum.backend.auth;
+
+import java.util.UUID;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+public class AuthService {
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthValidator validator;
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       JwtService jwtService, AuthValidator validator) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.validator = validator;
+    }
+
+    public User register(String email, String password) {
+        String normalizedEmail = validator.normalizeEmail(email);
+        if (!validator.isValidEmail(normalizedEmail) || !validator.isValidPassword(password)) {
+            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+        }
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+        }
+
+        UUID id = UUID.randomUUID();
+        String hash = passwordEncoder.encode(password);
+        try {
+            userRepository.create(id, normalizedEmail, hash);
+        } catch (DataIntegrityViolationException exception) {
+            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+        }
+        return userRepository.findById(id).orElseThrow();
+    }
+
+    public String login(String email, String password) {
+        String normalizedEmail = validator.normalizeEmail(email);
+        var user = userRepository.findByEmail(normalizedEmail);
+        if (user.isEmpty() || !passwordEncoder.matches(password, user.get().passwordHash())) {
+            throw new IllegalArgumentException("Credenciais inválidas.");
+        }
+        return jwtService.generateToken(user.get().id());
+    }
+
+    public User findById(UUID id) {
+        return userRepository.findById(id).orElseThrow();
+    }
+}

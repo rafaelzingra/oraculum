@@ -24,19 +24,19 @@ description: "Tarefas de implementação da Feature 002 - Authentication Foundat
 
 **Objetivo**: Preparar as dependências mínimas do backend e frontend sem alterar o escopo da feature.
 
-- [ ] T001 Adicionar ao `backend/pom.xml` as dependências necessárias de autenticação, JWT e hash seguro de senha.
-- [ ] T002 [P] Criar os tipos e serviços mínimos de autenticação no frontend em `frontend/src/services/auth.ts` e `frontend/src/types/auth.ts`.
-- [ ] T003 [P] Configurar o proxy da API em `frontend/vite.config.ts` para que registro, login, expiração do cookie e identidade protegida usem o backend existente.
+- [X] T001 Adicionar ao `backend/pom.xml` as dependências necessárias de autenticação, JWT e hash seguro de senha.
+- [X] T002 [P] Criar os tipos e serviços mínimos de autenticação no frontend em `frontend/src/services/auth.ts` e `frontend/src/types/auth.ts`.
+- [X] T003 [P] Configurar o proxy da API em `frontend/vite.config.ts` para que registro, login, expiração do cookie e identidade protegida usem o backend existente.
 
 ## Phase 2: Foundational
 
 **Objetivo**: Preparar persistência, configuração JWT e segurança HTTP que bloqueiam todas as histórias.
 
-- [ ] T004 Criar a tabela mínima de usuários no PostgreSQL por meio de `backend/src/main/resources/schema.sql`, com identificador, email normalizado único, hash da senha e data de criação.
-- [ ] T005 Criar a entidade e o repository mínimo de usuário em `backend/src/main/java/com/oraculum/backend/auth/User.java` e `backend/src/main/java/com/oraculum/backend/auth/UserRepository.java`.
-- [ ] T006 Criar a configuração JWT de 4 horas, emissão e validação em `backend/src/main/java/com/oraculum/backend/auth/JwtService.java` e `backend/src/main/resources/application.properties`.
-- [ ] T007 Configurar a segurança HTTP stateless mínima em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`, sem sessão server-side ou revogação de token.
-- [ ] T008 Criar o filtro de autenticação JWT e o mecanismo de leitura do cookie HttpOnly em `backend/src/main/java/com/oraculum/backend/auth/JwtAuthenticationFilter.java`.
+- [X] T004 Criar a tabela mínima de usuários no PostgreSQL por meio de `backend/src/main/resources/schema.sql`, com identificador, email normalizado único, hash da senha e data de criação.
+- [X] T005 Criar a entidade e o repository mínimo de usuário em `backend/src/main/java/com/oraculum/backend/auth/User.java` e `backend/src/main/java/com/oraculum/backend/auth/UserRepository.java`.
+- [X] T006 Criar a configuração JWT de 4 horas, emissão e validação em `backend/src/main/java/com/oraculum/backend/auth/JwtService.java` e `backend/src/main/resources/application.properties`.
+- [X] T007 Configurar a segurança HTTP stateless mínima em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`, sem sessão server-side ou revogação de token.
+- [X] T008 Criar o filtro de autenticação JWT e o mecanismo de leitura do cookie HttpOnly em `backend/src/main/java/com/oraculum/backend/auth/JwtAuthenticationFilter.java`.
 
 **Checkpoint**: Persistência de usuário, configuração JWT e validação HTTP estão prontas para todas as histórias.
 
@@ -46,10 +46,10 @@ description: "Tarefas de implementação da Feature 002 - Authentication Foundat
 
 **Teste independente**: Registrar um email novo com senha válida, tentar registrar novamente o mesmo email e confirmar que não há duplicidade ou criação parcial.
 
-- [ ] T009 [US1] Implementar validação de email, senha e normalização `trim() + lowercase` em `backend/src/main/java/com/oraculum/backend/auth/AuthValidator.java`.
-- [ ] T010 [US1] Implementar o serviço de registro com hash seguro em `backend/src/main/java/com/oraculum/backend/auth/AuthService.java`.
-- [ ] T011 [US1] Implementar `POST /auth/register` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`.
-- [ ] T012 [P] [US1] Criar a interface mínima de registro em `frontend/src/App.tsx` e `frontend/src/services/auth.ts`.
+- [X] T009 [US1] Implementar validação de email, senha e normalização `trim() + lowercase` em `backend/src/main/java/com/oraculum/backend/auth/AuthValidator.java`.
+- [X] T010 [US1] Implementar o serviço de registro com hash seguro em `backend/src/main/java/com/oraculum/backend/auth/AuthService.java`.
+- [X] T011 [US1] Implementar `POST /auth/register` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`.
+- [X] T012 [P] [US1] Criar a interface mínima de registro em `frontend/src/App.tsx` e `frontend/src/services/auth.ts`.
 
 **Checkpoint**: Uma pessoa consegue criar uma conta válida e o sistema impede email duplicado e senha fora da política.
 
@@ -59,9 +59,9 @@ description: "Tarefas de implementação da Feature 002 - Authentication Foundat
 
 **Teste independente**: Fazer login com credenciais válidas e inválidas e confirmar que somente as válidas produzem um cookie JWT utilizável.
 
-- [ ] T013 [US2] Implementar comparação segura da senha, resposta coerente de credenciais inválidas e emissão do JWT em `backend/src/main/java/com/oraculum/backend/auth/AuthService.java`.
-- [ ] T014 [US2] Implementar `POST /auth/login` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`, configurando cookie HttpOnly com validade compatível com o JWT de 4 horas.
-- [ ] T015 [P] [US2] Criar a interface mínima de login em `frontend/src/App.tsx` e `frontend/src/services/auth.ts`.
+- [X] T013 [US2] Implementar comparação segura da senha, resposta coerente de credenciais inválidas e emissão do JWT em `backend/src/main/java/com/oraculum/backend/auth/AuthService.java`.
+- [X] T014 [US2] Implementar `POST /auth/login` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`, configurando cookie HttpOnly com validade compatível com o JWT de 4 horas.
+- [X] T015 [P] [US2] Criar a interface mínima de login em `frontend/src/App.tsx` e `frontend/src/services/auth.ts`.
 
 **Checkpoint**: Credenciais válidas recebem JWT em cookie HttpOnly e credenciais inválidas não produzem token nem revelam se o email existe.
 
@@ -71,9 +71,9 @@ description: "Tarefas de implementação da Feature 002 - Authentication Foundat
 
 **Teste independente**: Consultar `GET /auth/me` com cookie válido, sem cookie e com JWT inválido ou expirado, confirmando permitida ou rejeitada conforme o caso.
 
-- [ ] T016 [US3] Implementar a proteção da rota mínima `GET /auth/me` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`.
-- [ ] T017 [US3] Implementar a leitura da identidade mínima autenticada pelo JWT em `backend/src/main/java/com/oraculum/backend/auth/AuthService.java`.
-- [ ] T018 [P] [US3] Consumir `GET /auth/me` no frontend em `frontend/src/services/auth.ts` e apresentar estado autenticado ou não autenticado em `frontend/src/App.tsx`.
+- [X] T016 [US3] Implementar a proteção da rota mínima `GET /auth/me` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`.
+- [X] T017 [US3] Implementar a leitura da identidade mínima autenticada pelo JWT em `backend/src/main/java/com/oraculum/backend/auth/AuthService.java`.
+- [X] T018 [P] [US3] Consumir `GET /auth/me` no frontend em `frontend/src/services/auth.ts` e apresentar estado autenticado ou não autenticado em `frontend/src/App.tsx`.
 
 **Checkpoint**: Somente JWT presente, válido e não expirado autoriza `GET /auth/me`; casos ausentes, malformados, inválidos e expirados são rejeitados.
 
@@ -83,8 +83,8 @@ description: "Tarefas de implementação da Feature 002 - Authentication Foundat
 
 **Teste independente**: Solicitar a expiração do cookie, confirmar que o navegador deixa de enviá-lo e que uma rota protegida deixa de ser acessível pela interface sem revogar um JWT apresentado diretamente antes da expiração.
 
-- [ ] T019 [US4] Implementar `POST /auth/expire-cookie` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`, expirando apenas o cookie no navegador sem estado server-side.
-- [ ] T020 [P] [US4] Adicionar a ação técnica de expiração do cookie em `frontend/src/App.tsx` e `frontend/src/services/auth.ts`.
+- [X] T019 [US4] Implementar `POST /auth/expire-cookie` em `backend/src/main/java/com/oraculum/backend/auth/AuthController.java`, expirando apenas o cookie no navegador sem estado server-side.
+- [X] T020 [P] [US4] Adicionar a ação técnica de expiração do cookie em `frontend/src/App.tsx` e `frontend/src/services/auth.ts`.
 
 **Checkpoint**: A operação expira o cookie no navegador e não cria logout stateful, blacklist, revogação ou invalidação server-side.
 
@@ -92,10 +92,10 @@ description: "Tarefas de implementação da Feature 002 - Authentication Foundat
 
 **Objetivo**: Conferir consistência de segurança, documentação e aderência estrita ao escopo da Feature 002.
 
-- [ ] T021 Revisar `backend/pom.xml`, `backend/src/main/resources/application.properties`, `backend/src/main/java/com/oraculum/backend/auth/` e `compose.yaml` para confirmar que não há credenciais, segredo JWT ou configuração sensível versionada em texto puro.
-- [ ] T022 Confirmar em `frontend/src/` que o JWT não é armazenado em localStorage e que não existem telas ou abstrações de perfil, papel, família ou integração externa.
-- [ ] T023 Executar o quickstart manual da Feature 002 validando registro, duplicidade, login, proteção da rota, expiração técnica do cookie e persistência após reinício dos serviços.
-- [ ] T024 Revisar `specs/002-authentication-foundation/` e `README.md` para confirmar consistência dos endpoints, escopo, normalização do email e documentação de validação.
+- [X] T021 Revisar `backend/pom.xml`, `backend/src/main/resources/application.properties`, `backend/src/main/java/com/oraculum/backend/auth/` e `compose.yaml` para confirmar que não há credenciais, segredo JWT ou configuração sensível versionada em texto puro.
+- [X] T022 Confirmar em `frontend/src/` que o JWT não é armazenado em localStorage e que não existem telas ou abstrações de perfil, papel, família ou integração externa.
+- [X] T023 Executar o quickstart manual da Feature 002 validando registro, duplicidade, login, proteção da rota, expiração técnica do cookie e persistência após reinício dos serviços. Validação concluída em 2026-12-05: backend compilado e iniciado no Docker, registro e login HTTP confirmados, `/auth/me` validado, cookie expirado com `Max-Age=0`, proxy Vite validado e PostgreSQL persistindo usuários.
+- [X] T024 Revisar `specs/002-authentication-foundation/` e `README.md` para confirmar consistência dos endpoints, escopo, normalização do email e documentação de validação.
 
 ## Dependências e Ordem de Execução
 
