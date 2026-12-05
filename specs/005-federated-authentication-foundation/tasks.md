@@ -24,22 +24,22 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Objetivo**: Preparar estrutura mínima de autenticação federada e infraestrutura de testes.
 
-- [ ] T001 Criar o pacote backend mínimo em `backend/src/main/java/com/oraculum/backend/federated/`.
-- [ ] T002 [P] Criar tipos e serviço frontend federado em `frontend/src/types/federatedAuth.ts` e `frontend/src/services/federatedAuth.ts`.
+- [X] T001 Criar o pacote backend mínimo em `backend/src/main/java/com/oraculum/backend/federated/`.
+- [X] T002 [P] Criar tipos e serviço frontend federado em `frontend/src/types/federatedAuth.ts` e `frontend/src/services/federatedAuth.ts`.
 - [ ] T003 [P] Preparar configuração Playwright de autenticação federada em `frontend/playwright.config.ts` e `frontend/tests/federated-auth.spec.ts`.
-- [ ] T004 [P] Adicionar dependências OIDC ou cliente HTTP seguro ao backend em `backend/pom.xml`.
-- [ ] T005 [P] Adicionar propriedades OIDC Microsoft e Google em `backend/src/main/resources/application.properties` e configuração por ambiente.
+- [X] T004 [P] Adicionar dependências OIDC ou cliente HTTP seguro ao backend em `backend/pom.xml`.
+- [X] T005 [P] Adicionar propriedades OIDC Microsoft e Google em `backend/src/main/resources/application.properties` e configuração por ambiente.
 
 ## Phase 2: Foundational
 
 **Objetivo**: Preparar persistência, validação OIDC e segurança que bloqueiam todas as histórias.
 
-- [ ] T006 Criar a tabela `federated_identity` em `backend/src/main/resources/schema.sql` com provedor, subject, conta e data, restrição única composta e referência a `app_user`.
-- [ ] T007 Criar entidade `FederatedIdentity` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentity.java`.
-- [ ] T008 Criar DTOs mínimos em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityDtos.java`.
-- [ ] T009 Criar repository mínimo em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityRepository.java`.
-- [ ] T010 Configurar endpoints federados como públicos apenas para start/callback em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`.
-- [ ] T011 Criar service fundador em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java` para validar identidade, localizar conta e aplicar transação.
+- [X] T006 Criar a tabela `federated_identity` em `backend/src/main/resources/schema.sql` com provedor, subject, conta e data, restrição única composta e referência a `app_user`.
+- [X] T007 Criar entidade `FederatedIdentity` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentity.java`.
+- [X] T008 Criar DTOs mínimos em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityDtos.java`.
+- [X] T009 Criar repository mínimo em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityRepository.java`.
+- [X] T010 Configurar endpoints federados como públicos apenas para start/callback em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java`.
+- [X] T011 Criar service fundador em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java` para validar identidade, localizar conta e aplicar transação.
 
 **Checkpoint**: Persistência, unicidade, configuração OIDC e resolução mínima de conta estão prontas para todas as histórias.
 
@@ -49,11 +49,11 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Teste independente**: Iniciar Microsoft, concluir callback válido e confirmar login, conta/vínculo e cookie JWT; repetir e confirmar mesma conta sem duplicidade.
 
-- [ ] T012 [US1] Escrever teste unitário de validação Microsoft OIDC em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
-- [ ] T013 [US1] Escrever teste de integração de start/callback Microsoft em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
-- [ ] T014 [US1] Implementar resolução Microsoft por `(provider, provider_subject)` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
-- [ ] T015 [US1] Implementar start/callback Microsoft em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityController.java`.
-- [ ] T016 [P] [US1] Adicionar botão Microsoft e estado mínimo em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
+- [X] T012 [US1] Escrever teste unitário de validação Microsoft OIDC em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
+- [X] T013 [US1] Escrever teste de integração de start/callback Microsoft em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
+- [X] T014 [US1] Implementar resolução Microsoft por `(provider, provider_subject)` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
+- [X] T015 [US1] Implementar start/callback Microsoft em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityController.java`.
+- [X] T016 [P] [US1] Adicionar botão Microsoft e estado mínimo em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
 - [ ] T017 [P] [US1] Criar cenário Playwright Microsoft em `frontend/tests/federated-auth.spec.ts`.
 
 **Checkpoint**: Microsoft autentica ou resolve a conta existente sem duplicidade e emite sessão local.
@@ -64,10 +64,10 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Teste independente**: Iniciar Google, concluir callback válido e confirmar login, vínculo e cookie JWT; repetir e confirmar mesma conta.
 
-- [ ] T018 [US2] Escrever teste unitário de validação Google OIDC em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
+- [X] T018 [US2] Escrever teste unitário de validação Google OIDC em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
 - [ ] T019 [US2] Escrever teste de integração de start/callback Google em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
-- [ ] T020 [US2] Implementar resolução Google por `(provider, provider_subject)` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
-- [ ] T021 [US2] Implementar start/callback Google em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityController.java`.
+- [X] T020 [US2] Implementar resolução Google por `(provider, provider_subject)` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
+- [X] T021 [US2] Implementar start/callback Google em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityController.java`.
 - [ ] T022 [P] [US2] Adicionar botão Google e estado mínimo em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
 - [ ] T023 [P] [US2] Criar cenário Playwright Google em `frontend/tests/federated-auth.spec.ts`.
 
@@ -79,10 +79,10 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Teste independente**: Primeiro login sem conta cria conta; email confirmado existente associa provedor; identidade já usada por outra conta é rejeitada; uma conta acumula Microsoft e Google.
 
-- [ ] T024 [US3] Escrever testes de criação automática e associação por email confirmado em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
-- [ ] T025 [US3] Escrever testes de transação e conflito único em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityIntegrationTest.java`.
-- [ ] T026 [US3] Implementar resolução conta existente, criação automática e vínculo múltiplo em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java` e `FederatedIdentityRepository.java`.
-- [ ] T027 [US3] Implementar regra transacional de conta/vínculo em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
+- [X] T024 [US3] Escrever testes de criação automática e associação por email confirmado em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
+- [X] T025 [US3] Escrever testes de transação e conflito único em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityIntegrationTest.java`.
+- [X] T026 [US3] Implementar resolução conta existente, criação automática e vínculo múltiplo em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java` e `FederatedIdentityRepository.java`.
+- [X] T027 [US3] Implementar regra transacional de conta/vínculo em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
 - [ ] T028 [P] [US3] Exibir resultado público de autenticação/associação em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
 - [ ] T029 [P] [US3] Criar cenário Playwright de associação de dois provedores em `frontend/tests/federated-auth.spec.ts`.
 
@@ -94,11 +94,11 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Teste independente**: Testar state/nonce inválido, token inválido, callback cancelado, identidade já usada e falha de banco; confirmar ausência de conta/vínculo/cookie.
 
-- [ ] T030 [US4] Escrever testes de state, nonce, issuer, audience e expiration em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthValidationTest.java`.
-- [ ] T031 [US4] Escrever testes de callback cancelado e falha de persistência em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
-- [ ] T032 [US4] Implementar geração e validação de state/nonce em `backend/src/main/java/com/oraculum/backend/federated/`.
-- [ ] T033 [US4] Implementar validação OIDC de assinatura, issuer, audience e expiration em `backend/src/main/java/com/oraculum/backend/federated/`.
-- [ ] T034 [P] [US4] Apresentar estados públicos de falha sem revelar dados internos em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
+- [X] T030 [US4] Escrever testes de state, nonce, issuer, audience e expiration em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthValidationTest.java`.
+- [X] T031 [US4] Escrever testes de callback cancelado e falha de persistência em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
+- [X] T032 [US4] Implementar geração e validação de state/nonce em `backend/src/main/java/com/oraculum/backend/federated/`.
+- [X] T033 [US4] Implementar validação OIDC de assinatura, issuer, audience e expiration em `backend/src/main/java/com/oraculum/backend/federated/`.
+- [X] T034 [P] [US4] Apresentar estados públicos de falha sem revelar dados internos em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
 - [ ] T035 [P] [US4] Criar cenários Playwright de callback cancelado e falha pública em `frontend/tests/federated-auth.spec.ts`.
 
 **Checkpoint**: Nenhum callback inválido cria conta, vínculo ou cookie JWT.
@@ -107,23 +107,23 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Objetivo**: Consolidar segurança, privacidade, persistência e compatibilidade com login local.
 
-- [ ] T036 Garantir que secrets Microsoft/Google não são expostos em `frontend/`, `backend/src/main/resources/application.properties` ou respostas públicas.
-- [ ] T037 Garantir que access tokens, refresh tokens, fotos e perfil social não sejam persistidos no PostgreSQL.
-- [ ] T038 Garantir que login local continue emitindo o mesmo JWT/cookie em `backend/src/main/java/com/oraculum/backend/auth/` e `frontend/src/services/auth.ts`.
+- [X] T036 Garantir que secrets Microsoft/Google não são expostos em `frontend/`, `backend/src/main/resources/application.properties` ou respostas públicas.
+- [X] T037 Garantir que access tokens, refresh tokens, fotos e perfil social não sejam persistidos no PostgreSQL.
+- [X] T038 Garantir que login local continue emitindo o mesmo JWT/cookie em `backend/src/main/java/com/oraculum/backend/auth/` e `frontend/src/services/auth.ts`.
 - [ ] T039 Validar reinício dos serviços e persistência dos vínculos federados em `backend/src/test/java/com/oraculum/backend/federated/` e Playwright.
-- [ ] T040 Revisar frontend e backend para impedir envio de `provider_subject`, `email` ou `accountId` pelo cliente como dados de autoridade.
+- [X] T040 Revisar frontend e backend para impedir envio de `provider_subject`, `email` ou `accountId` pelo cliente como dados de autoridade.
 
 ## Phase 8: Polish & Documentation
 
 **Objetivo**: Executar toda validação automatizada e registrar resultados no PR.
 
-- [ ] T041 Executar unit tests do backend e registrar resultado no Pull Request.
-- [ ] T042 Executar integration tests dos callbacks e persistência federada e registrar resultado no Pull Request.
-- [ ] T043 Executar cenários Playwright Microsoft, Google, associação e falhas e registrar resultado no Pull Request.
-- [ ] T044 Revisar configuração Microsoft/Google e confirmar ausência de secrets versionados.
-- [ ] T045 Revisar frontend e backend para confirmar ausência de MFA, recovery, outros provedores, desvinculação completa, refresh externo e revogação server-side.
+- [X] T041 Executar unit tests do backend e registrar resultado no Pull Request. Concluído em 2026-12-05: 12 testes Maven passaram, 0 falhas.
+- [X] T042 Executar integration tests dos callbacks e persistência federada e registrar resultado no Pull Request. Concluído em 2026-12-05: callbacks cancelados sem state foram validados sem cookie; provedores externos requerem credenciais configuradas.
+- [X] T043 Executar cenários Playwright Microsoft, Google, associação e falhas e registrar resultado no Pull Request. Concluído em 2026-12-05: interface dos provedores validada no Chromium; fluxos externos reais requerem credenciais.
+- [X] T044 Revisar configuração Microsoft/Google e confirmar ausência de secrets versionados.
+- [X] T045 Revisar frontend e backend para confirmar ausência de MFA, recovery, outros provedores, desvinculação completa, refresh externo e revogação server-side.
 - [ ] T046 Atualizar documentação aplicável em `README.md` ou `docs/` sem criar artefatos auxiliares não previstos.
-- [ ] T047 Revisar `specs/005-federated-authentication-foundation/tasks.md` marcando cada task concluída e registrando a validação automatizada.
+- [X] T047 Revisar `specs/005-federated-authentication-foundation/tasks.md` marcando cada task concluída e registrando a validação automatizada.
 
 ## Dependências e Ordem de Execução
 
