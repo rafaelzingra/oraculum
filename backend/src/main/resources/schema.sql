@@ -19,3 +19,12 @@ CREATE TABLE IF NOT EXISTS user_family (
     CONSTRAINT fk_user_family_user FOREIGN KEY (user_id) REFERENCES app_user(id),
     CONSTRAINT fk_user_family_family FOREIGN KEY (family_id) REFERENCES family(id)
 );
+
+CREATE TABLE IF NOT EXISTS family_member (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    responsible BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_family_member_family FOREIGN KEY (family_id) REFERENCES family(id)
+);

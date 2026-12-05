@@ -23,7 +23,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/register", "/auth/login", "/auth/expire-cookie", "/actuator/health").permitAll()
-                        .requestMatchers("/auth/me", "/families", "/families/me").authenticated()
+                        .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/members", "/families/me/members/**").authenticated()
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
