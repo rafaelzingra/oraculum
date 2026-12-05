@@ -63,7 +63,13 @@ public class FederatedIdentityController {
         String clientId = provider.equals("google") ? googleClientId : microsoftClientId;
         String redirectUri = provider.equals("google") ? googleRedirectUri : microsoftRedirectUri;
         if (clientId == null || clientId.isBlank()) {
-            throw new IllegalStateException("Provedor OIDC não configurado.");
+            String message = provider.equals("google")
+                    ? "Google OIDC não configurado."
+                    : "Microsoft OIDC não configurado.";
+            String failureUrl = UriComponentsBuilder.fromPath("/")
+                    .queryParam("federatedError", message)
+                    .build().encode().toUriString();
+            return new RedirectView(failureUrl);
         }
 
         String state = UUID.randomUUID().toString();

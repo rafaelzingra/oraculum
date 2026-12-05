@@ -23,6 +23,12 @@ services:
       SPRING_DEVTOOLS_RESTART_ENABLED: "true"
       JWT_SECRET: "oraculum-local-development-secret-at-least-32-characters"
       JWT_EXPIRATION_SECONDS: "14400"
+      MICROSOFT_OIDC_CLIENT_ID: "${MICROSOFT_OIDC_CLIENT_ID:-}"
+      MICROSOFT_OIDC_CLIENT_SECRET: "${MICROSOFT_OIDC_CLIENT_SECRET:-}"
+      MICROSOFT_OIDC_REDIRECT_URI: "${MICROSOFT_OIDC_REDIRECT_URI:-http://localhost:8080/auth/federated/microsoft/callback}"
+      GOOGLE_OIDC_CLIENT_ID: "${GOOGLE_OIDC_CLIENT_ID:-}"
+      GOOGLE_OIDC_CLIENT_SECRET: "${GOOGLE_OIDC_CLIENT_SECRET:-}"
+      GOOGLE_OIDC_REDIRECT_URI: "${GOOGLE_OIDC_REDIRECT_URI:-http://localhost:8080/auth/federated/google/callback}"
     volumes:
       - ./backend:/workspace
       - backend-maven-cache:/root/.m2
