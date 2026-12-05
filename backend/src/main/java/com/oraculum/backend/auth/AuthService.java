@@ -43,7 +43,8 @@ public class AuthService {
     public String login(String email, String password) {
         String normalizedEmail = validator.normalizeEmail(email);
         var user = userRepository.findByEmail(normalizedEmail);
-        if (user.isEmpty() || !passwordEncoder.matches(password, user.get().passwordHash())) {
+        if (user.isEmpty() || user.get().passwordHash() == null
+                || !passwordEncoder.matches(password, user.get().passwordHash())) {
             throw new IllegalArgumentException("Credenciais inválidas.");
         }
         return jwtService.generateToken(user.get().id());
