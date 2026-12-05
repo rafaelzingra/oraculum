@@ -98,3 +98,32 @@ Respeitar decisões registradas em:
 Quando houver mais de uma solução válida:
 
 Escolher a solução mais simples.
+
+## Branch Governance
+
+Antes de qualquer implementação verificar a branch atual.
+
+Se branch começar com:
+
+spec/
+
+Permissões:
+- criar spec
+- criar grill
+- criar solutions
+- criar plan
+- criar tasks
+
+Proibições:
+- criar código
+- modificar código de aplicação
+- executar implementação
+
+Se branch começar com:
+
+feat/
+
+Permissões:
+- executar implementação
+- criar testes
+- realizar mudanças necessárias para concluir as tasks aprovadas
