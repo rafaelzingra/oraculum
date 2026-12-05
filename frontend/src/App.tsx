@@ -171,7 +171,6 @@ function App() {
               <button type="button" onClick={() => void handleLogin()}>Sign in</button>
             </div>
             <div className="federated-actions">
-              <button type="button" onClick={() => startFederatedLogin('microsoft')}>Sign in with Microsoft</button>
               <button type="button" onClick={() => startFederatedLogin('google')}>Sign in with Google</button>
             </div>
           </form>

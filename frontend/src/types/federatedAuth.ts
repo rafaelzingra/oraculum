@@ -1,1 +1,1 @@
-export type FederatedProvider = 'microsoft' | 'google'
+export type FederatedProvider = 'google'

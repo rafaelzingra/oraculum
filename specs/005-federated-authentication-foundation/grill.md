@@ -8,7 +8,7 @@
 
 ## Decisões Confirmadas
 
-- **Decision 001 - Critical**: A Feature 005 suporta somente Microsoft Login e Google Login.
+- **Decision 001 - Critical**: A Feature 005 suporta somente Google Login.
 - **Decision 002 - Critical**: A autenticação federada reutilizará o JWT e o cookie HttpOnly já emitidos pela Feature 002.
 - **Decision 003 - Critical**: Uma identidade externa será identificada pela combinação do provedor e pelo identificador externo fornecido pelo provedor.
 - **Decision 004 - Critical**: Uma identidade externa pode estar associada a no máximo uma conta ativa do Oraculum nesta feature.
@@ -19,13 +19,13 @@
 - **Decision 009 - Critical**: Primeiro login federado sem conta local cria automaticamente uma conta nova no Oraculum.
 - **Decision 010 - Critical**: Quando o provedor informar email já existente em conta local elegível, o sistema associa automaticamente o novo provedor à conta existente.
 - **Decision 011 - Critical**: Uma conta pode possuir mais de um provedor federado; uma identidade externa continua vinculada a no máximo uma conta ativa.
-- **Decision 012 - Critical**: O sistema utilizará Authorization Code Flow com OIDC para Microsoft e Google.
+- **Decision 012 - Critical**: O sistema utilizará Authorization Code Flow com OIDC para Google.
 - **Decision 013 - Critical**: Claims necessárias para o fluxo são `provider`, `subject`, `email` e `email_verified` quando disponível.
 - **Decision 014 - Critical**: Persistência mínima da identidade externa será `provider`, `provider_subject`, `account_id` e `created_at`; tokens e perfil social não serão persistidos.
 
 ## 1. Ambiguidades Identificadas
 
-- **A1 - Critical - Resolved by Decision 001**: Nenhum outro provedor será suportado além de Microsoft e Google.
+- **A1 - Critical - Resolved by Decision 001**: Nenhum outro provedor será suportado além de Google.
 - **A2 - Critical - Resolved by Decision 002**: A sessão local continua sendo JWT em cookie HttpOnly.
 - **A3 - Critical - Resolved by Decision 003**: A identidade externa não será identificada somente por email.
 - **A4 - Critical - Resolved by Decision 004**: A unicidade impede vínculo da mesma identidade com duas contas.
@@ -35,14 +35,14 @@
 - **A8 - Critical - Resolved by Decision 009**: Primeiro login federado sem conta local cria conta automaticamente.
 - **A9 - Critical - Resolved by Decision 010 and Decision 011**: Email existente associa automaticamente o provedor à conta elegível; uma conta pode acumular mais de um provedor federado.
 - **A10 - Critical - Resolved by Decision 013**: A confiança do email será avaliada pelas claims externas, incluindo `email_verified` quando disponível.
-- **A11 - Critical - Resolved by Decision 012**: Microsoft e Google usarão Authorization Code Flow com OIDC.
+- **A11 - Critical - Resolved by Decision 012**: Google usará Authorization Code Flow com OIDC.
 - **A12 - Critical - Resolved by Decision 012**: Callback, `state` e `nonce` serão validados pelo backend antes de criar sessão ou vínculo.
 - **A13 - Important**: Gestão mínima de desvinculação não foi definida e permanece fora nesta fundação.
 - **A14 - Important**: Interface mínima e estados observáveis precisam ser definidos em Solutions.
 
 ## 2. Perguntas e Status das Respostas
 
-- **Q1 - Critical - Resolved by Decision 001**: Quais provedores são suportados? Microsoft e Google.
+- **Q1 - Critical - Resolved by Decision 001**: Qual provedor é suportado? Google.
 - **Q2 - Critical - Resolved by Decision 002**: Qual sessão será emitida após sucesso? JWT/cookie HttpOnly existente.
 - **Q3 - Critical - Resolved by Decision 003**: Como distinguir identidades externas? Par provedor + identificador externo.
 - **Q4 - Critical - Resolved by Decision 004**: Uma identidade pode pertencer a várias contas? Não.
@@ -58,7 +58,7 @@
 
 ## 3. Premissas Ocultas
 
-- **P1 - Critical**: Microsoft e Google oferecem identidades distintas pelo identificador externo estável.
+- **P1 - Critical**: Google oferece identidade estável pelo identificador externo.
 - **P2 - Critical**: Email pode ser usado somente como auxílio de associação ou criação, não como chave primária da identidade externa.
 - **P3 - Critical**: OAuth/OIDC deve usar autorização por redirect e callback controlado pelo backend.
 - **P4 - Critical**: O estado OAuth/OIDC deve ser validado para impedir callback cruzado.
@@ -69,12 +69,12 @@
 ## 4. Dependências Não Explicitadas
 
 - **D1 - Critical - Resolved by Feature 002**: JWT/cookie HttpOnly e filtro de autenticação existentes.
-- **D2 - Critical**: Aplicativos registrados no Microsoft Entra ID e Google Cloud.
+- **D2 - Critical**: Aplicativo registrado no Google Cloud.
 - **D3 - Critical**: Client IDs, client secrets e redirect URIs configurados por ambiente.
 - **D4 - Critical**: Validação de assinatura, issuer, audience, nonce, estado e token externo conforme protocolo.
 - **D5 - Critical**: Modelagem de identidade federada no PostgreSQL.
 - **D6 - Critical**: Regra segura de criação ou associação de conta por email.
-- **D7 - Important**: Interface mínima de botões Microsoft e Google.
+- **D7 - Important**: Interface mínima com botão Google.
 - **D8 - Important**: Mensagens públicas para consentimento negado, falha técnica e conflito de conta.
 
 ## 5. Riscos de Implementação
@@ -93,7 +93,7 @@
 - **V1 - Critical - Resolved by Decision 009**: Primeiro login federado sem conta elegível cria conta automaticamente.
 - **V2 - Critical - Resolved by Decision 010 and Decision 011**: Email elegível associa automaticamente o provedor à conta local existente e permite múltiplos provedores por conta.
 - **V3 - Critical - Resolved by Decision 013**: Email confirmado é representado por `email_verified=true` quando o provedor disponibiliza a claim.
-- **V4 - Critical - Resolved by Decision 012**: Microsoft e Google usarão Authorization Code Flow com OIDC.
+- **V4 - Critical - Resolved by Decision 012**: Google usará Authorization Code Flow com OIDC.
 - **V5 - Important - Resolved by Decision 014**: Além de identificador e provedor, persistirá somente `account_id` e `created_at`; email e outras claims não precisam formar parte da tabela mínima.
 - **V6 - Important**: Como desvincular provedores fica fora da feature.
 - **V7 - Important**: Mensagens públicas não definidas na spec.

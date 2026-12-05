@@ -17,6 +17,8 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.oraculum.backend.auth.JwtService;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -37,12 +39,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RestController
 @RequestMapping("/auth/federated")
 public class FederatedIdentityController {
+    private static final Logger log = LoggerFactory.getLogger(FederatedIdentityController.class);
     private final FederatedIdentityService identityService;
     private final JwtService jwtService;
 
-    @Value("${microsoft.oidc.client-id:}") private String microsoftClientId;
-    @Value("${microsoft.oidc.client-secret:}") private String microsoftClientSecret;
-    @Value("${microsoft.oidc.redirect-uri:http://localhost:8080/auth/federated/microsoft/callback}") private String microsoftRedirectUri;
     @Value("${google.oidc.client-id:}") private String googleClientId;
     @Value("${google.oidc.client-secret:}") private String googleClientSecret;
     @Value("${google.oidc.redirect-uri:http://localhost:8080/auth/federated/google/callback}") private String googleRedirectUri;
@@ -58,15 +58,13 @@ public class FederatedIdentityController {
 
     @GetMapping("/{provider}/start")
     public RedirectView start(@PathVariable String provider) {
-        if (!provider.equals("microsoft") && !provider.equals("google")) {
+        if (!provider.equals("google")) {
             throw new IllegalArgumentException("Provedor não suportado.");
         }
-        String clientId = provider.equals("google") ? googleClientId : microsoftClientId;
-        String redirectUri = provider.equals("google") ? googleRedirectUri : microsoftRedirectUri;
+        String clientId = googleClientId;
+        String redirectUri = googleRedirectUri;
         if (clientId == null || clientId.isBlank()) {
-            String message = provider.equals("google")
-                    ? "Google OIDC não configurado."
-                    : "Microsoft OIDC não configurado.";
+            String message = "Google OIDC não configurado.";
             String failureUrl = UriComponentsBuilder.fromPath("/")
                     .queryParam("federatedError", message)
                     .build().encode().toUriString();
@@ -77,16 +75,9 @@ public class FederatedIdentityController {
         String nonce = UUID.randomUUID().toString();
         pending.put(state, new PendingLogin(provider, nonce, Instant.now().plus(Duration.ofMinutes(10))));
 
-        UriComponentsBuilder builder;
-        if (provider.equals("google")) {
-            builder = UriComponentsBuilder
-                    .fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
-                    .queryParam("scope", "openid email profile");
-        } else {
-            builder = UriComponentsBuilder
-                    .fromUriString("https://login.microsoftonline.com/common/oauth2/v2.0/authorize")
-                    .queryParam("scope", "openid email profile");
-        }
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
+                .queryParam("scope", "openid email profile");
 
         String authorizationUrl = builder
                 .queryParam("client_id", clientId)
@@ -114,13 +105,11 @@ public class FederatedIdentityController {
         }
 
         try {
-            String clientId = provider.equals("google") ? googleClientId : microsoftClientId;
-            String clientSecret = provider.equals("google") ? googleClientSecret : microsoftClientSecret;
-            String redirectUri = provider.equals("google") ? googleRedirectUri : microsoftRedirectUri;
+            String clientId = googleClientId;
+            String clientSecret = googleClientSecret;
+            String redirectUri = googleRedirectUri;
 
-            String tokenEndpoint = provider.equals("google")
-                    ? "https://oauth2.googleapis.com/token"
-                    : "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+            String tokenEndpoint = "https://oauth2.googleapis.com/token";
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
@@ -153,6 +142,7 @@ public class FederatedIdentityController {
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
         } catch (Exception exception) {
+            log.warn("Google OIDC callback failed", exception);
             return redirectFailure("Falha ao autenticar pelo provedor.");
         }
     }
@@ -160,9 +150,7 @@ public class FederatedIdentityController {
     private Claims validateIdToken(String provider, String clientId, String nonce, String idToken) throws Exception {
         SignedJWT signedJwt = SignedJWT.parse(idToken);
         String keyId = signedJwt.getHeader().getKeyID();
-        String jwksUri = provider.equals("google")
-                ? "https://www.googleapis.com/oauth2/v3/certs"
-                : "https://login.microsoftonline.com/common/discovery/v2.0/keys";
+        String jwksUri = "https://www.googleapis.com/oauth2/v3/certs";
         JWKSet jwkSet = JWKSet.load(URI.create(jwksUri).toURL());
         JWK jwk = jwkSet.getKeys().stream()
                 .filter(candidate -> keyId.equals(candidate.getKeyID()))
@@ -186,9 +174,8 @@ public class FederatedIdentityController {
             throw new IllegalArgumentException("Audience OIDC inválida.");
         }
         String issuer = claims.getIssuer();
-        boolean issuerValid = provider.equals("google")
-                ? "accounts.google.com".equals(issuer) || "https://accounts.google.com".equals(issuer)
-                : issuer != null && issuer.contains("login.microsoftonline.com") || issuer != null && issuer.contains("sts.windows.net");
+        boolean issuerValid = "accounts.google.com".equals(issuer)
+                || "https://accounts.google.com".equals(issuer);
         if (!issuerValid) {
             throw new IllegalArgumentException("Issuer OIDC inválido.");
         }
@@ -198,7 +185,7 @@ public class FederatedIdentityController {
 
         Object verifiedClaim = claims.getClaim("email_verified");
         boolean emailVerified = Boolean.TRUE.equals(verifiedClaim);
-        if (verifiedClaim == null && provider.equals("google")) {
+        if (verifiedClaim == null) {
             emailVerified = false;
         }
         String email = claims.getStringClaim("email");

@@ -8,14 +8,14 @@
 
 ## Objetivo
 
-Definir como Microsoft Login e Google Login iniciam Authorization Code Flow com OIDC, associam ou criam contas no Oraculum e emitam o JWT/cookie HttpOnly já existente, sem persistir tokens ou dados sociais desnecessários.
+Definir como Google Login inicia Authorization Code Flow com OIDC, associa ou cria contas no Oraculum e emite o JWT/cookie HttpOnly já existente, sem persistir tokens ou dados sociais desnecessários.
 
 ## Decisões de Arquitetura
 
 ### 1. Identidade federada
 
 - A identidade será identificada exclusivamente pelo par `(provider, provider_subject)`.
-- `provider` será `microsoft` ou `google`.
+- `provider` será `google`.
 - `provider_subject` será a claim `subject`/`sub` validada do token OIDC.
 - Email nunca será usado como chave primária da identidade federada.
 - Uma combinação `(provider, provider_subject)` terá somente uma conta ativa.
@@ -64,7 +64,7 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 
 ### 6. Authorization Code Flow com OIDC
 
-- Microsoft e Google usarão authorization code flow, com redirecionamento ao provedor e callback controlado pelo backend.
+- Google usará authorization code flow, com redirecionamento ao provedor e callback controlado pelo backend.
 - O frontend iniciará o fluxo chamando endpoints protegidos somente pelo mecanismo necessário para iniciar autenticação.
 - Antes do redirect, o backend criará um `state` aleatório e um `nonce` aleatório.
 - `state` e `nonce` serão associados a uma troca temporária controlada pelo servidor ou por armazenamento seguro equivalente.
@@ -78,9 +78,6 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 ### 7. Configuração
 
 - As configurações serão variáveis de ambiente:
-  - `MICROSOFT_OIDC_CLIENT_ID`
-  - `MICROSOFT_OIDC_CLIENT_SECRET`
-  - `MICROSOFT_OIDC_REDIRECT_URI`
   - `GOOGLE_OIDC_CLIENT_ID`
   - `GOOGLE_OIDC_CLIENT_SECRET`
   - `GOOGLE_OIDC_REDIRECT_URI`
@@ -92,7 +89,7 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 
 - **GET /auth/federated/{provider}/start**: inicia OIDC e redireciona ao provedor.
 - **GET /auth/federated/{provider}/callback**: recebe `code` e `state`, valida o callback e autentica ou associa.
-- Os provedores permitidos serão somente `microsoft` e `google`.
+- O único provedor permitido será `google`.
 - Nenhum endpoint aceitará `provider_subject`, `email` ou `accountId` fornecidos pelo frontend para burlar identidade ou vínculo.
 - O frontend não receberá access token, refresh token, client secret ou conteúdo interno de claims além do mínimo necessário à interface.
 
@@ -123,8 +120,8 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 
 ### 10. Interface mínima
 
-- A tela de autenticação exibirá login local existente e botões separados para Microsoft e Google.
-- Os botões iniciarão `GET /auth/federated/{provider}/start`.
+- A tela de autenticação exibirá login local existente e um botão Google.
+- O botão iniciará `GET /auth/federated/google/start`.
 - Após o callback, a interface apresentará estado autenticado ou uma mensagem pública de falha.
 - Estados públicos mínimos:
   - autenticação federada iniciada;
@@ -148,7 +145,7 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 
 ### 12. Fluxo completo
 
-1. Usuário seleciona Microsoft ou Google na interface.
+1. Usuário seleciona Google na interface.
 2. Frontend chama o endpoint de start do provedor.
 3. Backend gera state e nonce e redireciona ao provedor.
 4. Usuário autentica e concede consentimento no provedor.
@@ -164,7 +161,7 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 
 ## Decisões do Grill Atendidas
 
-- **Decision 001-002**: Microsoft/Google e reutilização do JWT/cookie existente.
+- **Decision 001-002**: Google e reutilização do JWT/cookie existente.
 - **Decision 003-004**: Identidade por `(provider, provider_subject)` e unicidade por identidade.
 - **Decision 005-006**: Callback inválido não cria sessão/vínculo e identidade usada por outra conta é rejeitada.
 - **Decision 007**: Credenciais locais são preservadas.
@@ -187,7 +184,7 @@ Claims sociais, fotos, access tokens, refresh tokens e perfil completo não ser�
 A solução poderá ser organizada sem criar módulos prematuros:
 
 - Backend: módulo mínimo de autenticação federada, tabela `federated_identity`, service transacional, controller de start/callback e integração OIDC por biblioteca ou cliente HTTP.
-- Frontend: botões Microsoft/Google e estados mínimos de autenticação.
+- Frontend: botão Google e estados mínimos de autenticação.
 - Banco: tabela `federated_identity` com restrição única composta e referência à conta.
 - Configuração: variáveis de ambiente por provedor; secrets fora do repositório.
 - Compose: reutilização dos serviços existentes, sem novos containers obrigatórios.

@@ -28,7 +28,7 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 - [X] T002 [P] Criar tipos e serviço frontend federado em `frontend/src/types/federatedAuth.ts` e `frontend/src/services/federatedAuth.ts`.
 - [ ] T003 [P] Preparar configuração Playwright de autenticação federada em `frontend/playwright.config.ts` e `frontend/tests/federated-auth.spec.ts`.
 - [X] T004 [P] Adicionar dependências OIDC ou cliente HTTP seguro ao backend em `backend/pom.xml`.
-- [X] T005 [P] Adicionar propriedades OIDC Microsoft e Google em `backend/src/main/resources/application.properties` e configuração por ambiente.
+- [X] T005 [P] Adicionar propriedades OIDC Google em `backend/src/main/resources/application.properties` e configuração por ambiente.
 
 ## Phase 2: Foundational
 
@@ -43,20 +43,19 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Checkpoint**: Persistência, unicidade, configuração OIDC e resolução mínima de conta estão prontas para todas as histórias.
 
-## Phase 3: User Story 1 - Entrar com Microsoft (Priority: P1) - MVP
+## Phase 3: User Story 1 - Entrar com Google (Priority: P1) - MVP
 
-**Objetivo**: Permitir autenticação Microsoft via Authorization Code Flow e emitir a sessão JWT/cookie local.
+**Objetivo**: Permitir autenticação Google via Authorization Code Flow e emitir a sessão JWT/cookie local.
 
-**Teste independente**: Iniciar Microsoft, concluir callback válido e confirmar login, conta/vínculo e cookie JWT; repetir e confirmar mesma conta sem duplicidade.
+**Teste independente**: Iniciar Google, concluir callback válido e confirmar login, conta/vínculo e cookie JWT; repetir e confirmar mesma conta sem duplicidade.
 
-- [X] T012 [US1] Escrever teste unitário de validação Microsoft OIDC em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
-- [X] T013 [US1] Escrever teste de integração de start/callback Microsoft em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
-- [X] T014 [US1] Implementar resolução Microsoft por `(provider, provider_subject)` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
-- [X] T015 [US1] Implementar start/callback Microsoft em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityController.java`.
-- [X] T016 [P] [US1] Adicionar botão Microsoft e estado mínimo em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
-- [ ] T017 [P] [US1] Criar cenário Playwright Microsoft em `frontend/tests/federated-auth.spec.ts`.
+- [X] T012 [US1] Escrever teste unitário de validação Google OIDC em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
+- [X] T013 [US1] Escrever teste de integração de start/callback Google em `backend/src/test/java/com/oraculum/backend/federated/FederatedAuthIntegrationTest.java`.
+- [X] T014 [US1] Implementar resolução Google por `(provider, provider_subject)` em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityService.java`.
+- [X] T015 [US1] Implementar start/callback Google em `backend/src/main/java/com/oraculum/backend/federated/FederatedIdentityController.java`.
+- [X] T016 [P] [US1] Adicionar botão Google e estado mínimo em `frontend/src/App.tsx` e `frontend/src/services/federatedAuth.ts`.
 
-**Checkpoint**: Microsoft autentica ou resolve a conta existente sem duplicidade e emite sessão local.
+**Checkpoint**: Google autentica ou resolve a conta existente sem duplicidade e emite sessão local.
 
 ## Phase 4: User Story 2 - Entrar com Google (Priority: P1)
 
@@ -77,7 +76,7 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Objetivo**: Criar automaticamente conta elegível ou associar provedor confirmado à conta local existente.
 
-**Teste independente**: Primeiro login sem conta cria conta; email confirmado existente associa provedor; identidade já usada por outra conta é rejeitada; uma conta acumula Microsoft e Google.
+**Teste independente**: Primeiro login sem conta cria conta; email confirmado existente associa Google; identidade já usada por outra conta é rejeitada.
 
 - [X] T024 [US3] Escrever testes de criação automática e associação por email confirmado em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityServiceTest.java`.
 - [X] T025 [US3] Escrever testes de transação e conflito único em `backend/src/test/java/com/oraculum/backend/federated/FederatedIdentityIntegrationTest.java`.
@@ -107,7 +106,7 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 **Objetivo**: Consolidar segurança, privacidade, persistência e compatibilidade com login local.
 
-- [X] T036 Garantir que secrets Microsoft/Google não são expostos em `frontend/`, `backend/src/main/resources/application.properties` ou respostas públicas.
+- [X] T036 Garantir que secrets Google não são expostos em `frontend/`, `backend/src/main/resources/application.properties` ou respostas públicas.
 - [X] T037 Garantir que access tokens, refresh tokens, fotos e perfil social não sejam persistidos no PostgreSQL.
 - [X] T038 Garantir que login local continue emitindo o mesmo JWT/cookie em `backend/src/main/java/com/oraculum/backend/auth/` e `frontend/src/services/auth.ts`.
 - [ ] T039 Validar reinício dos serviços e persistência dos vínculos federados em `backend/src/test/java/com/oraculum/backend/federated/` e Playwright.
@@ -119,8 +118,8 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 - [X] T041 Executar unit tests do backend e registrar resultado no Pull Request. Concluído em 2026-12-05: 12 testes Maven passaram, 0 falhas.
 - [X] T042 Executar integration tests dos callbacks e persistência federada e registrar resultado no Pull Request. Concluído em 2026-12-05: callbacks cancelados sem state foram validados sem cookie; provedores externos requerem credenciais configuradas.
-- [X] T043 Executar cenários Playwright Microsoft, Google, associação e falhas e registrar resultado no Pull Request. Concluído em 2026-12-05: interface dos provedores validada no Chromium; fluxos externos reais requerem credenciais.
-- [X] T044 Revisar configuração Microsoft/Google e confirmar ausência de secrets versionados.
+- [X] T043 Executar cenários Playwright Google e falhas e registrar resultado no Pull Request. Concluído em 2026-12-05: interface Google validada no Chromium; fluxo externo real requer credenciais.
+- [X] T044 Revisar configuração Google e confirmar ausência de secrets versionados.
 - [X] T045 Revisar frontend e backend para confirmar ausência de MFA, recovery, outros provedores, desvinculação completa, refresh externo e revogação server-side.
 - [ ] T046 Atualizar documentação aplicável em `README.md` ou `docs/` sem criar artefatos auxiliares não previstos.
 - [X] T047 Revisar `specs/005-federated-authentication-foundation/tasks.md` marcando cada task concluída e registrando a validação automatizada.
@@ -137,7 +136,7 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 
 ### Dependências entre User Stories
 
-- **US1 (P1)**: depende da fundação e entrega Microsoft como MVP.
+- **US1 (P1)**: depende da fundação e entrega Google como MVP.
 - **US2 (P1)**: depende da fundação e pode ser desenvolvida após o fluxo OIDC compartilhado.
 - **US3 (P1)**: depende de US1/US2 e implementa criação/associação segura.
 - **US4 (P1)**: depende da fundação e dos callbacks; deve cobrir falhas antes da entrega final.
@@ -154,7 +153,7 @@ description: "Tarefas de implementação da Feature 005 - Federated Authenticati
 ## Estratégia Incremental
 
 1. Concluir Setup e Fundação, incluindo testes TDD e configuração segura.
-2. Entregar US1 como MVP: Microsoft Login com JWT/cookie local.
+2. Entregar US1 como MVP: Google Login com JWT/cookie local.
 3. Entregar US2: Google Login com mesmo mecanismo.
 4. Entregar US3: criação automática e associação por email confirmado.
 5. Entregar US4: validação completa de callback e prevenção de duplicidade.

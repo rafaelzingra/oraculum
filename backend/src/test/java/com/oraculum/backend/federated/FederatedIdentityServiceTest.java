@@ -36,13 +36,13 @@ class FederatedIdentityServiceTest {
         FederatedIdentityService service = new FederatedIdentityService(federatedRepository, userRepository, new AuthValidator());
         UUID accountId = UUID.randomUUID();
 
-        when(federatedRepository.findAccountId("microsoft", "subject-1"))
+        when(federatedRepository.findAccountId("google", "subject-1"))
                 .thenReturn(Optional.empty());
         User user = new User(accountId, "user@example.com", null, null);
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
 
-        assertEquals(accountId, service.resolve("microsoft", "subject-1", "user@example.com", true));
-        verify(federatedRepository).link("microsoft", "subject-1", accountId);
+        assertEquals(accountId, service.resolve("google", "subject-1", "user@example.com", true));
+        verify(federatedRepository).link("google", "subject-1", accountId);
     }
 
     @Test

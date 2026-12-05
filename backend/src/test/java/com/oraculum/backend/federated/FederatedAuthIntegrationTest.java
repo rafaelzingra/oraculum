@@ -18,8 +18,8 @@ class FederatedAuthIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    void cancelledMicrosoftCallbackDoesNotCreateSession() throws Exception {
-        mockMvc.perform(get("/auth/federated/microsoft/callback")
+    void cancelledGoogleCallbackDoesNotCreateSession() throws Exception {
+        mockMvc.perform(get("/auth/federated/google/callback")
                         .param("error", "access_denied")
                         .param("state", "invalid"))
                 .andExpect(status().isFound())
