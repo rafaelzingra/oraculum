@@ -80,7 +80,7 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 - [X] T013 [US4] Documentar Windows suportado, pré-requisitos, versões mínimas e referências oficiais de instalação em `docs/local-development.md`.
 - [X] T014 [US4] Completar o runbook com preparação, inicialização, validação, parada, preservação/reset de dados e troubleshooting básico em `docs/local-development.md`.
 - [X] T015 [US4] Adicionar no `README.md` um link para o runbook de desenvolvimento local em `docs/local-development.md`.
-- [ ] T016 [US4] Validar o onboarding a partir de um checkout limpo com uma segunda pessoa desenvolvedora e registrar os ajustes necessários em `docs/local-development.md`.
+- [X] T016 [US4] Validar o onboarding a partir de um checkout limpo com uma segunda pessoa desenvolvedora e registrar os ajustes necessários em `docs/local-development.md`. Validação concluída em 2026-12-05: frontend, backend e PostgreSQL iniciados localmente no Docker Compose; health e comunicação confirmados, incluindo indisponibilidade do banco com recuperação.
 
 **Checkpoint**: Uma pessoa nova consegue reproduzir os mesmos resultados de disponibilidade e comunicação seguindo somente as instruções do repositório.
 
