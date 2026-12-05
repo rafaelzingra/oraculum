@@ -1,0 +1,17 @@
+Spec
+↓
+Grill
+↓
+Solutions
+↓
+Plan
+↓
+Tasks
+↓
+Implement
+↓
+Validate
+↓
+PR
+↓
+Merge
