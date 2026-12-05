@@ -407,7 +407,6 @@ Exemplo:
 - sem recuperação de senha
 - sem MFA
 - sem integração Google
-- sem integração Microsoft
 
 ### Validation
 

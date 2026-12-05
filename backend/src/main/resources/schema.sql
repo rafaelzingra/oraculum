@@ -1,9 +1,12 @@
 CREATE TABLE IF NOT EXISTS app_user (
     id UUID PRIMARY KEY,
     email VARCHAR(320) NOT NULL UNIQUE,
-    password_hash VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(100),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE app_user
+    ALTER COLUMN password_hash DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS family (
     id UUID PRIMARY KEY,
@@ -28,3 +31,15 @@ CREATE TABLE IF NOT EXISTS family_member (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_family_member_family FOREIGN KEY (family_id) REFERENCES family(id)
 );
+
+CREATE TABLE IF NOT EXISTS federated_identity (
+    provider VARCHAR(32) NOT NULL,
+    provider_subject VARCHAR(255) NOT NULL,
+    account_id UUID NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_federated_identity UNIQUE (provider, provider_subject),
+    CONSTRAINT fk_federated_identity_account FOREIGN KEY (account_id) REFERENCES app_user(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_federated_identity_account
+    ON federated_identity(account_id);

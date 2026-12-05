@@ -322,7 +322,6 @@ Objetivo:
 
 Objetivo:
 
-- Microsoft Login
 - Google Login
 - Associação com usuários existentes
 - Base para integrações futuras

@@ -6,13 +6,13 @@
 
 **Status**: Draft
 
-**Input**: Adicionar login federado com Microsoft e Google, associar identidades externas a contas existentes e estabelecer a base para futuras integrações de autenticação.
+**Input**: Adicionar login federado com Google, associar identidades externas a contas existentes e estabelecer a base para futuras integrações de autenticação.
 
 ## Contexto
 
 As Features anteriores disponibilizaram ambiente local, identidade persistida por email e senha e uma fundação de família e membros. A autenticação atual usa JWT em cookie HttpOnly.
 
-A Feature 005 amplia essa fundação permitindo que uma pessoa se autentique por provedores externos Microsoft e Google. A especificação não define detalhes técnicos de integração, vínculo ou interface enquanto essas decisões não forem resolvidas nas fases seguintes.
+A Feature 005 amplia essa fundação permitindo que uma pessoa se autentique pelo provedor externo Google. A especificação não define detalhes técnicos de integração, vínculo ou interface enquanto essas decisões não forem resolvidas nas fases seguintes.
 
 ## Clarificações
 
@@ -27,31 +27,18 @@ A Feature 005 amplia essa fundação permitindo que uma pessoa se autentique por
 
 ## Objetivo
 
-Permitir autenticação federada por Microsoft e Google e associar cada identidade externa à conta do Oraculum correspondente, reutilizando a sessão local baseada em JWT já existente.
+Permitir autenticação federada por Google e associar a identidade externa à conta do Oraculum correspondente, reutilizando a sessão local baseada em JWT já existente.
 
 ## Escopo
 
-- Iniciar login pelo Microsoft.
 - Iniciar login pelo Google.
 - Receber autenticação federada pelo sistema.
 - Criar ou associar uma conta do Oraculum a partir de uma identidade federada.
 - Reutilizar o JWT e cookie HttpOnly existentes após autenticação federada válida.
-- Interface mínima com opções Microsoft e Google.
+- Interface mínima com opção Google.
 - Impedir associação ambígua entre contas e provedores externos.
 
 ## Histórias de Usuário e Testes
-
-### História de Usuário 1 - Entrar com Microsoft (Prioridade: P1)
-
-Como pessoa usuária, quero entrar no Oraculum pelo Microsoft para autenticar sem informar senha local.
-
-**Teste independente**: Iniciar o Microsoft Login, concluir autenticação válida e confirmar acesso autenticado ao Oraculum sem criar uma conta local duplicada.
-
-**Cenários de Aceitação**:
-
-1. **Dado** uma identidade Microsoft válida, **Quando** ela corresponder a uma conta existente elegível, **Então** o usuário será autenticado no Oraculum.
-2. **Dado** uma identidade Microsoft válida sem conta existente elegível, **Quando** o usuário concluir o consentimento, **Então** uma conta poderá ser criada conforme regras definidas no Grill.
-3. **Dado** uma identidade Microsoft inválida, ausente ou negada, **Quando** o usuário retornar ao sistema, **Então** a autenticação será rejeitada sem alterar contas.
 
 ### História de Usuário 2 - Entrar com Google (Prioridade: P1)
 
@@ -102,8 +89,7 @@ Como pessoa usuária, quero que uma identidade federada não produza contas dupl
 
 ## Requisitos Funcionais
 
-- **FR-001**: O sistema DEVE suportar autenticação federada por Microsoft.
-- **FR-002**: O sistema DEVE suportar autenticação federada por Google.
+- **FR-001**: O sistema DEVE suportar autenticação federada por Google.
 - **FR-003**: O sistema DEVE reutilizar o mecanismo JWT/cookie HttpOnly existente após autenticação federada válida.
 - **FR-004**: O sistema DEVE associar uma identidade externa a uma conta do Oraculum conforme regras aprovadas.
 - **FR-005**: O sistema DEVE impedir uma identidade externa de ser associada a mais de uma conta ativa.
@@ -133,13 +119,12 @@ Como pessoa usuária, quero que uma identidade federada não produza contas dupl
 
 ## Critérios de Aceitação
 
-- **CA-001**: Microsoft Login autentica ou cria/vincula conta conforme regras aprovadas.
-- **CA-002**: Google Login autentica ou cria/vincula conta conforme regras aprovadas.
+- **CA-001**: Google Login autentica ou cria/vincula conta conforme regras aprovadas.
 - **CA-003**: Reentrada pela mesma identidade não cria conta duplicada.
 - **CA-004**: Uma identidade externa não pode ser associada a duas contas.
 - **CA-005**: Callback negado ou inválido não cria sessão nem vínculo.
 - **CA-006**: Conta local preservada não é substituída por vínculo externo.
-- **CA-007**: Nenhum provedor externo além de Microsoft e Google é incluído.
+- **CA-007**: Nenhum provedor externo além de Google é incluído.
 - **CA-008**: Nenhum recurso fora da autenticação federada é incluído.
 
 ## Requisitos Não Funcionais
@@ -152,8 +137,7 @@ Como pessoa usuária, quero que uma identidade federada não produza contas dupl
 
 ## Critérios de Sucesso
 
-- **SC-001**: Uma pessoa entra pelo Microsoft e recebe a sessão JWT local válida.
-- **SC-002**: Uma pessoa entra pelo Google e recebe a sessão JWT local válida.
+- **SC-001**: Uma pessoa entra pelo Google e recebe a sessão JWT local válida.
 - **SC-003**: Identidade federada retorna à mesma conta em entradas posteriores.
 - **SC-004**: Identidade já associada não pode ser vinculada a outra conta.
 - **SC-005**: Nenhuma credencial local é removida ou substituída por autenticação externa.
@@ -171,5 +155,5 @@ Como pessoa usuária, quero que uma identidade federada não produza contas dupl
 ## Premissas
 
 - A Feature 002 já fornece conta local, JWT e cookie HttpOnly.
-- Microsoft e Google são os únicos provedores desta feature.
+- Google é o único provedor desta feature.
 - Detalhes de registro de aplicativo, redirect, email confirmado e vinculação serão definidos nas fases seguintes.

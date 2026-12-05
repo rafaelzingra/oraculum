@@ -6,7 +6,7 @@
 
 ## Summary
 
-Implementar autenticação federada com Microsoft e Google usando Authorization Code Flow com OIDC. O backend validará `state`, `nonce`, assinatura, issuer, audience e expiração; resolverá ou criará a conta Oraculum; persistirá uma identidade federada mínima; e emitirá o JWT/cookie HttpOnly existente da Feature 002. O frontend adicionará botões mínimos Microsoft e Google sem substituir o login local.
+Implementar autenticação federada com Google usando Authorization Code Flow com OIDC. O backend validará `state`, `nonce`, assinatura, issuer, audience e expiração; resolverá ou criará a conta Oraculum; persistirá uma identidade federada mínima; e emitirá o JWT/cookie HttpOnly existente da Feature 002. O frontend adicionará um botão Google mínimo sem substituir o login local.
 
 ## Technical Context
 
@@ -16,7 +16,7 @@ Implementar autenticação federada com Microsoft e Google usando Authorization 
 
 **Storage**: PostgreSQL existente. Nova tabela `federated_identity` com `provider`, `provider_subject`, `account_id` e `created_at`, restrição única composta em `(provider, provider_subject)` e referência a `app_user.id`.
 
-**Testing**: A partir da Feature 004, testes automatizados são obrigatórios. Unit tests validarão resolução de conta e identidade; integration tests validarão callbacks, validação de tokens, criação/associação transacional e cookie JWT; Playwright validará iniciar login Microsoft/Google, sucesso, cancelamento e falha pública.
+**Testing**: A partir da Feature 004, testes automatizados são obrigatórios. Unit tests validarão resolução de conta e identidade; integration tests validarão callbacks, validação de tokens, criação/associação transacional e cookie JWT; Playwright validará iniciar login Google, sucesso, cancelamento e falha pública.
 
 **Target Platform**: Ambiente local Windows 11 com Docker Compose; futura configuração de ambientes externos deverá registrar redirect URIs reais.
 
@@ -24,7 +24,7 @@ Implementar autenticação federada com Microsoft e Google usando Authorization 
 
 **Performance Goals**: Não há metas de throughput ou latência. O objetivo é um fluxo federado pequeno, seguro e verificável.
 
-**Constraints**: Somente Microsoft e Google; Authorization Code Flow com OIDC; identidade por `(provider, provider_subject)`; conta nova automaticamente sem conta elegível; associação automática por email confirmado elegível; conta pode possuir vários provedores; nenhum token externo persistido; nenhum MFA, recovery, perfil social ou revogação server-side.
+**Constraints**: Somente Google; Authorization Code Flow com OIDC; identidade por `(provider, provider_subject)`; conta nova automaticamente sem conta elegível; associação automática por email confirmado elegível; conta pode possuir vários provedores; nenhum token externo persistido; nenhum MFA, recovery, perfil social ou revogação server-side.
 
 **Scale/Scope**: Endpoints start/callback por provedor, tabela mínima de identidade, resolução/associação transacional de conta, emissão de JWT/cookie existente e interface mínima.
 
@@ -49,7 +49,7 @@ As decisões necessárias já estão resolvidas nos artefatos da feature.
 
 - **Identidade**: par `(provider, provider_subject)` é a chave da identidade federada.
 - **Associação**: primeiro login elegível cria conta; email confirmado liga provedor à conta local elegível; uma conta pode acumular provedores.
-- **OIDC**: Authorization Code Flow para Microsoft e Google com state e nonce gerados pelo backend.
+- **OIDC**: Authorization Code Flow para Google com state e nonce gerados pelo backend.
 - **Validação**: assinatura, issuer, audience, expiration e nonce devem ser validados antes de conta/vínculo/sessão.
 - **Persistência**: tabela mínima `federated_identity`; identidade não persistirá tokens ou perfil social.
 - **Sessão**: somente após persistência consistente será emitido JWT/cookie HttpOnly existente.
@@ -62,28 +62,28 @@ As decisões necessárias já estão resolvidas nos artefatos da feature.
 ### Data Model
 
 - `federated_identity`:
-  - `provider`: `microsoft` ou `google`.
+  - `provider`: `google`.
   - `provider_subject`: identificador externo validado da claim `sub`.
   - `account_id`: referência a `app_user.id`.
   - `created_at`: data de criação do vínculo.
 - Restrição única composta em `(provider, provider_subject)`.
-- `account_id` não é único, pois uma conta pode possuir Microsoft e Google.
+- `account_id` não é único, pois uma conta pode possuir múltiplas identidades Google no futuro, mas esta fundação não define múltiplos assuntos Google.
 - Nenhum campo de access token, refresh token, foto ou perfil social será criado.
 
 ### Interface Contract
 
 - `GET /auth/federated/{provider}/start`: inicia o redirect OIDC.
 - `GET /auth/federated/{provider}/callback`: recebe `code` e `state`, valida o fluxo e autentica ou associa.
-- Apenas `microsoft` e `google` serão aceitos.
+- Apenas `google` será aceito.
 - O backend não aceitará `provider_subject`, `email` ou `accountId` enviados pelo frontend para alterar vínculo.
 - Sucesso emitirá cookie JWT HttpOnly existente.
 - Falhas públicas serão genéricas para callback, token, estado, dados insuficientes ou conflito.
 
 ### Quickstart Validation
 
-1. Configurar app Microsoft e Google com redirect URIs locais.
+1. Configurar app Google com redirect URI local.
 2. Registrar uma conta local existente com email confirmado pelo provedor no teste.
-3. Iniciar login federado Microsoft e concluir consentimento válido.
+3. Iniciar login federado Google e concluir consentimento válido.
 4. Confirmar criação automática ou associação à conta elegível conforme o cenário.
 5. Confirmar emissão do cookie JWT local e acesso a `/auth/me`.
 6. Repetir login pelo mesmo `(provider, provider_subject)` e confirmar mesma conta sem duplicidade.
@@ -147,4 +147,4 @@ specs/005-federated-authentication-foundation/
 
 ## Complexity Tracking
 
-Não há violações da constituição que exijam justificativa. A tabela `federated_identity`, a transação de conta/vínculo e a validação OIDC são necessárias para implementar Microsoft/Google com unicidade e segurança mínima.
+Não há violações da constituição que exijam justificativa. A tabela `federated_identity`, a transação de conta/vínculo e a validação OIDC são necessárias para implementar Google com unicidade e segurança mínima.

@@ -3,6 +3,7 @@ import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { getHealthStatus, type HealthStatus } from './services/health'
 import { createFamily, getCurrentFamily } from './services/family'
 import { createFamilyMember, listFamilyMembers, removeFamilyMember, updateMemberResponsible } from './services/member'
+import { startFederatedLogin } from './services/federatedAuth'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
 import type { FamilyMember } from './types/member'
@@ -25,6 +26,9 @@ function App() {
     let cancelled = false
 
     async function checkStatus() {
+      const federatedError = new URLSearchParams(window.location.search).get('federatedError')
+      if (federatedError && !cancelled) setMessage(federatedError)
+
       const [nextHealth, authStatus] = await Promise.all([getHealthStatus(), getCurrentUser()])
       if (cancelled) return
       setHealth(nextHealth)
@@ -165,6 +169,9 @@ function App() {
             <div className="form-actions">
               <button type="button" onClick={() => void handleRegister()}>Register</button>
               <button type="button" onClick={() => void handleLogin()}>Sign in</button>
+            </div>
+            <div className="federated-actions">
+              <button type="button" onClick={() => startFederatedLogin('google')}>Sign in with Google</button>
             </div>
           </form>
         )}

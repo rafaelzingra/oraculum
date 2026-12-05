@@ -150,9 +150,18 @@
   color: #173528;
 }
 
-.form-actions {
+.form-actions,
+.federated-actions {
   display: flex;
   gap: 12px;
+}
+
+.federated-actions {
+  padding-top: 4px;
+}
+
+.federated-actions button {
+  flex: 1;
 }
 
 .auth-panel button {
