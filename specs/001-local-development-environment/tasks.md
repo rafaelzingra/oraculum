@@ -24,17 +24,17 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 
 **Objetivo**: Inicializar os projetos frontend e backend e seus contextos de desenvolvimento.
 
-- [ ] T001 [P] Inicializar a aplicação React, Vite e TypeScript em `frontend/package.json`, `frontend/index.html` e `frontend/src/main.tsx`.
-- [ ] T002 [P] Inicializar a aplicação Spring Boot e Maven Wrapper em `backend/pom.xml`, `backend/mvnw`, `backend/mvnw.cmd` e `backend/src/main/java/com/oraculum/OraculumApplication.java`.
-- [ ] T003 [P] Criar a imagem de desenvolvimento do frontend em `frontend/Dockerfile`.
-- [ ] T004 [P] Criar a imagem de desenvolvimento do backend em `backend/Dockerfile`.
+- [X] T001 [P] Inicializar a aplicação React, Vite e TypeScript em `frontend/package.json`, `frontend/index.html` e `frontend/src/main.tsx`.
+- [X] T002 [P] Inicializar a aplicação Spring Boot e Maven Wrapper em `backend/pom.xml`, `backend/mvnw`, `backend/mvnw.cmd` e `backend/src/main/java/com/oraculum/backend/BackendApplication.java`.
+- [X] T003 [P] Criar a imagem de desenvolvimento do frontend em `frontend/Dockerfile`.
+- [X] T004 [P] Criar a imagem de desenvolvimento do backend em `backend/Dockerfile`.
 
 ## Phase 2: Foundational
 
 **Objetivo**: Preparar a orquestração e a conectividade local necessárias a todas as histórias.
 
-- [ ] T005 Criar `compose.yaml` com serviços separados para frontend, backend e PostgreSQL, rede interna, portas locais e volume nomeado para os dados do banco.
-- [ ] T006 Configurar a conexão local do backend com PostgreSQL em `backend/src/main/resources/application.yml` e `compose.yaml`, usando somente configuração de desenvolvimento.
+- [X] T005 Criar `compose.yaml` com serviços separados para frontend, backend e PostgreSQL, rede interna, portas locais e volume nomeado para os dados do banco.
+- [X] T006 Configurar a conexão local do backend com PostgreSQL em `backend/src/main/resources/application.properties` e `compose.yaml`, usando somente configuração de desenvolvimento.
 
 **Checkpoint**: Os três serviços podem ser iniciados juntos e o backend consegue alcançar o banco.
 
@@ -44,8 +44,8 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 
 **Teste independente**: Em Windows 11 com pré-requisitos instalados, seguir o comando documentado e confirmar que frontend, backend e PostgreSQL iniciam; encerrar normalmente e confirmar que o volume de dados permanece.
 
-- [ ] T007 [US1] Configurar em `compose.yaml`, `frontend/Dockerfile` e `backend/Dockerfile` os comandos de desenvolvimento, dependências de inicialização e mounts de código necessários para subir os três serviços juntos.
-- [ ] T008 [US1] Documentar o comando único de inicialização, endereços locais e parada normal em `docs/local-development.md`.
+- [X] T007 [US1] Configurar em `compose.yaml`, `frontend/Dockerfile` e `backend/Dockerfile` os comandos de desenvolvimento, dependências de inicialização e mounts de código necessários para subir os três serviços juntos.
+- [X] T008 [US1] Documentar o comando único de inicialização, endereços locais e parada normal em `docs/local-development.md`.
 
 **Checkpoint**: Uma pessoa consegue iniciar e parar o ambiente local seguindo um comando documentado, sem remover os dados persistidos.
 
@@ -55,7 +55,7 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 
 **Teste independente**: Consultar o endpoint com o backend e o banco disponíveis; tornar o banco indisponível e confirmar que a resposta deixa de indicar saúde. Confirmar também que detalhes de conexão não são expostos.
 
-- [ ] T009 [US2] Adicionar Spring Boot Actuator e configurar a exposição segura do health check em `backend/pom.xml` e `backend/src/main/resources/application.yml`.
+- [X] T009 [US2] Adicionar Spring Boot Actuator e configurar a exposição segura do health check em `backend/pom.xml` e `backend/src/main/resources/application.properties`.
 
 **Checkpoint**: O endpoint distingue estado saudável de indisponibilidade do banco sem incluir o frontend no cálculo.
 
@@ -65,9 +65,9 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 
 **Teste independente**: Abrir o frontend com a API disponível e verificar o estado exibido; tornar a API inacessível e confirmar que a interface não indica sucesso.
 
-- [ ] T010 [P] [US3] Configurar o proxy local da API no Vite em `frontend/vite.config.ts`.
-- [ ] T011 [P] [US3] Criar o cliente de consulta do health check em `frontend/src/services/health.ts`.
-- [ ] T012 [US3] Apresentar estados saudável, não saudável e API não consultável em `frontend/src/App.tsx` usando o cliente de `frontend/src/services/health.ts`.
+- [X] T010 [P] [US3] Configurar o proxy local da API no Vite em `frontend/vite.config.ts`.
+- [X] T011 [P] [US3] Criar o cliente de consulta do health check em `frontend/src/services/health.ts`.
+- [X] T012 [US3] Apresentar estados saudável, não saudável e API não consultável em `frontend/src/App.tsx` usando o cliente de `frontend/src/services/health.ts`.
 
 **Checkpoint**: O frontend apenas apresenta a resposta da API e não calcula a saúde do backend.
 
@@ -77,9 +77,9 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 
 **Teste independente**: Uma segunda pessoa desenvolvedora parte de um checkout limpo, prepara a máquina usando as referências documentadas, inicia, valida e encerra o ambiente sem orientação externa ao repositório.
 
-- [ ] T013 [US4] Documentar Windows suportado, pré-requisitos, versões mínimas e referências oficiais de instalação em `docs/local-development.md`.
-- [ ] T014 [US4] Completar o runbook com preparação, inicialização, validação, parada, preservação/reset de dados e troubleshooting básico em `docs/local-development.md`.
-- [ ] T015 [US4] Adicionar no `README.md` um link para o runbook de desenvolvimento local em `docs/local-development.md`.
+- [X] T013 [US4] Documentar Windows suportado, pré-requisitos, versões mínimas e referências oficiais de instalação em `docs/local-development.md`.
+- [X] T014 [US4] Completar o runbook com preparação, inicialização, validação, parada, preservação/reset de dados e troubleshooting básico em `docs/local-development.md`.
+- [X] T015 [US4] Adicionar no `README.md` um link para o runbook de desenvolvimento local em `docs/local-development.md`.
 - [ ] T016 [US4] Validar o onboarding a partir de um checkout limpo com uma segunda pessoa desenvolvedora e registrar os ajustes necessários em `docs/local-development.md`.
 
 **Checkpoint**: Uma pessoa nova consegue reproduzir os mesmos resultados de disponibilidade e comunicação seguindo somente as instruções do repositório.
@@ -88,7 +88,7 @@ description: "Tarefas de implementação da Feature 001 - Local Development Envi
 
 **Objetivo**: Conferir consistência do ambiente local e aderência ao escopo.
 
-- [ ] T017 Revisar `compose.yaml`, `backend/src/main/resources/application.yml` e `docs/local-development.md` para confirmar que há somente os três serviços previstos, nenhuma credencial de produção e nenhuma instrução fora do escopo da Feature 001.
+- [X] T017 Revisar `compose.yaml`, `backend/src/main/resources/application.properties` e `docs/local-development.md` para confirmar que há somente os três serviços previstos, nenhuma credencial de produção e nenhuma instrução fora do escopo da Feature 001.
 
 ## Dependências e Ordem de Execução
 
