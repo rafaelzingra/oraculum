@@ -11,6 +11,10 @@ export default defineConfig({
         target: 'http://backend:8080',
         changeOrigin: true,
       },
+      '/auth': {
+        target: 'http://backend:8080',
+        changeOrigin: true,
+      },
     },
   },
 })

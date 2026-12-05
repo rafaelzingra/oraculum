@@ -88,12 +88,122 @@
   font-size: 14px;
 }
 
-@media (max-width: 480px) {
-  .health-shell {
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(320px, 560px);
+  place-content: center;
+  gap: 24px;
+  padding: 32px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.88)),
+    repeating-linear-gradient(0deg, transparent, transparent 31px, #d7dfda 32px),
+    repeating-linear-gradient(90deg, #f2f5f3, #f2f5f3 31px, #d7dfda 32px);
+}
+
+.status-panel,
+.auth-panel {
+  border: 1px solid #cbd5ce;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(31, 54, 43, 0.12);
+}
+
+.status-panel {
+  align-self: start;
+  padding: 24px;
+}
+
+.auth-panel {
+  display: grid;
+  gap: 20px;
+  padding: 32px;
+}
+
+.auth-panel h1 {
+  margin: 0;
+  color: #173528;
+  font-size: 36px;
+  letter-spacing: 0;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 8px;
+  color: #2b3d34;
+  font-weight: 700;
+}
+
+.auth-form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #b9c7bf;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #ffffff;
+  color: #173528;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.auth-panel button {
+  min-height: 44px;
+  border: 1px solid #28765a;
+  border-radius: 4px;
+  padding: 10px 16px;
+  background: #28765a;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.authenticated-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid #8ec7a9;
+  border-radius: 4px;
+  padding: 16px;
+  background: #edf8f2;
+}
+
+.authenticated-state p {
+  margin: 0;
+  color: #173528;
+}
+
+.auth-message {
+  margin: 0;
+  color: #66766e;
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    grid-template-columns: 1fr;
     padding: 16px;
   }
 
-  .health-panel {
+  .auth-panel {
     padding: 24px 20px;
+  }
+
+  .auth-panel h1 {
+    font-size: 28px;
+  }
+
+  .form-actions,
+  .authenticated-state {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

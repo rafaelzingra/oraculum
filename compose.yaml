@@ -21,6 +21,8 @@ services:
       DB_USERNAME: oraculum
       DB_PASSWORD: oraculum
       SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+      JWT_SECRET: "oraculum-local-development-secret-at-least-32-characters"
+      JWT_EXPIRATION_SECONDS: "14400"
     volumes:
       - ./backend:/workspace
       - backend-maven-cache:/root/.m2
