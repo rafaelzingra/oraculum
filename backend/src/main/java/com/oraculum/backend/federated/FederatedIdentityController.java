@@ -46,6 +46,7 @@ public class FederatedIdentityController {
     @Value("${google.oidc.client-id:}") private String googleClientId;
     @Value("${google.oidc.client-secret:}") private String googleClientSecret;
     @Value("${google.oidc.redirect-uri:http://localhost:8080/auth/federated/google/callback}") private String googleRedirectUri;
+    @Value("${app.frontend-url:http://localhost:5173}") private String frontendUrl;
 
     private final ConcurrentHashMap<String, PendingLogin> pending = new ConcurrentHashMap<>();
     private final RestTemplate restTemplate = new RestTemplate();
@@ -148,7 +149,7 @@ public class FederatedIdentityController {
                     .build();
 
             return ResponseEntity.status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, "/")
+                    .header(HttpHeaders.LOCATION, frontendUrl + "/?federatedSuccess=true")
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
         } catch (Exception exception) {
@@ -208,7 +209,7 @@ public class FederatedIdentityController {
     }
 
     private ResponseEntity<?> redirectFailure(String message) {
-        String location = UriComponentsBuilder.fromPath("/")
+        String location = UriComponentsBuilder.fromHttpUrl(frontendUrl)
                 .queryParam("federatedError", message)
                 .build().encode().toUriString();
         return ResponseEntity.status(HttpStatus.FOUND)

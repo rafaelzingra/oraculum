@@ -17,12 +17,13 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DB_URL: jdbc:postgresql://postgresql:5432/oraculum
-      DB_USERNAME: oraculum
-      DB_PASSWORD: oraculum
+      DB_URL: "${DB_URL:-jdbc:postgresql://postgresql:5432/oraculum}"
+      DB_USERNAME: "${DB_USERNAME:-oraculum}"
+      DB_PASSWORD: "${DB_PASSWORD:-oraculum}"
       SPRING_DEVTOOLS_RESTART_ENABLED: "true"
-      JWT_SECRET: "oraculum-local-development-secret-at-least-32-characters"
-      JWT_EXPIRATION_SECONDS: "14400"
+      JWT_SECRET: "${JWT_SECRET:-oraculum-local-development-secret-at-least-32-characters}"
+      JWT_EXPIRATION_SECONDS: "${JWT_EXPIRATION_SECONDS:-14400}"
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5173}"
       MICROSOFT_OIDC_CLIENT_ID: "${MICROSOFT_OIDC_CLIENT_ID:-}"
       MICROSOFT_OIDC_CLIENT_SECRET: "${MICROSOFT_OIDC_CLIENT_SECRET:-}"
       MICROSOFT_OIDC_REDIRECT_URI: "${MICROSOFT_OIDC_REDIRECT_URI:-http://localhost:8080/auth/federated/microsoft/callback}"
@@ -40,9 +41,9 @@ services:
   postgresql:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: oraculum
-      POSTGRES_USER: oraculum
-      POSTGRES_PASSWORD: oraculum
+      POSTGRES_DB: "${POSTGRES_DB:-oraculum}"
+      POSTGRES_USER: "${POSTGRES_USER:-oraculum}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-oraculum}"
     volumes:
       - postgresql-data:/var/lib/postgresql/data
     healthcheck:
