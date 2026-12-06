@@ -150,11 +150,13 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Start backend and wait for health
         working-directory: backend
+        env:
+          DB_URL: jdbc:postgresql://127.0.0.1:1/oraculum_ci
         run: |
           chmod +x mvnw
           ./mvnw -B spring-boot:run > "$RUNNER_TEMP/backend.log" 2>&1 &
           backend_pid=$!
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 15); do
             if curl --fail --silent http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
               exit 0
             fi
@@ -164,7 +166,7 @@ jobs:
             fi
             sleep 2
           done
-          echo "::error::Backend did not become healthy within 180 seconds."
+          echo "::error::Backend did not become healthy within 30 seconds."
           exit 1
       - run: npm ci --no-audit
         working-directory: frontend
