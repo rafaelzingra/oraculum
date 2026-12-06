@@ -1,5 +1,6 @@
 name: CI
 
+# Temporary PR-update CI validation; do not merge.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
