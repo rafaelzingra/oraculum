@@ -706,3 +706,13 @@ A criação de uma feature deve produzir somente os artefatos do workflow oficia
 - tasks.md
 
 Artefatos adicionais somente com justificativa explícita e documentada.
+
+# Never wait for remote CI.
+
+GitHub Actions, Dependabot, CodeQL, check runs,
+workflow executions and pull request status checks
+are asynchronous external systems.
+
+The agent must never block waiting for them to finish.
+
+Record the workflow execution and continue.
