@@ -2,57 +2,100 @@
 
 ## Purpose
 
-Oraculum é uma plataforma para organização familiar que combina planejamento, controle doméstico, histórico de consumo e assistência inteligente baseada nos hábitos da família.
+Oraculum é uma plataforma de organização familiar que combina planejamento, calendário, compras domésticas, controle de despensa, histórico de preços, inteligência de consumo e assistência por linguagem natural.
 
-O objetivo é centralizar informações do cotidiano em um único lugar, permitindo planejamento, acompanhamento de compras, controle de despensa e geração de insights úteis para tomada de decisão.
+O objetivo é centralizar informações do cotidiano familiar em um único lugar, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
+
+A plataforma evolui gradualmente de um modelo baseado em entrada manual para recursos mais avançados de automação e inteligência artificial, mantendo simplicidade e utilidade como princípios centrais.
 
 ---
 
 # Product Principles
 
-1. Resolver problemas reais da rotina familiar.
+- Resolver problemas reais da rotina familiar.
+- Permitir entrada manual antes de qualquer automação.
+- Evoluir gradualmente com recursos de IA.
+- Priorizar simplicidade e utilidade.
+- Utilizar inteligência baseada nos dados históricos da própria família.
+- Evitar dependência de integrações externas para funcionalidades essenciais.
+- Construir recursos incrementais com valor imediato para os usuários.
+- Manter a família como principal boundary de segurança do sistema.
 
-2. Permitir entrada manual antes de qualquer automação.
+---
 
-3. Evoluir gradualmente com recursos de IA.
+# Core Domain
 
-4. Priorizar simplicidade e utilidade.
+## Family
 
-5. Utilizar inteligência baseada em dados históricos da própria família.
+Família é a entidade central do sistema.
+
+Todos os dados operacionais pertencem a uma família.
+
+Exemplos:
+
+- Membros
+- Eventos
+- Listas de compras
+- Compras realizadas
+- Produtos
+- Despensa
+- Histórico de preços
+- Insights
+- Assistentes
+
+### Security Boundary
+
+A família representa o principal boundary de segurança da aplicação.
+
+Todo acesso aos dados deve estar associado à família do usuário autenticado.
+
+Nenhum dado de uma família pode ser acessado por membros de outra família.
+
+---
+
+## Family Members
+
+Membros da família representam pessoas pertencentes ao núcleo familiar.
+
+Um membro da família:
+
+- Possui nome
+- Pode possuir data de nascimento
+- Pode possuir observações
+- Pode participar de eventos familiares
+
+Membros da família não possuem conta própria.
+
+Apenas usuários autenticados administram os membros da família.
 
 ---
 
 # Modules
 
-## Module 1 - Family Calendar
+## Module 1 - Family Management
 
 ### Objective
 
-Centralizar eventos e compromissos da família.
+Permitir criação e administração da família.
 
 ### Planned Features
 
-- Cadastro de compromissos
-- Visualização de calendário
-- Cadastro de aniversários
-- Cadastro de datas importantes
-- Cadastro de feriados personalizados
-
-### Future Integrations
-
-- Google Calendar
-- Outlook Calendar
+- Criação da família
+- Visualização da família
+- Atualização de dados da família
+- Gerenciamento de membros
+- Responsável principal
+- Convites futuros para usuários adicionais
 
 ### Future Scenarios
 
-- Quais compromissos tenho hoje?
-- Existem aniversários esta semana?
-- Quais eventos estão agendados para sábado?
-- Criar compromisso diretamente pela aplicação
+- Quem faz parte da família?
+- Quem é o responsável principal?
+- Quantos membros temos cadastrados?
 
 ---
 
-## Module 2 - Pantry and Shopping Intelligence
+## Module 2 - Shopping & Pantry Management
 
 ### Objective
 
@@ -69,33 +112,39 @@ Controlar compras domésticas, estoque da despensa e gerar inteligência sobre c
 #### Shopping List
 
 - Lista de compras
-- Marcar itens para compra
 - Itens recorrentes
+- Controle de status dos itens
+
+#### Stores
+
+- Cadastro de mercados
+- Cadastro de estabelecimentos
 
 #### Purchase Registration
 
 - Registro manual de compras
-- Associação ao mercado
+- Associação ao estabelecimento
 - Controle de quantidade
 - Controle de preço
-
-#### Receipt Processing
-
-- Upload de foto do cupom fiscal
-- Extração automática dos produtos
-- Extração automática dos preços
-
-#### Price History
-
-- Histórico de preços
-- Evolução de preços
-- Tendências de compra
 
 #### Pantry Control
 
 - Produtos disponíveis
 - Quantidade estimada
 - Última compra
+- Movimentação de estoque
+
+#### Receipt OCR
+
+- Upload de cupom fiscal
+- Extração automática de produtos
+- Extração automática de preços
+
+#### Price History
+
+- Histórico de preços
+- Evolução de preços
+- Comparação entre mercados
 
 #### Consumption Intelligence
 
@@ -110,14 +159,44 @@ Controlar compras domésticas, estoque da despensa e gerar inteligência sobre c
 - Quando comprei café pela última vez?
 - Qual mercado possui melhor histórico de preço para arroz?
 - Quais produtos estão faltando?
+- O que está acabando?
 
 ---
 
-## Module 3 - Family Insights
+## Module 3 - Family Calendar
 
 ### Objective
 
-Gerar insights sobre hábitos da família.
+Centralizar eventos e compromissos da família.
+
+### Planned Features
+
+- Cadastro de eventos
+- Visualização em calendário
+- Cadastro de aniversários
+- Cadastro de datas importantes
+- Eventos recorrentes básicos
+
+### Calendar Integration
+
+A única integração de calendário suportada será:
+
+- Google Calendar
+
+### Future Scenarios
+
+- Quais compromissos tenho hoje?
+- Existem aniversários esta semana?
+- Quais eventos estão agendados para sábado?
+- Criar compromisso diretamente pela aplicação
+
+---
+
+## Module 4 - Family Insights
+
+### Objective
+
+Gerar inteligência baseada nos dados coletados pela própria família.
 
 ### Planned Features
 
@@ -126,26 +205,29 @@ Gerar insights sobre hábitos da família.
 - Gastos por mercado
 - Produtos com aumento de preço
 - Produtos comprados com frequência
+- Evolução de hábitos de compra
 
 ### Future Scenarios
 
 - Quanto gastamos com supermercado este mês?
+- Qual mercado utilizamos com mais frequência?
 - O café aumentou de preço?
-- Qual mercado usamos com mais frequência?
+- Qual produto está ficando mais caro?
 
 ---
 
-## Module 4 - Smart Assistant
+## Module 5 - Smart Assistants
 
 ### Objective
 
-Permitir interação por linguagem natural.
+Permitir interação por linguagem natural utilizando os dados da própria família.
 
 ### Planned Features
 
 - Consulta da despensa
 - Consulta de compras
 - Consulta de calendário
+- Consulta de histórico de preços
 - Respostas em linguagem natural
 
 ### Future Scenarios
@@ -153,20 +235,23 @@ Permitir interação por linguagem natural.
 - Tem arroz em casa?
 - O que preciso comprar?
 - Quais compromissos tenho amanhã?
+- Onde o café está mais barato?
+- Quando foi a última compra de leite?
 
 ---
 
-## Module 5 - Recipe Assistant
+## Module 6 - Recipe Assistant
 
 ### Objective
 
-Sugerir receitas utilizando os ingredientes disponíveis.
+Sugerir receitas utilizando os ingredientes disponíveis na despensa.
 
 ### Planned Features
 
 - Consulta da despensa
 - Sugestão de receitas
 - Identificação de ingredientes faltantes
+- Aproveitamento de ingredientes disponíveis
 
 ### Future Scenarios
 
@@ -176,137 +261,89 @@ Sugerir receitas utilizando os ingredientes disponíveis.
 
 ---
 
-# Suggested Product Roadmap
+# Authentication Strategy
 
-## Foundation
+## Local Authentication
 
-### Feature 001
+A autenticação local permanece suportada.
 
-Local Development Environment
+Recursos:
 
-Status: ✅ Implementada
+- Registro
+- Login
+- JWT
+- Cookies HttpOnly
+- Controle de sessão
 
-### Feature 002
+## Federated Authentication
 
-Authentication Foundation
+A única autenticação federada suportada será:
 
-### Feature 003
+- Google Login
 
-Family Foundation
+A autenticação federada complementa a autenticação local.
 
-- Família
-- Membros da família
-
----
-
-## Shopping Module
-
-### Feature 004
-
-Product Catalog Foundation
-
-### Feature 005
-
-Shopping List Foundation
-
-### Feature 006
-
-Purchase Registration
-
-### Feature 007
-
-Pantry Foundation
-
-### Feature 008
-
-Receipt Processing
-
-### Feature 009
-
-Purchase Insights
+O JWT permanece sendo a representação oficial da sessão da aplicação.
 
 ---
 
-## Calendar Module
-
-### Feature 010
-
-Family Calendar Foundation
-
-### Feature 011
-
-Calendar Integrations
-
----
-
-## Intelligence Module
-
-### Feature 012
-
-Family Insights
-
-### Feature 013
-
-Smart Assistant
-
-### Feature 014
-
-Recipe Assistant
-
----
-
-# Non Goals (Current Phase)
+# Non Goals
 
 Não fazem parte do escopo atual:
 
 - Marketplace
-- Controle financeiro completo
 - ERP doméstico
+- Controle financeiro completo
 - Compartilhamento público
-- Redes sociais
+- Rede social familiar
 - Multi-organização
 - Multi-tenant
 - Aplicativos móveis nativos
+- Integração com Outlook Calendar
+- Integração com Microsoft Login
 
 ---
 
 # Product Roadmap
 
-Este roadmap representa a visão atual do produto.
-
-A ordem das features reflete as dependências de negócio e arquitetura conhecidas no momento e pode evoluir conforme o produto amadurece.
-
 ## Completed
 
 ### Feature 001 - Local Development Environment
 
-Status: ✅ Completed
+**Status:** ✅ Completed
 
 Objetivo:
-Criar o ambiente local de desenvolvimento utilizando React, Spring Boot e PostgreSQL.
 
----
+- Configurar React
+- Configurar Spring Boot
+- Configurar PostgreSQL
+- Configurar ambiente local
 
 ### Feature 002 - Authentication Foundation
 
-Status: ✅ Completed
+**Status:** ✅ Completed
 
 Objetivo:
-Permitir registro, login, autenticação JWT, proteção de rotas e persistência de usuários.
+
+- Registro
+- Login
+- JWT
+- Cookies HttpOnly
+- Controle de sessão
+- Proteção de rotas
 
 ---
 
-# Priority 1 - Family Domain
+# Priority 1
 
 ### Feature 003 - Family Foundation
 
 Objetivo:
 
-- Criar o conceito de família
-- Associar o usuário autenticado a uma família
+- Criar conceito de família
+- Definir boundary de segurança
+- Associar usuário autenticado à família
 - Permitir criação da primeira família
-
----
 
 ### Feature 004 - Family Members Foundation
 
@@ -315,78 +352,80 @@ Objetivo:
 - Gerenciar membros da família
 - Identificar responsáveis
 - Relacionar membros à família
+- Manter membros sem conta própria
 
----
-
-### Feature 005 - Federated Authentication Foundation
+### Feature 005 - Google Authentication Foundation
 
 Objetivo:
 
-- Google Login
+- Login com Google
 - Associação com usuários existentes
-- Base para integrações futuras
+- Emissão de JWT
+- Integração com autenticação atual
 
-Observação:
-
-Esta feature não substitui a autenticação local existente.
-
-Ela complementa a Feature 002.
-
----
-
-# Priority 2 - Calendar Module
-
-### Feature 006 - Family Calendar Foundation
+### Feature 006 - Frontend Design Foundation
 
 Objetivo:
 
-- Cadastro de eventos
-- Compromissos da família
-- Visualização em calendário
+- Design System inicial
+- Estrutura visual da aplicação
+- Componentes reutilizáveis
+- Layout base
 
----
-
-### Feature 007 - Birthdays & Important Dates
-
-Objetivo:
-
-- Aniversários
-- Datas comemorativas
-- Eventos recorrentes básicos
-
----
-
-### Feature 008 - Outlook Calendar Integration
+### Feature 007 - CI Foundation
 
 Objetivo:
 
-- Ler compromissos
-- Criar compromissos
-- Sincronização com Outlook Calendar
+- Pipeline de integração contínua
+- Execução automática de validações
+- Padronização de builds
 
-Dependência:
-
-- Federated Authentication Foundation
-
----
-
-### Feature 009 - Google Calendar Integration
+### Feature 008 - Pull Request Quality Gates
 
 Objetivo:
 
-- Ler compromissos
-- Criar compromissos
-- Sincronização com Google Calendar
+Bloquear merge quando:
 
-Dependência:
+- Frontend Build falhar
+- Backend Build falhar
+- Unit Tests falharem
+- Integration Tests falharem
+- Playwright falhar
+- ESLint falhar
+- Checkstyle falhar
+- Spotless falhar
+- Vulnerabilidade crítica for encontrada
+- Vulnerabilidade alta não aprovada for encontrada
 
-- Federated Authentication Foundation
+Ferramentas obrigatórias:
+
+- GitHub Actions
+- OWASP Dependency Check
+- GitHub CodeQL
+- Dependabot
+
+### Feature 009 - Security Maintenance & CVE Remediation
+
+Objetivo:
+
+- Gestão contínua de dependências
+- Correção de vulnerabilidades
+- Atualizações de segurança
+
+### Feature 010 - Family Management
+
+Objetivo:
+
+- Edição da família
+- Administração de membros
+- Dados da família
+- Operações administrativas
 
 ---
 
-# Priority 3 - Shopping Module
+# Priority 2
 
-### Feature 010 - Product Catalog Foundation
+### Feature 011 - Product Catalog Foundation
 
 Objetivo:
 
@@ -394,9 +433,7 @@ Objetivo:
 - Categorias
 - Unidades de medida
 
----
-
-### Feature 011 - Shopping List Foundation
+### Feature 012 - Shopping List Foundation
 
 Objetivo:
 
@@ -404,9 +441,14 @@ Objetivo:
 - Marcação de itens necessários
 - Controle de status dos itens
 
----
+### Feature 013 - Store Foundation
 
-### Feature 012 - Purchase Registration
+Objetivo:
+
+- Cadastro de mercados
+- Cadastro de estabelecimentos
+
+### Feature 014 - Purchase Registration
 
 Objetivo:
 
@@ -415,9 +457,7 @@ Objetivo:
 - Preço
 - Mercado
 
----
-
-### Feature 013 - Pantry Foundation
+### Feature 015 - Pantry Foundation
 
 Objetivo:
 
@@ -425,9 +465,7 @@ Objetivo:
 - Quantidade disponível
 - Histórico de entrada de produtos
 
----
-
-### Feature 014 - Market History
+### Feature 016 - Market History
 
 Objetivo:
 
@@ -435,9 +473,7 @@ Objetivo:
 - Último mercado utilizado
 - Evolução de compras por estabelecimento
 
----
-
-### Feature 015 - Receipt OCR Foundation
+### Feature 017 - Receipt OCR Foundation
 
 Objetivo:
 
@@ -445,9 +481,7 @@ Objetivo:
 - Leitura automática de cupom fiscal
 - Extração de itens e preços
 
----
-
-### Feature 016 - Price History
+### Feature 018 - Price History
 
 Objetivo:
 
@@ -455,9 +489,7 @@ Objetivo:
 - Tendências de valor
 - Comparações ao longo do tempo
 
----
-
-### Feature 017 - Purchase Insights
+### Feature 019 - Purchase Insights
 
 Objetivo:
 
@@ -465,9 +497,7 @@ Objetivo:
 - Produtos esquecidos
 - Tendências de consumo
 
----
-
-### Feature 018 - Household Essentials
+### Feature 020 - Household Essentials
 
 Objetivo:
 
@@ -477,9 +507,41 @@ Objetivo:
 
 ---
 
-# Priority 4 - Intelligence Layer
+# Priority 3
 
-### Feature 019 - Pantry Assistant
+### Feature 021 - Family Calendar Foundation
+
+Objetivo:
+
+- Eventos familiares
+- Visualização em calendário
+- Agenda compartilhada
+
+### Feature 022 - Birthdays & Important Dates
+
+Objetivo:
+
+- Aniversários
+- Datas comemorativas
+- Eventos recorrentes
+
+### Feature 023 - Google Calendar Integration
+
+Objetivo:
+
+- Leitura de eventos
+- Criação de eventos
+- Sincronização com Google Calendar
+
+Dependência:
+
+- Google Authentication Foundation
+
+---
+
+# Priority 4
+
+### Feature 024 - Pantry Assistant
 
 Objetivo:
 
@@ -489,9 +551,7 @@ Permitir consultas em linguagem natural:
 - Tem arroz?
 - Quanto café ainda temos?
 
----
-
-### Feature 020 - Shopping Assistant
+### Feature 025 - Shopping Assistant
 
 Objetivo:
 
@@ -501,17 +561,20 @@ Permitir consultas como:
 - O que está faltando?
 - O que está acabando?
 
----
-
-### Feature 021 - Recipe Assistant Foundation
+### Feature 026 - Ingredient Matching Foundation
 
 Objetivo:
 
-Utilizar os ingredientes da despensa como base para sugestões de receitas.
+- Estruturar relacionamento entre ingredientes e produtos da despensa
+- Base para receitas e assistentes culinários
 
----
+### Feature 027 - Recipe Assistant Foundation
 
-### Feature 022 - Recipe Suggestions
+Objetivo:
+
+- Utilizar os ingredientes da despensa como base para sugestões de receitas
+
+### Feature 028 - Recipe Suggestions
 
 Objetivo:
 
@@ -521,35 +584,23 @@ Objetivo:
 
 ---
 
-# Priority 5 - Security Evolution
+# Priority 5
 
-### Feature 023 - Account Recovery
-
-Objetivo:
-
-- Recuperação de senha
-- Redefinição de senha
-
-Observação:
-
-A prioridade desta feature pode diminuir após a adoção de login federado.
-
----
-
-### Feature 024 - Email Verification
+### Feature 029 - Email Verification
 
 Objetivo:
 
 - Verificação de email
 - Ativação de conta
 
-Observação:
+### Feature 030 - Account Recovery
 
-A prioridade desta feature pode diminuir após a adoção de login federado.
+Objetivo:
 
----
+- Recuperação de senha
+- Redefinição de senha
 
-### Feature 025 - Security Hardening
+### Feature 031 - Security Hardening
 
 Objetivo:
 
@@ -560,42 +611,53 @@ Objetivo:
 
 ---
 
-# Priority 6 - Platform
+# Priority 6
 
-### Feature 026 - AWS Infrastructure Foundation
+### Feature 032 - Terraform Foundation
 
 Objetivo:
 
-Preparar a infraestrutura AWS do projeto.
+- Provisionamento automatizado da infraestrutura
+
+### Feature 033 - AWS Infrastructure Foundation
+
+Objetivo:
+
+- Preparar a infraestrutura AWS do projeto
+
+### Feature 034 - Deployment Pipeline Foundation
+
+Objetivo:
+
+- Pipeline automatizado de deploy
+- Promoção entre ambientes
+
+### Feature 035 - Production Deployment
+
+Objetivo:
+
+- Disponibilizar o Oraculum em ambiente produtivo
+
+### Feature 036 - Observability Foundation
+
+Objetivo:
+
+- Logs centralizados
+- Métricas
+- Monitoramento
+- Alertas operacionais
 
 ---
 
-### Feature 027 - Terraform Foundation
+# Success Metrics
 
-Objetivo:
+O produto será considerado evoluindo corretamente quando:
 
-Provisionamento automatizado da infraestrutura.
-
----
-
-### Feature 028 - CI Foundation
-
-Objetivo:
-
-Build, verificação e validações automáticas.
-
----
-
-### Feature 029 - CD Foundation
-
-Objetivo:
-
-Deploy automatizado.
-
----
-
-### Feature 030 - Production Deployment
-
-Objetivo:
-
-Disponibilizar o Oraculum em ambiente produtivo.
+- Famílias conseguirem administrar seus dados em um único local.
+- Compras domésticas forem registradas regularmente.
+- A despensa permanecer atualizada.
+- O histórico de preços gerar valor para decisões de compra.
+- O calendário familiar for utilizado de forma recorrente.
+- Os assistentes responderem utilizando dados reais da família.
+- As sugestões de receitas utilizarem informações da despensa.
+- A maior parte da inteligência da plataforma for derivada dos próprios dados históricos da família.
