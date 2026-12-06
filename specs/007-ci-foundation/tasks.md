@@ -116,12 +116,16 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 - [X] T031 Em `scripts/ci/tests/check-results.test.mjs`, criar testes inicialmente falhos para agregação documental, completa e `develop`, incluindo validação documental falha, classificação incerta, gate obrigatório ausente, cancelado ou ignorado e gates documentais não aplicáveis.
 - [X] T032 Em `.github/workflows/ci.yml` e `scripts/ci/`, implementar classificação conservadora da revisão completa e validação documental de integridade do diff conforme `solutions.md`; em erro ou incerteza executar o conjunto completo ou falhar explicitamente; confirmar T030 em Green.
 - [X] T033 Em `scripts/ci/check-results.mjs` e `.github/workflows/ci.yml`, agregar os resultados aplicáveis por evento e classificação comprovada, distinguindo gates não aplicáveis de ausentes; confirmar T031 em Green e refatorar.
-- [ ] T034 Validar `.github/workflows/ci.yml` em PRs reais documental, de código e misto, incluindo atualização de escopo; registrar em `specs/007-ci-foundation/tasks.md` revisões, resultados e evidências de que builds, integração e Playwright não são exigidos apenas no PR documental.
+- [X] T034 Validar `.github/workflows/ci.yml` em PRs reais documental, de código e misto, incluindo atualização de escopo; registrar em `specs/007-ci-foundation/tasks.md` revisões, resultados e evidências de que builds, integração e Playwright não são exigidos apenas no PR documental.
 - [ ] T035 Validar em `specs/007-ci-foundation/tasks.md` os critérios revisados, a execução completa em PR não documental e os cenários de falha de classificação, preservando `develop`, TDD, Dependabot e a separação da Feature 008; não declarar aceitação enquanto houver pré-condições ou validações pendentes.
 
 **Evidência T029**: O PR #35 atualizou o AI Handbook para permitir validações reduzidas exclusivamente documentais; a alteração foi integrada a `develop` no commit `2b76357287382f21509ad46f7a3681e48e2797a9`.
 
 **Evidência T030-T033**: Os testes de classificação e agregação falharam antes da implementação e passaram depois, juntamente com os testes de isolamento e relatórios. A classificação usa o verificador da revisão base; se ele ainda não existir, o PR executa o conjunto completo.
+
+**Evidência T034**: O PR de implementação #36 executou todos os gates na revisão `e5f50649940e98bfd00195caaebee1291b5bb151` ([47684856237](https://github.com/rafaelzingra/oraculum/actions/runs/47684856237)). No PR experimental #37, a revisão exclusivamente documental `12e2e5b6b1d4a46760baa2ee7e7d3cea9b9c8174` aprovou a validação documental, com os demais gates não aplicáveis ([47684909041](https://github.com/rafaelzingra/oraculum/actions/runs/47684909041)); após atualização para a revisão mista `d541f136f5d6678f2a13beb961a32c565f42eb77`, todos os gates de PR foram executados e aprovados ([47685005878](https://github.com/rafaelzingra/oraculum/actions/runs/47685005878)). O PR misto #38 também executou todos os gates na revisão `972b539a0c31c3593da24e8c656c6002e8ef831d` ([47684967746](https://github.com/rafaelzingra/oraculum/actions/runs/47684967746)). Os PRs #37 e #38 foram fechados sem merge.
+
+**Pendência T035**: A execução de `develop` com o workflow revisado deve ser conferida após o merge autorizado da implementação; a execução histórica de T027 não valida essa alteração.
 
 ## Dependências e Ordem
 
