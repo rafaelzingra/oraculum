@@ -526,8 +526,6 @@ Todo Pull Request deve executar obrigatoriamente:
 - ESLint
 - Checkstyle
 - Spotless
-- OWASP Dependency Check
-- GitHub CodeQL
 
 Dependabot deve permanecer habilitado.
 
