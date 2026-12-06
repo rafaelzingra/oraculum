@@ -516,7 +516,7 @@ Feature 004:
 
 # Quality Gates
 
-Todo Pull Request deve executar obrigatoriamente:
+Todo Pull Request que não seja comprovadamente exclusivo de documentação deve executar obrigatoriamente:
 
 - Frontend Build
 - Backend Build
@@ -527,13 +527,17 @@ Todo Pull Request deve executar obrigatoriamente:
 - Checkstyle
 - Spotless
 
+Pull Requests compostos exclusivamente por documentação reconhecida devem executar as validações documentais aplicáveis, sem obrigatoriedade dos gates acima.
+
+A classificação deve considerar todas as alterações da revisão. Alterações de código, configuração, dependências ou comportamento, caminhos não reconhecidos e classificação incompleta ou incerta não podem utilizar o conjunto reduzido.
+
 Dependabot deve permanecer habilitado.
 
 ---
 
 # Merge Blocking Rules
 
-O merge deve ser bloqueado quando:
+O merge deve ser bloqueado quando uma validação obrigatória aplicável falhar, incluindo:
 
 - Frontend Build falhar
 - Backend Build falhar
