@@ -94,8 +94,10 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 - [X] T024 Atualizar `frontend/README.md` e `backend/HELP.md` com comandos de validação, pré-requisitos de teste, diagnósticos e limitações de Dependabot, sem documentar credenciais reais.
 - [X] T025 Executar em `frontend/` e `backend/` os builds, testes unitários e de integração, Playwright, ESLint, Checkstyle e Spotless; conferir relatórios de ambos os componentes e executar os testes de `scripts/ci/tests/`.
 - [ ] T026 Validar `.github/workflows/ci.yml` em PR real, incluindo alteração somente documental, atualização de PR, resultados e revisões e ausência de segredos nos diagnósticos.
-- [ ] T027 Após integração autorizada via PR, verificar em `.github/workflows/ci.yml` a execução de atualização de `develop`; registrar resultados e eventuais impedimentos em `specs/007-ci-foundation/tasks.md`.
+- [X] T027 Após integração autorizada via PR, verificar em `.github/workflows/ci.yml` a execução de atualização de `develop`; registrar resultados e eventuais impedimentos em `specs/007-ci-foundation/tasks.md`.
 - [ ] T028 Confirmar em `specs/007-ci-foundation/spec.md` e `.github/workflows/ci.yml` os critérios SC-001 a SC-005, Dependabot habilitado e ausência de alterações em proteção de branches, permissões globais ou políticas de merge; não declarar aceitação completa enquanto qualquer pré-condição ou gate estiver pendente.
+
+**Evidência T027 (06/12/2026)**: Após o merge do PR #29, a execução [47604852868](https://github.com/rafaelzingra/oraculum/actions/runs/47604852868) para a revisão `28e0d8a468d2fe525c1cc02ec3a4fd904aa0c176` aprovou os builds, testes unitários, integração, Playwright e resultado geral. ESLint, Checkstyle e Spotless foram ignorados conforme previsto para `develop`.
 
 ## Dependências e Ordem
 
