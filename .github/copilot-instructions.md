@@ -98,8 +98,6 @@ Testes devem ser criados antes da implementação.
 - ESLint
 - Checkstyle
 - Spotless
-- OWASP Dependency Check
-- GitHub CodeQL
 - Dependabot
 
 # Roadmap oficial

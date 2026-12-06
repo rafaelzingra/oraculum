@@ -400,8 +400,6 @@ Bloquear merge quando:
 Ferramentas obrigatórias:
 
 - GitHub Actions
-- OWASP Dependency Check
-- GitHub CodeQL
 - Dependabot
 
 ### Feature 009 - Security Maintenance & CVE Remediation
