@@ -10,131 +10,123 @@ O AI Handbook é a principal fonte de governança operacional do projeto.
 
 ---
 
-## Project Mission
+# Project Mission
 
-Aprender:
+Construir uma aplicação real enquanto se aprende e pratica:
 
 - Spec Driven Development (SDD)
 - Agentes de IA
+- Engenharia de Software
+- Arquitetura de Software
 - AWS
 - Terraform
 - GitHub Actions
 - CI/CD
 
-O objetivo do projeto é construir uma aplicação real enquanto se experimentam boas práticas de engenharia de software, arquitetura, automação e infraestrutura.
+O objetivo do projeto é construir um produto real seguindo processos profissionais de engenharia, arquitetura, qualidade, automação e infraestrutura.
 
 ---
 
-## Document Precedence
+# Document Precedence
 
 Em caso de conflito, utilizar a seguinte ordem de precedência:
 
 1. AI Handbook
 2. Project Constitution
-3. ADRs
-4. Architecture Vision
-5. Feature Documents (spec, grill, solutions, plan e tasks)
+3. Workflow
+4. Product Vision
+5. Architecture Decision Records (ADR)
+6. Architecture Vision
+7. Feature Documents
+   - spec.md
+   - grill.md
+   - solutions.md
+   - plan.md
+   - tasks.md
 
 ---
 
-## Core Documents
+# Core Documents
 
-### Constitution
+## Constitution
 
-`docs/project-constitution.md`
+docs/project-constitution.md
 
-Define missão, princípios e objetivos do projeto.
+Define:
 
-### Context Policy
+- missão
+- princípios
+- objetivos permanentes
 
-`docs/context-policy.md`
+## Workflow
 
-Define regras para otimização de contexto e consumo de tokens.
+docs/workflow.md
 
-### Architecture Vision
+Define:
 
-`docs/architecture-vision.md`
+- processo oficial do projeto
+- fluxo de criação de features
+- governança das branches
+
+## Product Vision
+
+docs/product-vision.md
+
+Define:
+
+- visão de produto
+- roadmap oficial
+- módulos
+- prioridades
+- direcionamento estratégico
+
+## Context Policy
+
+docs/context-policy.md
+
+Define:
+
+- otimização de contexto
+- consumo de tokens
+- disciplina operacional
+
+## Architecture Vision
+
+docs/architecture-vision.md
 
 Define a arquitetura oficial do sistema.
 
-### Architecture Decision Records (ADR)
+## Architecture Decision Records (ADR)
 
-`docs/adr/`
+docs/adr/
 
 Contém decisões arquiteturais permanentes.
 
-### Agent Definitions
+## Agent Definitions
 
-`docs/agents/`
+docs/agents/
 
-Define responsabilidades e restrições de cada agente.
-
----
-
-## Current Architecture
-
-Frontend:
-
-- React
-- Vite
-- TypeScript
-
-Backend:
-
-- Spring Boot
-
-Database:
-
-- PostgreSQL
-
-Cloud:
-
-- AWS
-
-Hosting:
-
-- Frontend → S3 + CloudFront
-- Backend → EC2
-- Database → PostgreSQL Docker
-
-Infrastructure:
-
-- Terraform
-
-CI/CD:
-
-- GitHub Actions
+Define responsabilidades e restrições dos agentes.
 
 ---
 
-## Working Principles
+# Product Alignment Rules
 
-1. Ler apenas os arquivos necessários.
+Toda especificação deve estar alinhada ao Product Vision.
 
-2. Reutilizar antes de criar.
+Nenhuma feature pode:
 
-3. Fazer mudanças pequenas e incrementais.
+- contradizer o Product Vision
+- contradizer ADRs aprovadas
+- contradizer a Architecture Vision
+- introduzir feature creep
+- alterar prioridades já estabelecidas sem aprovação explícita
 
-4. Evitar complexidade desnecessária.
+A sequência obrigatória é:
 
-5. Não antecipar funcionalidades futuras.
-
-6. Respeitar ADRs e Architecture Vision.
-
-7. Não implementar funcionalidades sem especificação.
-
-8. Minimizar consumo de contexto e tokens.
-
-9. Preferir a solução mais simples que atenda ao requisito.
-
-10. Não criar abstrações sem necessidade comprovada.
-
----
-
-## Development Lifecycle
-
-Toda feature deve seguir obrigatoriamente o fluxo:
-
+```text
+Product Vision
+↓
 Spec
 ↓
 Grill
@@ -145,7 +137,116 @@ Plan
 ↓
 Tasks
 ↓
-Pull Request
+Implementation
+```
+
+Toda feature deve possuir rastreabilidade até uma necessidade identificada no Product Vision.
+
+---
+
+# Current Architecture
+
+## Frontend
+
+- React
+- TypeScript
+- Vite
+
+## Backend
+
+- Java 21
+- Spring Boot
+- Spring Security
+- Spring JDBC
+
+## Database
+
+- PostgreSQL
+
+## Authentication
+
+- JWT
+- Cookie HttpOnly
+
+---
+
+# Architectural Decisions
+
+As seguintes decisões são consideradas oficiais e não devem ser alteradas sem ADR aprovada.
+
+## Family Boundary
+
+Family é o principal boundary de segurança do sistema.
+
+Todo dado operacional pertence a uma família.
+
+Nenhum usuário pode acessar informações de outra família.
+
+## Family Members
+
+Family Members não possuem conta própria.
+
+Family Members representam apenas pessoas pertencentes à família.
+
+Apenas usuários autenticados administram Family Members.
+
+## Federated Authentication
+
+A única autenticação federada suportada é:
+
+- Google Login
+
+Microsoft Login está removido do roadmap.
+
+## Calendar Integration
+
+A única integração de calendário suportada é:
+
+- Google Calendar
+
+Outlook Calendar está removido do roadmap.
+
+## Session Model
+
+JWT permanece sendo a representação oficial da sessão da aplicação.
+
+---
+
+# Working Principles
+
+- Ler apenas os arquivos necessários.
+- Reutilizar antes de criar.
+- Fazer mudanças pequenas e incrementais.
+- Evitar complexidade desnecessária.
+- Não antecipar funcionalidades futuras.
+- Respeitar ADRs.
+- Respeitar Product Vision.
+- Respeitar Architecture Vision.
+- Não implementar funcionalidades sem especificação.
+- Minimizar consumo de contexto e tokens.
+- Preferir a solução mais simples que atenda ao requisito.
+- Não criar abstrações sem necessidade comprovada.
+- Evitar feature creep.
+- Manter consistência documental.
+
+---
+
+# Development Lifecycle
+
+Toda feature deve seguir obrigatoriamente o fluxo:
+
+```text
+Spec
+↓
+Grill
+↓
+Solutions
+↓
+Plan
+↓
+Tasks
+↓
+Pull Request da Spec
 ↓
 Merge para develop
 ↓
@@ -153,25 +254,32 @@ Criação da branch feat/*
 ↓
 Implementation
 ↓
+Validate
+↓
 Pull Request
 ↓
 Merge para develop
+```
 
 ---
 
-## Branch Governance
+# Branch Governance
 
-### Specification Branch
+## Specification Branch
 
 Padrão:
 
-spec/<feature-id>-<feature-name>
+```text
+spec/<feature>
+```
 
 Exemplos:
 
+```text
 spec/001-local-development-environment
-
 spec/002-authentication-foundation
+spec/003-family-foundation
+```
 
 Permitido:
 
@@ -189,46 +297,50 @@ Proibido:
 - infraestrutura
 - alterações produtivas
 
----
-
-### Implementation Branch
+## Implementation Branch
 
 Padrão:
 
-feat/<feature-id>-<feature-name>
+```text
+feat/<feature>
+```
 
 Exemplos:
 
+```text
 feat/001-local-development-environment
-
 feat/002-authentication-foundation
+feat/003-family-foundation
+```
 
 Permitido:
 
 - implementação
 - testes
-- refatorações necessárias para concluir as tasks aprovadas
+- refatorações necessárias para concluir tasks aprovadas
 
 ---
 
-## Enforcement Rules
+# Enforcement Rules
 
 Se a branch atual iniciar com:
 
+```text
 spec/
+```
 
 o agente deve:
 
-1. Interromper a implementação.
-2. Recusar a solicitação.
-3. Explicar o motivo.
-4. Solicitar a criação de uma branch feat/*.
+- interromper a implementação
+- recusar a solicitação
+- explicar o motivo
+- solicitar a criação de uma branch feat/*
 
-Esta regra não pode ser ignorada por conveniência.
+Esta regra não pode ser ignorada.
 
 ---
 
-## Working With Features
+# Working With Features
 
 Antes de qualquer implementação, a feature deve possuir:
 
@@ -238,13 +350,55 @@ Antes de qualquer implementação, a feature deve possuir:
 - plan.md
 - tasks.md
 
-Somente após aprovação e merge para develop é permitido criar uma branch feat/*.
+Somente após aprovação e merge da especificação é permitido criar a branch feat/*.
 
 ---
 
-## Agent Responsibilities
+# Feature Scope Discipline
 
-### Architect
+Spec define:
+
+```text
+O QUE será construído
+```
+
+Grill define:
+
+```text
+O que precisa ser esclarecido
+```
+
+Solutions define:
+
+```text
+COMO será construído
+```
+
+Plan define:
+
+```text
+Estratégia de execução
+```
+
+Tasks define:
+
+```text
+Trabalho executável
+```
+
+Implementation define:
+
+```text
+Código e artefatos finais
+```
+
+Nenhuma fase deve assumir responsabilidades de outra fase.
+
+---
+
+# Agent Responsibilities
+
+## Architect
 
 Responsável por:
 
@@ -255,7 +409,7 @@ Responsável por:
 
 Não implementa código.
 
-### Product Owner
+## Product Owner
 
 Responsável por:
 
@@ -266,25 +420,26 @@ Responsável por:
 
 Não implementa código.
 
-### Frontend
+## Frontend
 
 Responsável apenas pelo frontend.
 
-### Backend
+## Backend
 
 Responsável apenas pelo backend.
 
-### DevOps
+## DevOps
 
 Responsável por:
 
 - Docker
+- GitHub Actions
+- CI
+- CD
 - Terraform
 - AWS
-- GitHub Actions
-- CI/CD
 
-### QA
+## QA
 
 Responsável por:
 
@@ -294,159 +449,218 @@ Responsável por:
 
 ---
 
-## Feature Scope Discipline
+# Testing Strategy
 
-Spec define:
+A partir da Feature 004, todas as novas features devem utilizar obrigatoriamente TDD.
 
-O QUE será construído.
+Fluxo:
 
-Grill define:
+```text
+Red
+↓
+Green
+↓
+Refactor
+```
 
-O que precisa ser esclarecido.
+Processo:
 
-Solutions define:
+1. Escrever o teste.
+2. Confirmar falha do teste.
+3. Implementar a menor solução possível.
+4. Confirmar sucesso do teste.
+5. Refatorar mantendo testes verdes.
 
-COMO será construído.
+---
 
-Plan define:
+# Automated Testing Requirements
 
-Estratégia de execução.
+Toda nova feature deve incluir testes automatizados compatíveis com o escopo implementado.
 
-Tasks define:
+## Backend
 
-Trabalho executável.
+Preferir:
 
-Implementation define:
+- Unit Tests
+- Service Tests
+- Integration Tests
 
-Código e artefatos finais.
+## Frontend
 
-Nenhuma fase deve assumir responsabilidades de outra fase.
+Preferir:
 
-## AI Agent Restriction
+- Component Tests
+- Playwright E2E Tests
+
+---
+
+# Playwright Requirements
+
+Toda feature que possua interação de usuário deve possuir cenários E2E em Playwright.
+
+Exemplos:
+
+Feature 003:
+
+- criar família
+- consultar família
+- impedir segunda família
+
+Feature 004:
+
+- adicionar membro
+- visualizar membro
+- impedir duplicidade
+
+---
+
+# Quality Gates
+
+Todo Pull Request deve executar obrigatoriamente:
+
+- Frontend Build
+- Backend Build
+- Unit Tests
+- Integration Tests
+- Playwright
+- ESLint
+- Checkstyle
+- Spotless
+- OWASP Dependency Check
+- GitHub CodeQL
+
+Dependabot deve permanecer habilitado.
+
+---
+
+# Merge Blocking Rules
+
+O merge deve ser bloqueado quando:
+
+- Frontend Build falhar
+- Backend Build falhar
+- Unit Tests falharem
+- Integration Tests falharem
+- Playwright falhar
+- ESLint falhar
+- Checkstyle falhar
+- Spotless falhar
+- Vulnerabilidade crítica for encontrada
+- Vulnerabilidade alta não aprovada for encontrada
+
+---
+
+# Definition of Done
+
+Uma feature não é considerada concluída quando:
+
+- funciona apenas manualmente
+- não possui testes automatizados correspondentes
+- não possui cenários Playwright para fluxos críticos
+
+Toda feature deve entregar:
+
+- implementação
+- testes automatizados
+- testes Playwright quando aplicável
+- validação dos Quality Gates
+- documentação atualizada quando necessário
+
+---
+
+# AI Agent Restriction
 
 Um agente que:
 
-- criou o código
 - criou a spec
 - criou o plan
-- criou o tasks
+- criou as tasks
+- criou o código
 - criou o Pull Request
 
-não pode aprovar o próprio Pull Request.
-
-A aprovação deve ser realizada por um revisor independente.
+não pode aprovar o próprio trabalho.
 
 Self-approval é proibido.
 
-# Pull Request and Commit Governance
-
-## Review Independence
-
-Um agente que cria uma alteração não pode aprovar a própria alteração.
-
-Regras:
-
-- O autor do código não pode aprovar o próprio Pull Request.
-- O autor da spec não pode aprovar a própria spec.
-- O autor do review não pode revisar o próprio trabalho.
-- Quando um agente gerar um Pull Request, a aprovação deve ser executada por outra pessoa ou por outro agente explicitamente atuando como revisor independente.
-
-Princípio:
-
-> Quem implementa não aprova.
+A revisão deve ser realizada por um revisor independente.
 
 ---
 
-## Pull Request Quality Standard
+# Pull Request Quality Standard
 
 Todo Pull Request deve explicar:
 
-- O problema que motivou a mudança
-- O objetivo da implementação
-- O que foi alterado
-- O impacto esperado
-- O que ficou fora do escopo
-- Como validar a mudança
+- problema
+- objetivo
+- alterações realizadas
+- impacto esperado
+- itens fora do escopo
+- procedimento de validação
 
-Descrições curtas ou genéricas como:
+Descrições genéricas são proibidas.
 
-- "Fix bug"
-- "Update code"
-- "Implement feature"
+Exemplos proibidos:
 
-são proibidas.
+- Fix bug
+- Update code
+- Implement feature
 
 ---
 
-## Pull Request Template
+# Pull Request Template
 
-### Summary
+## Summary
 
 Descreva a motivação da mudança.
 
-Explique qual problema está sendo resolvido e por que esta alteração é necessária para a evolução do produto.
-
-### Changes Implemented
+## Changes Implemented
 
 Liste as alterações realizadas.
 
-Exemplo:
+## Scope Verification
 
-- criação da entidade User
-- implementação de autenticação JWT
-- criação da rota POST /auth/login
-- proteção da rota GET /auth/me
+Liste explicitamente o que permaneceu fora do escopo.
 
-### Scope Verification
-
-Confirme explicitamente os itens que permanecem fora do escopo.
-
-Exemplo:
-
-- sem refresh token
-- sem recuperação de senha
-- sem MFA
-- sem integração Google
-
-### Validation
+## Validation
 
 Descreva como validar manualmente.
 
-Exemplo:
+## Automated Validation
 
-1. Registrar um usuário
-2. Efetuar login
-3. Confirmar emissão do cookie
-4. Acessar rota protegida
-5. Expirar o cookie
-6. Confirmar rejeição da rota protegida
+Listar:
 
-### Risks
+- Unit Tests
+- Integration Tests
+- Playwright
+- ESLint
+- Checkstyle
+- Spotless
 
-Documente limitações conhecidas.
+Informar resultado das execuções.
 
-Exemplo:
+## Risks
 
-- JWT permanece válido até expiração natural
-- não existe revogação server-side
+Documentar limitações conhecidas.
 
-### Related Feature
+## Related Feature
 
+Informar:
+
+```text
 Feature:
-
-Authentication Foundation
-
 Spec:
-
-specs/002-authentication-foundation/
+Tasks:
+```
 
 ---
 
-## Commit Message Standard
+# Commit Message Standard
 
 Formato obrigatório:
 
-<type>: <short description>
+```text
+<type>: <description>
+```
 
 Tipos permitidos:
 
@@ -459,245 +673,38 @@ Tipos permitidos:
 
 Exemplos:
 
-feat: implement user registration
-
-feat: add jwt authentication
-
+```text
+feat: implement family creation
+feat: add google authentication
 fix: normalize email before persistence
-
-docs: update authentication roadmap
-
-refactor: simplify jwt validation flow
+docs: update product vision
+refactor: simplify jwt validation
+```
 
 ---
 
-## Commit Scope Rules
+# Commit Scope Rules
 
-Cada commit deve representar uma mudança lógica única.
+Cada commit deve representar uma única mudança lógica.
 
-Evitar commits que combinem:
+Evitar combinar:
 
 - frontend e backend sem relação direta
 - refactor e feature
 - documentação e comportamento
 
-Preferir:
-
-feat: add user entity
-
-feat: implement registration service
-
-feat: create registration form
-
-em vez de:
-
-feat: authentication foundation
+Preferir commits pequenos e rastreáveis.
 
 ---
 
-## Documentation First
+# Specification Artifacts
 
-Se uma feature possui spec aprovada:
+A criação de uma feature deve produzir somente os artefatos do workflow oficial:
 
-- o Pull Request deve referenciar a feature
-- o Pull Request deve referenciar a spec
-- o Pull Request deve indicar quais tasks foram concluídas
+- spec.md
+- grill.md
+- solutions.md
+- plan.md
+- tasks.md
 
-Exemplo:
-
-Feature:
-Authentication Foundation
-
-Tasks:
-T009
-T010
-T011
-T012
-
-## Specification Artifacts
-
-A criação de uma nova feature deve produzir apenas os artefatos previstos pelo workflow oficial.
-
-Artefatos adicionais não devem ser criados sem necessidade explícita e documentada.
-
-Workflow:
-
-spec.md
-grill.md
-solutions.md
-plan.md
-tasks.md
-
-Novos arquivos auxiliares (requirements.md, design.md, notes.md, analysis.md ou equivalentes)
-
-não devem ser criados sem justificativa explícita.
-
-# Testing Strategy
-
-A partir da Feature 004, novas features devem ser desenvolvidas utilizando TDD.
-
-Fluxo esperado:
-
-1. Escrever o teste.
-2. Confirmar que o teste falha.
-3. Implementar a menor solução possível.
-4. Confirmar que o teste passa.
-5. Refatorar mantendo os testes verdes.
-
----
-
-# Automated Testing Requirements
-
-Novas features devem incluir testes automatizados compatíveis com o escopo implementado.
-
-## Backend
-
-Preferir:
-
-- Unit tests
-- Service tests
-- Integration tests quando necessário
-
-## Frontend
-
-Preferir:
-
-- Component tests
-- Playwright E2E tests para fluxos críticos
-
----
-
-# Playwright Requirements
-
-Toda feature com interação de usuário deve definir pelo menos um fluxo E2E principal em Playwright.
-
-Exemplos:
-
-Feature 003:
-
-- criar família
-- consultar família existente
-- impedir segunda família
-
-Feature 004:
-
-- adicionar membro
-- visualizar membro
-- impedir duplicidade
-
----
-
-# Definition of Done
-
-Uma feature não é considerada concluída quando:
-
-- o código funciona manualmente
-- mas não possui cobertura automatizada correspondente
-
-Toda feature deve entregar:
-
-- implementação
-- testes automatizados compatíveis
-- cenários Playwright para os fluxos principais
-
----
-
-# TDD Enforcement
-
-A partir da Feature 004, todas as novas features devem seguir obrigatoriamente TDD.
-
-Fluxo:
-
-1. Escrever o teste.
-2. Confirmar que o teste falha.
-3. Implementar a menor solução possível.
-4. Confirmar que o teste passa.
-5. Refatorar mantendo todos os testes verdes.
-
-A implementação não deve preceder a criação dos testes.
-
----
-
-# Tasks Requirements
-
-A partir da Feature 004:
-
-- tasks.md deve incluir tarefas de testes automatizados.
-- tasks.md deve incluir tarefas de Playwright para os fluxos críticos.
-- Uma feature não está pronta para implementação sem os testes previstos.
-
----
-
-# TDD Branch Rules
-
-Em branches feat/*:
-
-- Não implementar comportamento novo sem teste correspondente.
-- O teste deve existir antes da implementação.
-- O objetivo inicial é fazer o teste falhar (Red).
-- A implementação deve ser a menor necessária para fazer o teste passar (Green).
-- Refatorações devem ocorrer somente após os testes passarem (Refactor).
-
-Fluxo obrigatório:
-
-Red
-↓
-Green
-↓
-Refactor
-
----
-
-# Playwright Policy
-
-Toda feature que possua interação de usuário deve possuir cenários E2E em Playwright.
-
-Os testes devem validar os fluxos principais da feature.
-
-Exemplos:
-
-Feature 003:
-
-- criar família
-- consultar família existente
-- impedir segunda família
-
-Feature 004:
-
-- adicionar membro
-- visualizar membro
-- impedir duplicidade
-
----
-
-# Definition of Done
-
-Uma feature não é considerada concluída quando:
-
-- funciona apenas manualmente;
-- não possui testes automatizados correspondentes;
-- não possui cenários Playwright para os fluxos críticos.
-
-Toda feature deve entregar:
-
-- implementação;
-- testes automatizados compatíveis com o escopo;
-- testes Playwright para os principais fluxos do usuário;
-- documentação atualizada quando aplicável.
-
----
-
-# Pull Request Testing Section
-
-Todo Pull Request de implementação deve incluir uma seção adicional:
-
-### Automated Validation
-
-Listar:
-
-- testes unitários executados;
-- testes de integração executados;
-- cenários Playwright executados;
-- resultado da execução.
-
-Pull Requests sem essa seção não devem ser aprovados.
+Artefatos adicionais somente com justificativa explícita e documentada.
