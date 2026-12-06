@@ -13,7 +13,9 @@ import java.util.UUID;
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
+@Tag("unit")
 class FamilyMemberServiceTest {
 
     @Test

@@ -16,10 +16,10 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Objetivo**: Confirmar pré-condições externas e preparar a implementação.
 
-- [ ] T001 Confirmar com administrador os alertas e a configuração aplicável do Dependabot e registrar evidências ou impedimentos em `specs/007-ci-foundation/tasks.md`, sem alterar assinatura, visibilidade ou permissões globais.
+- [X] T001 Confirmar com administrador os alertas e a configuração aplicável do Dependabot e registrar evidências ou impedimentos em `specs/007-ci-foundation/tasks.md`, sem alterar assinatura, visibilidade ou permissões globais.
 - [X] T002 Após aprovação e merge da especificação, criar branch `feat/007-ci-foundation` a partir de `develop` atualizado e conferir os artefatos aprovados em `specs/007-ci-foundation/`.
 
-**Impedimento T001 (05/12/2026)**: Consulta à API do GitHub confirmou Actions e alertas Dependabot habilitados; a configuração aplicável do Dependabot ainda deve ser confirmada.
+**Verificação T001 (06/12/2026)**: O proprietário confirmou que o Dependabot está ativo, e a API confirmou alertas habilitados. As atualizações de segurança automáticas estão desabilitadas e são uma configuração distinta dos alertas.
 
 ## Phase 2: Foundational
 
@@ -40,7 +40,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 ### Testes antes da implementação
 
-- [ ] T007 [US1] Atualizar o teste automatizado em `scripts/ci/tests/ci-events.test.mjs` para eventos de PR aberto, atualizado e reaberto, PR apenas documental e atualização de `develop`, verificando os conjuntos de validações exigidos; confirmar falha antes de concluir as alterações correspondentes na CI.
+- [X] T007 [US1] Atualizar o teste automatizado em `scripts/ci/tests/ci-events.test.mjs` para eventos de PR aberto, atualizado e reaberto, PR apenas documental e atualização de `develop`, verificando os conjuntos de validações exigidos; confirmar falha antes de concluir as alterações correspondentes na CI.
 - [X] T008 [P] [US1] Preparar testes inicialmente falhos das configurações de ESLint, Checkstyle e Spotless com exemplos inválidos temporários, usando os pontos de entrada em `frontend/package.json` e `backend/pom.xml`; confirmar que violações e falhas são detectadas.
 
 ### Implementação
@@ -49,7 +49,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 - [X] T010 [US1] Em `.github/workflows/ci.yml`, executar testes unitários e de integração de T005 e todos os cenários em `frontend/tests/`; preparar PostgreSQL efêmero, backend, frontend e Chromium, verificar prontidão e comunicação, executar T006 em Green e manter os cenários integrados reais.
 - [X] T011 [US1] Disponibilizar ESLint para React/TypeScript em `frontend/package.json`, `frontend/package-lock.json` e `frontend/eslint.config.js`; adicionar comando local e execução em `.github/workflows/ci.yml`, mantendo Oxlint e validando T008.
 - [X] T012 [US1] Disponibilizar Checkstyle e Spotless em `backend/pom.xml` e configurações necessárias em `backend/`; executar verificações separadas em `.github/workflows/ci.yml`, cobrindo produção e testes, sem correção automática na CI; validar T008.
-- [ ] T015 [US1] Em `.github/workflows/ci.yml`, garantir que os gates independentes de PR executem apesar de falhas de outros gates e que `develop` execute os builds e testes exigidos; remover estados pendentes relativos a gates fora do escopo e validar T007.
+- [X] T015 [US1] Em `.github/workflows/ci.yml`, garantir que os gates independentes de PR executem apesar de falhas de outros gates e que `develop` execute os builds e testes exigidos; remover estados pendentes relativos a gates fora do escopo e validar T007.
 
 **Checkpoint**: US1 só é aceita quando todos os gates exigidos executam com resultados identificáveis.
 
@@ -61,12 +61,12 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 ### Testes antes da implementação
 
-- [ ] T016 [US2] Criar testes unitários inicialmente falhos em `scripts/ci/tests/check-results.test.mjs` para resultado geral em PR e `develop`: todos aprovados, falha, ausente, `skipped`, cancelado e gates não aplicáveis a `develop`.
+- [X] T016 [US2] Criar testes unitários inicialmente falhos em `scripts/ci/tests/check-results.test.mjs` para resultado geral em PR e `develop`: todos aprovados, falha, ausente, `skipped`, cancelado e gates não aplicáveis a `develop`.
 
 ### Implementação
 
-- [ ] T017 [US2] Implementar agregação mínima em `scripts/ci/check-results.mjs` e integrá-la em `.github/workflows/ci.yml` para avaliar explicitamente todos os resultados obrigatórios do evento, sem converter falhas ou ausências em sucesso; confirmar T016 em Green.
-- [ ] T018 [US2] Em `.github/workflows/ci.yml`, identificar a revisão do PR e a revisão efetivamente testada quando distintas; publicar diagnósticos e relatórios disponíveis também após falha, sem mascarar a conclusão original ou divulgar segredos.
+- [X] T017 [US2] Implementar agregação mínima em `scripts/ci/check-results.mjs` e integrá-la em `.github/workflows/ci.yml` para avaliar explicitamente todos os resultados obrigatórios do evento, sem converter falhas ou ausências em sucesso; confirmar T016 em Green.
+- [X] T018 [US2] Em `.github/workflows/ci.yml`, identificar a revisão do PR e a revisão efetivamente testada quando distintas; publicar diagnósticos e relatórios disponíveis também após falha, sem mascarar a conclusão original ou divulgar segredos.
 - [ ] T019 [US2] Executar testes de T016 e validar em `.github/workflows/ci.yml` falhas controladas, dependência indisponível e cancelamento, distinguindo etapas falhas, impedidas e não executadas.
 
 **Checkpoint**: Falhas de validações obrigatórias geram falha geral; ausência, interrupção e cancelamento nunca aparecem como aprovação.
@@ -79,27 +79,27 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 ### Testes antes da implementação
 
-- [ ] T020 [US3] Criar teste automatizado inicialmente falho em `scripts/ci/tests/ci-isolation.test.mjs` para configuração de teste isolada, ausência de credenciais pessoais obrigatórias e falha explícita quando uma dependência real não estiver pronta.
+- [X] T020 [US3] Criar teste automatizado inicialmente falho em `scripts/ci/tests/ci-isolation.test.mjs` para configuração de teste isolada, ausência de credenciais pessoais obrigatórias e falha explícita quando uma dependência real não estiver pronta.
 
 ### Implementação
 
-- [ ] T021 [US3] Ajustar `.github/workflows/ci.yml` para usar somente banco efêmero e valores de teste para banco e JWT, sem persistir dados entre execuções ou expor segredos em logs e relatórios; confirmar T020 em Green.
-- [ ] T022 [US3] Verificar em `frontend/tests/federated-auth.spec.ts` e `backend/src/test/` que os testes federados existentes não exigem conta Google pessoal; executar o fluxo integrado de `frontend/tests/family-members.spec.ts` contra serviços reais.
-- [ ] T023 [US3] Validar `compose.yaml` e `frontend/vite.config.ts` com configuração padrão de desenvolvimento, confirmando que os ajustes de CI não alteram a conectividade local nem os contratos de autenticação e Family.
+- [X] T021 [US3] Ajustar `.github/workflows/ci.yml` para usar somente banco efêmero e valores de teste para banco e JWT, sem persistir dados entre execuções ou expor segredos em logs e relatórios; confirmar T020 em Green.
+- [X] T022 [US3] Verificar em `frontend/tests/federated-auth.spec.ts` e `backend/src/test/` que os testes federados existentes não exigem conta Google pessoal; executar o fluxo integrado de `frontend/tests/family-members.spec.ts` contra serviços reais.
+- [X] T023 [US3] Validar `compose.yaml` e `frontend/vite.config.ts` com configuração padrão de desenvolvimento, confirmando que os ajustes de CI não alteram a conectividade local nem os contratos de autenticação e Family.
 
 **Checkpoint**: O ambiente de CI é descartável e não acessa dados de desenvolvimento ou produção.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T024 Atualizar `frontend/README.md` e `backend/HELP.md` com comandos de validação, pré-requisitos de teste, diagnósticos e limitações de Dependabot, sem documentar credenciais reais.
-- [ ] T025 Executar em `frontend/` e `backend/` os builds, testes unitários e de integração, Playwright, ESLint, Checkstyle e Spotless; conferir relatórios de ambos os componentes e executar os testes de `scripts/ci/tests/`.
+- [X] T024 Atualizar `frontend/README.md` e `backend/HELP.md` com comandos de validação, pré-requisitos de teste, diagnósticos e limitações de Dependabot, sem documentar credenciais reais.
+- [X] T025 Executar em `frontend/` e `backend/` os builds, testes unitários e de integração, Playwright, ESLint, Checkstyle e Spotless; conferir relatórios de ambos os componentes e executar os testes de `scripts/ci/tests/`.
 - [ ] T026 Validar `.github/workflows/ci.yml` em PR real, incluindo alteração somente documental, atualização de PR, resultados e revisões e ausência de segredos nos diagnósticos.
 - [ ] T027 Após integração autorizada via PR, verificar em `.github/workflows/ci.yml` a execução de atualização de `develop`; registrar resultados e eventuais impedimentos em `specs/007-ci-foundation/tasks.md`.
 - [ ] T028 Confirmar em `specs/007-ci-foundation/spec.md` e `.github/workflows/ci.yml` os critérios SC-001 a SC-005, Dependabot habilitado e ausência de alterações em proteção de branches, permissões globais ou políticas de merge; não declarar aceitação completa enquanto qualquer pré-condição ou gate estiver pendente.
 
 ## Dependências e Ordem
 
-- T002 precede os demais trabalhos. T001 permanece pendente para a aceitação completa.
+- T002 precede os demais trabalhos; T001 registra a confirmação do Dependabot.
 - Fundação precede US1; T003 precede T004, T005 precede T010 e T006 precede T010.
 - US1 fornece os resultados consumidos por US2; T016 precede T017, que depende dos jobs disponíveis. US3 valida e completa o isolamento preparado em T010; T020 precede T021.
 - T007 atualizado precede T015; T008 precedeu T011 e T012. Cada teste deve falhar antes da implementação correspondente e passar depois.

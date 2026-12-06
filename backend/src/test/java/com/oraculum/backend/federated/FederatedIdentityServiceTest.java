@@ -13,7 +13,9 @@ import com.oraculum.backend.auth.AuthValidator;
 import com.oraculum.backend.auth.User;
 import com.oraculum.backend.auth.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
+@Tag("unit")
 class FederatedIdentityServiceTest {
 
     @Test

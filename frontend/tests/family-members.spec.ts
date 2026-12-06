@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test'
 
-test('creates, lists, updates responsibility and removes a family member', async ({ page }) => {
+test('creates, lists, updates responsibility and removes a family member', async ({ page, request }) => {
+  const response = await request.get('/actuator/health')
+  expect(response.ok(), 'Backend and database must be available').toBe(true)
+  expect((await response.json()).status).toBe('UP')
   const unique = Date.now()
 
   await page.goto('/')
