@@ -34,7 +34,7 @@ Essas escolhas de implementação pertencem à fase Solutions. O uso de simulaç
 - **Q3 - Critical - Resolvida por Decision 004**: Uma falha ou ausência pode aparecer como aprovação? Não. Uma falha de validação obrigatória executada também deve resultar em falha geral.
 - **Q4 - Critical - Resolvida por Decision 006**: FR-003.1 é uma solução técnica antecipada? Não. É uma capacidade necessária para executar os cenários integrados existentes; o mecanismo fica para Solutions.
 - **Q5 - Important - Para Solutions**: Como representar de forma identificável cada validação e o resultado geral, inclusive quando uma dependência impede outra etapa? A Spec define o comportamento, não o mecanismo.
-- **Q6 - Critical - Verificação pendente**: Os recursos necessários ao CodeQL e aos demais gates estão disponíveis para este repositório privado e seus contextos de pull request? A disponibilidade não foi confirmada; uma limitação não dispensa o gate nem permite reportá-lo como aprovado.
+- **Q6 - Critical - Verificação pendente**: Os recursos necessários aos gates estão disponíveis para este repositório privado e seus contextos de pull request? Uma limitação não dispensa um gate obrigatório nem permite reportá-lo como aprovado.
 
 ## 2. Premissas e Dependências
 
@@ -43,12 +43,12 @@ Essas escolhas de implementação pertencem à fase Solutions. O uso de simulaç
 - **P3 - Critical**: O cenário integrado de Family Members depende de navegador, frontend, backend e PostgreSQL de teste prontos e acessíveis.
 - **P4 - Important**: Existem testes unitários e de integração no backend e cenários Playwright no frontend; sua execução na CI deve preservar os fluxos existentes.
 - **P5 - Important**: O frontend possui script de lint com Oxlint; isso não comprova a existência do ESLint exigido pelo AI Handbook.
-- **P6 - Important**: O `backend/pom.xml` não declara plugins de Checkstyle, Spotless ou OWASP Dependency Check; a forma de disponibilizar esses gates deve ser avaliada em Solutions.
+- **P6 - Important**: O `backend/pom.xml` não declara plugins de Checkstyle ou Spotless; a forma de disponibilizar esses gates deve ser avaliada em Solutions.
 
 ## 3. Riscos de Implementação
 
 - **R1 - Critical**: Um gate indisponível, ignorado ou bloqueado por outra etapa pode parecer aprovado, contrariando FR-007 e FR-007.1.
-- **R2 - Critical**: A falta de recursos ou permissões no repositório privado pode impedir a execução de CodeQL ou de outra validação obrigatória.
+- **R2 - Critical**: A falta de recursos ou permissões no repositório privado pode impedir a execução de uma validação obrigatória.
 - **R3 - Critical**: Substituir o cenário Playwright integrado por simulações ou executá-lo antes da prontidão dos serviços reduziria a validação exigida.
 - **R4 - Critical**: Dados persistentes de desenvolvimento ou produção, contas pessoais ou credenciais expostas em logs comprometeriam o isolamento.
 - **R5 - Important**: O resultado de uma execução anterior pode ser confundido com o da revisão atual se a associação à revisão não estiver clara.
@@ -65,7 +65,7 @@ Essas escolhas de implementação pertencem à fase Solutions. O uso de simulaç
 
 - Definir a organização das execuções, a identificação dos resultados e o tratamento de dependências entre validações, preservando os estados exigidos.
 - Definir a preparação e a prontidão dos serviços de teste e do navegador, sem alterar os cenários integrados reais.
-- Avaliar a disponibilização de ESLint, Checkstyle, Spotless, OWASP Dependency Check e CodeQL, e verificar recursos e permissões efetivamente disponíveis.
+- Avaliar a disponibilização de ESLint, Checkstyle e Spotless, e verificar recursos e permissões efetivamente disponíveis.
 - Definir como manter o isolamento e validar autenticação federada sem contas pessoais reais ou exposição de credenciais.
 - Tratar eventual indisponibilidade como impedimento explícito à conclusão dos gates, sem antecipar regras de bloqueio da Feature 008.
 
