@@ -14,6 +14,8 @@ Disponibilizar no GitHub Actions uma CI versionada que execute os builds, testes
 
 O estado das ferramentas abaixo foi registrado durante a elaboração da solução; a implementação parcial posterior está registrada em [tasks.md](tasks.md).
 
+**Revisão proposta**: A CI existente executa os gates completos também em PR documental. A implementação e aceitação da exceção documental dependem de alinhamento prévio da governança de precedência superior.
+
 - Não há workflows versionados em `.github/workflows`.
 - O frontend já possui build, Playwright e lint com Oxlint; ESLint ainda precisa ser disponibilizado.
 - O backend ainda não configura Checkstyle ou Spotless.
@@ -26,11 +28,14 @@ O estado das ferramentas abaixo foi registrado durante a elaboração da soluç�
 
 ### 1. Eventos e resultados
 
-- Usar GitHub Actions com configuração versionada para executar todos os gates em cada PR aberto, atualizado ou reaberto, inclusive alterações somente documentais.
-- Uma execução distinta para atualizações de `develop` executa os builds e testes de FR-002 e FR-003. Os demais gates são obrigatórios no contexto de PR.
+- Usar GitHub Actions com configuração versionada para iniciar CI em cada PR aberto, atualizado ou reaberto, sem filtros de evento por caminhos. PR comprovadamente exclusivo de documentação reconhecida executa as validações documentais; qualquer outro PR executa todos os gates.
+- Classificar a lista completa de alterações entre a base e a revisão do PR por uma lista explícita de caminhos documentais não executáveis: arquivos Markdown em `docs/` e `specs/`, `README.md` na raiz, `frontend/README.md` e `backend/HELP.md`. Considerar os dois caminhos em renomeações ou movimentações. Arquivo fora da lista, mudança de tipo, link simbólico, submódulo, lista vazia ou incompleta e erro de classificação não autorizam o fluxo reduzido; executar o conjunto completo ou falhar explicitamente.
+- Validar a integridade do diff documental com `git diff --check` e registrar classificação, revisão e resultado. Não apresentar builds ou testes dispensados como aprovados; identificá-los como não aplicáveis.
+- Reclassificar a cada atualização do PR e evitar resultados de revisão anterior. Mudanças em workflow, scripts de CI, configuração, dependências ou código sempre exigem o conjunto completo, mesmo que acompanhadas de documentação.
+- Uma execução distinta para atualizações de `develop` executa os builds e testes de FR-002 e FR-003. Os demais gates são obrigatórios em PR não exclusivamente documental.
 - Apresentar resultados identificáveis para builds, testes e análises, associados ao evento e à revisão efetivamente validada. Quando houver revisão de integração distinta da revisão do PR, ambas devem ser identificáveis.
 - Executar validações independentes mesmo se outra falhar. Para dependências reais, apresentar explicitamente a etapa que falhou e a validação impedida; nunca converter não execução, falha ou cancelamento em sucesso.
-- Consolidar o resultado geral considerando todas as validações obrigatórias do contexto: só haverá sucesso se todas forem bem-sucedidas. Falha ou não execução obrigatória impede sucesso; cancelamento geral continua identificável como cancelado. Validações não exigidas para `develop` não contam como ausentes nesse contexto.
+- Consolidar o resultado geral considerando as validações obrigatórias do evento e da classificação comprovada: só haverá sucesso se todas forem bem-sucedidas. Falha ou não execução obrigatória impede sucesso; cancelamento geral continua identificável como cancelado. Validações não aplicáveis não contam como ausentes, mas nunca são apresentadas como executadas.
 - Logs e relatórios de diagnóstico identificam a etapa e a causa informada; relatórios disponíveis são publicados mesmo após falha, sem mascarar a conclusão original. Nenhum resultado configura, por si só, um check obrigatório de merge.
 
 ### 2. Builds e testes
@@ -63,7 +68,8 @@ O estado das ferramentas abaixo foi registrado durante a elaboração da soluç�
 
 ## Validação da Solução
 
-- Em PR de aceitação, inclusive um PR apenas de documentação, conferir que cada gate obrigatório foi executado e está associado à revisão correta.
+- Em PR exclusivamente documental, conferir classificação, validação documental e ausência dos builds, integração e Playwright. Em PRs de código e mistos, conferir todos os gates e a revisão correta.
+- Testar mudança de documentação para código na atualização do PR, renomeações, exclusões, arquivos desconhecidos, lista incompleta e falha de classificação; nenhum desses cenários pode autorizar indevidamente a validação reduzida.
 - Em atualização de `develop`, confirmar builds, testes unitários, integração e todos os cenários Playwright com resultados identificáveis.
 - Introduzir falhas controladas em build, teste e análise; confirmar resultados por etapa, diagnóstico e falha geral. Simular dependência indisponível e execução cancelada, verificando que nenhuma validação ausente aparece aprovada.
 - Conferir o estado de Dependabot. A indisponibilidade de qualquer pré-condição obrigatória impede a aceitação completa.

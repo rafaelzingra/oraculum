@@ -12,6 +12,8 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Formato**: `- [ ] T000 [P?] [US?] descrição com caminho`. `[P]` indica tarefas sem dependência entre si e com arquivos distintos.
 
+**Revisão documental**: T001-T028 e suas evidências registram a implementação e a aceitação anteriores; não comprovam a exceção documental proposta. T029-T035 permanecem pendentes. A implementação e aceitação da exceção dependem de alinhamento prévio da governança de precedência superior.
+
 ## Phase 1: Setup
 
 **Objetivo**: Confirmar pré-condições externas e preparar a implementação.
@@ -36,7 +38,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Objetivo**: Executar builds, testes e gates aplicáveis em PRs e atualizações de `develop`.
 
-**Teste independente**: Em PR comum e PR apenas documental, identificar todos os gates da revisão; em atualização autorizada de `develop`, identificar builds e testes da revisão. Requer ambiente isolado e pré-condições externas disponíveis.
+**Teste independente**: Em PR não exclusivamente documental, identificar todos os gates da revisão; em PR exclusivamente documental, identificar as validações reduzidas; em atualização autorizada de `develop`, identificar builds e testes da revisão. Requer ambiente isolado e pré-condições externas disponíveis.
 
 ### Testes antes da implementação
 
@@ -103,7 +105,19 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Evidência T026**: No PR somente documental #30, a execução inicial [47605201145](https://github.com/rafaelzingra/oraculum/actions/runs/47605201145), referente à revisão `560ddd78bae91482ff1039be43b19ec1ac1d5635`, e a execução após atualização [47605517415](https://github.com/rafaelzingra/oraculum/actions/runs/47605517415), referente à revisão `9a73c0eef04ec8368864aa712ede18bf5f19e396`, aprovaram todos os jobs exigidos. Logs e relatórios das execuções de aceitação e dos testes de falha foram verificados; uma busca por padrões comuns de credenciais não encontrou ocorrências, sem garantir a detecção de todos os formatos possíveis.
 
-**Evidência T028**: SC-001 e SC-002 foram verificados no PR de implementação #29 ([47604605040](https://github.com/rafaelzingra/oraculum/actions/runs/47604605040), revisão `bebf0dbd555d64a076d605044d7a627d3d05dd22`) e no PR documental e sua atualização, registrados em T026. SC-003 foi verificado pelas falhas e cancelamento registrados em T019. SC-004 foi verificado pelas execuções completas com banco efêmero e valores descartáveis de teste, sem conta pessoal. SC-005 foi verificado em T027. Os alertas do Dependabot estão habilitados, conforme T001; a implementação não configurou proteção de branches, permissões globais ou políticas de merge.
+**Evidência histórica T028**: Na versão anterior dos critérios, SC-001 e SC-002 foram verificados no PR de implementação #29 ([47604605040](https://github.com/rafaelzingra/oraculum/actions/runs/47604605040), revisão `bebf0dbd555d64a076d605044d7a627d3d05dd22`) e no PR documental e sua atualização, registrados em T026. SC-003 foi verificado pelas falhas e cancelamento registrados em T019. SC-004 foi verificado pelas execuções completas com banco efêmero e valores descartáveis de teste, sem conta pessoal. SC-005 foi verificado em T027. Os alertas do Dependabot estão habilitados, conforme T001; a implementação não configurou proteção de branches, permissões globais ou políticas de merge.
+
+## Phase 7: Revisão - Validação reduzida para documentação
+
+**Objetivo**: Reduzir apenas a validação de PRs comprovadamente exclusivos de documentação, sem dispensar gates para código ou alterações incertas.
+
+- [ ] T029 Confirmar e registrar em `specs/007-ci-foundation/tasks.md` o alinhamento prévio da governança de precedência superior para a exceção documental; não alterar esses documentos nesta revisão nem iniciar a implementação antes do alinhamento.
+- [ ] T030 Em `scripts/ci/tests/ci-events.test.mjs`, criar testes inicialmente falhos para classificação de PR documental, código, misto, workflow, configuração, dependências, caminhos desconhecidos, exclusões, renomeações em ambos os sentidos, mudanças de tipo, links simbólicos, submódulos, lista vazia ou incompleta, falha de consulta e atualização de escopo.
+- [ ] T031 Em `scripts/ci/tests/check-results.test.mjs`, criar testes inicialmente falhos para agregação documental, completa e `develop`, incluindo validação documental falha, classificação incerta, gate obrigatório ausente, cancelado ou ignorado e gates documentais não aplicáveis.
+- [ ] T032 Em `.github/workflows/ci.yml` e `scripts/ci/`, implementar classificação conservadora da revisão completa e validação documental de integridade do diff conforme `solutions.md`; em erro ou incerteza executar o conjunto completo ou falhar explicitamente; confirmar T030 em Green.
+- [ ] T033 Em `scripts/ci/check-results.mjs` e `.github/workflows/ci.yml`, agregar os resultados aplicáveis por evento e classificação comprovada, distinguindo gates não aplicáveis de ausentes; confirmar T031 em Green e refatorar.
+- [ ] T034 Validar `.github/workflows/ci.yml` em PRs reais documental, de código e misto, incluindo atualização de escopo; registrar em `specs/007-ci-foundation/tasks.md` revisões, resultados e evidências de que builds, integração e Playwright não são exigidos apenas no PR documental.
+- [ ] T035 Validar em `specs/007-ci-foundation/tasks.md` os critérios revisados, a execução completa em PR não documental e os cenários de falha de classificação, preservando `develop`, TDD, Dependabot e a separação da Feature 008; não declarar aceitação enquanto houver pré-condições ou validações pendentes.
 
 ## Dependências e Ordem
 
@@ -112,6 +126,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 - US1 fornece os resultados consumidos por US2; T016 precede T017, que depende dos jobs disponíveis. US3 valida e completa o isolamento preparado em T010; T020 precede T021.
 - T007 atualizado precede T015; T008 precedeu T011 e T012. Cada teste deve falhar antes da implementação correspondente e passar depois.
 - As alterações em `.github/workflows/ci.yml` são sequenciais para evitar conflitos; a validação final depende de todas as histórias e pré-condições.
+- T029 precede a implementação da revisão; T030 e T031 precedem T032 e T033 conforme TDD. T034 e T035 dependem de T032 e T033 e das validações aplicáveis.
 
 ## Oportunidades de Paralelismo
 
