@@ -1,5 +1,6 @@
 name: CI
 
+# Temporary mixed-scope CI validation; do not merge.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
