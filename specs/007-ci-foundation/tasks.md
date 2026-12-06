@@ -67,7 +67,9 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 - [X] T017 [US2] Implementar agregação mínima em `scripts/ci/check-results.mjs` e integrá-la em `.github/workflows/ci.yml` para avaliar explicitamente todos os resultados obrigatórios do evento, sem converter falhas ou ausências em sucesso; confirmar T016 em Green.
 - [X] T018 [US2] Em `.github/workflows/ci.yml`, identificar a revisão do PR e a revisão efetivamente testada quando distintas; publicar diagnósticos e relatórios disponíveis também após falha, sem mascarar a conclusão original ou divulgar segredos.
-- [ ] T019 [US2] Executar testes de T016 e validar em `.github/workflows/ci.yml` falhas controladas, dependência indisponível e cancelamento, distinguindo etapas falhas, impedidas e não executadas.
+- [X] T019 [US2] Executar testes de T016 e validar em `.github/workflows/ci.yml` falhas controladas, dependência indisponível e cancelamento, distinguindo etapas falhas, impedidas e não executadas.
+
+**Evidência T019**: Os testes de T016 passaram na validação local de T025. No PR experimental #31, fechado sem merge, a execução [47605238402](https://github.com/rafaelzingra/oraculum/actions/runs/47605238402) identificou falhas controladas de build, teste unitário e ESLint, além da indisponibilidade da dependência do Playwright; as etapas impedidas não foram apresentadas como aprovadas e o resultado geral falhou. A execução [47605405167](https://github.com/rafaelzingra/oraculum/actions/runs/47605405167) terminou cancelada, sem resultado geral de sucesso.
 
 **Checkpoint**: Falhas de validações obrigatórias geram falha geral; ausência, interrupção e cancelamento nunca aparecem como aprovação.
 
@@ -93,9 +95,15 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 - [X] T024 Atualizar `frontend/README.md` e `backend/HELP.md` com comandos de validação, pré-requisitos de teste, diagnósticos e limitações de Dependabot, sem documentar credenciais reais.
 - [X] T025 Executar em `frontend/` e `backend/` os builds, testes unitários e de integração, Playwright, ESLint, Checkstyle e Spotless; conferir relatórios de ambos os componentes e executar os testes de `scripts/ci/tests/`.
-- [ ] T026 Validar `.github/workflows/ci.yml` em PR real, incluindo alteração somente documental, atualização de PR, resultados e revisões e ausência de segredos nos diagnósticos.
-- [ ] T027 Após integração autorizada via PR, verificar em `.github/workflows/ci.yml` a execução de atualização de `develop`; registrar resultados e eventuais impedimentos em `specs/007-ci-foundation/tasks.md`.
-- [ ] T028 Confirmar em `specs/007-ci-foundation/spec.md` e `.github/workflows/ci.yml` os critérios SC-001 a SC-005, Dependabot habilitado e ausência de alterações em proteção de branches, permissões globais ou políticas de merge; não declarar aceitação completa enquanto qualquer pré-condição ou gate estiver pendente.
+- [X] T026 Validar `.github/workflows/ci.yml` em PR real, incluindo alteração somente documental, atualização de PR, resultados e revisões e ausência de segredos nos diagnósticos.
+- [X] T027 Após integração autorizada via PR, verificar em `.github/workflows/ci.yml` a execução de atualização de `develop`; registrar resultados e eventuais impedimentos em `specs/007-ci-foundation/tasks.md`.
+- [X] T028 Confirmar em `specs/007-ci-foundation/spec.md` e `.github/workflows/ci.yml` os critérios SC-001 a SC-005, Dependabot habilitado e ausência de alterações em proteção de branches, permissões globais ou políticas de merge; não declarar aceitação completa enquanto qualquer pré-condição ou gate estiver pendente.
+
+**Evidência T027 (06/12/2026)**: Após o merge do PR #29, a execução [47604852868](https://github.com/rafaelzingra/oraculum/actions/runs/47604852868) para a revisão `28e0d8a468d2fe525c1cc02ec3a4fd904aa0c176` aprovou os builds, testes unitários, integração, Playwright e resultado geral. ESLint, Checkstyle e Spotless foram ignorados conforme previsto para `develop`.
+
+**Evidência T026**: No PR somente documental #30, a execução inicial [47605201145](https://github.com/rafaelzingra/oraculum/actions/runs/47605201145), referente à revisão `560ddd78bae91482ff1039be43b19ec1ac1d5635`, e a execução após atualização [47605517415](https://github.com/rafaelzingra/oraculum/actions/runs/47605517415), referente à revisão `9a73c0eef04ec8368864aa712ede18bf5f19e396`, aprovaram todos os jobs exigidos. Logs e relatórios das execuções de aceitação e dos testes de falha foram verificados; uma busca por padrões comuns de credenciais não encontrou ocorrências, sem garantir a detecção de todos os formatos possíveis.
+
+**Evidência T028**: SC-001 e SC-002 foram verificados no PR de implementação #29 ([47604605040](https://github.com/rafaelzingra/oraculum/actions/runs/47604605040), revisão `bebf0dbd555d64a076d605044d7a627d3d05dd22`) e no PR documental e sua atualização, registrados em T026. SC-003 foi verificado pelas falhas e cancelamento registrados em T019. SC-004 foi verificado pelas execuções completas com banco efêmero e valores descartáveis de teste, sem conta pessoal. SC-005 foi verificado em T027. Os alertas do Dependabot estão habilitados, conforme T001; a implementação não configurou proteção de branches, permissões globais ou políticas de merge.
 
 ## Dependências e Ordem
 
