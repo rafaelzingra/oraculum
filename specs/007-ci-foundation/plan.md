@@ -6,7 +6,7 @@
 
 ## Summary
 
-Criar uma CI versionada no GitHub Actions que execute builds, testes e quality gates, com resultados e diagnósticos associados à revisão. A execução de PR inclui todos os gates obrigatórios; a atualização de `develop` executa builds e testes. A Feature 008 permanece responsável por checks obrigatórios e bloqueios de merge.
+Manter uma CI versionada no GitHub Actions com resultados e diagnósticos associados à revisão. PR comprovadamente exclusivo de documentação usa validações reduzidas; PR misto ou não documental executa todos os gates; a atualização de `develop` executa builds e testes. A Feature 008 permanece responsável por checks obrigatórios e bloqueios de merge.
 
 ## Technical Context
 
@@ -17,14 +17,15 @@ Criar uma CI versionada no GitHub Actions que execute builds, testes e quality g
 - **Análises**: ESLint, Checkstyle e Spotless. Dependabot permanece habilitado como serviço independente.
 - **Restrições**: sem deploy, proteção de branches, alteração de permissões globais, regras de negócio ou políticas de bloqueio da Feature 008. Sem credenciais pessoais ou dados de desenvolvimento e produção nos testes.
 - **Pré-condições externas**: consulta de 05/12/2026 confirmou Actions e alertas Dependabot habilitados; confirmar com administrador a configuração aplicável do Dependabot. Não alterar assinatura, visibilidade ou permissões do repositório automaticamente.
+- **Governança**: a exceção documental proposta depende de alinhamento prévio dos documentos de precedência superior; não implementar nem aceitar a revisão antes desse alinhamento.
 
 ## Constitution Check
 
 - **Simplicidade e reutilização**: PASS no desenho. Reutilizar ferramentas, testes e configurações existentes; adicionar apenas os gates ausentes.
 - **Arquitetura e segurança**: PASS no desenho. GitHub Actions segue ADR-001; autenticação, JWT e isolamento por Family não mudam.
 - **Escopo do roadmap**: PASS no desenho. A 007 executa e publica validações; a 008 definirá os bloqueios de merge.
-- **Governança**: PASS para o planejamento em `spec/*`. A implementação ocorrerá em `feat/*` depois da aprovação e merge dos artefatos da feature.
-- **TDD e qualidade**: PASS como compromisso do plano; Red → Green → Refactor e todos os gates devem ser verificados durante a implementação.
+- **Governança**: PENDENTE para a exceção documental até o alinhamento dos documentos de precedência superior. A implementação ocorrerá em `feat/*` depois da aprovação e merge dos artefatos da feature.
+- **TDD e qualidade**: PASS como compromisso do plano; Red → Green → Refactor e os gates aplicáveis devem ser verificados durante a implementação.
 - **Disponibilidade de Dependabot**: PENDENTE. A conclusão da feature depende da confirmação da configuração aplicável e da habilitação efetiva; ausência não pode ser tratada como sucesso.
 
 ## Research Summary (Phase 0)
@@ -43,10 +44,12 @@ Alternativas rejeitadas: substituir ESLint por Oxlint, simular o cenário integr
 
 ### Fluxo e Contrato de Resultados
 
-- Configurar execução em PR aberto, atualizado ou reaberto, sem filtro por caminhos ou branch de destino, e execução distinta em `push` para `develop`. PRs apenas de documentação também executam todos os gates.
+- Configurar execução em PR aberto, atualizado ou reaberto, sem filtro de evento por caminhos ou branch de destino, e execução distinta em `push` para `develop`.
+- Classificar toda a alteração da revisão por lista explícita de caminhos documentais não executáveis; verificar origem e destino em renomeações e reclassificar cada atualização. Caminhos desconhecidos, mudanças de tipo, links simbólicos, submódulos, dados incompletos ou erro não autorizam validação reduzida.
+- Para PR exclusivamente documental comprovado, executar verificação de integridade do diff com `git diff --check`, registrar classificação e revisão, e identificar os demais gates como não aplicáveis. Para qualquer outro PR, executar todos os gates.
 - Disponibilizar resultados identificáveis para frontend build, backend build, testes unitários, testes de integração, Playwright, ESLint, Checkstyle e Spotless. PRs registram a revisão de origem e a revisão efetivamente testada quando distintas.
 - Executar validações independentes mesmo se outra falhar. Se um pré-requisito impedir uma validação, identificar a falha e a validação não executada; logs e relatórios disponíveis devem informar a etapa e a causa sem expor segredos.
-- Consolidar os resultados obrigatórios por evento: falha de qualquer validação executada implica falha geral; validação ausente ou não executada impede sucesso. Cancelamento permanece distinto de aprovação. Gates não exigidos em `develop` não contam como ausentes.
+- Consolidar os resultados obrigatórios por evento e classificação comprovada: falha de qualquer validação obrigatória implica falha geral; validação obrigatória ausente ou não executada impede sucesso. Cancelamento permanece distinto de aprovação. Gates não aplicáveis não contam como ausentes nem são apresentados como executados.
 - A implementação pode usar jobs separados e um agregador condicionado a coletar resultados mesmo após falhas. O agregador deve considerar explicitamente os resultados esperados para cada evento, inclusive `skipped` e `cancelled`; não usar `continue-on-error` para transformar falhas em aprovação. Nenhuma configuração torna esses checks obrigatórios para merge.
 
 ### Builds e Testes
@@ -76,7 +79,7 @@ Não há novo modelo de dados persistente, endpoint ou contrato de negócio. Os 
 
 1. Registrar a disponibilidade de Dependabot; confirmar com o administrador as condições necessárias antes da aceitação, sem declarar a feature concluída enquanto houver impedimentos.
 2. Executar localmente os builds, testes e verificações disponíveis com ambiente de teste isolado; verificar que o Compose existente continua funcional.
-3. Em PR de aceitação, inclusive PR apenas de documentação, conferir todos os gates, revisão, logs e relatórios de frontend e backend.
+3. Em PR documental, conferir classificação e validação reduzida; em PR de código e PR misto, conferir todos os gates, revisão, logs e relatórios. Validar também atualização de escopo, renomeação, exclusão, caminho desconhecido e falhas ou dados incompletos de classificação.
 4. Atualizar `develop` em ambiente autorizado e conferir builds, testes unitários, integração e todos os cenários Playwright.
 5. Induzir falhas controladas em build, teste e análise; simular dependência indisponível e cancelamento. Verificar resultado geral, etapa afetada e ausência de aprovação indevida.
 6. Confirmar que não há segredos ou dados reais em logs e relatórios.
@@ -97,12 +100,12 @@ Não há novo modelo de dados persistente, endpoint ou contrato de negócio. Os 
 3. Preparar builds e separação verificável dos testes existentes, mantendo ambiente e contratos locais.
 4. Preparar banco, backend, frontend e navegador isolados; executar Playwright integrado real e testes existentes.
 5. Disponibilizar ESLint, Checkstyle e Spotless, preservando Oxlint e publicando diagnósticos.
-6. Configurar a execução dos gates por evento e consolidar estados sem sucesso aparente em falhas ou ausências.
+6. Após o alinhamento de governança, aplicar TDD à classificação e à execução dos gates por evento e escopo, consolidando estados sem sucesso aparente em falhas ou ausências.
 7. Validar TDD, testes locais e execuções reais no GitHub, incluindo falhas controladas, PR documental e atualização de `develop`; refatorar mantendo resultados verdes.
 
 ## Constitution Re-check (Post-Design)
 
-O desenho preserva arquitetura, escopo, isolamento, TDD e governança. A aceitação integral continua condicionada à disponibilidade efetiva dos serviços e à execução bem-sucedida dos gates obrigatórios.
+O desenho preserva arquitetura, escopo, isolamento e TDD. A conformidade de governança da exceção documental permanece pendente de alinhamento prévio; a aceitação integral também depende da disponibilidade dos serviços e dos gates aplicáveis.
 
 ## Complexity Tracking
 

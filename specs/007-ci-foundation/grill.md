@@ -6,16 +6,19 @@
 
 **Base da análise**: `spec.md`, AI Handbook, Project Constitution, Workflow, Product Vision, Architecture Vision, ADR-001 e validações existentes no repositório.
 
+**Governança pendente**: A exceção proposta para documentação depende de atualização prévia dos documentos de governança de precedência superior. Esta revisão não autoriza implementar ou aceitar a exceção antes desse alinhamento.
+
 ## Decisões Confirmadas
 
 - **Decision 001 - Critical**: A Feature 007 executa as validações e apresenta seus resultados; a Feature 008 trata checks obrigatórios, proteção de branches e bloqueios de merge.
-- **Decision 002 - Critical**: Todo pull request executa os quality gates exigidos pelo AI Handbook, inclusive quando altera apenas documentação.
+- **Decision 002 - Critical**: Somente PR comprovadamente exclusivo de documentação reconhecida usa validações documentais reduzidas; PR misto, não documental ou de classificação incerta não usa validação reduzida.
 - **Decision 003 - Critical**: Atualizações de `develop` têm execução distinta, com builds e testes de FR-002 e FR-003.
 - **Decision 004 - Critical**: Falhas não são apresentadas como sucesso; validações ausentes, interrompidas ou não executadas também não são apresentadas como aprovadas.
 - **Decision 005 - Critical**: Testes usam ambiente e dados isolados, sem dados de desenvolvimento ou produção nem contas pessoais reais para autenticação federada.
 - **Decision 006 - Critical**: Cenários Playwright integrados existentes continuam usando serviços reais; simulações permanecem permitidas nos demais cenários conforme a Spec.
 - **Decision 007 - Critical**: Deploy, provisionamento de infraestrutura e alteração das regras de negócio estão fora do escopo.
 - **Decision 008 - Important**: Dependabot deve permanecer habilitado, mas não é uma validação executada em cada pull request.
+- **Decision 009 - Critical**: Classificar toda a alteração da revisão, incluindo origem e destino de renomeações; reclassificar atualizações e não presumir documentação diante de falhas ou dados incompletos.
 
 ## FR-003.1 - Dependências dos cenários Playwright integrados
 
@@ -30,11 +33,13 @@ Essas escolhas de implementação pertencem à fase Solutions. O uso de simulaç
 ## 1. Ambiguidades e Perguntas
 
 - **Q1 - Critical - Resolvida por Decision 001**: A CI deve bloquear merge? Não nesta feature: ela executa e publica os resultados; a configuração do bloqueio pertence à Feature 008.
-- **Q2 - Critical - Resolvida por Decision 002 e Decision 003**: Pull requests e atualizações de `develop` são o mesmo contexto? Não. Pull requests executam todos os quality gates exigidos; `develop` executa os builds e testes previstos na Spec.
+- **Q2 - Critical - Resolvida por Decision 002 e Decision 003**: Pull requests e atualizações de `develop` são o mesmo contexto? Não. PRs não exclusivamente documentais executam todos os quality gates de PR; PRs exclusivamente documentais usam validações reduzidas; `develop` executa os builds e testes previstos na Spec.
 - **Q3 - Critical - Resolvida por Decision 004**: Uma falha ou ausência pode aparecer como aprovação? Não. Uma falha de validação obrigatória executada também deve resultar em falha geral.
 - **Q4 - Critical - Resolvida por Decision 006**: FR-003.1 é uma solução técnica antecipada? Não. É uma capacidade necessária para executar os cenários integrados existentes; o mecanismo fica para Solutions.
 - **Q5 - Important - Para Solutions**: Como representar de forma identificável cada validação e o resultado geral, inclusive quando uma dependência impede outra etapa? A Spec define o comportamento, não o mecanismo.
 - **Q6 - Critical - Verificação pendente**: Os recursos necessários aos gates estão disponíveis para este repositório privado e seus contextos de pull request? Uma limitação não dispensa um gate obrigatório nem permite reportá-lo como aprovado.
+- **Q7 - Critical - Resolvida por Decision 009**: Como evitar que mudanças de código, renomeações ou falha na classificação recebam o fluxo documental? Somente uma classificação completa e inequívoca autoriza o conjunto reduzido.
+- **Q8 - Critical - Pendente**: A governança de precedência superior ainda não prevê a exceção documental; seu alinhamento é pré-condição para implementação e aceitação.
 
 ## 2. Premissas e Dependências
 
@@ -54,6 +59,7 @@ Essas escolhas de implementação pertencem à fase Solutions. O uso de simulaç
 - **R5 - Important**: O resultado de uma execução anterior pode ser confundido com o da revisão atual se a associação à revisão não estiver clara.
 - **R6 - Important**: Uma falha inicial pode ocultar o estado de validações subsequentes se os resultados não distinguirem falha de não execução.
 - **R7 - Important**: Confundir execução de validações com proteção de branches pode antecipar a Feature 008 ou omitir gates exigidos nesta feature.
+- **R8 - Critical**: Uma lista incompleta, renomeação de código para documentação ou classificação desatualizada pode permitir validação reduzida para código.
 
 ## 4. Questões de Developer Experience
 
@@ -68,9 +74,10 @@ Essas escolhas de implementação pertencem à fase Solutions. O uso de simulaç
 - Avaliar a disponibilização de ESLint, Checkstyle e Spotless, e verificar recursos e permissões efetivamente disponíveis.
 - Definir como manter o isolamento e validar autenticação federada sem contas pessoais reais ou exposição de credenciais.
 - Tratar eventual indisponibilidade como impedimento explícito à conclusão dos gates, sem antecipar regras de bloqueio da Feature 008.
+- Definir o reconhecimento conservador de documentação, tratamento de falhas e as validações documentais, preservando a execução completa em qualquer dúvida.
 
 ## Recommendation
 
 **Aguardando revisão**
 
-A Spec define o escopo e os resultados esperados. FR-003.1 permanece inalterado; mecanismos técnicos e a verificação de disponibilidade dos recursos seguem para Solutions.
+A Spec define o escopo e os resultados esperados. FR-003.1 permanece inalterado; a exceção documental depende do alinhamento de governança antes da implementação.
