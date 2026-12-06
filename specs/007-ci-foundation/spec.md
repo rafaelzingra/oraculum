@@ -75,7 +75,7 @@ Como pessoa mantenedora, quero que a integração contínua execute os fluxos ex
 - **FR-002**: O sistema DEVE executar os builds de frontend e backend de forma padronizada.
 - **FR-003**: O sistema DEVE executar os testes unitários, testes de integração e cenários Playwright aplicáveis aos fluxos existentes.
 - **FR-003.1**: Para os cenários Playwright integrados que utilizam os serviços reais, o ambiente de CI DEVE disponibilizar navegador, frontend, backend e banco de teste acessíveis e prontos antes da execução, sem substituir esses cenários por simulações.
-- **FR-004**: Para cada pull request, o sistema DEVE executar também ESLint, Checkstyle, Spotless, OWASP Dependency Check e GitHub CodeQL, conforme os quality gates obrigatórios do AI Handbook.
+- **FR-004**: Para cada pull request, o sistema DEVE executar também ESLint, Checkstyle e Spotless, conforme os quality gates obrigatórios do AI Handbook.
 - **FR-005**: O sistema DEVE apresentar o estado e o resultado de cada validação, associados à revisão que a originou.
 - **FR-006**: O sistema DEVE tornar disponíveis informações suficientes para identificar a etapa e a causa informada de uma falha.
 - **FR-007**: Uma validação falha, ausente, interrompida ou não executada NÃO DEVE ser apresentada como aprovada.

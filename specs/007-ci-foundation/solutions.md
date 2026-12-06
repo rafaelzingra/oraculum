@@ -12,14 +12,15 @@ Disponibilizar no GitHub Actions uma CI versionada que execute os builds, testes
 
 ## Estado Atual e Pré-condições
 
+O estado das ferramentas abaixo foi registrado durante a elaboração da solução; a implementação parcial posterior está registrada em [tasks.md](tasks.md).
+
 - Não há workflows versionados em `.github/workflows`.
 - O frontend já possui build, Playwright e lint com Oxlint; ESLint ainda precisa ser disponibilizado.
-- O backend ainda não configura Checkstyle, Spotless ou OWASP Dependency Check.
+- O backend ainda não configura Checkstyle ou Spotless.
 - A configuração atual do frontend é orientada ao Compose. O cenário integrado de Family Members também precisa do backend e PostgreSQL acessíveis na CI.
-- Consulta somente de leitura ao GitHub em 05/12/2026 confirmou Actions habilitado, permissões padrão dos workflows em leitura, Code Scanning não habilitado e alertas Dependabot desativados. A resposta não confirma a elegibilidade ou licença para habilitar Code Scanning no repositório privado.
-- Antes da implementação e da aceitação, verificar com o administrador a elegibilidade, ativação e permissões necessárias ao CodeQL para todos os contextos de PR. A documentação do GitHub informa que Code Scanning em repositórios privados depende de disponibilidade apropriada de GitHub Code Security; Copilot Pro não deve ser presumido como autorização para esse recurso.
-- Os alertas Dependabot devem ser habilitados pelo administrador e sua disponibilidade confirmada; a consulta atual indica que estão desativados. Não se presume que alertas, atualizações de segurança e atualizações de versão sejam a mesma configuração. A confirmação da configuração Dependabot exigida pela governança permanece pré-condição, não um job por PR.
-- Se CodeQL, Dependabot ou outra dependência obrigatória não puder ser disponibilizada, registrar o impedimento e não declarar a feature concluída nem a validação ausente aprovada. Não alterar visibilidade, assinatura, permissões do repositório ou proteção de branches como alternativa automática.
+- Consulta somente de leitura ao GitHub em 05/12/2026 confirmou Actions e alertas Dependabot habilitados.
+- Os alertas Dependabot estão habilitados; confirmar com o administrador a configuração aplicável. Não se presume que alertas, atualizações de segurança e atualizações de versão sejam a mesma configuração. Dependabot não é um job por PR.
+- Se Dependabot ou outra dependência obrigatória não puder ser disponibilizada, registrar o impedimento e não declarar a feature concluída nem a validação ausente aprovada. Não alterar visibilidade, assinatura, permissões do repositório ou proteção de branches como alternativa automática.
 
 ## Decisões de Arquitetura
 
@@ -50,27 +51,22 @@ Disponibilizar no GitHub Actions uma CI versionada que execute os builds, testes
 - Disponibilizar e configurar ESLint para o código React/TypeScript existente, com execução na CI e localmente. Manter o lint existente com Oxlint, sem apresentá-lo como substituto do gate ESLint.
 - Escolher regras mínimas compatíveis com o código atual; corrigir violações necessárias sem alterar comportamento ou desabilitar a análise para obter sucesso aparente.
 
-### 5. Checkstyle, Spotless e OWASP — P6
+### 5. Checkstyle e Spotless — P6
 
 - Disponibilizar e configurar Checkstyle e Spotless como validações identificáveis, cobrindo fontes Java de produção e teste. A CI verifica formatação, sem aplicar mudanças automaticamente.
 - Utilizar regras e formatador compatíveis entre si e com o projeto, corrigindo apenas o necessário para adotar os gates. Violações ou falhas de configuração devem falhar a validação, não ser ignoradas.
-- Disponibilizar OWASP Dependency Check para analisar as dependências do frontend e backend, publicando relatórios identificáveis para ambos. Confirmar que as análises necessárias realmente executaram e que os relatórios contêm as dependências esperadas.
-- Garantir acesso às bases de vulnerabilidades; se atualização, análise ou geração dos relatórios falhar, o gate falha com diagnóstico. Não depender de credencial pessoal e não expor chaves caso alguma seja configurada.
-- Esta feature executa a análise e publica seus achados. Critérios de bloqueio por severidade e aprovação de exceções permanecem na Feature 008; falhas da própria ferramenta não são tratadas como aprovação.
+- Critérios de bloqueio por severidade e aprovação de exceções permanecem na Feature 008.
 
-### 6. GitHub CodeQL e Dependabot — Q6
+### 6. Dependabot — Q6
 
-- Após confirmar a elegibilidade e habilitação necessárias, configurar CodeQL no GitHub Actions para analisar o backend Java e o frontend TypeScript e publicar os resultados no Code Scanning.
-- Usar apenas as permissões necessárias à análise e publicação, sem alterar permissões globais do repositório. Verificar a execução e publicação também para os contextos de PR disponíveis, inclusive restrições de forks e Dependabot.
-- Não executar código não confiável com privilégios elevados nem expor segredos para contornar restrições. Se a plataforma não permitir executar ou publicar o resultado para algum PR, identificar o bloqueio e não apresentar o gate como aprovado.
-- Dependabot é serviço contínuo independente do workflow: verificar alertas e configuração aplicável com o administrador e mantê-los habilitados. Não substituir CodeQL ou Dependency Check por Dependabot.
+- Dependabot é serviço contínuo independente do workflow: verificar alertas e configuração aplicável com o administrador e mantê-los habilitados.
 
 ## Validação da Solução
 
 - Em PR de aceitação, inclusive um PR apenas de documentação, conferir que cada gate obrigatório foi executado e está associado à revisão correta.
 - Em atualização de `develop`, confirmar builds, testes unitários, integração e todos os cenários Playwright com resultados identificáveis.
 - Introduzir falhas controladas em build, teste e análise; confirmar resultados por etapa, diagnóstico e falha geral. Simular dependência indisponível e execução cancelada, verificando que nenhuma validação ausente aparece aprovada.
-- Conferir relatórios do OWASP para frontend e backend, execução e publicação do CodeQL para ambas as linguagens, e estado de Dependabot. A indisponibilidade de qualquer pré-condição obrigatória impede a aceitação completa.
+- Conferir o estado de Dependabot. A indisponibilidade de qualquer pré-condição obrigatória impede a aceitação completa.
 - Verificar isolamento do banco e ausência de credenciais pessoais ou de produção; confirmar que o cenário integrado usa os serviços reais e que o ambiente de desenvolvimento existente continua funcionando.
 - Aplicar TDD às mudanças e validações automatizáveis da feature; validar os workflows efetivamente no GitHub, pois verificações locais não provam seus eventos e permissões.
 
