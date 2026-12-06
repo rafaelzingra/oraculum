@@ -1,5 +1,11 @@
 # React + TypeScript + Vite
 
+## Visual foundation
+
+Authentication uses the public layout; authenticated family and member flows use the application layout. Navigation is persistent on desktop and collapsible on mobile.
+
+Shared visual components are in `src/components/Visual.tsx`, layouts in `src/layout/Layouts.tsx`, and color, surface and spacing foundations in `src/styles/tokens.css` and `src/App.css`. Use the shared button, field, panel, message, empty-state, list and binary-control patterns for existing flows. Messages include text and an appropriate status or alert role.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:
