@@ -121,3 +121,5 @@ Como pessoa mantenedora, quero que a integração contínua execute os fluxos ex
 - As validações aplicáveis e ferramentas exigidas precisam estar disponíveis; escolhas técnicas específicas são tratadas nas fases posteriores.
 - O ambiente de teste poderá simular respostas externas quando necessário, sem substituir a validação dos fluxos locais existentes.
 - A configuração obrigatória de bloqueio de merge será tratada separadamente na Feature 008. A exceção proposta para documentação depende de alinhamento prévio da governança.
+
+<!-- Alteração temporária para validar a CI documental; não integrar. -->
