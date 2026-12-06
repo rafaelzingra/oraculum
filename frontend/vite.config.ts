@@ -1,6 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const backendUrl = process.env.ORACULUM_BACKEND_URL || 'http://backend:8080'
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -8,15 +10,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/actuator': {
-        target: 'http://backend:8080',
+        target: backendUrl,
         changeOrigin: true,
       },
       '/auth': {
-        target: 'http://backend:8080',
+        target: backendUrl,
         changeOrigin: true,
       },
       '/families': {
-        target: 'http://backend:8080',
+        target: backendUrl,
         changeOrigin: true,
       },
     },
