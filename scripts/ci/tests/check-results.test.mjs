@@ -11,12 +11,16 @@ const jobs = [
   'frontend_build', 'backend_build', 'unit_tests', 'integration_tests',
   'playwright', 'eslint', 'checkstyle', 'spotless',
 ]
-const successful = () => Object.fromEntries(jobs.map((job) => [job, { result: 'success' }]))
+const successful = () => ({
+  classify: { result: 'success' },
+  documentation: { result: 'skipped' },
+  ...Object.fromEntries(jobs.map((job) => [job, { result: 'success' }])),
+})
 
-function run(event, results) {
+function run(event, results, scope = 'full') {
   return spawnSync(process.execPath, [script], {
     encoding: 'utf8',
-    env: { ...process.env, GITHUB_STEP_SUMMARY: '', CI_REPORT_PATH: '', CI_EVENT_NAME: event, CI_JOB_RESULTS: JSON.stringify(results) },
+    env: { ...process.env, GITHUB_STEP_SUMMARY: '', CI_REPORT_PATH: '', CI_EVENT_NAME: event, CI_SCOPE: scope, CI_JOB_RESULTS: JSON.stringify(results) },
   })
 }
 
@@ -36,6 +40,38 @@ test('PR succeeds only when all required jobs succeed', () => {
   assert.match(execution.stdout + execution.stderr, /spotless.*missing/i)
 })
 
+test('documentation-only PRs require their own validation and label skipped gates as not applicable', () => {
+  const needs = successful()
+  for (const job of jobs) needs[job].result = 'skipped'
+  needs.documentation.result = 'success'
+  const execution = run('pull_request', needs, 'docs')
+  assert.equal(execution.status, 0)
+  assert.match(execution.stdout, /frontend_build.*not applicable/i)
+  for (const result of ['failure', 'skipped', 'cancelled']) {
+    needs.documentation.result = result
+    assert.notEqual(run('pull_request', needs, 'docs').status, 0)
+  }
+  delete needs.documentation
+  assert.notEqual(run('pull_request', needs, 'docs').status, 0)
+})
+
+test('missing or failed classification cannot approve reduced validation', () => {
+  const needs = successful()
+  for (const job of jobs) needs[job].result = 'skipped'
+  needs.documentation.result = 'success'
+  for (const result of ['failure', 'skipped', 'cancelled']) {
+    needs.classify.result = result
+    assert.notEqual(run('pull_request', needs, 'docs').status, 0)
+  }
+  needs.classify.result = 'success'
+  assert.notEqual(run('pull_request', needs, '').status, 0)
+  assert.notEqual(run('pull_request', needs, 'unknown').status, 0)
+  assert.notEqual(run('push', needs, 'docs').status, 0)
+  const full = successful()
+  full.classify.result = 'failure'
+  assert.notEqual(run('pull_request', full, 'full').status, 0)
+})
+
 test('develop requires builds and tests but not PR-only gates', () => {
   const needs = successful()
   for (const job of ['eslint', 'checkstyle', 'spotless']) needs[job].result = 'skipped'
@@ -48,7 +84,7 @@ test('unsupported events and malformed results fail explicitly', () => {
   assert.notEqual(run('schedule', successful()).status, 0)
   const execution = spawnSync(process.execPath, [script], {
     encoding: 'utf8',
-    env: { ...process.env, GITHUB_STEP_SUMMARY: '', CI_REPORT_PATH: '', CI_EVENT_NAME: 'pull_request', CI_JOB_RESULTS: '{' },
+    env: { ...process.env, GITHUB_STEP_SUMMARY: '', CI_REPORT_PATH: '', CI_EVENT_NAME: 'pull_request', CI_SCOPE: 'full', CI_JOB_RESULTS: '{' },
   })
   assert.notEqual(execution.status, 0)
   assert.match(execution.stderr, /CI_JOB_RESULTS/)
@@ -67,6 +103,7 @@ test('writes a safe diagnostic report even when a required job fails', () => {
         ...process.env,
         GITHUB_STEP_SUMMARY: '',
         CI_EVENT_NAME: 'pull_request',
+        CI_SCOPE: 'full',
         CI_JOB_RESULTS: JSON.stringify(needs),
         CI_REPORT_PATH: report,
         CI_SOURCE_SHA: 'a'.repeat(40),

@@ -20,6 +20,9 @@ CI job logs identify the tested revision and failed validation.
 CI publishes sanitized test-count summaries and a validation report, including
 after failures. Detailed diagnostics remain in the job logs; raw browser traces
 and test reports are not uploaded.
+PRs containing only recognized documentation run a diff check instead of the
+full CI gates. Mixed or unrecognized changes run all PR gates; classification
+errors fail the workflow rather than approving a reduced run.
 
 Dependabot runs independently of the CI workflow; its repository settings must
 be confirmed by an administrator.

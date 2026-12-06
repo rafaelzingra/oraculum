@@ -14,8 +14,10 @@ category. Without either profile, `./mvnw test` runs both categories.
 
 Run `./mvnw checkstyle:check` and `./mvnw spotless:check` to verify Java
 sources and tests. These commands do not change files.
-Run `./mvnw -DskipTests package` for a backend build. CI runs the two test
+Run `./mvnw -DskipTests package` for a backend build. Full CI runs the two test
 profiles against isolated services and reports failures in the job logs.
+PRs containing only recognized documentation use a reduced diff check; code,
+configuration, dependency and mixed changes run the full PR gates.
 CI publishes sanitized test-count summaries rather than raw test output.
 Dependabot is managed separately in repository settings; an administrator
 must confirm its configuration.

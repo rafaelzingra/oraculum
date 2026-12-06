@@ -111,13 +111,17 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Objetivo**: Reduzir apenas a validação de PRs comprovadamente exclusivos de documentação, sem dispensar gates para código ou alterações incertas.
 
-- [ ] T029 Confirmar e registrar em `specs/007-ci-foundation/tasks.md` o alinhamento prévio da governança de precedência superior para a exceção documental; não alterar esses documentos nesta revisão nem iniciar a implementação antes do alinhamento.
-- [ ] T030 Em `scripts/ci/tests/ci-events.test.mjs`, criar testes inicialmente falhos para classificação de PR documental, código, misto, workflow, configuração, dependências, caminhos desconhecidos, exclusões, renomeações em ambos os sentidos, mudanças de tipo, links simbólicos, submódulos, lista vazia ou incompleta, falha de consulta e atualização de escopo.
-- [ ] T031 Em `scripts/ci/tests/check-results.test.mjs`, criar testes inicialmente falhos para agregação documental, completa e `develop`, incluindo validação documental falha, classificação incerta, gate obrigatório ausente, cancelado ou ignorado e gates documentais não aplicáveis.
-- [ ] T032 Em `.github/workflows/ci.yml` e `scripts/ci/`, implementar classificação conservadora da revisão completa e validação documental de integridade do diff conforme `solutions.md`; em erro ou incerteza executar o conjunto completo ou falhar explicitamente; confirmar T030 em Green.
-- [ ] T033 Em `scripts/ci/check-results.mjs` e `.github/workflows/ci.yml`, agregar os resultados aplicáveis por evento e classificação comprovada, distinguindo gates não aplicáveis de ausentes; confirmar T031 em Green e refatorar.
+- [X] T029 Confirmar e registrar em `specs/007-ci-foundation/tasks.md` o alinhamento prévio da governança de precedência superior para a exceção documental; não alterar esses documentos nesta revisão nem iniciar a implementação antes do alinhamento.
+- [X] T030 Em `scripts/ci/tests/ci-events.test.mjs`, criar testes inicialmente falhos para classificação de PR documental, código, misto, workflow, configuração, dependências, caminhos desconhecidos, exclusões, renomeações em ambos os sentidos, mudanças de tipo, links simbólicos, submódulos, lista vazia ou incompleta, falha de consulta e atualização de escopo.
+- [X] T031 Em `scripts/ci/tests/check-results.test.mjs`, criar testes inicialmente falhos para agregação documental, completa e `develop`, incluindo validação documental falha, classificação incerta, gate obrigatório ausente, cancelado ou ignorado e gates documentais não aplicáveis.
+- [X] T032 Em `.github/workflows/ci.yml` e `scripts/ci/`, implementar classificação conservadora da revisão completa e validação documental de integridade do diff conforme `solutions.md`; em erro ou incerteza executar o conjunto completo ou falhar explicitamente; confirmar T030 em Green.
+- [X] T033 Em `scripts/ci/check-results.mjs` e `.github/workflows/ci.yml`, agregar os resultados aplicáveis por evento e classificação comprovada, distinguindo gates não aplicáveis de ausentes; confirmar T031 em Green e refatorar.
 - [ ] T034 Validar `.github/workflows/ci.yml` em PRs reais documental, de código e misto, incluindo atualização de escopo; registrar em `specs/007-ci-foundation/tasks.md` revisões, resultados e evidências de que builds, integração e Playwright não são exigidos apenas no PR documental.
 - [ ] T035 Validar em `specs/007-ci-foundation/tasks.md` os critérios revisados, a execução completa em PR não documental e os cenários de falha de classificação, preservando `develop`, TDD, Dependabot e a separação da Feature 008; não declarar aceitação enquanto houver pré-condições ou validações pendentes.
+
+**Evidência T029**: O PR #35 atualizou o AI Handbook para permitir validações reduzidas exclusivamente documentais; a alteração foi integrada a `develop` no commit `2b76357287382f21509ad46f7a3681e48e2797a9`.
+
+**Evidência T030-T033**: Os testes de classificação e agregação falharam antes da implementação e passaram depois, juntamente com os testes de isolamento e relatórios. A classificação usa o verificador da revisão base; se ele ainda não existir, o PR executa o conjunto completo.
 
 ## Dependências e Ordem
 
