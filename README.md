@@ -2,26 +2,68 @@
 
 > Organizando a vida da família, uma decisão por vez.
 
-Oraculum é uma plataforma de organização familiar que combina planejamento, controle doméstico, histórico de consumo e inteligência baseada nos hábitos da família.
+**Oraculum** é uma plataforma de organização familiar focada em planejamento, controle doméstico, histórico de consumo e inteligência baseada nos hábitos da família.
 
-Mais do que uma aplicação, este projeto é um laboratório real para aprendizado de arquitetura de software, desenvolvimento orientado por especificações (SDD), agentes de IA, DevOps e Cloud.
+Além de um produto real, o projeto também funciona como um laboratório prático de:
+
+- Specification Driven Development (SDD)
+- Agentes de IA
+- Arquitetura de Software
+- Engenharia de Software
+- DevOps
+- Cloud
+- Automação
+- Qualidade de Software
+
+O objetivo é construir um produto utilizável seguindo processos profissionais de engenharia, arquitetura, validação e governança.
 
 ---
 
 # 🎯 Visão
 
-O objetivo do Oraculum é centralizar informações importantes do cotidiano familiar em um único lugar.
+O objetivo do Oraculum é centralizar as informações mais importantes do cotidiano familiar em um único lugar.
 
-No futuro, a plataforma permitirá:
+A plataforma evolui gradualmente para apoiar:
 
-- 📅 Gerenciar compromissos da família
-- 🎂 Controlar aniversários e datas importantes
-- 🛒 Organizar listas de compras
-- 🏠 Controlar a despensa de casa
-- 📈 Acompanhar histórico de preços
-- 🤖 Gerar insights sobre hábitos de consumo
-- 🍳 Sugerir receitas com base nos ingredientes disponíveis
-- 🔗 Integrar calendários externos (Google e Outlook)
+- 📅 Compromissos da família
+- 🎂 Datas importantes e aniversários
+- 🛒 Planejamento de compras
+- 🏠 Controle da despensa
+- 💰 Histórico de preços
+- 📈 Insights sobre hábitos de consumo
+- 🍳 Sugestão de receitas
+- 🤖 Assistentes inteligentes
+- 🔗 Integrações de calendário
+
+---
+
+# 🧠 Diferenciais do Projeto
+
+O desenvolvimento não acontece diretamente no código.
+
+O projeto segue uma abordagem de **Specification Driven Development (SDD)** apoiada por agentes especializados.
+
+Cada funcionalidade percorre obrigatoriamente o fluxo:
+
+```text
+Product Vision
+↓
+Spec
+↓
+Grill
+↓
+Solutions
+↓
+Plan
+↓
+Tasks
+↓
+Implementation
+↓
+Validation
+```
+
+Esse processo reduz ambiguidades, melhora a rastreabilidade das decisões e ajuda a preservar a qualidade arquitetural conforme o sistema cresce.
 
 ---
 
@@ -29,13 +71,21 @@ No futuro, a plataforma permitirá:
 
 O projeto encontra-se em desenvolvimento ativo.
 
-## Concluído
+## Foundations
 
-✅ Feature 001 - Local Development Environment
+✅ Feature 001 — Local Development Environment
 
-## Em andamento
+✅ Feature 002 — Authentication Foundation
 
-🚧 Feature 002 - Authentication Foundation
+✅ Feature 003 — Family Foundation
+
+✅ Feature 004 — Family Members Foundation
+
+✅ Foundations de Qualidade e Segurança
+
+✅ Product Catalog Foundation
+
+🚧 Próximas features em planejamento e implementação
 
 ---
 
@@ -44,17 +94,25 @@ O projeto encontra-se em desenvolvimento ativo.
 ## Frontend
 
 - React
-- Vite
 - TypeScript
+- Vite
 
 ## Backend
 
-- Spring Boot
 - Java 21
+- Spring Boot
+- Spring Security
+- Spring JDBC
 
 ## Banco de Dados
 
 - PostgreSQL
+
+## Autenticação
+
+- JWT
+- Cookie HttpOnly
+- Google Login
 
 ## Infraestrutura
 
@@ -67,35 +125,9 @@ O projeto encontra-se em desenvolvimento ativo.
 
 ---
 
-# 📐 Como o projeto é desenvolvido
-
-Oraculum segue uma abordagem de **Spec Driven Development (SDD)**.
-
-Nenhuma funcionalidade é implementada diretamente.
-
-Toda feature percorre obrigatoriamente o seguinte fluxo:
-
-```text
-Spec
-↓
-Grill
-↓
-Solutions
-↓
-Plan
-↓
-Tasks
-↓
-Implementation
-```
-
-Essa abordagem permite reduzir ambiguidades, evitar retrabalho e preservar a qualidade arquitetural do projeto.
-
----
-
 # 🤖 Agentes de IA
 
-O projeto utiliza agentes especializados para auxiliar na tomada de decisão e desenvolvimento.
+O projeto utiliza agentes especializados para auxiliar no processo de desenvolvimento.
 
 Exemplos:
 
@@ -103,28 +135,60 @@ Exemplos:
 - Product Owner
 - Backend
 - Frontend
-- DevOps
 - QA
+- DevOps
 
-Cada agente possui responsabilidades específicas definidas na documentação do projeto.
+Cada agente possui responsabilidades específicas definidas em:
+
+```text
+docs/agents/
+```
+
+Nenhum agente aprova o próprio trabalho.
 
 ---
 
-# 🗺️ Roadmap de Produto
+# 📚 Governança
+
+O projeto possui documentação formal para manter consistência entre produto, arquitetura e implementação.
+
+Principais documentos:
+
+```text
+docs/product-vision.md
+docs/project-constitution.md
+docs/workflow.md
+docs/architecture-vision.md
+docs/adr/
+docs/context-policy.md
+docs/agents/
+```
+
+As regras operacionais são definidas pelo:
+
+```text
+docs/ai-handbook.md
+```
+
+---
+
+# 🗺️ Roadmap
 
 ## Foundation
 
 ✅ Local Development Environment
 
-🚧 Authentication Foundation
+✅ Authentication Foundation
 
-⬜ Family Foundation
+✅ Family Foundation
+
+✅ Family Members Foundation
+
+✅ Product Catalog Foundation
 
 ---
 
 ## Shopping Module
-
-⬜ Product Catalog
 
 ⬜ Shopping List
 
@@ -156,11 +220,30 @@ Cada agente possui responsabilidades específicas definidas na documentação do
 
 ---
 
+# ✅ Qualidade
+
+Toda feature deve entregar:
+
+- implementação funcional
+- testes automatizados
+- cenários Playwright quando aplicável
+- validação dos Quality Gates
+- documentação atualizada quando necessário
+
+O projeto prioriza:
+
+- simplicidade
+- rastreabilidade
+- validação automatizada
+- evolução incremental
+
+---
+
 # 📚 Objetivos de Aprendizado
 
 Este projeto existe para aprender na prática:
 
-- Spec Driven Development
+- Specification Driven Development
 - Arquitetura de Software
 - Domain-Driven Design
 - Agentes de IA
@@ -173,14 +256,24 @@ Este projeto existe para aprender na prática:
 
 ---
 
-# ⚠️ Importante
-
-Oraculum é desenvolvido seguindo um princípio simples:
+# ⚠️ Princípio Fundamental
 
 > Fazer apenas o necessário agora, mantendo espaço para evoluir depois.
 
+O projeto evita abstrações prematuras, feature creep e complexidade sem justificativa.
+
 Soluções simples são preferidas a soluções sofisticadas.
 
-Toda complexidade deve ser justificada.
+Toda complexidade deve ser sustentada por um requisito real.
 
-Consulte o [runbook de desenvolvimento local](docs/local-development.md) para preparar o Windows, iniciar os três serviços com Docker Compose e validar o ambiente.
+---
+
+# 🚀 Desenvolvimento Local
+
+Consulte:
+
+```text
+docs/local-development.md
+```
+
+para preparar o ambiente Windows, iniciar os serviços com Docker Compose e validar a instalação.
