@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './components/Visual'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
@@ -34,6 +34,8 @@ function App() {
   const [memberMessage, setMemberMessage] = useState<Notice | null>(null)
   const [membersLoading, setMembersLoading] = useState(false)
   const [membersLoadError, setMembersLoadError] = useState<string | null>(null)
+  const [membersMutating, setMembersMutating] = useState(false)
+  const memberMutationPending = useRef(false)
 
   async function loadFamily(isCancelled: () => boolean = () => false) {
     setFamilyLoading(true)
@@ -147,6 +149,18 @@ function App() {
       setMembersLoadError(null)
     } else {
       setMembersLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+    }
+  }
+
+  async function runMemberMutation(action: () => Promise<void>) {
+    if (memberMutationPending.current) return
+    memberMutationPending.current = true
+    setMembersMutating(true)
+    try {
+      await action()
+    } finally {
+      memberMutationPending.current = false
+      setMembersMutating(false)
     }
   }
 
@@ -316,14 +330,14 @@ function App() {
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
             <Field label="Member name" type="text" value={memberName} onChange={(event) => setMemberName(event.target.value)} minLength={2} maxLength={50} required />
-            <Button type="button" disabled={membersLoading} onClick={() => void handleCreateMember()}>Add member</Button>
+            <Button type="button" disabled={membersLoading || membersMutating} onClick={() => void runMemberMutation(handleCreateMember)}>Add member</Button>
           </form>
           {!membersLoading && !membersLoadError && (
             <div>
               {primary ? (
                 <>
                   <p>Primary responsible: {primaryLabel}</p>
-                  <Button type="button" variant="secondary" onClick={() => void handlePrimary()}>Remove primary designation</Button>
+                  <Button type="button" variant="secondary" disabled={membersMutating} onClick={() => void runMemberMutation(() => handlePrimary())}>Remove primary designation</Button>
                 </>
               ) : <p>No primary responsible selected.</p>}
             </div>
@@ -342,18 +356,21 @@ function App() {
                       {editingMember === member.id ? (
                         <>
                           <Field label={`Edit member name ${member.id}`} value={editedMemberName} onChange={(event) => setEditedMemberName(event.target.value)} />
-                          <Button type="button" aria-label={`Save member ${member.id}`} onClick={() => void handleUpdateMember(member)}>Save</Button>
-                          <Button type="button" variant="secondary" aria-label={`Cancel edit ${member.id}`} onClick={() => setEditingMember(null)}>Cancel</Button>
+                          <Button type="button" disabled={membersMutating} aria-label={`Save member ${member.id}`} onClick={() => void runMemberMutation(() => handleUpdateMember(member))}>Save</Button>
+                          <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${member.id}`} onClick={() => setEditingMember(null)}>Cancel</Button>
                         </>
                       ) : (
-                        <Button type="button" variant="secondary" aria-label={`Edit ${label}`} onClick={() => {
+                        <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Edit ${label}`} onClick={() => {
                           setEditedMemberName(member.name)
                           setEditingMember(member.id)
                         }}>Edit</Button>
                       )}
-                      <BinaryControl label="Responsible" aria-label={`${label} responsible`} checked={member.responsible} onChange={(event) => void handleResponsible(member, event.target.checked)} />
-                      {member.responsible && !member.primary && <Button type="button" variant="secondary" aria-label={`Make ${label} primary`} onClick={() => void handlePrimary(member.id)}>Make primary</Button>}
-                      <Button type="button" variant="danger" aria-label={`Remove ${label}`} onClick={() => void handleRemoveMember(member)}>Remove</Button>
+                      <BinaryControl label="Responsible" aria-label={`${label} responsible`} disabled={membersMutating} checked={member.responsible} onChange={(event) => {
+                        const responsible = event.target.checked
+                        void runMemberMutation(() => handleResponsible(member, responsible))
+                      }} />
+                      {member.responsible && !member.primary && <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Make ${label} primary`} onClick={() => void runMemberMutation(() => handlePrimary(member.id))}>Make primary</Button>}
+                      <Button type="button" variant="danger" disabled={membersMutating} aria-label={`Remove ${label}`} onClick={() => void runMemberMutation(() => handleRemoveMember(member))}>Remove</Button>
                     </ListItem>
                     )
                   })}
