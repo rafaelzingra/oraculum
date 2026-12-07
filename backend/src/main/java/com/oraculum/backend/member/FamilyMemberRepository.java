@@ -28,7 +28,7 @@ public class FamilyMemberRepository {
 
     public List<FamilyMember> findByFamilyId(UUID familyId) {
         return jdbcTemplate.query("""
-                SELECT id, family_id, name, responsible, created_at
+                SELECT id, family_id, name, responsible, primary_responsible, created_at
                 FROM family_member
                 WHERE family_id = ?::uuid
                 ORDER BY created_at, id
@@ -39,7 +39,7 @@ public class FamilyMemberRepository {
 
     public Optional<FamilyMember> findByIdAndFamilyId(UUID memberId, UUID familyId) {
         var members = jdbcTemplate.query("""
-                SELECT id, family_id, name, responsible, created_at
+                SELECT id, family_id, name, responsible, primary_responsible, created_at
                 FROM family_member
                 WHERE id = ?::uuid AND family_id = ?::uuid
                 """,
@@ -51,10 +51,25 @@ public class FamilyMemberRepository {
     public boolean updateResponsible(UUID memberId, UUID familyId, boolean responsible) {
         int updated = jdbcTemplate.update("""
                 UPDATE family_member
-                SET responsible = ?
+                SET responsible = ?, primary_responsible = CASE WHEN ? THEN primary_responsible ELSE FALSE END
                 WHERE id = ?::uuid AND family_id = ?::uuid
-                """, responsible, memberId.toString(), familyId.toString());
+                """, responsible, responsible, memberId.toString(), familyId.toString());
         return updated == 1;
+    }
+
+    public boolean updateName(UUID memberId, UUID familyId, String name) {
+        return jdbcTemplate.update("UPDATE family_member SET name = ? WHERE id = ? AND family_id = ?",
+                name, memberId, familyId) == 1;
+    }
+
+    public void clearPrimary(UUID familyId) {
+        jdbcTemplate.update("UPDATE family_member SET primary_responsible = FALSE "
+                + "WHERE family_id = ? AND primary_responsible", familyId);
+    }
+
+    public boolean setPrimary(UUID memberId, UUID familyId) {
+        return jdbcTemplate.update("UPDATE family_member SET primary_responsible = TRUE "
+                + "WHERE id = ? AND family_id = ? AND responsible", memberId, familyId) == 1;
     }
 
     public boolean delete(UUID memberId, UUID familyId) {
@@ -71,6 +86,7 @@ public class FamilyMemberRepository {
                 UUID.fromString(rs.getString("family_id")),
                 rs.getString("name"),
                 rs.getBoolean("responsible"),
+                rs.getBoolean("primary_responsible"),
                 rs.getObject("created_at", OffsetDateTime.class));
     }
 }

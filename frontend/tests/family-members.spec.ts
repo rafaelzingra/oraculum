@@ -34,7 +34,7 @@ test('completes existing family and member actions with keyboard-accessible cont
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))
   await page.route('**/families/me', (route) => familyExists
     ? route.fulfill({ json: { id: 'family-1', name: 'Family Silva' } })
-    : route.fulfill({ status: 404 }))
+    : route.fulfill({ status: 404, json: { code: 'FAMILY_NOT_FOUND' } }))
   await page.route('**/families', async (route) => {
     expect(route.request().postDataJSON()).toEqual({ name: 'Family Silva' })
     familyExists = true
@@ -43,7 +43,7 @@ test('completes existing family and member actions with keyboard-accessible cont
   await page.route('**/families/me/members', async (route) => {
     if (route.request().method() === 'POST') {
       expect(route.request().postDataJSON()).toEqual({ name: 'Ana Silva' })
-      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: false } })
+      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: false, primary: false } })
     } else {
       await route.fulfill({ json: [] })
     }
@@ -51,7 +51,7 @@ test('completes existing family and member actions with keyboard-accessible cont
   await page.route('**/families/me/members/member-1', async (route) => {
     if (route.request().method() === 'PATCH') {
       expect(route.request().postDataJSON()).toEqual({ responsible: true })
-      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: true } })
+      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: true, primary: false } })
     } else {
       await route.fulfill({ status: 204 })
     }

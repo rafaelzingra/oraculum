@@ -82,7 +82,7 @@ test('mobile navigation opens and closes with the keyboard without horizontal ov
   await page.route('**/families/me', (route) =>
     route.fulfill({ json: { id: 'family-1', name: 'A very long family name that remains readable on a small screen' } }))
   await page.route('**/families/me/members', (route) =>
-    route.fulfill({ json: [{ id: 'member-1', name: 'A very long member name that remains readable on a small screen', responsible: false }] }))
+    route.fulfill({ json: [{ id: 'member-1', name: 'A very long member name that remains readable on a small screen', responsible: false, primary: false }] }))
   await page.goto('/')
 
   const menu = page.getByRole('button', { name: 'Navigation menu' })
@@ -104,7 +104,7 @@ test('reports member loading errors instead of showing an empty state', async ({
     route.fulfill({ json: { id: 'family-1', name: 'Family Silva' } }))
   await page.route('**/families/me/members', (route) =>
     route.request().method() === 'POST'
-      ? route.fulfill({ json: { id: 'member-1', name: 'Ana', responsible: false } })
+      ? route.fulfill({ json: { id: 'member-1', name: 'Ana', responsible: false, primary: false } })
       : route.fulfill({ status: 503, json: { error: 'Members temporarily unavailable.' } }))
   await page.goto('/')
 
@@ -123,7 +123,7 @@ test('keeps desktop navigation available while scrolling a long member list', as
     route.fulfill({ json: { id: 'family-1', name: 'Family Silva' } }))
   await page.route('**/families/me/members', (route) =>
     route.fulfill({ json: Array.from({ length: 25 }, (_, index) => ({
-      id: `member-${index}`, name: `Member ${index}`, responsible: false,
+      id: `member-${index}`, name: `Member ${index}`, responsible: false, primary: false,
     })) }))
   await page.goto('/')
   const navigation = page.getByRole('navigation', { name: 'Family navigation' })

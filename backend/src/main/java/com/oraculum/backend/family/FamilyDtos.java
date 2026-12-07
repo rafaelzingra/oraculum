@@ -7,9 +7,15 @@ public final class FamilyDtos {
     public record CreateFamilyRequest(String name) {
     }
 
+    public record UpdateFamilyRequest(String name) {
+    }
+
     public record FamilyResponse(String id, String name) {
     }
 
-    public record ErrorResponse(String error) {
+    public record ErrorResponse(String error, String code) {
+        public ErrorResponse(String error) {
+            this(error, "MUTATION_REJECTED");
+        }
     }
 }

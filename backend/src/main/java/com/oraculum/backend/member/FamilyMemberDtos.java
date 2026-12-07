@@ -10,9 +10,15 @@ public final class FamilyMemberDtos {
     public record UpdateResponsibleRequest(Boolean responsible) {
     }
 
-    public record FamilyMemberResponse(String id, String name, boolean responsible) {
+    public record UpdateNameRequest(String name) {
     }
 
-    public record ErrorResponse(String error) {
+    public record FamilyMemberResponse(String id, String name, boolean responsible, boolean primary) {
+    }
+
+    public record ErrorResponse(String error, String code) {
+        public ErrorResponse(String error) {
+            this(error, "MUTATION_REJECTED");
+        }
     }
 }

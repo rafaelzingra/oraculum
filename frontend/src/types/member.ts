@@ -2,6 +2,7 @@ export type FamilyMember = {
   id: string
   name: string
   responsible: boolean
+  primary: boolean
 }
 
 export type FamilyMemberResult = {

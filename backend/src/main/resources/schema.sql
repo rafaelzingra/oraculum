@@ -32,6 +32,13 @@ CREATE TABLE IF NOT EXISTS family_member (
     CONSTRAINT fk_family_member_family FOREIGN KEY (family_id) REFERENCES family(id)
 );
 
+ALTER TABLE family_member
+    ADD COLUMN IF NOT EXISTS primary_responsible BOOLEAN NOT NULL DEFAULT FALSE
+    CONSTRAINT ck_family_member_primary_responsible CHECK (NOT primary_responsible OR responsible);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_family_member_primary_responsible
+    ON family_member(family_id) WHERE primary_responsible;
+
 CREATE TABLE IF NOT EXISTS federated_identity (
     provider VARCHAR(32) NOT NULL,
     provider_subject VARCHAR(255) NOT NULL,
