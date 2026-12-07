@@ -378,12 +378,32 @@ Plan define:
 
 ```text
 Estratégia de execução
+Plan não deve repetir regras de negócio,
+contratos ou decisões já registradas
+na Spec ou Solutions.
+
+Plan deve referenciar esses documentos
+quando necessário.
 ```
 
 Tasks define:
 
 ```text
 Trabalho executável
+Tasks devem descrever entregas,
+não atividades administrativas.
+
+Preferir:
+
+- implementar backend da US
+- implementar frontend da US
+- validar US
+
+Evitar:
+
+- tarefas de mera confirmação
+- tarefas de reexecução sem novo resultado
+- fragmentação excessiva
 ```
 
 Implementation define:
@@ -741,3 +761,78 @@ are asynchronous external systems.
 The agent must never block waiting for them to finish.
 
 Record the workflow execution and continue.
+
+# Document Efficiency Rules
+
+O workflow oficial continua sendo:
+
+Spec
+↓
+Grill
+↓
+Solutions
+↓
+Plan
+↓
+Tasks
+
+Porém cada documento deve possuir uma responsabilidade única.
+
+Evitar duplicação de conteúdo entre artefatos.
+
+## Source of Truth
+
+Spec é a fonte oficial das decisões de produto.
+
+Quando uma decisão já estiver registrada na Spec, os demais artefatos devem preferencialmente referenciá-la em vez de reescrevê-la integralmente.
+
+## Grill
+
+Grill existe para:
+
+- identificar ambiguidades
+- identificar riscos
+- levantar perguntas relevantes
+
+Após a resolução, o Grill deve registrar decisões de forma concisa e apontar para a fonte oficial correspondente.
+
+## Solutions
+
+Solutions deve focar em:
+
+- decisões técnicas
+- alternativas consideradas
+- justificativas arquiteturais
+
+Evitar copiar regras de negócio já registradas na Spec.
+
+## Plan
+
+Plan deve focar em:
+
+- estratégia de execução
+- integração entre componentes
+- validação
+- riscos técnicos
+
+Evitar repetir contratos, regras de negócio e definições já presentes em Solutions ou Spec.
+
+## Tasks
+
+Tasks devem representar trabalho executável.
+
+Preferir agrupamento por capacidade entregue.
+
+Evitar:
+
+- tarefas puramente administrativas
+- tarefas de confirmação sem resultado novo
+- fragmentação excessiva de atividades relacionadas
+
+O objetivo é maximizar rastreabilidade sem criar burocracia desnecessária.
+
+## Documentation Principle
+
+Criar nova documentação somente quando ela adicionar informação nova.
+
+Documentos não devem existir apenas para repetir informações já aprovadas em artefatos anteriores.
