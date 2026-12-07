@@ -12,7 +12,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Formato**: `- [ ] T000 [P?] [US?] descrição com caminho`. `[P]` indica tarefas sem dependência entre si e com arquivos distintos.
 
-**Revisão documental**: T001-T028 e suas evidências registram a implementação e a aceitação anteriores; não comprovam a exceção documental proposta. T029-T035 permanecem pendentes. A implementação e aceitação da exceção dependem de alinhamento prévio da governança de precedência superior.
+**Revisão documental**: T001-T028 e suas evidências registram a implementação e a aceitação anteriores; T029-T035 registram a implementação e validação da exceção documental.
 
 ## Phase 1: Setup
 
@@ -117,7 +117,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 - [X] T032 Em `.github/workflows/ci.yml` e `scripts/ci/`, implementar classificação conservadora da revisão completa e validação documental de integridade do diff conforme `solutions.md`; em erro ou incerteza executar o conjunto completo ou falhar explicitamente; confirmar T030 em Green.
 - [X] T033 Em `scripts/ci/check-results.mjs` e `.github/workflows/ci.yml`, agregar os resultados aplicáveis por evento e classificação comprovada, distinguindo gates não aplicáveis de ausentes; confirmar T031 em Green e refatorar.
 - [X] T034 Validar `.github/workflows/ci.yml` em PRs reais documental, de código e misto, incluindo atualização de escopo; registrar em `specs/007-ci-foundation/tasks.md` revisões, resultados e evidências de que builds, integração e Playwright não são exigidos apenas no PR documental.
-- [ ] T035 Validar em `specs/007-ci-foundation/tasks.md` os critérios revisados, a execução completa em PR não documental e os cenários de falha de classificação, preservando `develop`, TDD, Dependabot e a separação da Feature 008; não declarar aceitação enquanto houver pré-condições ou validações pendentes.
+- [X] T035 Validar em `specs/007-ci-foundation/tasks.md` os critérios revisados, a execução completa em PR não documental e os cenários de falha de classificação, preservando `develop`, TDD, Dependabot e a separação da Feature 008; não declarar aceitação enquanto houver pré-condições ou validações pendentes.
 
 **Evidência T029**: O PR #35 atualizou o AI Handbook para permitir validações reduzidas exclusivamente documentais; a alteração foi integrada a `develop` no commit `2b76357287382f21509ad46f7a3681e48e2797a9`.
 
@@ -125,7 +125,7 @@ description: "Tarefas de implementação da Feature 007 - CI Foundation"
 
 **Evidência T034**: O PR de implementação #36 executou todos os gates na revisão `e5f50649940e98bfd00195caaebee1291b5bb151` ([47684856237](https://github.com/rafaelzingra/oraculum/actions/runs/47684856237)). No PR experimental #37, a revisão exclusivamente documental `12e2e5b6b1d4a46760baa2ee7e7d3cea9b9c8174` aprovou a validação documental, com os demais gates não aplicáveis ([47684909041](https://github.com/rafaelzingra/oraculum/actions/runs/47684909041)); após atualização para a revisão mista `d541f136f5d6678f2a13beb961a32c565f42eb77`, todos os gates de PR foram executados e aprovados ([47685005878](https://github.com/rafaelzingra/oraculum/actions/runs/47685005878)). O PR misto #38 também executou todos os gates na revisão `972b539a0c31c3593da24e8c656c6002e8ef831d` ([47684967746](https://github.com/rafaelzingra/oraculum/actions/runs/47684967746)). Os PRs #37 e #38 foram fechados sem merge.
 
-**Pendência T035**: A execução de `develop` com o workflow revisado deve ser conferida após o merge autorizado da implementação; a execução histórica de T027 não valida essa alteração.
+**Evidência T035**: Após o merge do PR #36, a execução [47724266723](https://github.com/rafaelzingra/oraculum/actions/runs/47724266723), na revisão `808d56d6e3dc8fb14570c521ef1d2ccedd258f4e` de `develop`, aprovou classificação, builds, testes unitários, integração, Playwright e resultado geral. ESLint, Checkstyle, Spotless e validação documental foram identificados como não aplicáveis nesse evento. Os cenários de PR e a reclassificação estão registrados em T034; as falhas de classificação e agregação foram verificadas pelos testes de T030-T033.
 
 ## Dependências e Ordem
 
