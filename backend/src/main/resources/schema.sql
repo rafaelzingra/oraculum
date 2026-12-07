@@ -39,6 +39,18 @@ ALTER TABLE family_member
 CREATE UNIQUE INDEX IF NOT EXISTS uq_family_member_primary_responsible
     ON family_member(family_id) WHERE primary_responsible;
 
+CREATE TABLE IF NOT EXISTS product (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    unit VARCHAR(10) NOT NULL,
+    CONSTRAINT fk_product_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT ck_product_name_length CHECK (char_length(name) BETWEEN 2 AND 50),
+    CONSTRAINT ck_product_category_length CHECK (char_length(category) BETWEEN 2 AND 50),
+    CONSTRAINT ck_product_unit CHECK (unit IN ('unidade', 'grama', 'quilograma', 'mililitro', 'litro'))
+);
+
 CREATE TABLE IF NOT EXISTS federated_identity (
     provider VARCHAR(32) NOT NULL,
     provider_subject VARCHAR(255) NOT NULL,

@@ -1,0 +1,130 @@
+package com.oraculum.backend.product;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.UUID;
+
+import com.oraculum.backend.BackendApplication;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+
+@Tag("integration")
+class ProductSchemaIntegrationTest {
+
+    @Test
+    void initializesEmptyDatabaseWithProductConstraints() throws SQLException {
+        String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
+        String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "oraculum");
+        String schema = "product_catalog_" + UUID.randomUUID().toString().replace("-", "");
+        String url = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+
+        try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+            admin.createStatement().execute("CREATE SCHEMA " + schema);
+        }
+        try {
+            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+                    Connection connection = DriverManager.getConnection(url, username, password)) {
+                UUID family = UUID.randomUUID();
+                connection.createStatement().execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
+
+                for (String unit : new String[] {"unidade", "grama", "quilograma", "mililitro", "litro"}) {
+                    insertProduct(connection, family, "😀😀", "😀".repeat(50), unit);
+                }
+                insertProduct(connection, family, "Same", "Same", "unidade");
+                insertProduct(connection, family, "Same", "Same", "unidade");
+                var rows = connection.createStatement().executeQuery(
+                        "SELECT count(*) FROM product WHERE name = 'Same' AND category = 'Same' AND unit = 'unidade'");
+                assertTrue(rows.next());
+                assertEquals(2, rows.getInt(1));
+
+                assertThrows(SQLException.class, () -> insertProduct(connection, null, "Name", "Category", "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, UUID.randomUUID(), "Name", "Category", "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, null, "Category", "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "Name", null, "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "Name", "Category", null));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "😀", "Category", "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "😀".repeat(51), "Category", "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "Name", "x", "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "Name", "😀".repeat(51), "unidade"));
+                assertThrows(SQLException.class, () -> insertProduct(connection, family, "Name", "Category", "pacote"));
+            }
+        } finally {
+            try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+                admin.createStatement().execute("DROP SCHEMA " + schema + " CASCADE");
+            }
+        }
+    }
+
+    @Test
+    void upgradesAndRestartsWithoutLosingExistingData() throws SQLException {
+        String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
+        String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "oraculum");
+        String schema = "product_catalog_" + UUID.randomUUID().toString().replace("-", "");
+        String url = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+        UUID family = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+
+        try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+            admin.createStatement().execute("CREATE SCHEMA " + schema);
+        }
+        try {
+            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+                    Connection connection = DriverManager.getConnection(url, username, password)) {
+                var sql = connection.createStatement();
+                sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
+                sql.execute("INSERT INTO family_member (id, family_id, name) VALUES ('" + member + "', '"
+                        + family + "', 'Member')");
+                sql.execute("DROP TABLE IF EXISTS product");
+            }
+
+            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+                    Connection connection = DriverManager.getConnection(url, username, password)) {
+                insertProduct(connection, family, "Name", "Category", "litro");
+            }
+
+            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+                    Connection connection = DriverManager.getConnection(url, username, password)) {
+                var sql = connection.createStatement();
+                var rows = sql.executeQuery("SELECT count(*) FROM family_member WHERE id = '" + member
+                        + "' AND family_id = '" + family + "'");
+                assertTrue(rows.next());
+                assertEquals(1, rows.getInt(1));
+                rows = sql.executeQuery("SELECT count(*) FROM product WHERE family_id = '" + family + "'");
+                assertTrue(rows.next());
+                assertEquals(1, rows.getInt(1));
+            }
+        } finally {
+            try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+                admin.createStatement().execute("DROP SCHEMA " + schema + " CASCADE");
+            }
+        }
+    }
+
+    private void insertProduct(Connection connection, UUID family, String name, String category, String unit)
+            throws SQLException {
+        try (var statement = connection.prepareStatement(
+                "INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)")) {
+            statement.setObject(1, UUID.randomUUID());
+            statement.setObject(2, family);
+            statement.setString(3, name);
+            statement.setString(4, category);
+            statement.setString(5, unit);
+            statement.executeUpdate();
+        }
+    }
+
+    private ConfigurableApplicationContext startApplication(String url, String username, String password) {
+        return new SpringApplicationBuilder(BackendApplication.class)
+                .run("--server.port=0", "--spring.datasource.url=" + url,
+                        "--spring.datasource.username=" + username, "--spring.datasource.password=" + password);
+    }
+}

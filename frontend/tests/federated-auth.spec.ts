@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 async function mockSession(page: Page, authenticated: boolean) {
   await page.route('**/actuator/health', (route) =>
     route.fulfill({ json: { status: 'UP' } }))
+  await page.route('**/families/me/products', (route) => route.fulfill({ json: [] }))
   await page.route('**/auth/me', (route) =>
     authenticated
       ? route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } })

@@ -8,6 +8,7 @@ export async function mutate<T>(
   init: RequestInit,
   isValue: (value: unknown) => value is T,
   message: string,
+  expectedStatus?: number,
 ): Promise<MutationResult<T>> {
   try {
     const response = await fetch(url, init)
@@ -22,6 +23,9 @@ export async function mutate<T>(
           return { outcome: 'rejected', message: body.error }
         }
       }
+      return { outcome: 'unknown', message: 'Outcome unknown.', authExpired: false }
+    }
+    if (expectedStatus !== undefined && response.status !== expectedStatus) {
       return { outcome: 'unknown', message: 'Outcome unknown.', authExpired: false }
     }
     const value: unknown = response.status === 204 ? undefined : await response.json()
