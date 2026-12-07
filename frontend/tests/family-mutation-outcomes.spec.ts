@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))
+  await page.route('**/families/me/products', (route) => route.fulfill({ json: [] }))
 })
 
 test('an unrecognized 404 during family lookup is not presented as an absent family', async ({ page }) => {

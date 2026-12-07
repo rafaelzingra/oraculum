@@ -1,0 +1,85 @@
+package com.oraculum.backend.product;
+
+import java.util.UUID;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.oraculum.backend.family.FamilyOperationException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/families/me/products")
+public class ProductController {
+    private final ProductService products;
+
+    public ProductController(ProductService products) {
+        this.products = products;
+    }
+
+    @PostMapping
+    public ResponseEntity<?> create(Authentication authentication, HttpServletRequest httpRequest,
+                                    @RequestBody(required = false) JsonNode request) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
+                || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
+                || !request.has("category") || !request.get("category").isTextual()
+                || !request.has("unit") || !request.get("unit").isTextual()) {
+            return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+        }
+        try {
+            Product product = products.create(userId, request.get("name").textValue(),
+                    request.get("category").textValue(), request.get("unit").textValue());
+            return ResponseEntity.status(HttpStatus.CREATED).body(response(product));
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
+    }
+
+    @GetMapping
+    public ResponseEntity<?> list(Authentication authentication, HttpServletRequest httpRequest) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty()) {
+            return rejected(HttpStatus.BAD_REQUEST, "Parâmetros de produto inválidos.");
+        }
+        try {
+            return ResponseEntity.ok(products.list(userId).stream().map(this::response).toList());
+        } catch (FamilyOperationException exception) {
+            return rejected(HttpStatus.CONFLICT, exception.getMessage());
+        }
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ProductDtos.ErrorResponse> malformedRequest() {
+        return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+    }
+
+    private ResponseEntity<ProductDtos.ErrorResponse> rejected(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(new ProductDtos.ErrorResponse(message));
+    }
+
+    private UUID authenticatedUserId(Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) return null;
+        try {
+            return UUID.fromString(authentication.getPrincipal().toString());
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    private ProductDtos.ProductResponse response(Product product) {
+        return new ProductDtos.ProductResponse(
+                product.id().toString(), product.name(), product.category(), product.unit());
+    }
+}

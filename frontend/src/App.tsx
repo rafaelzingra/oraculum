@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './components/Visual'
+import { ProductCatalog } from './components/ProductCatalog'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { getHealthStatus, type HealthStatus } from './services/health'
@@ -382,6 +383,7 @@ function App() {
           {memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
         </Panel>
       )}
+      {family && <ProductCatalog key={family.id} />}
       <div className="health-status">{healthStatus}</div>
     </ApplicationLayout>
   )
