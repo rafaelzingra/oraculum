@@ -451,25 +451,46 @@ Responsável por:
 
 # Testing Strategy
 
-A partir da Feature 004, todas as novas features devem utilizar obrigatoriamente TDD.
+A partir da Feature 004, todas as novas features devem possuir testes automatizados compatíveis com o comportamento implementado.
 
-Fluxo:
+O projeto adota Specification Driven Development (SDD) como processo principal:
 
-```text
-Red
+Product Vision
 ↓
-Green
+Spec
 ↓
-Refactor
-```
+Grill
+↓
+Solutions
+↓
+Plan
+↓
+Tasks
+↓
+Implementation
+↓
+Validation
 
-Processo:
+O requisito obrigatório é a existência de testes automatizados adequados ao escopo da feature.
 
-1. Escrever o teste.
-2. Confirmar falha do teste.
-3. Implementar a menor solução possível.
-4. Confirmar sucesso do teste.
-5. Refatorar mantendo testes verdes.
+Os testes podem ser escritos antes ou depois da implementação, conforme a estratégia mais eficiente para a tarefa em execução.
+
+Para mudanças de domínio, segurança, persistência, concorrência, integração e regressão, recomenda-se criar os testes o mais cedo possível para reduzir risco de implementação incorreta.
+
+O foco do projeto é:
+
+- validar requisitos
+- prevenir regressões
+- preservar comportamento esperado
+- fornecer evidência objetiva da implementação
+
+A ordem de criação dos testes não é critério de aceitação da feature.
+
+O critério obrigatório é:
+
+- comportamento implementado
+- testes automatizados correspondentes
+- quality gates aprovados
 
 ---
 
