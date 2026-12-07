@@ -10,8 +10,62 @@ permissions:
   contents: read
 
 jobs:
+  classify:
+    name: Classify changes
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - name: Determine validation scope
+        id: scope
+        env:
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$CI_EVENT_NAME" != "pull_request" ]; then
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$CI_BASE_SHA" =~ ^[a-fA-F0-9]{40}$ && "$CI_SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]]; then
+            echo "::error::Missing or invalid PR revisions."
+            exit 1
+          fi
+          if ! git cat-file -e "$CI_BASE_SHA^{commit}"; then
+            echo "::error::Base revision is unavailable."
+            exit 1
+          fi
+          if git cat-file -e "$CI_BASE_SHA:scripts/ci/classify-changes.mjs" 2>/dev/null; then
+            git show "$CI_BASE_SHA:scripts/ci/classify-changes.mjs" > "$RUNNER_TEMP/classify-changes.mjs"
+            node "$RUNNER_TEMP/classify-changes.mjs"
+          else
+            echo "::warning::Trusted classifier unavailable; running all PR gates."
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+          fi
+
+  documentation:
+    name: Documentation validation
+    needs: [classify]
+    if: github.event_name == 'pull_request' && needs.classify.outputs.scope == 'docs'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check documentation diff
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git diff --check "$CI_BASE_SHA...$CI_SOURCE_SHA" --
+
   frontend_build:
     name: Frontend build
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +82,8 @@ jobs:
 
   backend_build:
     name: Backend build
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +97,8 @@ jobs:
 
   unit_tests:
     name: Backend unit tests
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +125,8 @@ jobs:
 
   integration_tests:
     name: Backend integration tests
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -113,6 +173,8 @@ jobs:
 
   playwright:
     name: Playwright
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -189,7 +251,8 @@ jobs:
 
   eslint:
     name: Frontend ESLint
-    if: github.event_name == 'pull_request'
+    needs: [classify]
+    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -207,7 +270,8 @@ jobs:
 
   checkstyle:
     name: Backend Checkstyle
-    if: github.event_name == 'pull_request'
+    needs: [classify]
+    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -221,7 +285,8 @@ jobs:
 
   spotless:
     name: Backend Spotless
-    if: github.event_name == 'pull_request'
+    needs: [classify]
+    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -236,10 +301,11 @@ jobs:
   results:
     name: CI results
     if: always()
-    needs: [frontend_build, backend_build, unit_tests, integration_tests, playwright, eslint, checkstyle, spotless]
+    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, eslint, checkstyle, spotless]
     runs-on: ubuntu-latest
     env:
       CI_EVENT_NAME: ${{ github.event_name }}
+      CI_SCOPE: ${{ needs.classify.outputs.scope }}
       CI_JOB_RESULTS: ${{ toJSON(needs) }}
       CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
       CI_TESTED_SHA: ${{ github.sha }}
