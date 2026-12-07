@@ -29,7 +29,7 @@ class FamilyMemberServiceTest {
         when(familyRepository.findByUserId(userId)).thenReturn(Optional.of(
                 new Family(familyId, "Family", null)));
         when(repository.create(familyId, "Ana Silva", false)).thenReturn(
-                new FamilyMember(UUID.randomUUID(), familyId, "Ana Silva", false, null));
+                new FamilyMember(UUID.randomUUID(), familyId, "Ana Silva", false, false, null));
 
         FamilyMember member = service.create(userId, "  Ana Silva  ");
 
@@ -67,7 +67,7 @@ class FamilyMemberServiceTest {
                 new Family(familyId, "Family", null)));
         when(repository.updateResponsible(memberId, familyId, true)).thenReturn(true);
         when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
-                new FamilyMember(memberId, familyId, "Ana Silva", true, null)));
+                new FamilyMember(memberId, familyId, "Ana Silva", true, false, null)));
 
         FamilyMember member = service.updateResponsible(userId, memberId, true);
 
@@ -90,5 +90,29 @@ class FamilyMemberServiceTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.delete(userId, memberId));
+    }
+
+    @Test
+    void editsNameWithoutChangingMemberIdentityOrResponsibility() {
+        FamilyMemberRepository repository = mock(FamilyMemberRepository.class);
+        FamilyRepository familyRepository = mock(FamilyRepository.class);
+        FamilyMemberService service = new FamilyMemberService(repository, familyRepository);
+        UUID userId = UUID.randomUUID();
+        UUID familyId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        when(familyRepository.findByUserId(userId)).thenReturn(Optional.of(new Family(familyId, "Family", null)));
+        when(repository.updateName(memberId, familyId, "AB")).thenReturn(true);
+        when(repository.updateName(memberId, familyId, "x".repeat(50))).thenReturn(true);
+        when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
+                new FamilyMember(memberId, familyId, "AB", true, true, null)));
+        FamilyMember result = service.updateName(userId, memberId, "  AB  ");
+        assertEquals(memberId, result.id());
+        assertEquals(familyId, result.familyId());
+        assertEquals(true, result.responsible());
+        assertEquals(true, result.primary());
+        service.updateName(userId, memberId, "x".repeat(50));
+        verify(repository).updateName(memberId, familyId, "AB");
+        assertThrows(IllegalArgumentException.class, () -> service.updateName(userId, memberId, "x"));
+        assertThrows(IllegalArgumentException.class, () -> service.updateName(userId, memberId, "x".repeat(51)));
     }
 }

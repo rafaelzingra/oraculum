@@ -35,6 +35,14 @@ public class FamilyRepository {
                 userId.toString(), familyId.toString());
     }
 
+    public boolean updateName(UUID familyId, String name) {
+        return jdbcTemplate.update("UPDATE family SET name = ? WHERE id = ?", name, familyId) == 1;
+    }
+
+    public void lockFamily(UUID familyId) {
+        jdbcTemplate.queryForObject("SELECT id FROM family WHERE id = ? FOR UPDATE", UUID.class, familyId);
+    }
+
     public Optional<Family> findByUserId(UUID userId) {
         var families = jdbcTemplate.query("""
                 SELECT f.id, f.name, f.created_at
