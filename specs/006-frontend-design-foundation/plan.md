@@ -6,9 +6,9 @@
 
 ## Summary
 
-Aplicar uma fundação visual mínima ao frontend existente sem alterar APIs ou regras de negócio. Os fluxos de Authentication, Family e Family Members serão apresentados por dois layouts distintos: Layout Público para login e registro e Layout de Aplicação para telas autenticadas.
+Aplicar uma fundação visual fiel ao shell e aos padrões de `Designer.png` sem alterar APIs ou regras de negócio. Os fluxos de Authentication, Family e Family Members serão apresentados por dois layouts distintos: Layout Público para login e registro e Layout de Aplicação para telas autenticadas.
 
-O plano prioriza componentes genéricos e reutilizáveis, navegação responsiva adaptada por largura e integração visual aos serviços existentes.
+O plano prioriza componentes genéricos e reutilizáveis, navegação responsiva, elementos visuais indisponíveis para controles futuros e integração aos serviços existentes.
 
 ## Technical Context
 
@@ -31,10 +31,11 @@ O plano prioriza componentes genéricos e reutilizáveis, navegação responsiva
 - Somente React, TypeScript e Vite.
 - Apenas Authentication, Family e Family Members são contemplados.
 - Layout Público e Layout de Aplicação devem ser separados conceitualmente.
-- Não implementar busca, notificações, abas ou módulos futuros.
-- Não criar rotas, páginas placeholder ou itens de menu para módulos futuros.
+- O shell autenticado e os padrões visuais devem seguir `Designer.png`.
+- Itens futuros da sidebar, busca e notificações são visuais e indisponíveis; não criam rotas, páginas, chamadas de rede ou dados.
+- Não implementar fluxos de negócio, dados ou integrações de módulos futuros.
 - Não alterar backend, banco ou contratos HTTP.
-- Usar componentes genéricos suficientes ao escopo atual.
+- Usar componentes genéricos e padrões demonstrados na referência, aplicados somente aos dados existentes.
 
 **Scale/Scope**: Frontend existente com telas de autenticação, família e membros; uma fundação visual e navegação responsiva mínima.
 
@@ -42,9 +43,9 @@ O plano prioriza componentes genéricos e reutilizáveis, navegação responsiva
 
 *Gate avaliado contra `docs/ai-handbook.md`, `docs/context-policy.md`, `docs/project-constitution.md`, `docs/workflow.md`, `docs/architecture-vision.md` e `docs/adr/ADR-001-initial-architecture.md`.*
 
-- **Simplicidade**: PASS. Apenas layouts, componentes e estilos necessários aos três fluxos existentes serão usados.
+- **Simplicidade**: PASS. Apenas layouts, componentes e estilos necessários ao shell de referência e aos fluxos existentes serão usados.
 - **Reutilização**: PASS. Os componentes visuais reutilizarão os serviços e tipos já existentes.
-- **Evitar funcionalidade futura**: PASS. Busca, notificações, abas, módulos futuros e novas APIs permanecem fora.
+- **Evitar funcionalidade futura**: PASS. Busca, notificações e itens de navegação futuros são visuais, sem comportamento, módulos ou novas APIs.
 - **Arquitetura existente**: PASS. Não altera Java, Spring, PostgreSQL ou contratos de autenticação.
 - **Acessibilidade**: PASS. Foco, rótulos, ordem de teclado e estados textuais são requisitos explícitos.
 - **Responsividade**: PASS. Desktop usa navegação persistente; mobile usa drawer colapsável.
@@ -59,15 +60,16 @@ Nenhuma decisão técnica aberta exige pesquisa externa. O contexto já foi reso
 - O Layout Público será usado por login e registro.
 - O Layout de Aplicação será usado pelos fluxos autenticados.
 - A sidebar persistente será adaptada para drawer em larguras pequenas.
-- O cabeçalho autenticado não incluirá busca ou notificações nesta feature.
-- Componentes específicos de módulos futuros não serão criados.
+- O cabeçalho autenticado incluirá busca e notificações somente como elementos visuais indisponíveis.
+- A sidebar apresentará os rótulos da referência; somente os destinos implementados serão navegáveis.
+- Padrões de cartões, tabelas, listas e status serão reutilizáveis; abas só serão usadas em contextos administrativos quando necessárias.
 - O frontend reutilizará os serviços existentes de auth, federated auth, family e member.
 
 Alternativas consideradas:
 
 - Um único layout para todas as telas foi rejeitado por misturar navegação autenticada com login e registro.
-- Implementar busca ou notificações foi rejeitado por estar fora do escopo atual.
-- Criar páginas e menus para módulos futuros foi rejeitado por gerar navegação antecipada e feature creep.
+- Implementar busca, notificações ou fluxos de módulos futuros foi rejeitado por estar fora do escopo atual.
+- Remover completamente os elementos visuais do shell que aparecem na referência foi rejeitado por não atender ao objetivo de fidelidade visual; destinos futuros permanecem indisponíveis.
 - Criar componentes específicos por domínio foi rejeitado em favor de componentes genéricos reutilizáveis.
 
 ## Phase 1 Design
@@ -95,11 +97,13 @@ Não serão criados novos endpoints. Os componentes visuais continuarão consumi
 Contratos visuais mínimos:
 
 - Layout Público aceita conteúdo de autenticação e estado público.
-- Layout de Aplicação aceita contexto da página, identificação da sessão e área de conteúdo.
-- Navegação responsiva aceita somente os contextos já implementados.
+- Layout de Aplicação aceita contexto da página, identidade real da sessão e área de conteúdo.
+- Navegação responsiva exibe os rótulos da referência; somente contextos implementados possuem destino ativo.
+- Busca e notificações são apresentados como controles indisponíveis, sem handlers, chamadas de rede ou estados funcionais.
 - Componente de botão aceita rótulo, ação e variante visual.
 - Campo aceita rótulo, valor, mudança e estado inválido.
 - Painel aceita título, conteúdo e estado.
+- Indicador de status aceita tipo visual e texto explícito.
 - Mensagem aceita tipo visual e texto explícito.
 - Estado vazio aceita título e orientação curta.
 - Lista aceita itens e representação de estado vazio.
@@ -111,13 +115,14 @@ Contratos visuais mínimos:
 2. Abrir login e confirmar o Layout Público em largura ampla.
 3. Abrir registro e confirmar os mesmos padrões visuais sem sidebar autenticada.
 4. Fazer login local ou Google existente e confirmar acesso ao Layout de Aplicação.
-5. Confirmar que o menu contém somente contextos implementados.
-6. Consultar, criar ou visualizar família usando o layout autenticado.
-7. Consultar, adicionar, marcar responsável e remover membro usando componentes visuais consistentes.
-8. Repetir os fluxos em largura móvel e confirmar drawer, conteúdo em coluna única e ações acessíveis.
-9. Percorrer os principais fluxos apenas por teclado.
-10. Confirmar estados vazios, carregamento, sucesso e erro por texto e padrão visual.
-11. Executar build, lint e Playwright existentes.
+5. Em 1152 × 648, comparar o shell autenticado com `Designer.png`: marca, sidebar, estados de navegação, Configurações no rodapé, barra superior, contexto e composição do conteúdo.
+6. Confirmar que destinos futuros aparecem indisponíveis e não navegam; busca e notificações não executam ações nem chamadas de rede.
+7. Consultar, criar ou visualizar família usando o layout autenticado.
+8. Consultar, adicionar, marcar responsável e remover membro usando componentes visuais consistentes.
+9. Repetir os fluxos em 390 × 844 e confirmar drawer, conteúdo em coluna única e ações acessíveis.
+10. Percorrer os principais fluxos apenas por teclado.
+11. Confirmar estados vazios, carregamento, sucesso e erro por texto e padrão visual.
+12. Executar build, lint e Playwright existentes.
 
 ## Project Structure
 
@@ -150,14 +155,15 @@ frontend/
 
 ## Implementation Sequence
 
-1. Estabelecer tokens visuais e estilos globais mínimos.
-2. Criar componentes genéricos necessários aos três fluxos.
+1. Estabelecer tokens visuais que reproduzam a referência.
+2. Criar componentes genéricos necessários aos fluxos e padrões visuais atuais.
 3. Criar Layout Público e Layout de Aplicação.
 4. Adaptar autenticação ao Layout Público.
 5. Adaptar família e membros ao Layout de Aplicação.
-6. Implementar navegação responsiva com drawer em mobile.
-7. Validar estados vazios, sucesso, erro e carregamento.
-8. Executar validação visual básica, teclado, build, lint e Playwright.
+6. Compor a sidebar e a barra superior conforme a referência, mantendo controles futuros indisponíveis.
+7. Implementar navegação responsiva com drawer em mobile.
+8. Validar estados vazios, sucesso, erro e carregamento.
+9. Executar revisão visual em desktop e mobile, teclado, build, lint e Playwright.
 
 ## Constitution Re-check (Post-Design)
 

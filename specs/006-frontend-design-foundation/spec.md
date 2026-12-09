@@ -16,7 +16,7 @@ A Feature 006 estabelece apenas uma fundação visual reutilizável. Ela não cr
 
 ## Referência Visual
 
-A imagem `Designer.png` foi fornecida como referência visual para o design do frontend. Ela apresenta um conjunto de mocks do Oraculum e deve orientar a direção visual da Feature 006, sem antecipar a implementação dos fluxos representados.
+A imagem `Designer.png` é a referência visual normativa para o shell da aplicação e para a linguagem visual desta feature. Os mocks de telas completas orientam a composição visual dos módulos, mas não autorizam a implementação dos fluxos de negócio, dados ou integrações que ainda não existem.
 
 Os mocks identificados são:
 
@@ -42,7 +42,18 @@ Diretrizes visuais observadas:
 - Componentes de tamanho adequado para desktop e uso responsivo
 - Indicadores visuais simples para status de produtos, itens e compromissos
 
-Esta referência define apenas a direção visual dos módulos existentes e da fundação visual futura. Busca, notificações, navegação por módulos futuros e demais elementos mostrados nos mocks NÃO são requisitos desta feature, a menos que sejam explicitamente exigidos por outro requisito desta especificação. Os nomes de produtos, receitas, reuniões e demais dados exibidos nos mocks são exemplos de apresentação e não representam requisitos de dados desta feature.
+### Elementos visuais obrigatórios
+
+- O layout autenticado DEVE reproduzir o shell da referência: wordmark Oraculum com ícone de casa, sidebar persistente em telas amplas, contexto selecionado destacado em violeta suave, ícones de navegação e Configurações no rodapé.
+- A sidebar DEVE apresentar Dashboard, Família, Compras, Despensa, Mercados, Insights, Calendário, Receitas e Configurações, conforme a referência. Somente destinos já implementados podem navegar; os demais itens são apenas visuais, identificados como indisponíveis e sem rota, página ou ação.
+- A barra superior DEVE apresentar um campo de busca horizontal arredondado, ícone de notificações e área de identidade da sessão com avatar ou ícone de usuário e dados reais. Nesta feature, busca e notificações são controles visuais indisponíveis, sem comportamento, chamadas de API ou dados fictícios. O contexto de família, quando exibido, deve usar a família atual sem oferecer troca de família.
+- O conteúdo autenticado DEVE usar uma área ampla e responsiva, com título e subtítulo de página, ações alinhadas ao contexto e composição em cartões ou painéis. A referência demonstra padrões de cartões de resumo, filtros ou abas, listas e tabelas, indicadores de status, calendário e cartões com imagem. Esta feature deve aplicar somente os padrões necessários aos fluxos e dados existentes; não deve inventar dados ou implementar telas de módulos futuros.
+- A linguagem visual DEVE preservar o fundo neutro claro, superfícies brancas, roxo como cor primária e de seleção, cores semânticas de estado, tipografia hierárquica, bordas suaves, cantos arredondados, sombras leves e ícones simples observados na referência.
+- Os tokens de cor DEVEM corresponder às amostras do quadro “Cores (Sugestão)” em `Designer.png`, cobrindo cores primária, secundária, sucesso, aviso, erro, neutra, fundo e superfície. Abas só devem ser usadas em contextos administrativos quando houver necessidade, conforme as diretrizes visuais da referência.
+- O layout público para autenticação permanece distinto e não recebe a navegação autenticada.
+- Em telas pequenas, a sidebar deve continuar acessível por navegação colapsável; a barra superior e o conteúdo devem se reorganizar sem sobreposição ou perda de ações existentes.
+
+Os nomes, valores, produtos, receitas, reuniões, gráficos e demais dados exibidos nos mocks são exemplos visuais, não requisitos de dados. A presença visual de um item de navegação ou controle indisponível não cria um fluxo funcional nesta feature.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -59,6 +70,8 @@ Como pessoa usuária, quero encontrar os elementos principais da aplicação em 
 1. **Given** uma pessoa na tela inicial não autenticada, **When** ela visualizar a aplicação, **Then** encontrará um layout organizado com identidade visual, área de conteúdo e ações claramente distinguíveis.
 2. **Given** uma pessoa autenticada com ou sem família, **When** ela navegar pelas áreas existentes da aplicação, **Then** continuará utilizando a mesma estrutura visual e hierarquia de conteúdo.
 3. **Given** uma mensagem de sucesso ou erro exibida pela aplicação, **When** ela aparecer em uma tela existente, **Then** será apresentada em uma região visual consistente e perceptível.
+4. **Given** uma pessoa autenticada em uma largura ampla, **When** visualizar a aplicação, **Then** reconhecerá o shell da referência, incluindo sidebar, contexto selecionado, navegação no rodapé, busca visual, notificações visuais e identidade real da sessão.
+5. **Given** uma pessoa selecionar um item de navegação ainda não implementado ou visualizar busca e notificações, **When** interagir com esses elementos, **Then** não será direcionada a uma rota ou fluxo inexistente nem será apresentada informação fictícia.
 
 ---
 
@@ -134,20 +147,25 @@ Como pessoa usuária que depende de teclado ou recursos de leitura assistiva, qu
 - **FR-008**: O sistema DEVE associar rótulos claros a campos e ações da interface.
 - **FR-009**: O sistema DEVE indicar estados de sucesso, erro, carregamento e informação de forma visualmente distinta e textual.
 - **FR-010**: O sistema NÃO DEVE introduzir novos fluxos de negócio fora da apresentação visual dos fluxos já existentes.
-- **FR-011**: O sistema NÃO DEVE introduzir catálogo de produtos, compras, despensa, calendário ou outros módulos futuros.
+- **FR-011**: O sistema NÃO DEVE implementar fluxos, dados, APIs ou integrações de catálogo, compras, despensa, calendário, receitas, insights ou outros módulos futuros.
 - **FR-012**: O sistema NÃO DEVE substituir funcionalidades existentes de autenticação, família ou membros.
-- **FR-012.1**: O sistema NÃO DEVE criar rotas, páginas, placeholders ou entradas de navegação para módulos não implementados, ainda que apareçam na referência visual.
-- **FR-012.2**: O menu de navegação autenticada DEVE conter somente contextos já implementados nesta fase.
+- **FR-012.1**: O sistema NÃO DEVE criar rotas, páginas ou fluxos funcionais para módulos não implementados. É permitido apresentar os rótulos de navegação da referência como itens visuais indisponíveis, sem ação ou destino.
+- **FR-012.2**: Somente contextos implementados DEVEM ser interativos e navegáveis; itens futuros DEVEM ser identificados como indisponíveis e não podem parecer ações habilitadas.
+- **FR-012.3**: Itens e controles indisponíveis DEVEM ser identificáveis por tecnologia assistiva e NÃO DEVEM entrar na ordem de foco como ações habilitadas.
 - **FR-013**: O layout de aplicação DEVE manter navegação persistente para os contextos disponíveis, adaptando-a a uma navegação colapsável ou drawer em larguras pequenas sem remover o acesso às ações principais.
-- **FR-014**: O layout de aplicação DEVE utilizar um cabeçalho compacto com contexto da página, ações relacionadas e identificação da sessão.
-- **FR-014.1**: Busca NÃO DEVE ser implementada como parte desta feature, a menos que já faça parte de um fluxo existente.
-- **FR-014.2**: Notificações NÃO DEVEM ser implementadas como parte desta feature, a menos que já façam parte de um fluxo existente.
-- **FR-015**: O conteúdo principal DEVE ser organizado em cartões ou painéis com hierarquia clara de título, informação e ação.
+- **FR-013.1**: A sidebar DEVE seguir a composição da referência, incluindo a marca, os rótulos de navegação definidos nesta especificação e Configurações no rodapé.
+- **FR-014**: O layout de aplicação DEVE utilizar uma barra superior compacta com contexto da página e identidade da sessão, conforme a referência.
+- **FR-014.1**: A busca DEVE aparecer como elemento visual indisponível, sem aceitar consulta, filtrar conteúdo ou realizar chamadas de rede.
+- **FR-014.2**: O ícone de notificações DEVE aparecer como elemento visual indisponível, sem abrir painel ou apresentar notificações fictícias.
+- **FR-014.3**: A identificação da sessão DEVE usar dados reais do usuário autenticado. O contexto familiar, quando exibido, DEVE representar a família atual e NÃO DEVE permitir alternância de família.
+- **FR-015**: O conteúdo principal DEVE usar composição responsiva em cartões ou painéis, com hierarquia clara de título, informação e ação, seguindo os padrões aplicáveis da referência.
+- **FR-015.1**: A composição DEVE usar cartões de resumo para indicadores e listas ou tabelas para conjuntos de dados quando esses padrões forem aplicáveis aos fluxos existentes. Abas NÃO DEVEM ser adicionadas fora de contextos administrativos.
 - **FR-016**: Estados visuais relacionados a sucesso, aviso, atenção e informação DEVEM ser distinguidos por padrões consistentes e textos explícitos.
 - **FR-018**: Os componentes e layouts desta feature DEVEM seguir a referência visual fornecida sem depender dos dados ilustrativos dos mocks.
 - **FR-019**: O Design System inicial DEVE limitar-se aos componentes necessários aos fluxos existentes de autenticação, família e membros da família.
-- **FR-019.1**: Componentes desta feature DEVEM incluir, entre os necessários, layout público, layout de aplicação, navegação responsiva, cabeçalho, botão, campo de texto, painel ou cartão, mensagem de estado, estado vazio, lista, item de lista e controle binário reutilizável.
-- **FR-019.2**: Componentes, variantes ou estados não necessários aos fluxos existentes não DEVEM ser criados antecipadamente.
+- **FR-019.1**: Componentes desta feature DEVEM incluir, entre os necessários, layout público, layout de aplicação, navegação responsiva, cabeçalho, botão, campo de texto, seleção, painel ou cartão, cartão de resumo, mensagem de estado, estado vazio, lista, item de lista, indicador de status, controle binário e padrão visual de abas/filtros reutilizáveis.
+- **FR-019.2**: Componentes, variantes ou estados que não apareçam na referência e não sejam necessários aos fluxos existentes NÃO DEVEM ser criados antecipadamente.
+- **FR-020**: A revisão visual DEVE comparar o shell e os padrões utilizados com `Designer.png` em uma largura ampla de 1152 × 648 e confirmar uso responsivo em uma largura móvel de 390 × 844.
 
 ### Key Entities
 
@@ -164,6 +182,9 @@ Como pessoa usuária que depende de teclado ou recursos de leitura assistiva, qu
 - **SC-003**: Todos os fluxos principais existentes permanecem concluíveis usando apenas teclado.
 - **SC-004**: Em uma revisão visual das telas existentes, 100% das telas auditadas apresentam título da página, ação primária, ação secundária quando aplicável e mensagens de estado com hierarquia claramente distinguível.
 - **SC-005**: Não são introduzidos fluxos ou entidades de módulos fora do roadmap atual desta feature.
+- **SC-006**: Em largura ampla, o shell autenticado apresenta todos os elementos globais descritos na referência; somente os destinos implementados são navegáveis.
+- **SC-007**: Busca, notificações e itens de navegação indisponíveis não produzem chamadas de rede, alteram estado de domínio ou exibem dados fictícios.
+- **SC-008**: A revisão visual documentada confirma a hierarquia, composição e linguagem visual da referência nos fluxos existentes em 1152 × 648 e confirma acesso às ações em 390 × 844.
 
 ## Assumptions
 
@@ -172,4 +193,4 @@ Como pessoa usuária que depende de teclado ou recursos de leitura assistiva, qu
 - A primeira versão deve oferecer uma interface responsiva para desktop e dispositivos móveis comuns.
 - Estados visuais e mensagens existentes devem ser preservados, com apresentação mais consistente.
 - Conteúdo longo deve ser truncado ou disposto em múltiplas linhas somente quando necessário para preservar legibilidade.
-- Não serão antecipadas integrações, navegação entre módulos futuros ou funcionalidades não aprovadas no roadmap.
+- A navegação visual pode antecipar os rótulos da referência, mas não rotas, telas, integrações ou funcionalidades de módulos futuros.

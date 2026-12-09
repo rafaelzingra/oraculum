@@ -8,7 +8,7 @@
 
 ## Objetivo
 
-Definir uma solução mínima para aplicar uma fundação visual consistente ao frontend existente sem criar novos fluxos de negócio, novas rotas ou componentes antecipados para módulos futuros.
+Definir uma solução visual reutilizável e fiel ao shell de `Designer.png`, sem implementar os fluxos de negócio dos módulos futuros.
 
 A solução reorganizará as telas já existentes de Authentication, Family e Family Members em layouts públicos e autenticados reutilizáveis, seguindo a direção visual dos mocks fornecidos.
 
@@ -19,8 +19,9 @@ A solução reorganizará as telas já existentes de Authentication, Family e Fa
 - Esta feature alterará apenas apresentação e organização visual do frontend.
 - Authentication, Family e Family Members continuarão consumindo os mesmos serviços e contratos existentes.
 - Backend, banco de dados, autenticação e regras de negócio não serão alterados.
-- Busca, notificações, abas e todas as integrações ilustradas nos mocks não serão implementadas.
-- Rotas, páginas, placeholders e menus para módulos futuros não serão criados.
+- Busca e notificações serão representadas visualmente, mas permanecerão indisponíveis e sem comportamento.
+- A sidebar mostrará os rótulos existentes em `Designer.png`. Destinos futuros serão estáticos/indisponíveis até que suas respectivas features existam; não serão criadas rotas, páginas ou fluxos.
+- Abas, filtros, cartões de resumo, tabelas, indicadores de status e cartões com imagem serão tratados como padrões visuais reutilizáveis, sem dados fictícios ou novos fluxos de domínio.
 
 ### 2. Layout público
 
@@ -34,13 +35,12 @@ A solução reorganizará as telas já existentes de Authentication, Family e Fa
 
 - Fluxos autenticados utilizarão o Layout de Aplicação.
 - O layout de aplicação será composto por:
-  - Sidebar ou navegação adaptada.
-  - Cabeçalho compacto.
+  - Sidebar com marca, destinos da referência e Configurações no rodapé; destinos ainda não implementados não são interativos.
+  - Cabeçalho compacto com contexto, busca visual indisponível, notificações visuais indisponíveis e identidade real da sessão.
   - Área principal de conteúdo.
-- A sidebar apresentará apenas contextos já implementados nesta fase.
-- Os contextos disponíveis serão derivados dos fluxos existentes, sem criar páginas de módulos futuros.
-- O cabeçalho apresentará o contexto atual e a identificação da sessão existente.
-- O layout não criará busca, notificações ou ações não existentes no backend.
+- Apenas contextos implementados serão navegáveis.
+- Quando disponível, o contexto familiar apresentará o nome da família atual sem permitir troca de família.
+- Os controles visuais indisponíveis não realizarão ações, chamadas de rede ou alterações de estado.
 
 ### 4. Navegação responsiva
 
@@ -57,19 +57,22 @@ O Design System inicial será composto pelos componentes necessários aos fluxos
 - Layout público.
 - Layout de aplicação.
 - Navegação responsiva.
-- Cabeçalho.
+- Cabeçalho com busca, notificações e identidade da sessão em suas formas visuais.
 - Botão primário.
 - Botão secundário.
 - Botão de ação perigosa.
 - Campo de texto com rótulo.
+- Campo de seleção.
 - Painel ou cartão.
 - Mensagem de estado.
 - Estado vazio.
 - Lista.
 - Item de lista.
+- Indicador de status.
 - Controle binário reutilizável.
+- Padrão visual de filtro/aba para contextos administrativos quando necessário.
 
-Esses componentes serão genéricos e reutilizáveis. Não serão criados componentes específicos chamados pantry, shopping, calendar ou recipe nesta feature.
+Esses componentes serão genéricos e reutilizáveis. Não serão criados componentes de domínio, páginas ou dados para pantry, shopping, calendar, recipes ou insights nesta feature.
 
 ### 6. Tela de autenticação
 
@@ -141,21 +144,19 @@ Essa organização não exigirá bibliotecas externas ou criação de catálogos
 
 ## Decisões do Grill Atendidas
 
-- **Decision 001-002**: Fundação visual limitada aos fluxos existentes.
-- **Decision 003**: Busca e notificações excluídas.
-- **Decision 004**: Nenhuma rota ou página futura criada.
-- **Decision 005-006**: Layout Público e Layout de Aplicação definidos.
-- **Decision 007**: Sidebar adaptada para drawer em mobile.
-- **Decision 008**: Nenhuma exigência de abas.
-- **Decision 009**: Componentes mínimos e genéricos.
-- **Decision 010**: Mocks usados apenas como direção visual.
+- **Decision 001 and 008**: Fundação visual limitada aos fluxos existentes e sem dados ilustrativos.
+- **Decision 002**: `Designer.png` é referência normativa para o shell e linguagem visual.
+- **Decision 003-004**: Itens de navegação futuros e controles de busca/notificação são visuais e indisponíveis.
+- **Decision 005-006**: Layout Público separado e sidebar responsiva.
+- **Decision 007-009**: Padrões e componentes visuais genéricos, abas restritas aos contextos administrativos e sem fluxos de negócio futuros.
+- **Decision 010**: Dados dos mocks são ilustrativos.
 
 ## Riscos Aceitos
 
-- A aplicação continuará em uma estrutura simples até que novas features demandem navegação própria.
-- Itens futuros visíveis nos mocks não serão implementados nesta fase.
+- Os destinos da navegação serão ativados gradualmente quando as respectivas features implementarem páginas e fluxos.
+- Itens futuros podem aparecer na sidebar como indisponíveis, sem rotas ou comportamento.
 - A identidade visual poderá evoluir sem catálogo amplo durante esta fundação.
-- A Feature 006 não inclui testes visuais automatizados além dos cenários Playwright exigidos para fluxos críticos.
+- A validação visual deve confirmar a composição do shell e os padrões reutilizados; não valida a funcionalidade de telas de módulos futuros.
 
 ## Estrutura Esperada
 
@@ -171,8 +172,8 @@ A solução poderá ser organizada sem criar módulos prematuros:
 - Novas APIs ou alterações de backend.
 - Busca global.
 - Notificações.
-- Módulos de despensa, compras, calendário, receitas ou insights.
-- Rotas ou menus para módulos futuros.
-- Abas não exigidas por fluxo existente.
+- Módulos de catálogo de produtos, despensa, compras, calendário, receitas ou insights.
+- Fluxos funcionais para módulos futuros ou ativação dos respectivos destinos da navegação.
+- Busca, filtros de dados ou notificações funcionais.
 - Novos componentes ou variantes sem uso confirmado.
 - Integrações externas além das já existentes.

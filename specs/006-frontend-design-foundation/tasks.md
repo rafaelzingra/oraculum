@@ -52,17 +52,17 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 
 **Objetivo**: Organizar Authentication, Family e Family Members em layouts públicos e autenticados visualmente consistentes.
 
-**Teste independente**: Abrir login e registro no Layout Público e os fluxos autenticados no Layout de Aplicação, confirmando hierarquia visual consistente e ausência de módulos futuros.
+**Teste independente**: Abrir login e registro no Layout Público e os fluxos autenticados no Layout de Aplicação, confirmando hierarquia visual consistente e que destinos futuros aparecem apenas como itens indisponíveis.
 
-- [X] T017 [P] [US1] Escrever cenários Playwright red para Layout Público em `frontend/tests/`.
-- [X] T018 [P] [US1] Escrever cenários Playwright red para Layout de Aplicação em `frontend/tests/`.
+- [X] T017 [P] [US1] Criar cenários Playwright para Layout Público em `frontend/tests/`.
+- [X] T018 [P] [US1] Criar cenários Playwright para Layout de Aplicação em `frontend/tests/`.
 - [X] T019 [US1] Integrar autenticação local e Google ao Layout Público em `frontend/src/App.tsx`.
 - [X] T020 [US1] Integrar família e membros ao Layout de Aplicação em `frontend/src/App.tsx`.
 - [X] T021 [P] [US1] Aplicar hierarquia visual de cabeçalho, painel e estado em `frontend/src/App.css`.
-- [X] T022 [US1] Confirmar que navegação autenticada contém somente contextos já implementados em `frontend/src/layout/`.
-- [X] T023 [US1] Confirmar que nenhuma rota, página placeholder ou menu futuro foi criado no frontend.
+- [X] T022 [US1] Confirmar que somente destinos implementados são navegáveis em `frontend/src/layout/`.
+- [X] T023 [US1] Confirmar que módulos futuros não criam rotas, páginas ou fluxos funcionais no frontend.
 
-**Checkpoint**: Layout Público e Layout de Aplicação estão ativos nos fluxos existentes sem antecipar módulos futuros.
+**Checkpoint**: Layout Público e Layout de Aplicação estão ativos; destinos futuros não criam rotas ou fluxos.
 
 ## Phase 4: User Story 2 - Utilizar componentes visuais reutilizáveis (Priority: P1)
 
@@ -70,8 +70,8 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 
 **Teste independente**: Percorrer Authentication, Family e Family Members e confirmar padrões comuns de ações, campos, painéis e mensagens.
 
-- [X] T024 [P] [US2] Escrever cenários Playwright red para padrões de botões e campos em `frontend/tests/`.
-- [X] T025 [P] [US2] Escrever cenários Playwright red para painel, mensagem e estado vazio em `frontend/tests/`.
+- [X] T024 [P] [US2] Criar cenários Playwright para padrões de botões e campos em `frontend/tests/`.
+- [X] T025 [P] [US2] Criar cenários Playwright para painel, mensagem e estado vazio em `frontend/tests/`.
 - [X] T026 [US2] Reorganizar formulários de login e registro com componentes reutilizáveis em `frontend/src/App.tsx`.
 - [X] T027 [US2] Reorganizar a criação e consulta de família com painel e mensagem reutilizáveis em `frontend/src/App.tsx`.
 - [X] T028 [US2] Reorganizar a lista de membros com lista, item de lista e controle binário reutilizáveis em `frontend/src/App.tsx`.
@@ -85,8 +85,8 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 
 **Teste independente**: Executar os principais fluxos em largura móvel e ampla e confirmar que todas as ações permanecem acessíveis sem sobreposição.
 
-- [X] T030 [P] [US3] Escrever cenários Playwright red para largura ampla em `frontend/tests/`.
-- [X] T031 [P] [US3] Escrever cenários Playwright red para largura móvel em `frontend/tests/`.
+- [X] T030 [P] [US3] Criar cenários Playwright para largura ampla em `frontend/tests/`.
+- [X] T031 [P] [US3] Criar cenários Playwright para largura móvel em `frontend/tests/`.
 - [X] T032 [US3] Adaptar Layout Público para uma coluna em larguras pequenas em `frontend/src/layout/`.
 - [X] T033 [US3] Adaptar Layout de Aplicação para sidebar persistente em larguras grandes em `frontend/src/layout/`.
 - [X] T034 [US3] Implementar drawer colapsável com acesso às ações existentes em larguras pequenas em `frontend/src/layout/`.
@@ -101,8 +101,8 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 
 **Teste independente**: Percorrer login, registro, família e membros apenas por teclado e confirmar foco visível e estados identificáveis.
 
-- [X] T037 [P] [US4] Escrever cenários Playwright red de navegação por teclado em `frontend/tests/`.
-- [X] T038 [P] [US4] Escrever cenários Playwright red de rótulos e mensagens dinâmicas em `frontend/tests/`.
+- [X] T037 [P] [US4] Criar cenários Playwright de navegação por teclado em `frontend/tests/`.
+- [X] T038 [P] [US4] Criar cenários Playwright de rótulos e mensagens dinâmicas em `frontend/tests/`.
 - [X] T039 [US4] Garantir foco visível e ordem compreensível em componentes reutilizáveis em `frontend/src/components/`.
 - [X] T040 [US4] Associar rótulos a campos e nomes perceptíveis a ações em `frontend/src/App.tsx`.
 - [X] T041 [US4] Tornar mensagens de sucesso, erro, vazio e carregamento anunciáveis ou identificáveis em `frontend/src/components/`.
@@ -120,10 +120,14 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 - [X] T046 Executar frontend build em `frontend/`.
 - [X] T047 Executar lint frontend em `frontend/`.
 - [X] T048 Executar cenários Playwright existentes e novos em `frontend/`.
-- [ ] T049 Executar revisão visual dos fluxos existentes em larguras ampla e móvel.
-- [X] T050 Confirmar que nenhum fluxo, rota, menu ou componente futuro foi introduzido.
+- [ ] T049 Alinhar marca, sidebar, estados de navegação e item Configurações ao shell de referência em `frontend/src/layout/Layouts.tsx` e `frontend/src/App.css`.
+- [ ] T050 Apresentar busca, notificações e identidade da sessão no cabeçalho, mantendo busca/notificações indisponíveis, acessíveis e sem chamadas de rede em `frontend/src/layout/Layouts.tsx`.
+- [ ] T051 Ajustar tokens às amostras de cor da referência e alinhar painéis e indicadores de estado em `frontend/src/styles/tokens.css`, `frontend/src/components/Visual.tsx` e `frontend/src/App.css`.
+- [ ] T052 Aplicar a composição visual de página e cartões somente aos fluxos existentes de autenticação, família e membros em `frontend/src/App.tsx` e `frontend/src/App.css`.
+- [ ] T053 Atualizar cenários Playwright para shell, destinos indisponíveis, controles sem comportamento e larguras ampla/móvel em `frontend/tests/`.
+- [ ] T054 Executar build, lint, Playwright e revisão visual de desktop/mobile, comparando com `specs/006-frontend-design-foundation/Designer.png`.
 
-**Checkpoint**: Feature 006 pronta para validação final e Pull Request da implementação.
+**Checkpoint**: Alinhamento visual concluído sem introduzir fluxos ou rotas de módulos futuros.
 
 ## Dependências e Ordem de Execução
 
@@ -158,14 +162,13 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 3. Entregar US2 com componentes reutilizáveis nos três fluxos.
 4. Entregar US3 com responsividade mobile e desktop.
 5. Entregar US4 com foco, rótulos e estados assistivos.
-6. Executar Playwright, build, lint e revisão final.
+6. Executar Playwright, build, lint e revisão visual final contra `Designer.png`.
 
 ## MVP sugerido
 
-O MVP desta feature é a conclusão de Setup, Fundação e User Story 1. Esse incremento entrega os dois layouts principais, os fluxos existentes organizados visualmente e nenhuma navegação futura.
+O MVP desta feature é a conclusão de Setup, Fundação e User Story 1. Esse incremento entrega os dois layouts principais, os fluxos existentes organizados visualmente e os rótulos da navegação futura sem ativar seus destinos.
 
 ## Notas
 
 - **[P]** indica tarefas em arquivos diferentes sem dependência de outra tarefa incompleta.
 - Esta lista define trabalho futuro; não implementa os arquivos descritos.
-- TDD será aplicado pelo fluxo Red/Green/Refactor antes de implementar comportamento visual novo.
