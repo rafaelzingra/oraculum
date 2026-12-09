@@ -1,5 +1,16 @@
 import type { AuthResult, AuthUser } from '../types/auth'
 
+export async function sessionStatus(): Promise<'authenticated' | 'expired' | 'unknown'> {
+  try {
+    const response = await fetch('/auth/me')
+    if (response.ok) return 'authenticated'
+    if (response.status === 401 || response.status === 403) return 'expired'
+    return 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
 async function readError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: string }

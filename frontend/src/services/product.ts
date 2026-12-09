@@ -1,4 +1,5 @@
 import { isProductUnit, type Product, type ProductUnit } from '../types/product'
+import { sessionStatus } from './auth'
 import { mutate } from './mutation'
 
 function isProduct(value: unknown): value is Product {
@@ -15,9 +16,16 @@ export async function listProducts(): Promise<
 > {
   try {
     const response = await fetch('/families/me/products')
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       return { ok: false, message: 'Please sign in again.', authExpired: true }
     }
+    if (response.status === 403) {
+      const session = await sessionStatus()
+      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      return { ok: false, message: session === 'authenticated'
+        ? 'Could not load products. Access unavailable.' : 'Could not load products. Could not verify your session.' }
+    }
+    if (response.status === 409) return { ok: false, message: 'Family not found.' }
     if (!response.ok) return { ok: false, message: 'Could not load products.' }
     const products: unknown = await response.json()
     if (Array.isArray(products) && products.every(isProduct)) return { ok: true, products }

@@ -42,6 +42,8 @@ class StoreSchemaIntegrationTest {
                 assertThrows(SQLException.class, () -> insert(connection, family, null));
                 assertThrows(SQLException.class, () -> insert(connection, family, "😀"));
                 assertThrows(SQLException.class, () -> insert(connection, family, "😀".repeat(51)));
+                sql.execute("DROP TABLE purchase_item");
+                sql.execute("DROP TABLE purchase");
                 sql.execute("DROP TABLE store");
             }
             try (ConfigurableApplicationContext ignored = start(url, username, password);

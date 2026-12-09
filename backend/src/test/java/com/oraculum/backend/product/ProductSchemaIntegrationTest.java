@@ -83,6 +83,8 @@ class ProductSchemaIntegrationTest {
                 sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
                 sql.execute("INSERT INTO family_member (id, family_id, name) VALUES ('" + member + "', '"
                         + family + "', 'Member')");
+                sql.execute("DROP TABLE IF EXISTS purchase_item");
+                sql.execute("DROP TABLE IF EXISTS purchase");
                 sql.execute("DROP TABLE IF EXISTS shopping_list_item");
                 sql.execute("DROP TABLE IF EXISTS product");
             }
