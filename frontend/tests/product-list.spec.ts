@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openShopping } from './helpers'
 
 async function authenticatedFamily(page: Page) {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
@@ -15,6 +16,7 @@ test('shows every product and retains identical entries', async ({ page }) => {
     { id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Rice', category: 'Food', unit: 'quilograma' },
   ] }))
   await page.goto('/')
+  await openShopping(page)
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(2)
   await expect(page.getByRole('listitem').filter({ hasText: 'Drinks — litro' })).toHaveCount(2)
   await expect(page.getByRole('listitem').filter({ hasText: 'Food — quilograma' })).toHaveCount(1)
@@ -27,6 +29,7 @@ test('distinguishes empty catalog and loading failure', async ({ page }) => {
     ? route.fulfill({ status: 500 })
     : route.fulfill({ json: [] }))
   await page.goto('/')
+  await openShopping(page)
   await expect(page.getByText('No products yet.')).toBeVisible()
   fail = true
   await page.reload()
@@ -44,6 +47,7 @@ test('does not submit while initial catalog request is pending', async ({ page }
   })
   try {
     await page.goto('/')
+    await openShopping(page)
     await expect(page.getByText('Loading products...')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add product' })).toBeDisabled()
     release()

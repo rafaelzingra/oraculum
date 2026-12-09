@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default [
-  { ignores: ['dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'build/**', 'coverage/**', '**/*.min.js', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs,ts,tsx}'],

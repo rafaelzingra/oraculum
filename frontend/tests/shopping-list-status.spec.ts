@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openShopping } from './helpers'
 
 const productId = 'a4044342-d9f1-4291-b839-5aa9a476d103'
 const itemId = 'b4044342-d9f1-4291-b839-5aa9a476d103'
@@ -31,6 +32,7 @@ test('changes status in both directions and removes only the list item', async (
   })
 
   await page.goto('/')
+  await openShopping(page)
   const needed = page.getByRole('region', { name: 'Needed items' })
   await expect(needed.getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Complete Milk' }).click()
@@ -58,6 +60,7 @@ test('reconciles an unknown status result without retrying the mutation', async 
   })
 
   await page.goto('/')
+  await openShopping(page)
   await page.getByRole('button', { name: 'Complete Milk' }).click()
   await expect(page.getByText('Outcome unknown.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Completed items' })).toContainText('Milk')

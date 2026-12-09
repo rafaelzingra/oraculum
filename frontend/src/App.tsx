@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './components/Visual'
-import { ProductCatalog } from './components/ProductCatalog'
-import { ShoppingList } from './components/ShoppingList'
+import { Button, Field, Message, Panel, type MessageTone } from './components/Visual'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
+import { FamilyPage, type Notice } from './pages/FamilyPage'
+import { ShoppingPage } from './pages/ShoppingPage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { getHealthStatus, type HealthStatus } from './services/health'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
@@ -14,8 +14,6 @@ import type { FamilyMember } from './types/member'
 import type { Product } from './types/product'
 import './App.css'
 
-type Notice = { text: string; tone: MessageTone }
-
 function App() {
   const [health, setHealth] = useState<HealthStatus>('checking')
   const [checkingSession, setCheckingSession] = useState(true)
@@ -24,6 +22,8 @@ function App() {
   const [message, setMessage] = useState<Notice | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [family, setFamily] = useState<Family | null>(null)
+  const [activeView, setActiveView] = useState<'family' | 'shopping'>(() =>
+    window.location.hash === '#shopping-list' ? 'shopping' : 'family')
   const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
@@ -90,6 +90,15 @@ function App() {
     return () => { cancelled = true }
   }, [])
 
+  useEffect(() => {
+    function updateView() {
+      setActiveView(window.location.hash === '#shopping-list' ? 'shopping' : 'family')
+    }
+
+    window.addEventListener('hashchange', updateView)
+    return () => window.removeEventListener('hashchange', updateView)
+  }, [])
+
   async function handleRegister() {
     const result = await register(email, password)
     setMessage({ text: result.message, tone: result.ok ? 'success' : 'error' })
@@ -105,6 +114,7 @@ function App() {
         return
       }
       setUser(currentUser.user)
+      setActiveView('family')
       await loadFamily()
     }
   }
@@ -115,6 +125,7 @@ function App() {
     if (result.ok) {
       setUser(null)
       setFamily(null)
+      setActiveView('family')
       setFamilyName('')
       setFamilyMessage(null)
       setFamilyLoadError(null)
@@ -130,6 +141,7 @@ function App() {
     setFamilyMessage({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
     if (result.outcome === 'success') {
       setFamily(result.value)
+      setActiveView('family')
       setFamilyName('')
       setMembers([])
       setMembersLoadError(null)
@@ -290,109 +302,54 @@ function App() {
   }
 
   return (
-    <ApplicationLayout email={user.email} hasFamily={Boolean(family)} onExpire={() => void handleExpire()}>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">Your space</p>
-          <h1>Family</h1>
-          <p className="subtitle">Manage your family and its members.</p>
-        </div>
-        <span className="session-state">Authenticated</span>
-      </div>
+    <ApplicationLayout email={user.email} hasFamily={Boolean(family)} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
       {message && <Message tone={message.tone}>{message.text}</Message>}
-      <Panel id="family">
-        <div className="panel-heading">
-          <h2>Family</h2>
-          <p className="subtitle">Your family's shared space.</p>
-        </div>
-        {familyLoading ? <Message>Loading family...</Message> : family ? (
-          editingFamily ? (
-            <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
-              <Field label="Edit family name" value={editedFamilyName} onChange={(event) => setEditedFamilyName(event.target.value)} />
-              <Button type="button" onClick={() => void handleUpdateFamily()}>Save family</Button>
-              <Button type="button" variant="secondary" onClick={() => setEditingFamily(false)}>Cancel family edit</Button>
-            </form>
-          ) : (
-            <div className="family-details">
-              <strong>{family.name}</strong>
-              <span className="family-id">{family.id}</span>
-              <Button type="button" variant="secondary" onClick={() => {
-                setEditedFamilyName(family.name)
-                setEditingFamily(true)
-              }}>Edit family</Button>
-            </div>
-          )
-        ) : !familyLoadError ? (
-          <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
-            <Field label="Family name" type="text" value={familyName} onChange={(event) => setFamilyName(event.target.value)} minLength={2} maxLength={50} required />
-            <Button type="button" onClick={() => void handleCreateFamily()}>Create family</Button>
-          </form>
-        ) : null}
-        {familyLoadError && <Message tone="error">{familyLoadError}</Message>}
-        {familyMessage && <Message tone={familyMessage.tone}>{familyMessage.text}</Message>}
-      </Panel>
-      {family && (
-        <Panel id="members">
-          <div className="panel-heading">
-            <h2>Family members</h2>
-            <p className="subtitle">People in your family.</p>
-          </div>
-          <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
-            <Field label="Member name" type="text" value={memberName} onChange={(event) => setMemberName(event.target.value)} minLength={2} maxLength={50} required />
-            <Button type="button" disabled={membersLoading || membersMutating} onClick={() => void runMemberMutation(handleCreateMember)}>Add member</Button>
-          </form>
-          {!membersLoading && !membersLoadError && (
-            <div>
-              {primary ? (
-                <>
-                  <p>Primary responsible: {primaryLabel}</p>
-                  <Button type="button" variant="secondary" disabled={membersMutating} onClick={() => void runMemberMutation(() => handlePrimary())}>Remove primary designation</Button>
-                </>
-              ) : <p>No primary responsible selected.</p>}
-            </div>
-          )}
-          {membersLoading ? <Message>Loading family members...</Message> : (
-            <>
-              {members.length > 0 ? (
-                <List>
-                  {members.map((member) => {
-                    const duplicate = members.filter((item) => item.name === member.name).length > 1
-                    const label = duplicate ? `${member.name} ${member.id}` : member.name
-                    return (
-                    <ListItem key={member.id}>
-                      <strong className="member-name">{member.name}</strong>
-                      {duplicate && <span>{member.id}</span>}
-                      {editingMember === member.id ? (
-                        <>
-                          <Field label={`Edit member name ${member.id}`} value={editedMemberName} onChange={(event) => setEditedMemberName(event.target.value)} />
-                          <Button type="button" disabled={membersMutating} aria-label={`Save member ${member.id}`} onClick={() => void runMemberMutation(() => handleUpdateMember(member))}>Save</Button>
-                          <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${member.id}`} onClick={() => setEditingMember(null)}>Cancel</Button>
-                        </>
-                      ) : (
-                        <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Edit ${label}`} onClick={() => {
-                          setEditedMemberName(member.name)
-                          setEditingMember(member.id)
-                        }}>Edit</Button>
-                      )}
-                      <BinaryControl label="Responsible" aria-label={`${label} responsible`} disabled={membersMutating} checked={member.responsible} onChange={(event) => {
-                        const responsible = event.target.checked
-                        void runMemberMutation(() => handleResponsible(member, responsible))
-                      }} />
-                      {member.responsible && !member.primary && <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Make ${label} primary`} onClick={() => void runMemberMutation(() => handlePrimary(member.id))}>Make primary</Button>}
-                      <Button type="button" variant="danger" disabled={membersMutating} aria-label={`Remove ${label}`} onClick={() => void runMemberMutation(() => handleRemoveMember(member))}>Remove</Button>
-                    </ListItem>
-                    )
-                  })}
-                </List>
-              ) : !membersLoadError && <EmptyState>No family members yet.</EmptyState>}
-            </>
-          )}
-          {membersLoadError && <Message tone="error">{membersLoadError}</Message>}
-          {memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
-        </Panel>
+      {activeView === 'shopping' && family ? (
+        <ShoppingPage familyId={family.id} products={products} onProductsChange={updateProducts} />
+      ) : (
+        <FamilyPage
+          family={family}
+          familyName={familyName}
+          familyLoading={familyLoading}
+          familyLoadError={familyLoadError}
+          familyMessage={familyMessage}
+          editingFamily={editingFamily}
+          editedFamilyName={editedFamilyName}
+          members={members}
+          memberName={memberName}
+          editingMember={editingMember}
+          editedMemberName={editedMemberName}
+          memberMessage={memberMessage}
+          membersLoading={membersLoading}
+          membersLoadError={membersLoadError}
+          membersMutating={membersMutating}
+          primary={primary}
+          primaryLabel={primaryLabel}
+          onFamilyNameChange={setFamilyName}
+          onEditedFamilyNameChange={setEditedFamilyName}
+          onCreateFamily={() => void handleCreateFamily()}
+          onBeginFamilyEdit={() => {
+            if (family) {
+              setEditedFamilyName(family.name)
+              setEditingFamily(true)
+            }
+          }}
+          onCancelFamilyEdit={() => setEditingFamily(false)}
+          onSaveFamily={() => void handleUpdateFamily()}
+          onMemberNameChange={setMemberName}
+          onCreateMember={() => void runMemberMutation(handleCreateMember)}
+          onBeginMemberEdit={(member) => {
+            setEditedMemberName(member.name)
+            setEditingMember(member.id)
+          }}
+          onCancelMemberEdit={() => setEditingMember(null)}
+          onSaveMember={(member) => void runMemberMutation(() => handleUpdateMember(member))}
+          onEditedMemberNameChange={setEditedMemberName}
+          onResponsibleChange={(member, responsible) => void runMemberMutation(() => handleResponsible(member, responsible))}
+          onSetPrimary={(memberId) => void runMemberMutation(() => handlePrimary(memberId))}
+          onRemoveMember={(member) => void runMemberMutation(() => handleRemoveMember(member))}
+        />
       )}
-      {family && <ProductCatalog key={family.id} onProductsChange={updateProducts} />}
-      {family && <ShoppingList key={`shopping-list-${family.id}`} products={products} />}
       <div className="health-status">{healthStatus}</div>
     </ApplicationLayout>
   )
