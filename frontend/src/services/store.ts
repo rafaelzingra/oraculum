@@ -1,4 +1,5 @@
 import type { Store } from '../types/store'
+import { sessionStatus } from './auth'
 import { mutate, type MutationResult } from './mutation'
 
 // eslint-disable-next-line no-control-regex -- The specified whitespace set includes control characters.
@@ -19,17 +20,6 @@ function isStore(value: unknown): value is Store {
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.id)
     && 'name' in value && typeof value.name === 'string'
     && validStoreName(value.name) && normalizeStoreName(value.name) === value.name
-}
-
-async function sessionStatus(): Promise<'authenticated' | 'expired' | 'unknown'> {
-  try {
-    const response = await fetch('/auth/me')
-    if (response.ok) return 'authenticated'
-    if (response.status === 401 || response.status === 403) return 'expired'
-    return 'unknown'
-  } catch {
-    return 'unknown'
-  }
 }
 
 export async function listStores(): Promise<

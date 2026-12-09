@@ -62,6 +62,42 @@ CREATE TABLE IF NOT EXISTS store (
     CONSTRAINT ck_store_name_length CHECK (char_length(name) BETWEEN 2 AND 50)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_store_family_id_id
+    ON store(family_id, id);
+
+CREATE TABLE IF NOT EXISTS purchase (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    purchase_date DATE NOT NULL,
+    store_id UUID NOT NULL,
+    CONSTRAINT ck_purchase_date CHECK (purchase_date BETWEEN DATE '0001-01-01' AND DATE '9999-12-31'),
+    CONSTRAINT fk_purchase_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT fk_purchase_store_family FOREIGN KEY (family_id, store_id) REFERENCES store(family_id, id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_purchase_family_id_id
+    ON purchase(family_id, id);
+
+CREATE TABLE IF NOT EXISTS purchase_item (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    purchase_id UUID NOT NULL,
+    product_id UUID NOT NULL,
+    item_order INTEGER NOT NULL,
+    unit VARCHAR(10) NOT NULL,
+    quantity NUMERIC(9,3) NOT NULL,
+    unit_price NUMERIC(8,2) NOT NULL,
+    CONSTRAINT ck_purchase_item_unit CHECK (unit IN ('unidade', 'grama', 'quilograma', 'mililitro', 'litro')),
+    CONSTRAINT ck_purchase_item_order CHECK (item_order >= 0),
+    CONSTRAINT uq_purchase_item_order UNIQUE (purchase_id, item_order),
+    CONSTRAINT ck_purchase_item_quantity CHECK (quantity > 0 AND quantity <= 999999.999),
+    CONSTRAINT ck_purchase_item_unit_price CHECK (unit_price >= 0 AND unit_price <= 999999.99),
+    CONSTRAINT fk_purchase_item_purchase_family FOREIGN KEY (family_id, purchase_id)
+        REFERENCES purchase(family_id, id),
+    CONSTRAINT fk_purchase_item_product_family FOREIGN KEY (family_id, product_id)
+        REFERENCES product(family_id, id)
+);
+
 CREATE TABLE IF NOT EXISTS shopping_list_item (
     id UUID PRIMARY KEY,
     family_id UUID NOT NULL,

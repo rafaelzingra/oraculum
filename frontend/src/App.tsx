@@ -306,7 +306,7 @@ function App() {
     <ApplicationLayout email={user.email} hasFamily={Boolean(family)} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
       {message && <Message tone={message.tone}>{message.text}</Message>}
       {activeView === 'shopping' && family ? (
-        <ShoppingPage familyId={family.id} products={products} onProductsChange={updateProducts} />
+        <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} />
       ) : activeView === 'markets' && family ? (
         <StorePage key={family.id} />
       ) : (

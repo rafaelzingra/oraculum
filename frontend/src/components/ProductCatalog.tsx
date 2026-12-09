@@ -4,9 +4,12 @@ import { createProduct, listProducts } from '../services/product'
 import { isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
-type ProductCatalogProps = { onProductsChange: (products: Product[]) => void }
+type ProductCatalogProps = {
+  onProductsChange: (products: Product[]) => void
+  onLoadStateChange?: (state: { loading: boolean; error: string | null }) => void
+}
 
-export function ProductCatalog({ onProductsChange }: ProductCatalogProps) {
+export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductCatalogProps) {
   const [products, setProducts] = useState<Product[]>([])
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
@@ -30,12 +33,13 @@ export function ProductCatalog({ onProductsChange }: ProductCatalogProps) {
       } else {
         setLoadError(result.message)
       }
+      onLoadStateChange?.({ loading: false, error: result.ok ? null : result.message })
       pending.current = false
       setLoading(false)
       setBusy(false)
     })
     return () => { active = false }
-  }, [onProductsChange])
+  }, [onProductsChange, onLoadStateChange])
 
   function resetForm() {
     setName('')
@@ -72,10 +76,13 @@ export function ProductCatalog({ onProductsChange }: ProductCatalogProps) {
           setProducts(current.products)
           onProductsChange(current.products)
           setLoadError(null)
+          onLoadStateChange?.({ loading: false, error: null })
         } else {
-          setLoadError(current.authExpired
+          const error = current.authExpired
             ? 'Current state is unknown. Please sign in again.'
-            : 'Current state is unknown.')
+            : 'Current state is unknown.'
+          setLoadError(error)
+          onLoadStateChange?.({ loading: false, error })
         }
       }
     } finally {

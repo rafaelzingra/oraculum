@@ -1,0 +1,104 @@
+import { isProductUnit, type Product } from '../types/product'
+import type { Purchase, PurchaseInput } from '../types/purchase'
+import type { Store } from '../types/store'
+import { sessionStatus } from './auth'
+import { mutate, type MutationResult } from './mutation'
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+
+export function normalizePurchaseDecimal(value: string, field: 'quantity' | 'price'): string | null {
+  const cleaned = value.replace(/^ +| +$/g, '')
+  const scale = field === 'quantity' ? 3 : 2
+  if (!new RegExp(`^[0-9]+(?:,[0-9]{1,${scale}})?$`).test(cleaned)) return null
+  const [whole, fraction = ''] = cleaned.split(',')
+  const canonical = whole.replace(/^0+(?=\d)/, '')
+  if (canonical.length > 6) return null
+  if (field === 'quantity' && /^0+$/.test(canonical) && (!fraction || /^0+$/.test(fraction))) return null
+  return cleaned.replace(',', '.')
+}
+
+function validDate(value: string): boolean {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  if (year < 1 || month < 1 || month > 12 || day < 1) return false
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+}
+
+function validResponseDecimal(value: unknown, field: 'quantity' | 'price'): boolean {
+  return typeof value === 'string' && /^[0-9]+(?:\.[0-9]+)?$/.test(value)
+    && normalizePurchaseDecimal(value.replace('.', ','), field) !== null
+}
+
+function isPurchase(value: unknown): value is Purchase {
+  if (!record(value) || typeof value.id !== 'string' || !uuid.test(value.id)
+    || typeof value.date !== 'string' || !validDate(value.date)
+    || !record(value.store) || typeof value.store.id !== 'string' || !uuid.test(value.store.id)
+    || typeof value.store.name !== 'string' || !Array.isArray(value.items) || value.items.length === 0) return false
+  return value.items.every((item: unknown) => record(item) && record(item.product)
+    && typeof item.product.id === 'string' && uuid.test(item.product.id)
+    && typeof item.product.name === 'string' && typeof item.product.category === 'string'
+    && typeof item.product.unit === 'string' && isProductUnit(item.product.unit)
+    && validResponseDecimal(item.quantity, 'quantity') && validResponseDecimal(item.unitPrice, 'price'))
+}
+
+function decimalKey(value: string): string {
+  const [whole, fraction = ''] = value.split('.')
+  return `${whole.replace(/^0+(?=\d)/, '')}.${fraction.replace(/0+$/, '')}`
+}
+
+export function purchaseMatches(purchase: Purchase, input: PurchaseInput): boolean {
+  if (purchase.date !== input.date || purchase.store.id !== input.storeId || purchase.items.length !== input.items.length) return false
+  const remaining = [...purchase.items]
+  for (const item of input.items) {
+    const index = remaining.findIndex((entry) => entry.product.id === item.productId
+      && decimalKey(entry.quantity) === decimalKey(item.quantity)
+      && decimalKey(entry.unitPrice) === decimalKey(item.unitPrice))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+  }
+  return true
+}
+
+export async function listPurchases(): Promise<
+  { ok: true; purchases: Purchase[] } | { ok: false; message: string; authExpired?: boolean }
+> {
+  try {
+    const response = await fetch('/families/me/purchases')
+    if (response.status === 401) return { ok: false, message: 'Please sign in again.', authExpired: true }
+    if (response.status === 403) {
+      const session = await sessionStatus()
+      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      return { ok: false, message: session === 'authenticated'
+        ? 'Could not load purchases. Access unavailable.' : 'Could not load purchases. Could not verify your session.' }
+    }
+    if (response.status === 409) return { ok: false, message: 'Family not found.' }
+    if (!response.ok) return { ok: false, message: 'Could not load purchases.' }
+    const value: unknown = await response.json()
+    if (Array.isArray(value) && value.every(isPurchase)) return { ok: true, purchases: value }
+    return { ok: false, message: 'Invalid purchase response.' }
+  } catch {
+    return { ok: false, message: 'Could not load purchases.' }
+  }
+}
+
+export async function createPurchase(input: PurchaseInput, products: Product[], stores: Store[]): Promise<MutationResult<Purchase>> {
+  const result = await mutate('/families/me/purchases', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }, (value): value is Purchase => isPurchase(value) && purchaseMatches(value, input)
+    && stores.some((store) => store.id === value.store.id && store.name === value.store.name)
+    && value.items.every((item) => products.some((product) => product.id === item.product.id
+      && product.name === item.product.name && product.category === item.product.category && product.unit === item.product.unit)),
+  'Purchase registered.', 201)
+  if (result.outcome === 'unknown' && result.authExpired) {
+    const session = await sessionStatus()
+    if (session !== 'expired') return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
+      ? 'Outcome unknown. Access to purchases is unavailable.' : 'Outcome unknown. Could not verify your session.' }
+  }
+  return result
+}
+
+export { validDate as validPurchaseDate }
