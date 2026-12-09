@@ -133,3 +133,13 @@ Uma revisão é considerada concluída quando:
 - os principais CONCERNS foram identificados
 - não houve reescrita do documento
 - não houve criação de novos requisitos
+
+Priorizar problemas que possam gerar:
+
+- bugs
+- falhas de segurança
+- inconsistências de domínio
+- conflitos arquiteturais
+- lacunas de testes
+
+Evitar observações cosméticas e reorganizações sem impacto funcional.
