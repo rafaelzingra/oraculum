@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './components/Visual'
 import { ProductCatalog } from './components/ProductCatalog'
+import { ShoppingList } from './components/ShoppingList'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { getHealthStatus, type HealthStatus } from './services/health'
@@ -10,6 +11,7 @@ import { startFederatedLogin } from './services/federatedAuth'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
 import type { FamilyMember } from './types/member'
+import type { Product } from './types/product'
 import './App.css'
 
 type Notice = { text: string; tone: MessageTone }
@@ -22,6 +24,7 @@ function App() {
   const [message, setMessage] = useState<Notice | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [family, setFamily] = useState<Family | null>(null)
+  const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
   const [editedFamilyName, setEditedFamilyName] = useState('')
@@ -251,6 +254,11 @@ function App() {
   const healthTone: MessageTone = health === 'healthy' ? 'success' : health === 'checking' ? 'info' : 'warning'
   const healthStatus = <Message tone={healthTone}>{healthLabels[health]}</Message>
   const primary = members.find((member) => member.primary)
+  const familyId = family?.id
+  const updateProducts = useCallback((products: Product[]) => {
+    if (familyId) setProductCatalog({ familyId, products })
+  }, [familyId])
+  const products = familyId && productCatalog?.familyId === familyId ? productCatalog.products : []
   const primaryLabel = primary && (members.filter((member) => member.name === primary.name).length > 1
     ? `${primary.name} ${primary.id}` : primary.name)
 
@@ -383,7 +391,8 @@ function App() {
           {memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
         </Panel>
       )}
-      {family && <ProductCatalog key={family.id} />}
+      {family && <ProductCatalog key={family.id} onProductsChange={updateProducts} />}
+      {family && <ShoppingList key={`shopping-list-${family.id}`} products={products} />}
       <div className="health-status">{healthStatus}</div>
     </ApplicationLayout>
   )

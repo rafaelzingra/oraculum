@@ -1,0 +1,45 @@
+import { isShoppingListItem, type ShoppingListItem, type ShoppingListStatus } from '../types/shoppingList'
+import { mutate } from './mutation'
+
+export async function listShoppingList(): Promise<
+  { ok: true; items: ShoppingListItem[] } | { ok: false; message: string; authExpired?: boolean }
+> {
+  try {
+    const response = await fetch('/families/me/shopping-list')
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, message: 'Please sign in again.', authExpired: true }
+    }
+    if (!response.ok) return { ok: false, message: 'Could not load the shopping list.' }
+    const items: unknown = await response.json()
+    if (Array.isArray(items) && items.every(isShoppingListItem)) return { ok: true, items }
+    return { ok: false, message: 'Invalid shopping list response.' }
+  } catch {
+    return { ok: false, message: 'Could not load the shopping list.' }
+  }
+}
+
+export function addShoppingListItem(productId: string) {
+  return mutate('/families/me/shopping-list/items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId }),
+  }, (value): value is ShoppingListItem => isShoppingListItem(value) && value.productId === productId,
+  'Item is on the shopping list.')
+}
+
+export function updateShoppingListItemStatus(itemId: string, status: ShoppingListStatus) {
+  return mutate(`/families/me/shopping-list/items/${itemId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  }, (value): value is ShoppingListItem => isShoppingListItem(value) && value.id === itemId
+    && value.status === status, 'Shopping list status updated.')
+}
+
+export function removeShoppingListItem(itemId: string) {
+  return mutate(`/families/me/shopping-list/items/${itemId}`, {
+    method: 'DELETE',
+  }, (value): value is { id: string; deleted: true } => typeof value === 'object' && value !== null
+    && 'id' in value && value.id === itemId && 'deleted' in value && value.deleted === true,
+  'Item removed from the shopping list.')
+}

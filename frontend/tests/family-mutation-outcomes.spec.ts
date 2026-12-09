@@ -4,6 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))
   await page.route('**/families/me/products', (route) => route.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [] }))
 })
 
 test('an unrecognized 404 during family lookup is not presented as an absent family', async ({ page }) => {
@@ -88,7 +89,7 @@ test('a lost response followed by expired authentication requests sign-in withou
   await page.getByLabel('Member name').fill('Member')
   await page.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByText(/outcome unknown/i)).toBeVisible()
-  await expect(page.getByText(/sign in again/i)).toBeVisible()
+  await expect(page.locator('#members').getByText('Current state is unknown. Please sign in again.', { exact: true })).toBeVisible()
   await expect(page.getByText('Member created.')).not.toBeVisible()
 })
 
@@ -122,7 +123,9 @@ for (const failure of ['unexpected', 'incomplete', 'expired'] as const) {
     await expect(page.getByText('Member created.')).not.toBeVisible()
     await expect(page.getByText('No family members yet.')).not.toBeVisible()
     expect(mutations).toBe(1)
-    if (failure === 'expired') await expect(page.getByText(/sign in again/i)).toBeVisible()
+    if (failure === 'expired') {
+      await expect(page.locator('#members').getByText('Outcome unknown. Please sign in again.', { exact: true })).toBeVisible()
+    }
   })
 }
 

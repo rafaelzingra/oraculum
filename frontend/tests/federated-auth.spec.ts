@@ -4,6 +4,7 @@ async function mockSession(page: Page, authenticated: boolean) {
   await page.route('**/actuator/health', (route) =>
     route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/families/me/products', (route) => route.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [] }))
   await page.route('**/auth/me', (route) =>
     authenticated
       ? route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } })
@@ -109,12 +110,12 @@ test('reports member loading errors instead of showing an empty state', async ({
       : route.fulfill({ status: 503, json: { error: 'Members temporarily unavailable.' } }))
   await page.goto('/')
 
-  await expect(page.getByRole('alert')).toContainText('Members temporarily unavailable.')
+  await expect(page.locator('#members').getByText('Members temporarily unavailable.', { exact: true })).toBeVisible()
   await expect(page.getByText('No family members yet.')).toHaveCount(0)
   await page.getByLabel('Member name').fill('Ana')
   await page.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByText('Member created.')).toBeVisible()
-  await expect(page.getByRole('alert')).toContainText('Members temporarily unavailable.')
+  await expect(page.locator('#members').getByText('Members temporarily unavailable.', { exact: true })).toBeVisible()
 })
 
 test('keeps desktop navigation available while scrolling a long member list', async ({ page }) => {

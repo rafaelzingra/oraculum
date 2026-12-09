@@ -4,8 +4,9 @@ import { createProduct, listProducts } from '../services/product'
 import { isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
+type ProductCatalogProps = { onProductsChange: (products: Product[]) => void }
 
-export function ProductCatalog() {
+export function ProductCatalog({ onProductsChange }: ProductCatalogProps) {
   const [products, setProducts] = useState<Product[]>([])
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
@@ -24,6 +25,7 @@ export function ProductCatalog() {
       if (!active) return
       if (result.ok) {
         setProducts(result.products)
+        onProductsChange(result.products)
         setLoadError(null)
       } else {
         setLoadError(result.message)
@@ -33,7 +35,7 @@ export function ProductCatalog() {
       setBusy(false)
     })
     return () => { active = false }
-  }, [])
+  }, [onProductsChange])
 
   function resetForm() {
     setName('')
@@ -60,12 +62,15 @@ export function ProductCatalog() {
       const result = await createProduct(normalizedName, normalizedCategory, unit)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
-        setProducts((current) => [...current, result.value])
+        const updatedProducts = [...products, result.value]
+        setProducts(updatedProducts)
+        onProductsChange(updatedProducts)
         resetForm()
       } else if (result.outcome === 'unknown') {
         const current = await listProducts()
         if (current.ok) {
           setProducts(current.products)
+          onProductsChange(current.products)
           setLoadError(null)
         } else {
           setLoadError(current.authExpired

@@ -1,0 +1,157 @@
+import { useEffect, useRef, useState } from 'react'
+import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { addShoppingListItem, listShoppingList, removeShoppingListItem, updateShoppingListItemStatus } from '../services/shoppingList'
+import type { Product } from '../types/product'
+import type { ShoppingListItem, ShoppingListStatus } from '../types/shoppingList'
+
+type Notice = { text: string; tone: MessageTone }
+type ShoppingListProps = { products: Product[] }
+
+export function ShoppingList({ products }: ShoppingListProps) {
+  const [items, setItems] = useState<ShoppingListItem[]>([])
+  const [selectedProductId, setSelectedProductId] = useState('')
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
+
+  useEffect(() => {
+    let active = true
+    if (!initialRequest.current) initialRequest.current = listShoppingList()
+    void initialRequest.current.then((current) => {
+      if (!active) return
+      if (current.ok) setItems(current.items)
+      else setLoadError(current.message)
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [])
+
+  async function recoverList() {
+    const current = await listShoppingList()
+    if (current.ok) {
+      setItems(current.items)
+      setLoadError(null)
+    } else {
+      setLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+    }
+  }
+
+  async function runMutation(action: () => Promise<void>) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    setNotice(null)
+    try {
+      await action()
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  async function addItem() {
+    if (!selectedProductId) return
+    await runMutation(async () => {
+      const result = await addShoppingListItem(selectedProductId)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setItems((current) => current.some((item) => item.id === result.value.id)
+          ? current.map((item) => item.id === result.value.id ? result.value : item)
+          : [...current, result.value])
+        setSelectedProductId('')
+      } else if (result.outcome === 'unknown') {
+        await recoverList()
+      }
+    })
+  }
+
+  async function changeStatus(item: ShoppingListItem, status: ShoppingListStatus) {
+    await runMutation(async () => {
+      const result = await updateShoppingListItemStatus(item.id, status)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setItems((current) => current.map((entry) => entry.id === item.id ? result.value : entry))
+      } else if (result.outcome === 'unknown') {
+        await recoverList()
+      }
+    })
+  }
+
+  async function removeItem(item: ShoppingListItem) {
+    await runMutation(async () => {
+      const result = await removeShoppingListItem(item.id)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setItems((current) => current.filter((entry) => entry.id !== item.id))
+      } else if (result.outcome === 'unknown') {
+        await recoverList()
+      }
+    })
+  }
+
+  function renderItems(status: ShoppingListStatus, title: string) {
+    const matchingItems = items.filter((item) => item.status === status)
+    return (
+      <section aria-label={`${title} items`}>
+        <h3>{title}</h3>
+        {matchingItems.length === 0 ? <EmptyState>No {title.toLowerCase()} items.</EmptyState> : (
+          <List>
+            {matchingItems.map((item) => (
+              <ListItem key={item.id}>
+                <strong>{item.name}</strong>
+                <span>{item.category} — {item.unit}</span>
+                <span>{title}</span>
+                <Button type="button" variant="secondary" disabled={busy}
+                  aria-label={`${status === 'necessary' ? 'Complete' : 'Mark necessary'} ${item.name}`}
+                  onClick={() => void changeStatus(item, status === 'necessary' ? 'completed' : 'necessary')}>
+                  {status === 'necessary' ? 'Mark completed' : 'Mark necessary'}
+                </Button>
+                <Button type="button" variant="danger" disabled={busy}
+                  aria-label={`Remove ${item.name} from shopping list`}
+                  onClick={() => void removeItem(item)}>Remove</Button>
+              </ListItem>
+            ))}
+          </List>
+        )}
+      </section>
+    )
+  }
+
+  return (
+    <Panel id="shopping-list">
+      <div className="panel-heading">
+        <h2>Shopping list</h2>
+        <p className="subtitle">Items your family needs to get.</p>
+      </div>
+      <form className="form inline-form" onSubmit={(event) => { event.preventDefault(); void addItem() }}>
+        <label className="field">
+          <span>Product</span>
+          <select aria-label="Product" value={selectedProductId} disabled={loading || busy || products.length === 0}
+            onChange={(event) => setSelectedProductId(event.target.value)}>
+            <option value="">Select a product</option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>{product.name} — {product.category} — {product.unit}</option>
+            ))}
+          </select>
+        </label>
+        <div className="form-actions">
+          <Button type="submit" disabled={loading || busy || !selectedProductId}>Add to list</Button>
+          <Button type="button" variant="secondary" disabled={loading || busy || !selectedProductId}
+            onClick={() => { setSelectedProductId(''); setNotice(null) }}>Cancel</Button>
+        </div>
+      </form>
+      {loading ? <Message>Loading shopping list...</Message> : (
+        <>
+          {loadError && <Message tone="error">{loadError}</Message>}
+          {!loadError && items.length === 0 ? <EmptyState>No shopping list items yet.</EmptyState> : (
+            !loadError && <>{renderItems('necessary', 'Needed')}{renderItems('completed', 'Completed')}</>
+          )}
+        </>
+      )}
+      {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+    </Panel>
+  )
+}

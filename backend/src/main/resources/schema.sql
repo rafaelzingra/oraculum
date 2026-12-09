@@ -51,6 +51,21 @@ CREATE TABLE IF NOT EXISTS product (
     CONSTRAINT ck_product_unit CHECK (unit IN ('unidade', 'grama', 'quilograma', 'mililitro', 'litro'))
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_product_family_id_id
+    ON product(family_id, id);
+
+CREATE TABLE IF NOT EXISTS shopping_list_item (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    product_id UUID NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'necessary',
+    CONSTRAINT uq_shopping_list_item_family_product UNIQUE (family_id, product_id),
+    CONSTRAINT ck_shopping_list_item_status CHECK (status IN ('necessary', 'completed')),
+    CONSTRAINT fk_shopping_list_item_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT fk_shopping_list_item_product_family FOREIGN KEY (family_id, product_id)
+        REFERENCES product(family_id, id)
+);
+
 CREATE TABLE IF NOT EXISTS federated_identity (
     provider VARCHAR(32) NOT NULL,
     provider_subject VARCHAR(255) NOT NULL,
