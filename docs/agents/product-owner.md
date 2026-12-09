@@ -51,5 +51,3 @@ Uma spec está pronta quando:
 ## Definition of Done
 
 Uma funcionalidade é considerada concluída quando todos os critérios de aceitação foram atendidos.
-
-O Product Owner não produz artefatos SDD diretamente.
