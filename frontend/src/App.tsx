@@ -3,6 +3,7 @@ import { Button, Field, Message, Panel, type MessageTone } from './components/Vi
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
 import { ShoppingPage } from './pages/ShoppingPage'
+import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { getHealthStatus, type HealthStatus } from './services/health'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
@@ -22,8 +23,8 @@ function App() {
   const [message, setMessage] = useState<Notice | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [family, setFamily] = useState<Family | null>(null)
-  const [activeView, setActiveView] = useState<'family' | 'shopping'>(() =>
-    window.location.hash === '#shopping-list' ? 'shopping' : 'family')
+  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'markets'>(() =>
+    window.location.hash === '#shopping-list' ? 'shopping' : window.location.hash === '#markets' ? 'markets' : 'family')
   const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
@@ -92,7 +93,7 @@ function App() {
 
   useEffect(() => {
     function updateView() {
-      setActiveView(window.location.hash === '#shopping-list' ? 'shopping' : 'family')
+      setActiveView(window.location.hash === '#shopping-list' ? 'shopping' : window.location.hash === '#markets' ? 'markets' : 'family')
     }
 
     window.addEventListener('hashchange', updateView)
@@ -306,6 +307,8 @@ function App() {
       {message && <Message tone={message.tone}>{message.text}</Message>}
       {activeView === 'shopping' && family ? (
         <ShoppingPage familyId={family.id} products={products} onProductsChange={updateProducts} />
+      ) : activeView === 'markets' && family ? (
+        <StorePage key={family.id} />
       ) : (
         <FamilyPage
           family={family}
