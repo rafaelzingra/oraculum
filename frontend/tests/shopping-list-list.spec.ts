@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openShopping } from './helpers'
 
 const products = [
   { id: 'a4044342-d9f1-4291-b839-5aa9a476d103', name: 'Milk', category: 'Dairy', unit: 'litro' },
@@ -20,6 +21,7 @@ test('distinguishes an empty list from a failed query', async ({ page }) => {
     ? route.fulfill({ status: 500 })
     : route.fulfill({ json: [] }))
   await page.goto('/')
+  await openShopping(page)
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
   fail = true
   await page.reload()
@@ -32,6 +34,7 @@ test('asks the user to sign in again when list access expires', async ({ page })
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ status: 401 }))
 
   await page.goto('/')
+  await openShopping(page)
   await expect(page.getByText('Please sign in again.')).toBeVisible()
   await expect(page.getByText('No shopping list items yet.')).toHaveCount(0)
 })
@@ -44,6 +47,7 @@ test('shows necessary and completed items in separate sections', async ({ page }
   ] }))
 
   await page.goto('/')
+  await openShopping(page)
   await expect(page.getByRole('region', { name: 'Needed items' })).toContainText('Milk')
   await expect(page.getByRole('region', { name: 'Completed items' })).toContainText('Rice')
   await expect(page.getByRole('region', { name: 'Needed items' })).not.toContainText('Rice')

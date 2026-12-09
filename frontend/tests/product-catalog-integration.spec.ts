@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openShopping } from './helpers'
 
 async function createFamily(page: Page, suffix: string) {
   const email = `product-${suffix}-${crypto.randomUUID()}@example.test`
@@ -7,6 +8,7 @@ async function createFamily(page: Page, suffix: string) {
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/families', { data: { name: `Family ${suffix}` } })).ok()).toBe(true)
   await page.goto('/')
+  await openShopping(page)
 }
 
 test('persists every unit and duplicates without sharing between families', async ({ page, browser, baseURL }) => {

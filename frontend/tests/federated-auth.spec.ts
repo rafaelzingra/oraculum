@@ -55,7 +55,10 @@ test('public form is usable by keyboard on mobile and announces login errors', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('presents family and members in the application layout without future modules', async ({ page }) => {
+test('presents the reference shell while keeping future destinations unavailable', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 648 })
+  const requests: { url: string; method: string }[] = []
+  page.on('request', (request) => requests.push({ url: request.url(), method: request.method() }))
   await mockSession(page, true)
   await page.route('**/families/me', (route) =>
     route.fulfill({ json: { id: 'family-1', name: 'Family Silva' } }))
@@ -64,22 +67,58 @@ test('presents family and members in the application layout without future modul
   await page.goto('/')
 
   await expect(page.getByRole('main')).toHaveAttribute('data-layout', 'application')
-  const navigation = page.getByRole('navigation', { name: 'Family navigation' })
-  await expect(navigation.getByRole('link')).toHaveCount(2)
-  await expect(navigation.getByRole('link', { name: 'Family', exact: true })).toBeVisible()
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(navigation.getByRole('link')).toHaveCount(3)
+  const familyLink = navigation.getByRole('link', { name: 'Family', exact: true })
+  await expect(familyLink).toBeVisible()
+  await expect(familyLink).toHaveAttribute('aria-current', 'page')
   await expect(navigation.getByRole('link', { name: 'Family members' })).toBeVisible()
+  const shoppingLink = navigation.getByRole('link', { name: 'Shopping', exact: true })
+  await expect(shoppingLink).toHaveAttribute('href', '#shopping-list')
+  for (const label of ['Dashboard', 'Pantry', 'Markets', 'Insights', 'Calendar', 'Recipes']) {
+    const unavailableItem = navigation.getByText(label, { exact: true })
+    await expect(unavailableItem).toHaveAttribute('aria-disabled', 'true')
+    expect(await unavailableItem.evaluate((element) => element.tabIndex)).toBe(-1)
+    await expect(navigation.getByRole('link', { name: label, exact: true })).toHaveCount(0)
+  }
+  await expect(page.getByText('Settings', { exact: true })).toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByText('person@example.com')).toBeVisible()
   await expect(page.getByText('No family members yet.')).toBeVisible()
+  await expect(page.locator('#products, #shopping-list')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Add member' })).toBeVisible()
-  await expect(page.getByRole('search')).toHaveCount(0)
+  await expect(page.getByRole('search')).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Search unavailable' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Notifications unavailable' })).toBeDisabled()
+  const requestsBeforeNavigation = requests.length
+  const initialRequests = requests.slice(0, requestsBeforeNavigation)
+  expect(initialRequests.some((request) => {
+    const path = new URL(request.url).pathname
+    return path.endsWith('/families/me/products') || path.endsWith('/families/me/shopping-list')
+  })).toBe(false)
+  await shoppingLink.click()
+  await expect(shoppingLink).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
+  await expect(page.locator('#family, #members')).toHaveCount(0)
+  await expect(page.locator('#products')).toBeVisible()
+  await expect(page.locator('#shopping-list')).toBeVisible()
+  const shoppingRequests = requests.slice(requestsBeforeNavigation)
+  expect(shoppingRequests.filter((request) => request.method !== 'GET')).toEqual([])
+  expect(shoppingRequests.map((request) => new URL(request.url).pathname)).toEqual(expect.arrayContaining([
+    '/families/me/products',
+    '/families/me/shopping-list',
+  ]))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const controls = page.locator('.application-layout button, .application-layout input')
   const covered = await controls.evaluateAll((elements) => elements.filter((element) =>
-    element.matches('button.button') || Boolean(element.closest('.field, .binary-control'))).length)
+    element.matches('button.button') || Boolean(element.closest('.field, .binary-control, .topbar-search'))).length)
   expect(covered / await controls.count()).toBeGreaterThanOrEqual(0.9)
+  await familyLink.click()
+  await expect(page.locator('#family')).toBeVisible()
+  await expect(page.locator('#products, #shopping-list')).toHaveCount(0)
 })
 
 test('mobile navigation opens and closes with the keyboard without horizontal overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 })
+  await page.setViewportSize({ width: 390, height: 844 })
   await mockSession(page, true)
   await page.route('**/families/me', (route) =>
     route.fulfill({ json: { id: 'family-1', name: 'A very long family name that remains readable on a small screen' } }))
@@ -119,7 +158,7 @@ test('reports member loading errors instead of showing an empty state', async ({
 })
 
 test('keeps desktop navigation available while scrolling a long member list', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.setViewportSize({ width: 1152, height: 648 })
   await mockSession(page, true)
   await page.route('**/families/me', (route) =>
     route.fulfill({ json: { id: 'family-1', name: 'Family Silva' } }))
@@ -128,7 +167,7 @@ test('keeps desktop navigation available while scrolling a long member list', as
       id: `member-${index}`, name: `Member ${index}`, responsible: false, primary: false,
     })) }))
   await page.goto('/')
-  const navigation = page.getByRole('navigation', { name: 'Family navigation' })
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
   await expect(page.getByText('Member 24', { exact: true })).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   const position = await navigation.boundingBox()

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openShopping } from './helpers'
 
 const productId = 'a4044342-d9f1-4291-b839-5aa9a476d103'
 const itemId = 'b4044342-d9f1-4291-b839-5aa9a476d103'
@@ -30,6 +31,7 @@ test('adds a catalog product and avoids a duplicate list entry', async ({ page }
   })
 
   await page.goto('/')
+  await openShopping(page)
   await page.getByLabel('Product', { exact: true }).selectOption(productId)
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
@@ -60,6 +62,7 @@ test('reconciles an unknown add result without retrying the mutation', async ({ 
   })
 
   await page.goto('/')
+  await openShopping(page)
   await page.getByLabel('Product', { exact: true }).selectOption(productId)
   await page.getByRole('button', { name: 'Add to list' }).click()
   await expect(page.getByText('Outcome unknown.')).toBeVisible()

@@ -37,12 +37,12 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="empty-state" role="status">{children}</div>
 }
 
-export function List({ children }: { children: ReactNode }) {
-  return <ul className="list">{children}</ul>
+export function List({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <ul className={`list ${className}`.trim()}>{children}</ul>
 }
 
-export function ListItem({ children }: { children: ReactNode }) {
-  return <li className="list-item">{children}</li>
+export function ListItem({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <li className={`list-item ${className}`.trim()}>{children}</li>
 }
 
 export function BinaryControl(props: InputHTMLAttributes<HTMLInputElement> & { label: string }) {

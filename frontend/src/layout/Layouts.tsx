@@ -1,8 +1,36 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
 
+type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'settings' | 'search' | 'notifications' | 'user' | 'menu' | 'chevron'
+
+const iconPaths: Record<IconName, ReactNode> = {
+  home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v12h14V9M9 21v-7h6v7" /></>,
+  dashboard: <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="5" rx="1.5" /><rect x="13" y="10" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></>,
+  family: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1z" /><path d="M16 5.2a3 3 0 0 1 0 5.6M17 14a5 5 0 0 1 4 5v1" /></>,
+  shopping: <><path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" /></>,
+  pantry: <><path d="M4 8h16l-1 13H5L4 8Z" /><path d="m3 8 2-5h14l2 5M9 12v5m6-5v5" /></>,
+  market: <><path d="M3 10V6l2-3h14l2 3v4M4 10v11h16V10M3 10h18" /><path d="M9 21v-6h6v6" /></>,
+  insights: <><path d="M3 3v18h18" /><path d="m7 14 4-4 4 3 6-7" /></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
+  recipes: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 4.5v15A2.5 2.5 0 0 1 6.5 17H20" /><path d="M8 6h8" /></>,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" /></>,
+  search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
+  notifications: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
+  user: <><circle cx="12" cy="8" r="3.5" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
+  chevron: <path d="m7 10 5 5 5-5" />,
+}
+
+function Icon({ name }: { name: IconName }) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {iconPaths[name]}
+    </svg>
+  )
+}
+
 function Brand() {
-  return <div className="brand"><span className="brand-mark" aria-hidden="true">O</span> Oraculum</div>
+  return <div className="brand"><span className="brand-mark"><Icon name="home" /></span> Oraculum</div>
 }
 
 export function PublicLayout({ children }: { children: ReactNode }) {
@@ -20,11 +48,36 @@ type ApplicationLayoutProps = {
   children: ReactNode
   email: string
   hasFamily: boolean
+  onNavigate: (view: 'family' | 'shopping') => void
   onExpire: () => void
 }
 
-export function ApplicationLayout({ children, email, hasFamily, onExpire }: ApplicationLayoutProps) {
+export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState(() => {
+    if (window.location.hash === '#members') return 'members'
+    if (window.location.hash === '#shopping-list') return 'shopping'
+    return 'family'
+  })
+
+  useEffect(() => {
+    function updateActiveSection() {
+      if (window.location.hash === '#members') setActiveSection('members')
+      else if (window.location.hash === '#shopping-list') setActiveSection('shopping')
+      else setActiveSection('family')
+    }
+
+    window.addEventListener('hashchange', updateActiveSection)
+    return () => window.removeEventListener('hashchange', updateActiveSection)
+  }, [])
+
+  function navigateToView(view: 'family' | 'shopping', hash: string) {
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash)
+    window.scrollTo(0, 0)
+    setActiveSection(view)
+    onNavigate(view)
+    setMenuOpen(false)
+  }
 
   function closeOnEscape(event: React.KeyboardEvent) {
     if (event.key === 'Escape' && menuOpen) {
@@ -37,10 +90,34 @@ export function ApplicationLayout({ children, email, hasFamily, onExpire }: Appl
     <div className="application-layout" onKeyDown={closeOnEscape}>
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} id="application-navigation">
         <Brand />
-        <nav aria-label="Family navigation">
-          <a href="#family" onClick={() => setMenuOpen(false)}>Family</a>
-          {hasFamily && <a href="#members" onClick={() => setMenuOpen(false)}>Family members</a>}
+        <nav aria-label="Main navigation">
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="dashboard" />Dashboard</span>
+          <a href="#family" aria-current={activeSection === 'family' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('family', '#family')
+          }}><Icon name="family" />Family</a>
+          {hasFamily && (
+            <a className="sidebar-subitem" href="#members" aria-current={activeSection === 'members' ? 'page' : undefined} onClick={() => {
+              onNavigate('family')
+              setMenuOpen(false)
+            }}>
+              <span className="sidebar-subitem-marker" aria-hidden="true" />
+              Family members
+            </a>
+          )}
+          {hasFamily && <a href="#shopping-list" aria-current={activeSection === 'shopping' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('shopping', '#shopping-list')
+          }}><Icon name="shopping" />Shopping</a>}
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="pantry" />Pantry</span>
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="market" />Markets</span>
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="insights" />Insights</span>
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="calendar" />Calendar</span>
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="recipes" />Recipes</span>
         </nav>
+        <div className="sidebar-footer">
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="settings" />Settings</span>
+        </div>
       </aside>
       <div className="application-body">
         <header className="topbar">
@@ -53,11 +130,25 @@ export function ApplicationLayout({ children, email, hasFamily, onExpire }: Appl
             aria-controls="application-navigation"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
-          >☰ <span>Menu</span></Button>
-          <span className="topbar-context">Family</span>
-          <div className="session">
-            <span>{email}</span>
-            <Button type="button" variant="secondary" onClick={onExpire}>Expire cookie</Button>
+          ><Icon name="menu" /><span>Menu</span></Button>
+          <div className="topbar-search" role="search" aria-label="Search unavailable">
+            <Icon name="search" />
+            <input type="search" aria-label="Search unavailable" placeholder="Search Oraculum..." disabled />
+          </div>
+          <div className="topbar-actions">
+            <Button type="button" variant="secondary" className="topbar-icon" aria-label="Notifications unavailable" disabled>
+              <Icon name="notifications" />
+            </Button>
+            <details className="profile-menu">
+              <summary aria-label={`Account options for ${email}`}>
+                <span className="profile-avatar"><Icon name="user" /></span>
+                <span className="profile-email">{email}</span>
+                <Icon name="chevron" />
+              </summary>
+              <div className="profile-actions">
+                <Button type="button" variant="secondary" onClick={onExpire}>Expire cookie</Button>
+              </div>
+            </details>
           </div>
         </header>
         <main className="application-content" data-layout="application">{children}</main>

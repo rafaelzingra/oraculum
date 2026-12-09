@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { openShopping } from './helpers'
 
 const productId = 'c4044342-d9f1-4291-b839-5aa9a476d103'
 
@@ -27,6 +28,7 @@ test('creates a normalized product with any available unit and can cancel', asyn
     return route.fulfill({ status: 201, json: { id: productId, ...body } })
   })
   await page.goto('/')
+  await openShopping(page)
   const units = ['unidade', 'grama', 'quilograma', 'mililitro', 'litro']
   await expect(page.getByLabel('Product unit').locator('option[value]')).toHaveCount(6)
   for (const unit of units) {
@@ -49,6 +51,7 @@ test('validates Unicode code points and does not send invalid input', async ({ p
     return route.fulfill({ status: 201, json: { id: productId, ...route.request().postDataJSON() } })
   })
   await page.goto('/')
+  await openShopping(page)
   await fillProduct(page, '😀', 'Food', 'grama')
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByText('Product name and category must contain 2 to 50 characters.')).toBeVisible()
@@ -84,6 +87,7 @@ test('blocks a second submission while creation is pending', async ({ page }) =>
   })
   try {
     await page.goto('/')
+    await openShopping(page)
     await fillProduct(page)
     await page.getByRole('button', { name: 'Add product' }).click()
     await expect.poll(() => submissions).toBe(1)
@@ -114,6 +118,7 @@ test('distinguishes confirmed rejection from an unknown outcome', async ({ page 
     return route.fulfill({ status: 201, json: { id: productId } })
   })
   await page.goto('/')
+  await openShopping(page)
   await fillProduct(page)
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByText('Product rejected.')).toBeVisible()
@@ -147,6 +152,7 @@ test('blocks overlapping submissions during a lost response and delayed recovery
   })
   try {
     await page.goto('/')
+    await openShopping(page)
     await fillProduct(page)
     await page.getByRole('button', { name: 'Add product' }).click()
     await expect.poll(() => reads).toBe(2)
@@ -170,6 +176,7 @@ test('requests sign-in again when authentication expires during recovery', async
     return reads === 1 ? route.fulfill({ json: [] }) : route.fulfill({ status: 401 })
   })
   await page.goto('/')
+  await openShopping(page)
   await fillProduct(page)
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByText('Current state is unknown. Please sign in again.')).toBeVisible()
@@ -182,6 +189,7 @@ test('shows a confirmed product without disguising an earlier catalog failure as
     return route.fulfill({ status: 201, json: { id: productId, ...route.request().postDataJSON() } })
   })
   await page.goto('/')
+  await openShopping(page)
   await expect(page.getByText('Could not load products.')).toBeVisible()
   await fillProduct(page)
   await page.getByRole('button', { name: 'Add product' }).click()

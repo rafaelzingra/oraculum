@@ -120,12 +120,12 @@ description: "Tarefas de implementação da Feature 006 - Frontend Design Founda
 - [X] T046 Executar frontend build em `frontend/`.
 - [X] T047 Executar lint frontend em `frontend/`.
 - [X] T048 Executar cenários Playwright existentes e novos em `frontend/`.
-- [ ] T049 Alinhar marca, sidebar, estados de navegação e item Configurações ao shell de referência em `frontend/src/layout/Layouts.tsx` e `frontend/src/App.css`.
-- [ ] T050 Apresentar busca, notificações e identidade da sessão no cabeçalho, mantendo busca/notificações indisponíveis, acessíveis e sem chamadas de rede em `frontend/src/layout/Layouts.tsx`.
-- [ ] T051 Ajustar tokens às amostras de cor da referência e alinhar painéis e indicadores de estado em `frontend/src/styles/tokens.css`, `frontend/src/components/Visual.tsx` e `frontend/src/App.css`.
-- [ ] T052 Aplicar a composição visual de página e cartões somente aos fluxos existentes de autenticação, família e membros em `frontend/src/App.tsx` e `frontend/src/App.css`.
-- [ ] T053 Atualizar cenários Playwright para shell, destinos indisponíveis, controles sem comportamento e larguras ampla/móvel em `frontend/tests/`.
-- [ ] T054 Executar build, lint, Playwright e revisão visual de desktop/mobile, comparando com `specs/006-frontend-design-foundation/Designer.png`.
+- [X] T049 Alinhar marca, sidebar, estados de navegação e item Configurações ao shell de referência em `frontend/src/layout/Layouts.tsx` e `frontend/src/App.css`.
+- [X] T050 Apresentar busca, notificações e identidade da sessão no cabeçalho, mantendo busca/notificações indisponíveis, acessíveis e sem chamadas de rede em `frontend/src/layout/Layouts.tsx`.
+- [X] T051 Ajustar tokens às amostras de cor da referência e alinhar painéis e indicadores de estado em `frontend/src/styles/tokens.css`, `frontend/src/components/Visual.tsx` e `frontend/src/App.css`.
+- [X] T052 Aplicar a composição visual de página e cartões somente aos fluxos existentes de autenticação, família e membros em `frontend/src/App.tsx` e `frontend/src/App.css`.
+- [X] T053 Atualizar cenários Playwright para shell, destinos indisponíveis, controles sem comportamento e larguras ampla/móvel em `frontend/tests/`.
+- [X] T054 Executar build, lint, Playwright e revisão visual de desktop/mobile, comparando com `specs/006-frontend-design-foundation/Designer.png`.
 
 **Checkpoint**: Alinhamento visual concluído sem introduzir fluxos ou rotas de módulos futuros.
 
