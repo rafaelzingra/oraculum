@@ -53,12 +53,12 @@ Nenhuma nova dependência é necessária. Usar banco e serviços isolados confor
 
 ## Phase 5: Polish e Validação
 
-- [ ] T011 Executar os cenários integrados e gates definidos em `specs/014-purchase-registration/plan.md` com serviços e banco isolados; registrar os resultados reais no PR de implementação.
+- [X] T011 Executar os cenários integrados e gates definidos em `specs/014-purchase-registration/plan.md` com serviços e banco isolados; registrar os resultados reais no PR de implementação.
 
 Validação local: build frontend e backend, testes unitários e de integração,
 78 testes Playwright, ESLint, Oxlint e Checkstyle passaram. Spotless passou em
 cópia isolada com finais de linha LF; o checkout Windows usa CRLF. Dependabot
-habilitado, sem alertas abertos na consulta. Falta registrar os resultados no PR.
+habilitado, sem alertas abertos na consulta. Resultados registrados no PR #60.
 
 ## Dependencies & Execution Order
 
