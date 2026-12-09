@@ -416,9 +416,9 @@ Nenhuma fase deve assumir responsabilidades de outra fase.
 
 ---
 
-## Agent Responsibilities
+# Agent Responsibilities
 
-### Architect
+## Architect
 
 Responsável por:
 
@@ -429,100 +429,26 @@ Responsável por:
 
 Não implementa código.
 
----
-
-### Product Owner
+## Product Owner
 
 Responsável por:
 
-- identificar necessidades do produto
-- definir escopo funcional
-- definir regras de negócio
-- definir prioridades
-- definir critérios de aceitação
-- fornecer direcionamento para o SDD Agent
+- specs
+- user stories
+- regras de negócio
+- critérios de aceitação
 
 Não implementa código.
 
-Não aprova artefatos.
-
-A produção dos artefatos do workflow SDD é responsabilidade do SDD Agent.
-
----
-
-### SDD Agent
-
-Responsável por:
-
-- executar o workflow SDD
-- criar e atualizar:
-  - spec.md
-  - grill.md
-  - solutions.md
-  - plan.md
-  - tasks.md
-- manter rastreabilidade entre artefatos
-- aplicar AI Handbook, Workflow, Product Vision, Architecture Vision e ADRs
-
-Não implementa código.
-
-Não aprova o próprio trabalho.
-
-Todo artefato produzido deve ser submetido ao Architecture Reviewer antes de avançar para a próxima etapa do workflow.
-
----
-
-### Architecture Reviewer
-
-Responsável por:
-
-- revisar artefatos SDD
-- validar aderência ao AI Handbook
-- validar aderência ao Workflow
-- validar aderência ao Product Vision
-- validar aderência à Architecture Vision
-- validar aderência aos ADRs
-- identificar ambiguidades
-- identificar conflitos
-- identificar overengineering
-- identificar duplicação documental
-- identificar feature creep
-- identificar tarefas administrativas
-- identificar fragmentação excessiva
-
-Não cria documentos.
-
-Não implementa código.
-
-Não aprova implementações.
-
-Deve reportar apenas os problemas mais relevantes.
-
-Evitar observações cosméticas.
-
-Limite máximo: 10 findings.
-
-Seu resultado deve ser:
-
-- PASS
-- CONCERNS
-- FAIL
-
----
-
-### Frontend
+## Frontend
 
 Responsável apenas pelo frontend.
 
----
-
-### Backend
+## Backend
 
 Responsável apenas pelo backend.
 
----
-
-### DevOps
+## DevOps
 
 Responsável por:
 
@@ -533,15 +459,15 @@ Responsável por:
 - Terraform
 - AWS
 
----
-
-### QA
+## QA
 
 Responsável por:
 
 - validação
 - critérios de aceitação
 - cenários de teste
+
+---
 
 # Testing Strategy
 
@@ -910,41 +836,3 @@ O objetivo é maximizar rastreabilidade sem criar burocracia desnecessária.
 Criar nova documentação somente quando ela adicionar informação nova.
 
 Documentos não devem existir apenas para repetir informações já aprovadas em artefatos anteriores.
-
-#### SDD Review Workflow
-
-Todo artefato SDD deve ser produzido pelo SDD Agent e revisado por um agente independente.
-
-Fluxo:
-
-Product Owner
-↓
-SDD Agent
-↓
-Artefato SDD
-↓
-Architecture Reviewer
-
-PASS
-↓
-Próximo artefato
-
-FAIL
-↓
-SDD Agent corrige
-↓
-Architecture Reviewer
-
-O mesmo processo deve ser aplicado para:
-
-- Spec
-- Grill
-- Solutions
-- Plan
-- Tasks
-
-Nenhum artefato pode avançar para a próxima etapa do workflow sem aprovação do Architecture Reviewer.
-
-O mesmo agente não pode criar e aprovar o mesmo artefato.
-
-Self-approval é proibido.
