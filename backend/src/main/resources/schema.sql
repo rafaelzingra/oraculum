@@ -54,6 +54,14 @@ CREATE TABLE IF NOT EXISTS product (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_product_family_id_id
     ON product(family_id, id);
 
+CREATE TABLE IF NOT EXISTS store (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_store_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT ck_store_name_length CHECK (char_length(name) BETWEEN 2 AND 50)
+);
+
 CREATE TABLE IF NOT EXISTS shopping_list_item (
     id UUID PRIMARY KEY,
     family_id UUID NOT NULL,
