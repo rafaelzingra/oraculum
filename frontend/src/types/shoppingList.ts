@@ -1,0 +1,29 @@
+import { isProductUnit, type ProductUnit } from './product'
+
+export const shoppingListStatuses = ['necessary', 'completed'] as const
+export type ShoppingListStatus = typeof shoppingListStatuses[number]
+
+export type ShoppingListItem = {
+  id: string
+  productId: string
+  name: string
+  category: string
+  unit: ProductUnit
+  status: ShoppingListStatus
+}
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isShoppingListStatus(value: unknown): value is ShoppingListStatus {
+  return shoppingListStatuses.some((status) => status === value)
+}
+
+export function isShoppingListItem(value: unknown): value is ShoppingListItem {
+  return typeof value === 'object' && value !== null
+    && 'id' in value && typeof value.id === 'string' && uuidPattern.test(value.id)
+    && 'productId' in value && typeof value.productId === 'string' && uuidPattern.test(value.productId)
+    && 'name' in value && typeof value.name === 'string'
+    && 'category' in value && typeof value.category === 'string'
+    && 'unit' in value && typeof value.unit === 'string' && isProductUnit(value.unit)
+    && 'status' in value && isShoppingListStatus(value.status)
+}
