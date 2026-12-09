@@ -9,40 +9,40 @@
 ## Decisões Confirmadas
 
 - **Decision 001 - Critical**: A Feature 006 estabelece somente a fundação visual do frontend.
-- **Decision 002 - Critical**: Authentication, Family e Family Members são os únicos fluxos que devem ser contemplados pela interface desta feature.
-- **Decision 003 - Critical**: Busca e notificações não são funcionalidades desta feature.
-- **Decision 004 - Critical**: Nenhuma rota, página placeholder, menu funcional ou navegação antecipada deve ser criada para módulos futuros.
-- **Decision 005 - Critical**: O layout público será utilizado por login e registro.
-- **Decision 006 - Critical**: O layout de aplicação será utilizado pelos fluxos autenticados.
-- **Decision 007 - Critical**: A sidebar será persistente em larguras grandes e pode ser adaptada para um drawer colapsável em larguras pequenas.
-- **Decision 008 - Critical**: Abas não são requisitos desta feature.
-- **Decision 009 - Critical**: O Design System inicial será limitado aos componentes necessários aos fluxos existentes.
-- **Decision 010 - Important**: A referência visual orienta aparência e hierarquia, mas não transforma elementos ilustrativos em requisitos funcionais.
+- **Decision 002 - Critical**: `Designer.png` é referência normativa para o shell autenticado e para a linguagem visual, não apenas inspiração geral.
+- **Decision 003 - Critical**: A sidebar apresenta os rótulos da referência; somente destinos implementados são navegáveis. Itens futuros são visualmente indisponíveis e não criam rotas ou páginas.
+- **Decision 004 - Critical**: Busca e notificações aparecem somente como elementos visuais indisponíveis, sem comportamento, chamadas de rede ou dados fictícios.
+- **Decision 005 - Critical**: Login e registro usam o Layout Público; fluxos autenticados usam o Layout de Aplicação.
+- **Decision 006 - Critical**: A sidebar é persistente em larguras amplas e acessível por drawer colapsável em larguras pequenas.
+- **Decision 007 - Important**: Abas só aparecem em contextos administrativos quando necessárias; o padrão visual não cria novo fluxo de negócio.
+- **Decision 008 - Critical**: A fundação visual aplica-se aos fluxos e dados existentes; não cria telas completas nem dados ilustrativos para módulos futuros.
+- **Decision 009 - Critical**: O Design System permanece limitado aos componentes genéricos visíveis na referência e necessários aos fluxos existentes.
+- **Decision 010 - Important**: Nomes, valores e dados nos mocks são ilustrativos; a aplicação deve usar dados reais existentes quando disponíveis.
 
 ## 1. Ambiguidades Identificadas
 
 - **A1 - Critical - Resolved by Decision 001**: “Frontend Design Foundation” não amplia o escopo funcional da aplicação.
-- **A2 - Critical - Resolved by Decision 003**: Busca e notificações não devem ser implementadas nesta feature.
-- **A3 - Critical - Resolved by Decision 004**: Elementos futuros dos mocks não geram rotas, páginas ou menus nesta fase.
+- **A2 - Critical - Resolved by Decision 004**: Busca e notificações são elementos visuais indisponíveis, sem funcionalidade.
+- **A3 - Critical - Resolved by Decision 003 and Decision 008**: Os rótulos futuros da sidebar podem ser exibidos sem rotas, páginas ou fluxos de negócio.
 - **A4 - Critical - Resolved by Decision 005 and Decision 006**: Login e registro usam o Layout Público; Family e Family Members usam o Layout de Aplicação.
-- **A5 - Critical - Resolved by Decision 007**: A sidebar não precisa permanecer fixa da mesma forma em todas as larguras.
-- **A6 - Important - Resolved by Decision 008**: Não existe fluxo atual que exija abas.
+- **A5 - Critical - Resolved by Decision 006**: A sidebar não precisa permanecer fixa da mesma forma em todas as larguras.
+- **A6 - Important - Resolved by Decision 007**: Abas só são usadas em contexto administrativo quando necessárias; não são adicionadas por padrão aos demais fluxos.
 - **A7 - Critical - Resolved by Decision 009**: O Design System não deve virar uma biblioteca ampla antecipando componentes futuros.
 
 ## 2. Perguntas e Status das Respostas
 
-- **Q1 - Critical - Resolved by Decision 002**: Quais fluxos devem ser visualmente preparados? Authentication, Family e Family Members.
-- **Q2 - Critical - Resolved by Decision 003**: Busca e notificações devem ser implementadas? Não.
-- **Q3 - Critical - Resolved by Decision 004**: Mocks futuros podem gerar navegação agora? Não.
+- **Q1 - Critical - Resolved by Decision 008**: Quais fluxos devem ser visualmente preparados? Authentication, Family e Family Members.
+- **Q2 - Critical - Resolved by Decision 004**: Busca e notificações podem aparecer visualmente, mas não terão comportamento.
+- **Q3 - Critical - Resolved by Decision 003**: Mocks futuros podem gerar rótulos na sidebar? Sim, como elementos indisponíveis, sem navegação.
 - **Q4 - Critical - Resolved by Decision 005 and Decision 006**: Login e registro devem usar o mesmo layout das telas autenticadas? Não; devem usar layouts distintos.
-- **Q5 - Critical - Resolved by Decision 007**: Sidebar persistente é obrigatória em todas as larguras? Não; mobile pode usar drawer colapsável.
-- **Q6 - Important - Resolved by Decision 008**: Existe caso atual que exija abas? Não.
+- **Q5 - Critical - Resolved by Decision 006**: Sidebar persistente é obrigatória em todas as larguras? Não; mobile pode usar drawer colapsável.
+- **Q6 - Important - Resolved by Decision 007**: Quando usar abas? Somente em contextos administrativos e quando houver necessidade.
 - **Q7 - Critical - Resolved by Decision 009**: O Design System deve incluir componentes específicos de Family Members? Não; componentes genéricos como lista, item de lista e controle binário são suficientes.
 
 ## 3. Premissas Ocultas
 
 - **P1 - Critical**: Authentication, Family e Family Members já possuem comportamento funcional e precisam apenas de apresentação visual consistente.
-- **P2 - Critical**: A navegação autenticada pode conter somente os contextos já implementados.
+- **P2 - Critical**: A navegação visual pode listar destinos futuros, mas apenas destinos implementados são interativos.
 - **P3 - Important**: O layout público não precisa conter sidebar ou cabeçalho administrativo.
 - **P4 - Important**: Conteúdo longo não deve causar sobreposição ou perda de ações em larguras pequenas.
 - **P5 - Important**: Estados vazios, carregamento, sucesso e erro devem ser apresentados de forma textual e visualmente distinguível.
@@ -57,17 +57,17 @@
 ## 5. Riscos de Implementação
 
 - **R1 - Critical**: Interpretar a referência visual como implementação integral de todos os módulos apresentados pode causar feature creep.
-- **R2 - Critical**: Adicionar sidebar ou páginas placeholder para módulos futuros pode criar navegação quebrada ou inoperante.
-- **R3 - Critical**: Implementar busca ou notificações apesar da exclusão explícita pode desviar a feature do roadmap atual.
+- **R2 - Critical**: Tornar destinos futuros navegáveis sem suas features pode criar páginas vazias ou comportamento enganoso.
+- **R3 - Critical**: Dar comportamento à busca ou notificações sem requisitos pode desviar a feature do roadmap atual.
 - **R4 - Important**: Reunir Layout Público e Layout de Aplicação em um único componente pode tornar login e registro dependentes de navegação autenticada.
 - **R5 - Important**: Criar componentes específicos demais pode produzir um Design System amplo sem necessidade comprovada.
 - **R6 - Important**: Remover a navegação em mobile sem substituto acessível pode impedir acesso aos fluxos existentes.
 
 ## 6. Itens Vagos ou Sujeitos a Interpretações Diferentes
 
-- **V1 - Critical - Resolved by Decision 007**: Sidebar persistente significa navegação disponível em todas as larguras, com apresentação adaptada em mobile.
-- **V2 - Critical - Resolved by Decision 003**: Busca no cabeçalho dos mocks não faz parte desta feature.
-- **V3 - Critical - Resolved by Decision 004**: Módulos futuros dos mocks são referência visual, não itens de navegação.
+- **V1 - Critical - Resolved by Decision 006**: Sidebar persistente significa navegação disponível em todas as larguras, com apresentação adaptada em mobile.
+- **V2 - Critical - Resolved by Decision 004**: Busca e notificações fazem parte da composição visual, mas não são funcionais.
+- **V3 - Critical - Resolved by Decision 003**: Destinos futuros aparecem como itens indisponíveis sem rota ou página.
 - **V4 - Important - Resolved by Decision 009**: Componentes específicos de tela não são necessários para o Design System inicial.
 
 ## 7. Questões de Developer Experience
@@ -87,4 +87,4 @@
 
 **Ready for Solutions**
 
-O núcleo está definido: Layout Público para autenticação, Layout de Aplicação para fluxos autenticados, navegação responsiva sem módulos futuros e um conjunto mínimo de componentes reutilizáveis. Busca, notificações, abas e elementos de módulos futuros não fazem parte desta feature.
+O núcleo está definido: Layout Público para autenticação, Layout de Aplicação fiel ao shell de `Designer.png`, navegação responsiva com destinos futuros indisponíveis e componentes visuais reutilizáveis. Busca, notificações e padrões de abas não terão comportamento de negócio nesta feature.
