@@ -1,0 +1,74 @@
+package com.oraculum.backend.purchase;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class PurchaseRepository {
+    public record Product(UUID id, String name, String category, String unit) {}
+    public record Item(UUID id, UUID familyId, UUID purchaseId, UUID productId, int order, String unit,
+                       BigDecimal quantity, BigDecimal unitPrice) {}
+
+    private final JdbcTemplate jdbc;
+
+    public PurchaseRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Optional<String> findStore(UUID family, UUID id) {
+        return jdbc.query("SELECT name FROM store WHERE family_id = ? AND id = ?",
+                (rs, row) -> rs.getString("name"), family, id).stream().findFirst();
+    }
+
+    public Optional<Product> findProduct(UUID family, UUID id) {
+        return jdbc.query("SELECT id, name, category, unit FROM product WHERE family_id = ? AND id = ?",
+                (rs, row) -> new Product(rs.getObject("id", UUID.class), rs.getString("name"),
+                        rs.getString("category"), rs.getString("unit")), family, id).stream().findFirst();
+    }
+
+    public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store) {
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES (?, ?, ?, ?)",
+                id, family, date, store);
+    }
+
+    public void insertItem(Item item) {
+        jdbc.update("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity, unit_price)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                item.id(), item.familyId(), item.purchaseId(), item.productId(), item.order(), item.unit(),
+                item.quantity(), item.unitPrice());
+    }
+
+    public List<PurchaseDtos.PurchaseResponse> list(UUID family) {
+        Map<UUID, PurchaseDtos.PurchaseResponse> purchases = new LinkedHashMap<>();
+        jdbc.query("SELECT p.id AS purchase_id, p.purchase_date, s.id AS store_id, s.name AS store_name,"
+                        + " pr.id AS product_id, pr.name AS product_name, pr.category, i.unit, i.quantity, i.unit_price"
+                        + " FROM purchase p JOIN store s ON s.id = p.store_id AND s.family_id = p.family_id"
+                        + " JOIN purchase_item i ON i.purchase_id = p.id AND i.family_id = p.family_id"
+                        + " JOIN product pr ON pr.id = i.product_id AND pr.family_id = i.family_id"
+                        + " WHERE p.family_id = ? ORDER BY p.id, i.item_order",
+                rs -> {
+                    UUID id = rs.getObject("purchase_id", UUID.class);
+                    var purchase = purchases.get(id);
+                    if (purchase == null) {
+                        purchase = new PurchaseDtos.PurchaseResponse(id.toString(),
+                                rs.getObject("purchase_date", LocalDate.class).toString(),
+                                new PurchaseDtos.StoreResponse(rs.getString("store_id"), rs.getString("store_name")),
+                                new java.util.ArrayList<>());
+                        purchases.put(id, purchase);
+                    }
+                    purchase.items().add(new PurchaseDtos.ItemResponse(
+                            new PurchaseDtos.ProductResponse(rs.getString("product_id"), rs.getString("product_name"),
+                                    rs.getString("category"), rs.getString("unit")),
+                            rs.getBigDecimal("quantity").toPlainString(), rs.getBigDecimal("unit_price").toPlainString()));
+                }, family);
+        return List.copyOf(purchases.values());
+    }
+}
