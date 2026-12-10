@@ -54,6 +54,21 @@ CREATE TABLE IF NOT EXISTS product (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_product_family_id_id
     ON product(family_id, id);
 
+CREATE TABLE IF NOT EXISTS pantry_entry (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    product_id UUID NOT NULL,
+    quantity NUMERIC(9,3) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_pantry_entry_quantity CHECK (quantity > 0 AND quantity <= 999999.999),
+    CONSTRAINT fk_pantry_entry_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT fk_pantry_entry_product_family FOREIGN KEY (family_id, product_id)
+        REFERENCES product(family_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pantry_entry_family_product_created_id
+    ON pantry_entry(family_id, product_id, created_at, id);
+
 CREATE TABLE IF NOT EXISTS store (
     id UUID PRIMARY KEY,
     family_id UUID NOT NULL,

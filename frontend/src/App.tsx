@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Field, Message, Panel, type MessageTone } from './components/Visual'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
+import { PantryPage } from './pages/PantryPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
@@ -23,8 +24,10 @@ function App() {
   const [message, setMessage] = useState<Notice | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [family, setFamily] = useState<Family | null>(null)
-  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'markets'>(() =>
-    window.location.hash === '#shopping-list' ? 'shopping' : window.location.hash === '#markets' ? 'markets' : 'family')
+  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets'>(() =>
+    window.location.hash === '#shopping-list' ? 'shopping'
+      : window.location.hash === '#pantry' ? 'pantry'
+        : window.location.hash === '#markets' ? 'markets' : 'family')
   const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
@@ -93,7 +96,9 @@ function App() {
 
   useEffect(() => {
     function updateView() {
-      setActiveView(window.location.hash === '#shopping-list' ? 'shopping' : window.location.hash === '#markets' ? 'markets' : 'family')
+      setActiveView(window.location.hash === '#shopping-list' ? 'shopping'
+        : window.location.hash === '#pantry' ? 'pantry'
+          : window.location.hash === '#markets' ? 'markets' : 'family')
     }
 
     window.addEventListener('hashchange', updateView)
@@ -307,6 +312,8 @@ function App() {
       {message && <Message tone={message.tone}>{message.text}</Message>}
       {activeView === 'shopping' && family ? (
         <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} />
+      ) : activeView === 'pantry' && family ? (
+        <PantryPage key={family.id} />
       ) : activeView === 'markets' && family ? (
         <StorePage key={family.id} />
       ) : (

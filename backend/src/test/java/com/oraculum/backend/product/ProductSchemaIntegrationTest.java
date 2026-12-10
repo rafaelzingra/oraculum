@@ -86,6 +86,7 @@ class ProductSchemaIntegrationTest {
                 sql.execute("DROP TABLE IF EXISTS purchase_item");
                 sql.execute("DROP TABLE IF EXISTS purchase");
                 sql.execute("DROP TABLE IF EXISTS shopping_list_item");
+                sql.execute("DROP TABLE IF EXISTS pantry_entry");
                 sql.execute("DROP TABLE IF EXISTS product");
             }
 

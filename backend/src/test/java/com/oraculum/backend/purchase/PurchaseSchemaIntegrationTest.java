@@ -58,7 +58,7 @@ class PurchaseSchemaIntegrationTest {
                 assertThrows(SQLException.class, () -> insertItem(connection, family, purchase, product, 1, "1", "NaN"));
                 var pantry = sql.executeQuery("SELECT count(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name LIKE 'pantry%'");
                 assertTrue(pantry.next());
-                assertEquals(0, pantry.getInt(1));
+                assertEquals(1, pantry.getInt(1));
             }
             try (ConfigurableApplicationContext ignored = start(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
