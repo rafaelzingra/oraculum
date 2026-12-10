@@ -1,34 +1,49 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import { createStore, listStores, normalizeStoreName, validStoreName } from '../services/store'
+import { listPurchases } from '../services/purchase'
+import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
 
 type Notice = { text: string; tone: MessageTone }
 
 export function StorePage() {
   const [stores, setStores] = useState<Store[]>([])
+  const [purchases, setPurchases] = useState<Purchase[]>([])
   const [name, setName] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [purchaseError, setPurchaseError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [historyLoading, setHistoryLoading] = useState(true)
   const [busy, setBusy] = useState(true)
   const [uncertain, setUncertain] = useState(false)
   const pending = useRef(true)
-  const initialRequest = useRef<ReturnType<typeof listStores> | null>(null)
+  const initialRequest = useRef<Promise<[
+    Awaited<ReturnType<typeof listStores>>,
+    Awaited<ReturnType<typeof listPurchases>>,
+  ]> | null>(null)
 
   useEffect(() => {
     let active = true
-    if (!initialRequest.current) initialRequest.current = listStores()
-    void initialRequest.current.then((result) => {
+    if (!initialRequest.current) initialRequest.current = Promise.all([listStores(), listPurchases()])
+    void initialRequest.current.then(([storeResult, purchaseResult]) => {
       if (!active) return
-      if (result.ok) {
-        setStores(result.stores)
+      if (storeResult.ok) {
+        setStores(storeResult.stores)
         setLoadError(null)
       } else {
-        setLoadError(result.message)
+        setLoadError(storeResult.message)
+      }
+      if (purchaseResult.ok) {
+        setPurchases(purchaseResult.purchases)
+        setPurchaseError(null)
+      } else {
+        setPurchaseError(purchaseResult.message)
       }
       pending.current = false
       setLoading(false)
+      setHistoryLoading(false)
       setBusy(false)
     })
     return () => { active = false }
@@ -71,6 +86,24 @@ export function StorePage() {
     }
   }
 
+  const historyStores = [...stores]
+  for (const purchase of purchases) {
+    if (!historyStores.some((store) => store.id === purchase.store.id)) historyStores.push(purchase.store)
+  }
+  const historyByStore = historyStores.map((store) => ({
+    store,
+    purchases: purchases.filter((purchase) => purchase.store.id === store.id)
+      .sort((left, right) => right.date.localeCompare(left.date)),
+  }))
+  const mostRecentPurchaseDate = purchases.reduce(
+    (latest, purchase) => purchase.date > latest ? purchase.date : latest,
+    '',
+  )
+  const mostRecentStores = mostRecentPurchaseDate
+    ? historyStores.filter((store) => purchases.some((purchase) =>
+      purchase.store.id === store.id && purchase.date === mostRecentPurchaseDate))
+    : []
+
   return (
     <>
       <div className="page-heading">
@@ -108,6 +141,70 @@ export function StorePage() {
           </>
         )}
         {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+      </Panel>
+      <Panel className="recent-market">
+        <div className="panel-heading">
+          <h2>Most recently used</h2>
+        </div>
+        {historyLoading ? <Message>Loading recent market...</Message> : loadError || purchaseError
+          ? <Message tone="error">Most recent market is unavailable because a required query failed.</Message>
+          : mostRecentPurchaseDate === '' ? <EmptyState>No recent market to show.</EmptyState> : (
+            <>
+              <p>Most recent purchase date: {mostRecentPurchaseDate}</p>
+              <List>
+                {mostRecentStores.map((store) => (
+                  <ListItem key={store.id}>
+                    <strong>{store.name}</strong>
+                    <span>{store.id}</span>
+                  </ListItem>
+                ))}
+              </List>
+            </>
+          )}
+      </Panel>
+      <Panel>
+        <div className="panel-heading">
+          <h2>Purchase history</h2>
+          <p className="subtitle">Purchases registered by store.</p>
+        </div>
+        {historyLoading ? <Message>Loading purchase history...</Message> : (
+          <>
+            {loadError && <Message tone="error">Purchase history unavailable because stores could not be loaded.</Message>}
+            {purchaseError && purchaseError !== loadError && <Message tone="error">{purchaseError}</Message>}
+            {loadError || purchaseError ? null : purchases.length === 0
+              ? <EmptyState>No purchases recorded yet.</EmptyState>
+              : (
+                <div className="market-history">
+                  {historyByStore.map(({ store, purchases: storePurchases }) => (
+                    <section className="market-history-store" key={store.id}>
+                      <div className="panel-heading">
+                        <h3>{store.name}</h3>
+                        <span>{store.id}</span>
+                      </div>
+                      {storePurchases.length === 0 ? <EmptyState>No purchases recorded for this store.</EmptyState> : (
+                        <List>
+                          {storePurchases.map((purchase) => (
+                            <ListItem className="purchase-entry" key={purchase.id}>
+                              <strong>{purchase.id}</strong>
+                              <span>Purchase date: {purchase.date}</span>
+                              <ul className="purchase-items">
+                                {purchase.items.map((item, index) => (
+                                  <li key={`${purchase.id}-${index}`}>
+                                    {item.product.name} — {item.product.id} — {item.quantity.replace('.', ',')} {item.product.unit}
+                                    {' — R$ '}{item.unitPrice.replace('.', ',')} / {item.product.unit}
+                                  </li>
+                                ))}
+                              </ul>
+                            </ListItem>
+                          ))}
+                        </List>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              )}
+          </>
+        )}
       </Panel>
     </>
   )
