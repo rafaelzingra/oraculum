@@ -18,15 +18,15 @@ No new foundational task is required. The implementation must continue using the
 
 **Goal**: Consultar compras agrupadas por estabelecimento, preservando identidades, registros repetidos, ordenação e estados vazios ou indisponíveis.
 
-**Independent Test**: Com estabelecimentos e compras de uma família disponíveis, verificar na área Markets o agrupamento por ID, detalhes e IDs de compras/itens, ordenação por data, estabelecimento sem compras, distinção entre lista vazia e falha de consulta e estados de sessão expirada ou família ausente sem divulgação de dados.
+**Independent Test**: Com estabelecimentos e compras de uma família disponíveis, verificar na área Markets o agrupamento por ID, detalhes, IDs de compras e produtos, multiplicidade de itens repetidos, ordenação por data, estabelecimento sem compras, distinção entre lista vazia e falha de consulta e estados de sessão expirada ou família ausente sem divulgação de dados.
 
 ### Tests
 
-- [ ] T001 [P] [US1] Criar testes Playwright para agrupamento por `store.id`, estabelecimentos homônimos, compras e itens repetidos, compras na mesma data, ordenação por data, estabelecimento sem compras, falha de consulta, sessão expirada, família ausente e ausência de requisições de escrita em `frontend/tests/market-history.spec.ts`.
+- [X] T001 [P] [US1] Criar testes Playwright para agrupamento por `store.id`, estabelecimentos homônimos, compras e itens repetidos, compras na mesma data, ordenação por data, estabelecimento sem compras, falha de consulta, sessão expirada, família ausente e ausência de requisições de escrita em `frontend/tests/market-history.spec.ts`.
 
 ### Implementation
 
-- [ ] T002 [US1] Integrar `listStores` e `listPurchases` à página Markets; agrupar por ID do estabelecimento, preservar registros e IDs, ordenar por data decrescente e distinguir histórico vazio de falha em `frontend/src/pages/StorePage.tsx`.
+- [X] T002 [US1] Integrar `listStores` e `listPurchases` à página Markets; agrupar por ID do estabelecimento, preservar registros e IDs, ordenar por data decrescente e distinguir histórico vazio de falha em `frontend/src/pages/StorePage.tsx`.
 
 ## Phase 4: User Story 2 - Identificar o estabelecimento mais recentemente utilizado (Priority: P1)
 
@@ -36,15 +36,17 @@ No new foundational task is required. The implementation must continue using the
 
 ### Tests
 
-- [ ] T003 [P] [US2] Criar testes Playwright para maior data, empate entre estabelecimentos, datas futuras e ausência de compras em `frontend/tests/market-history-recent.spec.ts`.
+- [X] T003 [P] [US2] Criar testes Playwright para maior data, empate entre estabelecimentos, datas futuras e ausência de compras em `frontend/tests/market-history-recent.spec.ts`.
 
 ### Implementation
 
-- [ ] T004 [US2] Apresentar na página Markets o resumo dos estabelecimentos associados à maior data de compra, mantendo todos os empatados e distinguindo família sem compras em `frontend/src/pages/StorePage.tsx`.
+- [X] T004 [US2] Apresentar na página Markets o resumo dos estabelecimentos associados à maior data de compra, mantendo todos os empatados e distinguindo família sem compras em `frontend/src/pages/StorePage.tsx`.
 
 ## Phase 5: Polish & Cross-Cutting Validation
 
-- [ ] T005 Executar e registrar Frontend Build, Backend Build, Unit Tests, Integration Tests, Playwright, ESLint, Checkstyle e Spotless nos projetos `frontend/` e `backend/`; confirmar nas configurações do repositório que Dependabot permanece habilitado.
+- [X] T005 Executar e registrar Frontend Build, Backend Build, Unit Tests, Integration Tests, Playwright, ESLint, Checkstyle e Spotless nos projetos `frontend/` e `backend/`; confirmar nas configurações do repositório que Dependabot permanece habilitado.
+
+**Validation note**: Os alertas de vulnerabilidade do Dependabot estão habilitados; automated security fixes estão desabilitados nas configurações do repositório. Nenhuma configuração global foi alterada por esta feature.
 
 ## Dependencies & Execution Order
 
