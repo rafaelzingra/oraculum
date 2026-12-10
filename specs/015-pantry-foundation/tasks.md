@@ -16,11 +16,11 @@ Nenhuma nova dependência ou infraestrutura é necessária. Usar PostgreSQL e se
 
 **Purpose**: Disponibilizar persistência e contratos familiares usados pelas três histórias.
 
-- [ ] T001 [P] Criar teste de integração de esquema em `backend/src/test/java/com/oraculum/backend/pantry/PantrySchemaIntegrationTest.java` para banco novo e existente, inicialização idempotente, preservação de dados, vínculo familiar do produto e limites decimais.
-- [ ] T002 Evoluir `backend/src/main/resources/schema.sql` para armazenar entradas individuais da despensa, chaves por família e produto, quantidade e instante de registro, conforme [solutions.md](solutions.md).
-- [ ] T003 [P] Criar testes unitários em `backend/src/test/java/com/oraculum/backend/pantry/PantryServiceTest.java` para limites e precisão de quantidade, resolução da família, referências de produto e agregação exata de entradas repetidas.
-- [ ] T004 Criar testes de integração em `backend/src/test/java/com/oraculum/backend/pantry/PantryIntegrationTest.java` para POST e GET, autenticação, ausência de família, produto inexistente ou alheio com rejeições indistinguíveis, campos extras, entradas repetidas, agregação e isolamento. Executá-los antes da implementação da API.
-- [ ] T005 Implementar `PantryDtos.java`, `PantryRepository.java`, `PantryService.java` e `PantryController.java` em `backend/src/main/java/com/oraculum/backend/pantry/` para os contratos POST/GET; proteger as rotas necessárias em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java` e fazer T003-T004 passar.
+- [x] T001 [P] Criar teste de integração de esquema em `backend/src/test/java/com/oraculum/backend/pantry/PantrySchemaIntegrationTest.java` para banco novo e existente, inicialização idempotente, preservação de dados, vínculo familiar do produto e limites decimais.
+- [x] T002 Evoluir `backend/src/main/resources/schema.sql` para armazenar entradas individuais da despensa, chaves por família e produto, quantidade e instante de registro, conforme [solutions.md](solutions.md).
+- [x] T003 [P] Criar testes unitários em `backend/src/test/java/com/oraculum/backend/pantry/PantryServiceTest.java` para limites e precisão de quantidade, resolução da família, referências de produto e agregação exata de entradas repetidas.
+- [x] T004 Criar testes de integração em `backend/src/test/java/com/oraculum/backend/pantry/PantryIntegrationTest.java` para POST e GET, autenticação, ausência de família, produto inexistente ou alheio com rejeições indistinguíveis, campos extras, entradas repetidas, agregação e isolamento. Executá-los antes da implementação da API.
+- [x] T005 Implementar `PantryDtos.java`, `PantryRepository.java`, `PantryService.java` e `PantryController.java` em `backend/src/main/java/com/oraculum/backend/pantry/` para os contratos POST/GET; proteger as rotas necessárias em `backend/src/main/java/com/oraculum/backend/auth/SecurityConfig.java` e fazer T003-T004 passar.
 
 ## Phase 3: User Story 1 — Registrar entrada na despensa (P1, MVP)
 
@@ -30,11 +30,11 @@ Nenhuma nova dependência ou infraestrutura é necessária. Usar PostgreSQL e se
 
 ### Tests
 
-- [ ] T006 [P] [US1] Criar testes Playwright em `frontend/tests/pantry-create.spec.ts` para registrar e cancelar uma entrada, validar quantidade, distinguir produtos homônimos, tratar catálogo vazio ou indisponível e impedir reenvio automático após resposta desconhecida.
+- [x] T006 [P] [US1] Criar testes Playwright em `frontend/tests/pantry-create.spec.ts` para registrar e cancelar uma entrada, validar quantidade, distinguir produtos homônimos, tratar catálogo vazio ou indisponível e impedir reenvio automático após resposta desconhecida.
 
 ### Implementation
 
-- [ ] T007 [US1] Implementar tipos, chamadas de entrada e carregamento de produtos em `frontend/src/types/pantry.ts` e `frontend/src/services/pantry.ts`; criar o formulário e sua confirmação em `frontend/src/pages/PantryPage.tsx` e integrar a página autenticada em `frontend/src/App.tsx`. Fazer T006 passar e atualizar os dados após confirmação sem repetir automaticamente o POST.
+- [x] T007 [US1] Implementar tipos, chamadas de entrada e carregamento de produtos em `frontend/src/types/pantry.ts` e `frontend/src/services/pantry.ts`; criar o formulário e sua confirmação em `frontend/src/pages/PantryPage.tsx` e integrar a página autenticada em `frontend/src/App.tsx`. Fazer T006 passar e atualizar os dados após confirmação sem repetir automaticamente o POST.
 
 ## Phase 4: User Story 2 — Consultar totais recebidos registrados (P1)
 
@@ -44,11 +44,11 @@ Nenhuma nova dependência ou infraestrutura é necessária. Usar PostgreSQL e se
 
 ### Tests
 
-- [ ] T008 [P] [US2] Criar cenários Playwright em `frontend/tests/pantry-summary.spec.ts` para soma exata de entradas repetidas, produtos distintos e homônimos, unidade, estado vazio versus falha e rótulo explícito do total registrado.
+- [x] T008 [P] [US2] Criar cenários Playwright em `frontend/tests/pantry-summary.spec.ts` para soma exata de entradas repetidas, produtos distintos e homônimos, unidade, estado vazio versus falha e rótulo explícito do total registrado.
 
 ### Implementation
 
-- [ ] T009 [US2] Implementar a apresentação agrupada por produto e seus estados de carregamento, vazio e erro em `frontend/src/pages/PantryPage.tsx`, reutilizando `frontend/src/services/pantry.ts` e fazendo T008 passar.
+- [x] T009 [US2] Implementar a apresentação agrupada por produto e seus estados de carregamento, vazio e erro em `frontend/src/pages/PantryPage.tsx`, reutilizando `frontend/src/services/pantry.ts` e fazendo T008 passar.
 
 ## Phase 5: User Story 3 — Consultar histórico de entradas (P2)
 
@@ -58,15 +58,23 @@ Nenhuma nova dependência ou infraestrutura é necessária. Usar PostgreSQL e se
 
 ### Tests
 
-- [ ] T010 [P] [US3] Criar cenários Playwright em `frontend/tests/pantry-history.spec.ts` para entradas repetidas, identidades de produtos homônimos, quantidade, unidade e data do registro.
+- [x] T010 [P] [US3] Criar cenários Playwright em `frontend/tests/pantry-history.spec.ts` para entradas repetidas, identidades de produtos homônimos, quantidade, unidade e data do registro.
 
 ### Implementation
 
-- [ ] T011 [US3] Implementar a apresentação do histórico individual e sua ordenação estável em `frontend/src/pages/PantryPage.tsx`, sem oferecer edição, exclusão, saídas ou ajustes, e fazer T010 passar.
+- [x] T011 [US3] Implementar a apresentação do histórico individual e sua ordenação estável em `frontend/src/pages/PantryPage.tsx`, sem oferecer edição, exclusão, saídas ou ajustes, e fazer T010 passar.
 
 ## Phase 6: Polish e Validação
 
-- [ ] T012 Executar testes unitários e de integração, suíte Playwright e quality gates definidos em `specs/015-pantry-foundation/plan.md`; confirmar que compras e lista de compras permanecem inalteradas e registrar resultados reais no PR.
+- [x] T012 Executar testes unitários e de integração, suíte Playwright e quality gates definidos em `specs/015-pantry-foundation/plan.md`; confirmar que compras e lista de compras permanecem inalteradas e registrar os resultados desta validação abaixo.
+
+### Resultados da validação
+
+- Backend: 27 testes unitários e 53 testes de integração aprovados; integração executada em PostgreSQL isolado.
+- Backend build, Checkstyle e Spotless aprovados.
+- Frontend build, ESLint e Oxlint aprovados.
+- Playwright: 84 testes aprovados.
+- Revisão do diff: nenhuma implementação de compras ou lista de compras foi alterada.
 
 ## Dependencies & Execution Order
 
