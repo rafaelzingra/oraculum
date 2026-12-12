@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -68,6 +69,24 @@ public class ProductController {
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
                     exception.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{productId}")
+    public ResponseEntity<?> delete(Authentication authentication, HttpServletRequest httpRequest,
+                                    @PathVariable String productId, @RequestBody(required = false) String body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty() || (body != null && !body.isBlank())) {
+            return rejected(HttpStatus.BAD_REQUEST, "Requisição inválida.");
+        }
+        try {
+            products.delete(userId, productUuid(productId));
+            return ResponseEntity.noContent().build();
+        } catch (CatalogException exception) {
+            return exception.response();
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST, exception.getMessage());
         }
     }
 

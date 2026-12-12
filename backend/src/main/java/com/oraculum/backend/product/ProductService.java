@@ -1,12 +1,14 @@
 package com.oraculum.backend.product;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,26 @@ public class ProductService {
         }
         products.update(family.id(), productId, normalizedName, category, unit);
         return new Product(productId, family.id(), normalizedName, category, unit);
+    }
+
+    /**
+     * Exclusão sem transação (Solutions, Transações): a FK recusa o DELETE de forma atômica. A recontagem depois
+     * da violação roda num comando novo, fora de qualquer transação abortada (revisão da 019).
+     */
+    public void delete(UUID userId, UUID productId) {
+        Family family = requireFamily(userId);
+        if (!products.exists(family.id(), productId)) throw CatalogException.notFound(NOT_FOUND);
+        Map<String, Object> usage = products.usage(family.id(), productId);
+        if (!usage.isEmpty()) throw inUse(usage);
+        try {
+            if (!products.delete(family.id(), productId)) throw CatalogException.notFound(NOT_FOUND);
+        } catch (DataIntegrityViolationException exception) {
+            throw inUse(products.usage(family.id(), productId));
+        }
+    }
+
+    private static CatalogException inUse(Map<String, Object> usage) {
+        return new CatalogException(HttpStatus.CONFLICT, "IN_USE", "O produto está em uso e não pode ser excluído.", usage);
     }
 
     private String validated(String name, String category, String unit) {

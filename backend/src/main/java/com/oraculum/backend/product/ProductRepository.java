@@ -1,6 +1,8 @@
 package com.oraculum.backend.product;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,6 +41,33 @@ public class ProductRepository {
     public void update(UUID familyId, UUID id, String name, String category, String unit) {
         jdbc.update("UPDATE product SET name = ?, category = ?, unit = ? WHERE family_id = ? AND id = ?",
                 name, category, unit, familyId, id);
+    }
+
+    public boolean exists(UUID familyId, UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM product WHERE family_id = ? AND id = ?)", Boolean.class, familyId, id));
+    }
+
+    /** Onde o produto está em uso; vazio quando não há uso (Grill Q3). Compras contam compras distintas. */
+    public Map<String, Object> usage(UUID familyId, UUID id) {
+        return jdbc.queryForObject("SELECT"
+                        + " (SELECT COUNT(DISTINCT purchase_id) FROM purchase_item WHERE family_id = ? AND product_id = ?) AS purchases,"
+                        + " EXISTS (SELECT 1 FROM pantry_entry WHERE family_id = ? AND product_id = ?) AS pantry,"
+                        + " EXISTS (SELECT 1 FROM shopping_list_item WHERE family_id = ? AND product_id = ?) AS shopping_list",
+                (rs, row) -> {
+                    Map<String, Object> usage = new LinkedHashMap<>();
+                    int purchases = rs.getInt("purchases");
+                    if (purchases == 0 && !rs.getBoolean("pantry") && !rs.getBoolean("shopping_list")) return usage;
+                    usage.put("purchases", purchases);
+                    usage.put("pantry", rs.getBoolean("pantry"));
+                    usage.put("shoppingList", rs.getBoolean("shopping_list"));
+                    return usage;
+                }, familyId, id, familyId, id, familyId, id);
+    }
+
+    /** As associações do cupom caem junto pelo ON DELETE CASCADE (Solutions, Exclusão). */
+    public boolean delete(UUID familyId, UUID id) {
+        return jdbc.update("DELETE FROM product WHERE family_id = ? AND id = ?", familyId, id) == 1;
     }
 
     public boolean hasPantryEntries(UUID familyId, UUID id) {

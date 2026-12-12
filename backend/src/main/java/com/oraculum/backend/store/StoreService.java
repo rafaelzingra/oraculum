@@ -1,6 +1,7 @@
 package com.oraculum.backend.store;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -8,6 +9,8 @@ import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
 import com.oraculum.backend.product.CatalogException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +41,24 @@ public class StoreService {
         String normalized = validated(name);
         if (!stores.update(family.id(), storeId, normalized)) throw CatalogException.notFound(NOT_FOUND);
         return new Store(storeId, family.id(), normalized);
+    }
+
+    /** Exclusão sem transação, como a do produto: a FK recusa o DELETE de forma atômica (Solutions, Transações). */
+    public void delete(UUID userId, UUID storeId) {
+        Family family = requireFamily(userId);
+        if (!stores.exists(family.id(), storeId)) throw CatalogException.notFound(NOT_FOUND);
+        int purchases = stores.purchases(family.id(), storeId);
+        if (purchases > 0) throw inUse(purchases);
+        try {
+            if (!stores.delete(family.id(), storeId)) throw CatalogException.notFound(NOT_FOUND);
+        } catch (DataIntegrityViolationException exception) {
+            throw inUse(stores.purchases(family.id(), storeId));
+        }
+    }
+
+    private static CatalogException inUse(int purchases) {
+        return new CatalogException(HttpStatus.CONFLICT, "IN_USE", "O estabelecimento está em uso e não pode ser excluído.",
+                Map.of("purchases", purchases));
     }
 
     private String validated(String name) {
