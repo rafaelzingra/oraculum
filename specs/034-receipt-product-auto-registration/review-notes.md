@@ -74,3 +74,17 @@ Rafael escolheu a opção A em Q1 a Q6. As decisões estão na spec e no Grill. 
 - **K3 (FR-012):** a marcação e os campos do produto novo são do grupo de linhas com a mesma descrição. Usar parecido, desmarcar e marcar de novo valem para o grupo todo. Depois de desmarcado, a escolha manual é por linha, como na 017, e na associação vale a última linha (regra que já existe no backend). Um produto novo só existe enquanto o grupo de origem está marcado.
 
 Aguarda: Revisor
+
+## 2026-12-12 · Revisor
+
+Status: PASS · etapa: solutions-plan-tasks · commit: a6ce3ff
+
+Revisão única do Solutions, do Plan e das Tasks, já que o Grill fechou limpo.
+
+- As decisões Q1 a Q6 do Rafael foram aplicadas sem desvio. A troca no FR-005 (comparar com a descrição em vez do nome sugerido) não muda a decisão e é melhor, porque não perde as palavras que o corte em 50 caracteres tira.
+- Pôr tudo no frontend sem mudar o contrato está certo. Conferi no código: `PurchaseService.create` já grava produtos novos, compra e associações numa transação, aceita várias linhas com o mesmo `newProductKey` e faz a deduplicação "vale a última linha" antes do `ON CONFLICT`. O isolamento vem do `GET /families/me/products`, que já é filtrado pela sessão.
+- O K3 está resolvido: a marcação é do grupo de linhas com a mesma descrição, e um produto novo só existe enquanto o grupo dele está marcado.
+- Os unitários no Playwright sem navegador evitam uma dependência nova. O módulo importa só `types/product.ts`, que não tem import nenhum, então funciona.
+- As Tasks estão organizadas por capacidade, com um commit por task e sem tarefas de confirmação. A T002 já prevê o ajuste dos testes da 017 que vão quebrar.
+
+Pode abrir o PR da spec para a `develop` e depois criar a `feat/034-receipt-product-auto-registration`.
