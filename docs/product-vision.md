@@ -21,7 +21,7 @@ A plataforma evolui gradualmente de um modelo baseado em entrada manual para rec
 - Construir recursos incrementais com valor imediato para os usuários.
 - Manter a família como principal boundary de segurança do sistema.
 - Projetar toda tela para uso no celular, além do desktop (ver `docs/ui-guidelines.md`).
-- Manter custo zero de operação sempre que possível (AWS free tier, sem APIs pagas).
+- Manter o custo de operação perto de zero, com teto de R$ 5 por mês em produção (serviços grátis, sem APIs pagas).
 
 ---
 
@@ -197,7 +197,7 @@ O JWT em cookie HttpOnly permanece sendo a representação oficial da sessão da
 # Environments
 
 - Desenvolvimento: local (Feature 001).
-- Produção: AWS, dentro do free tier (ver `docs/architecture-vision.md`).
+- Produção: AWS serverless e PostgreSQL no Neon, com teto de R$ 5 por mês (ver `docs/adr/ADR-002-serverless-low-cost-hosting.md`).
 
 ---
 
@@ -314,25 +314,25 @@ As features concluídas estão descritas nas suas specs em `specs/`. As specs im
 
 - **Problema:** o schema é recriado por `schema.sql` a cada inicialização; em produção isso arrisca os dados da família.
 - **Resultado esperado:** mudanças de schema versionadas e aplicadas de forma incremental, preservando os dados existentes.
-- **Fora de escopo:** mudança de banco, réplicas, mudanças de modelo de dados de negócio.
+- **Fora de escopo:** réplicas, mudanças de modelo de dados de negócio.
 - **Depende de:** nenhuma.
-- **Decisões tomadas:** nenhuma.
+- **Decisões tomadas:** o schema deixa de ser aplicado na inicialização da aplicação; as migrations rodam antes do deploy, pelo endpoint direto do Neon (ADR-002). O banco continua PostgreSQL, local e no Neon.
 
 ### Feature 023 - AWS Infrastructure
 
 - **Problema:** não há ambiente de produção.
-- **Resultado esperado:** infraestrutura de produção da `docs/architecture-vision.md` (S3 + CloudFront, EC2 com backend e PostgreSQL em Docker) provisionada por Terraform, com HTTPS, segredos fora do repositório e backup automático do banco.
-- **Fora de escopo:** ambiente de desenvolvimento na AWS, alta disponibilidade, RDS, ECS, Kubernetes, observabilidade além de logs básicos.
+- **Resultado esperado:** infraestrutura de produção da ADR-002 provisionada por Terraform: S3 + CloudFront servindo frontend e API na mesma origem, backend em Lambda com SnapStart e Function URL, banco PostgreSQL no Neon Free, HTTPS, segredos no SSM Parameter Store, alerta de custo no AWS Budgets e backup agendado do banco no S3.
+- **Fora de escopo:** ambiente de desenvolvimento na AWS, alta disponibilidade, VPC, NAT Gateway, API Gateway, RDS, ECS, Kubernetes, observabilidade além de logs básicos.
 - **Depende de:** 022.
-- **Decisões tomadas:** desenvolvimento local, produção na AWS; conta AWS no free tier legado.
+- **Decisões tomadas:** desenvolvimento local, produção na AWS em `sa-east-1`; conta AWS anterior a 2025, sem free tier de 12 meses; teto de R$ 5 por mês; hospedagem e riscos da ADR-002. Domínio próprio é opcional.
 
 ### Feature 024 - Production Deployment
 
 - **Problema:** publicar uma nova versão exige passos manuais.
-- **Resultado esperado:** merge em `main` publica frontend e backend em produção pelo GitHub Actions; proteções básicas ativas (security headers, limite de tentativas de login).
+- **Resultado esperado:** merge em `main` aplica as migrations e publica frontend (S3 + invalidation) e backend (nova versão da Lambda e troca do alias) em produção pelo GitHub Actions; login Google funciona com várias instâncias da Lambda (sem estado em memória); proteções básicas ativas (security headers, limite de tentativas de login).
 - **Fora de escopo:** promoção entre ambientes, deploy sem indisponibilidade, rollback automático.
 - **Depende de:** 007, 023.
-- **Decisões tomadas:** só existe o ambiente de produção na AWS.
+- **Decisões tomadas:** só existe o ambiente de produção na AWS; riscos e mitigações da ADR-002 (cold start, pausa do Neon, conexões, Function URL só via CloudFront).
 
 ---
 

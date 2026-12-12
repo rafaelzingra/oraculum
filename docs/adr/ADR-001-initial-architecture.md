@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Parcialmente substituída pela [ADR-002](ADR-002-serverless-low-cost-hosting.md): a hospedagem do backend (EC2) e do banco (PostgreSQL em Docker na EC2) deixou de valer. Stack, frontend em S3 + CloudFront, Terraform e GitHub Actions continuam valendo.
 
 ## Context
 
