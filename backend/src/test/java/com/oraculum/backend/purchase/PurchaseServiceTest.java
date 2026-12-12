@@ -40,7 +40,7 @@ class PurchaseServiceTest {
         when(families.findByUserId(user)).thenReturn(Optional.of(new Family(family, "Family", OffsetDateTime.now())));
         when(purchases.findStore(family, store)).thenReturn(Optional.of("Store"));
         when(purchases.findProduct(family, product))
-                .thenReturn(Optional.of(new PurchaseRepository.Product(product, "Milk", "Food", "litro")));
+                .thenReturn(Optional.of(new PurchaseRepository.Product(product, "Milk", "dairy_eggs_deli", "litro")));
         var result = service.create(user, new PurchaseService.CreateRequest("2026-01-01", store, List.of(
                 new PurchaseService.ItemRequest(product, "1.5", "0"),
                 new PurchaseService.ItemRequest(product, "2", "3.40"))));

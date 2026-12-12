@@ -54,6 +54,30 @@ CREATE TABLE IF NOT EXISTS product (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_product_family_id_id
     ON product(family_id, id);
 
+-- Feature 019: categoria da lista padronizada (Grill Q1). Converte as categorias livres que já existem (Grill Q2):
+-- o texto que bate com o código, o rótulo em inglês ou o equivalente em português recebe a categoria; o resto vira 'other'.
+UPDATE product SET category = CASE
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('produce', 'hortifruti') THEN 'produce'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('meat_seafood', 'meat & seafood', 'acougue e peixaria') THEN 'meat_seafood'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('dairy_eggs_deli', 'dairy, eggs & deli', 'laticinios, ovos e frios') THEN 'dairy_eggs_deli'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('bakery', 'padaria') THEN 'bakery'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('pantry_staples', 'pantry staples', 'mercearia') THEN 'pantry_staples'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('beverages', 'bebidas') THEN 'beverages'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('frozen', 'congelados') THEN 'frozen'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('snacks_sweets', 'snacks & sweets', 'salgadinhos, biscoitos e doces') THEN 'snacks_sweets'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('cleaning', 'limpeza') THEN 'cleaning'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('personal_care', 'personal care', 'higiene e beleza') THEN 'personal_care'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('baby', 'bebe') THEN 'baby'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('pet') THEN 'pet'
+        WHEN translate(lower(btrim(category)), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') IN ('other', 'outros') THEN 'other'
+        ELSE 'other'
+    END
+WHERE category NOT IN ('produce', 'meat_seafood', 'dairy_eggs_deli', 'bakery', 'pantry_staples', 'beverages', 'frozen', 'snacks_sweets', 'cleaning', 'personal_care', 'baby', 'pet', 'other');
+
+ALTER TABLE product DROP CONSTRAINT IF EXISTS ck_product_category;
+
+ALTER TABLE product ADD CONSTRAINT ck_product_category CHECK (category IN ('produce', 'meat_seafood', 'dairy_eggs_deli', 'bakery', 'pantry_staples', 'beverages', 'frozen', 'snacks_sweets', 'cleaning', 'personal_care', 'baby', 'pet', 'other'));
+
 CREATE TABLE IF NOT EXISTS pantry_entry (
     id UUID PRIMARY KEY,
     family_id UUID NOT NULL,

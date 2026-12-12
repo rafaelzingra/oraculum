@@ -9,9 +9,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,6 +49,47 @@ public class ProductController {
         }
     }
 
+    @PutMapping("/{productId}")
+    public ResponseEntity<?> update(Authentication authentication, HttpServletRequest httpRequest,
+                                    @PathVariable String productId, @RequestBody(required = false) JsonNode request) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
+                || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
+                || !request.has("category") || !request.get("category").isTextual()
+                || !request.has("unit") || !request.get("unit").isTextual()) {
+            return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+        }
+        try {
+            Product product = products.update(userId, productUuid(productId), request.get("name").textValue(),
+                    request.get("category").textValue(), request.get("unit").textValue());
+            return ResponseEntity.ok(response(product));
+        } catch (CatalogException exception) {
+            return exception.response();
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{productId}")
+    public ResponseEntity<?> delete(Authentication authentication, HttpServletRequest httpRequest,
+                                    @PathVariable String productId, @RequestBody(required = false) String body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty() || (body != null && !body.isBlank())) {
+            return rejected(HttpStatus.BAD_REQUEST, "Requisição inválida.");
+        }
+        try {
+            products.delete(userId, productUuid(productId));
+            return ResponseEntity.noContent().build();
+        } catch (CatalogException exception) {
+            return exception.response();
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
+    }
+
     @GetMapping
     public ResponseEntity<?> list(Authentication authentication, HttpServletRequest httpRequest) {
         UUID userId = authenticatedUserId(authentication);
@@ -67,6 +111,15 @@ public class ProductController {
 
     private ResponseEntity<ProductDtos.ErrorResponse> rejected(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(new ProductDtos.ErrorResponse(message));
+    }
+
+    /** Id que não é UUID é tratado como produto inexistente (Solutions, Item inexistente). */
+    static UUID productUuid(String value) {
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            throw CatalogException.notFound(ProductService.NOT_FOUND);
+        }
     }
 
     private UUID authenticatedUserId(Authentication authentication) {

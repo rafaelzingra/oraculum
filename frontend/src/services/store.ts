@@ -1,5 +1,6 @@
 import type { Store } from '../types/store'
 import { sessionStatus } from './auth'
+import { catalogMutation } from './catalog'
 import { mutate, type MutationResult } from './mutation'
 
 // eslint-disable-next-line no-control-regex -- The specified whitespace set includes control characters.
@@ -62,4 +63,17 @@ export async function createStore(name: string): Promise<MutationResult<Store>> 
     }
   }
   return result
+}
+
+export function updateStore(id: string, name: string) {
+  return catalogMutation(`/families/me/stores/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  }, (value): value is Store => isStore(value) && value.id === id)
+}
+
+export function deleteStore(id: string) {
+  return catalogMutation(`/families/me/stores/${id}`, { method: 'DELETE' },
+    (value): value is undefined => value === undefined)
 }

@@ -58,7 +58,7 @@ class PurchaseIntegrationTest {
         jdbc.update("INSERT INTO store (id, family_id, name) VALUES (?, ?, ?), (?, ?, ?)",
                 store, family, "Market", otherStore, otherFamily, "Secret");
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
-                product, family, "Milk", "Food", "litro", otherProduct, otherFamily, "Secret", "Food", "litro");
+                product, family, "Milk", "dairy_eggs_deli", "litro", otherProduct, otherFamily, "Secret", "dairy_eggs_deli", "litro");
         jdbc.update("INSERT INTO shopping_list_item (id, family_id, product_id) VALUES (?, ?, ?)",
                 UUID.randomUUID(), family, product);
     }

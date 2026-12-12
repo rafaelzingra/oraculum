@@ -38,8 +38,8 @@ class PantrySchemaIntegrationTest {
                 sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'First'), ('"
                         + otherFamily + "', 'Second')");
                 sql.execute("INSERT INTO product (id, family_id, name, category, unit) VALUES ('" + product
-                        + "', '" + family + "', 'Milk', 'Food', 'litro'), ('" + otherProduct
-                        + "', '" + otherFamily + "', 'Milk', 'Food', 'litro')");
+                        + "', '" + family + "', 'Milk', 'dairy_eggs_deli', 'litro'), ('" + otherProduct
+                        + "', '" + otherFamily + "', 'Milk', 'dairy_eggs_deli', 'litro')");
                 insertEntry(connection, family, product, "999999.999");
                 assertThrows(SQLException.class, () -> insertEntry(connection, family, otherProduct, "1"));
                 assertThrows(SQLException.class, () -> insertEntry(connection, family, product, "0"));

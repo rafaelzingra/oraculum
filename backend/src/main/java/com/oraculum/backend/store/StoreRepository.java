@@ -25,4 +25,23 @@ public class StoreRepository {
                 (rs, row) -> new Store(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class),
                         rs.getString("name")), familyId);
     }
+
+    public boolean exists(UUID familyId, UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM store WHERE family_id = ? AND id = ?)", Boolean.class, familyId, id));
+    }
+
+    public int purchases(UUID familyId, UUID id) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM purchase WHERE family_id = ? AND store_id = ?",
+                Integer.class, familyId, id);
+        return count == null ? 0 : count;
+    }
+
+    public boolean delete(UUID familyId, UUID id) {
+        return jdbc.update("DELETE FROM store WHERE family_id = ? AND id = ?", familyId, id) == 1;
+    }
+
+    public boolean update(UUID familyId, UUID id, String name) {
+        return jdbc.update("UPDATE store SET name = ? WHERE family_id = ? AND id = ?", name, familyId, id) == 1;
+    }
 }

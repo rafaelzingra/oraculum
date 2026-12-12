@@ -12,13 +12,13 @@ async function createFamily(page: Page) {
 test('registers exact values and isolates another family', async ({ page, browser, baseURL }) => {
   await createFamily(page)
   const product = await page.request.post('/families/me/products', {
-    data: { name: 'Milk', category: 'Food', unit: 'litro' },
+    data: { name: 'Milk', category: 'pantry_staples', unit: 'litro' },
   })
   expect(product.status()).toBe(201)
   const store = await page.request.post('/families/me/stores', { data: { name: 'Market' } })
   expect(store.status()).toBe(201)
   const otherProduct = await page.request.post('/families/me/products', {
-    data: { name: 'Milk', category: 'Food', unit: 'litro' },
+    data: { name: 'Milk', category: 'pantry_staples', unit: 'litro' },
   })
   expect(otherProduct.status()).toBe(201)
   const otherStore = await page.request.post('/families/me/stores', { data: { name: 'Market' } })

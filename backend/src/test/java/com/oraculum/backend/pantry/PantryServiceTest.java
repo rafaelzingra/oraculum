@@ -41,7 +41,7 @@ class PantryServiceTest {
         UUID user = UUID.randomUUID();
         UUID family = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
-        var product = new PantryRepository.Product(productId, "Milk", "Food", "litro");
+        var product = new PantryRepository.Product(productId, "Milk", "dairy_eggs_deli", "litro");
         when(families.findByUserId(user))
                 .thenReturn(Optional.of(new Family(family, "Family", OffsetDateTime.now())));
         when(pantry.findProduct(family, productId)).thenReturn(Optional.of(product));

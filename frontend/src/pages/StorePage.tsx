@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
-import { createStore, listStores, normalizeStoreName, validStoreName } from '../services/store'
+import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
@@ -18,6 +18,9 @@ export function StorePage() {
   const [historyLoading, setHistoryLoading] = useState(true)
   const [busy, setBusy] = useState(true)
   const [uncertain, setUncertain] = useState(false)
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
   const pending = useRef(true)
   const initialRequest = useRef<Promise<[
     Awaited<ReturnType<typeof listStores>>,
@@ -70,21 +73,84 @@ export function StorePage() {
         setName('')
       } else if (result.outcome === 'unknown') {
         setUncertain(true)
-        const current = await listStores()
-        if (current.ok) {
-          setStores(current.stores)
-          setLoadError(null)
-        } else {
-          setLoadError(current.authExpired
-            ? 'Current state is unknown. Please sign in again.'
-            : 'Current state is unknown.')
-        }
+        await refresh()
       }
     } finally {
       pending.current = false
       setBusy(false)
     }
   }
+
+  async function refresh() {
+    const current = await listStores()
+    if (current.ok) {
+      setStores(current.stores)
+      setLoadError(null)
+    } else {
+      setLoadError(current.authExpired
+        ? 'Current state is unknown. Please sign in again.'
+        : 'Current state is unknown.')
+    }
+  }
+
+  /** Uma ação por vez na tela, contra clique duplo (Spec, Edge Cases). */
+  async function exclusive(action: () => Promise<void>) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    try {
+      await action()
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+/** US4: excluir com confirmação; o que está em uso é recusado dizendo onde (Grill Q3). */
+  const confirmDelete = (store: Store) => exclusive(async () => {
+    const result = await deleteStore(store.id)
+    setConfirming(null)
+    if (result.outcome === 'success') {
+      const remaining = stores.filter((item) => item.id !== store.id)
+      setStores(remaining)
+      setItemNotice(null)
+      setNotice({ text: 'Store deleted.', tone: 'success' })
+    } else if (result.outcome === 'rejected') {
+      setItemNotice({ id: store.id, text: result.message, tone: 'error' })
+    } else {
+      setItemNotice(null)
+      setNotice(result.outcome === 'missing'
+        ? { text: 'This store no longer exists.', tone: 'error' }
+        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+      await refresh()
+    }
+  })
+
+  /** US3: corrigir o nome; o histórico desta tela passa a mostrar o nome novo. */
+  const saveEdit = (draft: { id: string; name: string }) => exclusive(async () => {
+    if (!validStoreName(draft.name)) {
+      setItemNotice({ id: draft.id, text: 'Store name must contain 2 to 50 characters.', tone: 'error' })
+      return
+    }
+    const result = await updateStore(draft.id, normalizeStoreName(draft.name))
+    if (result.outcome === 'success') {
+      const updated = result.value
+      setStores((current) => current.map((store) => store.id === updated.id ? updated : store))
+      setPurchases((current) => current.map((purchase) => purchase.store.id === updated.id
+        ? { ...purchase, store: { ...purchase.store, name: updated.name } } : purchase))
+      setEditing(null)
+      setItemNotice({ id: draft.id, text: 'Store updated.', tone: 'success' })
+    } else if (result.outcome === 'rejected') {
+      setItemNotice({ id: draft.id, text: result.message, tone: 'error' })
+    } else {
+      setEditing(null)
+      setItemNotice(null)
+      setNotice(result.outcome === 'missing'
+        ? { text: 'This store no longer exists.', tone: 'error' }
+        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+      await refresh()
+    }
+  })
 
   const historyStores = [...stores]
   for (const purchase of purchases) {
@@ -131,9 +197,42 @@ export function StorePage() {
             {stores.length === 0 ? !loadError && <EmptyState>No stores yet.</EmptyState> : (
               <List>
                 {stores.map((store) => (
-                  <ListItem key={store.id}>
-                    <strong>{store.name}</strong>
-                    <span>{store.id}</span>
+                  <ListItem key={store.id} className="catalog-item">
+                    {editing?.id === store.id ? (
+                      <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
+                        <Field label="Edit store name" value={editing.name}
+                          onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
+                        <div className="form-actions">
+                          <Button type="submit" disabled={busy} aria-label="Save store changes">Save</Button>
+                          <Button type="button" variant="secondary" disabled={busy} aria-label="Cancel store changes"
+                            onClick={() => { setEditing(null); setItemNotice(null) }}>Cancel</Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <strong>{store.name}</strong>
+                        <span>{store.id}</span>
+                        {confirming === store.id ? (
+                          <div className="delete-confirmation">
+                            <span>Delete {store.name}?</span>
+                            <div className="item-actions">
+                              <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${store.name} ${store.id}`}
+                                onClick={() => void confirmDelete(store)}>Delete</Button>
+                              <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${store.name} ${store.id}`}
+                                onClick={() => setConfirming(null)}>Keep</Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="item-actions">
+                            <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${store.name} ${store.id}`}
+                              onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
+                            <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${store.name} ${store.id}`}
+                              onClick={() => { setConfirming(store.id); setItemNotice(null) }}>Delete</Button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {itemNotice?.id === store.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
                   </ListItem>
                 ))}
               </List>

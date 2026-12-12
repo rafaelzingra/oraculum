@@ -30,7 +30,7 @@ test('a second local account joins by the link and shares the same data', async 
     await expect(guestPage.locator('.access-list')).toContainText(ownerEmail)
     await expect(guestPage.locator('.access-list')).toContainText(guestEmail)
 
-    const product = await guestPage.request.post('/families/me/products', { data: { name: 'Shared milk', category: 'Food', unit: 'litro' } })
+    const product = await guestPage.request.post('/families/me/products', { data: { name: 'Shared milk', category: 'pantry_staples', unit: 'litro' } })
     expect(product.status()).toBe(201)
 
     await page.reload()

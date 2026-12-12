@@ -377,7 +377,7 @@ class FamilyInvitationIntegrationTest {
         UUID guest = user("b@example.test");
         accept(guest, tokenFor(owner)).andExpect(status().isOk());
 
-        JsonNode product = created(guest, "/families/me/products", "{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"litro\"}");
+        JsonNode product = created(guest, "/families/me/products", "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"litro\"}");
         JsonNode store = created(guest, "/families/me/stores", "{\"name\":\"Market\"}");
         created(guest, "/families/me/members", "{\"name\":\"Helena\"}");
         created(guest, "/families/me/shopping-list/items", "{\"productId\":\"" + product.get("id").asText() + "\"}");

@@ -68,7 +68,7 @@ class ShoppingListSchemaIntegrationTest {
             statement.setObject(1, product);
             statement.setObject(2, family);
             statement.setString(3, "Milk");
-            statement.setString(4, "Dairy");
+            statement.setString(4, "dairy_eggs_deli");
             statement.setString(5, "litro");
             statement.executeUpdate();
         }

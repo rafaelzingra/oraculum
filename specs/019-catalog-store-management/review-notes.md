@@ -53,3 +53,13 @@ Nota para a implementação (T007), sem precisar mudar os docs:
 
 - **Recontagem depois da violação de FK (T007):** ciente. A recontagem do `usage` vai rodar fora da transação abortada, depois do rollback, e o teste de concorrência da T007 cobre o caso. Sem mudança nos docs.
 - PR da spec aberto para a `develop`.
+
+## 2026-12-12 · Dev
+
+Implementação de T001 a T009 na `feat/019-catalog-store-management`, um commit por task. Pontos para a revisão:
+
+- **Recontagem depois da violação de FK (T007):** a exclusão não abre transação. A contagem de uso e o `DELETE` rodam em autocommit, então a recontagem depois da violação é um comando novo, sem transação abortada. Um teste força esse caminho, com a primeira contagem simulada vazia e uma entrada real na despensa, e outro corre exclusão e entrada na despensa em duas threads, dez vezes.
+- **`SecurityConfig`, diferente do Solutions:** o Solutions previa liberar `/families/me/products/**` e `/families/me/stores/**`. Isso fazia `GET /families/me/stores/{id}`, que não existe, passar de 403 para 405, e um teste da 013 pegou. Liberei só `PUT` e `DELETE` em `/{id}`; os outros métodos continuam negados.
+- **Categoria desconhecida no frontend:** as validações de resposta aceitam qualquer texto, e o rótulo cai no próprio valor quando o código não é da lista. O banco já garante a lista, e assim uma categoria inesperada aparece em vez de quebrar a tela.
+- **Nomes acessíveis:** "Save" e "Cancel" da edição têm `aria-label` próprio ("Save product changes", "Cancel store changes"...), porque a tela de compras já tinha outro "Cancel".
+- **Conversão no banco de dev:** ao reiniciar o backend de dev, as categorias de teste ("Food", "Drinks") viraram Other e "hortifruti" virou Produce, como previsto.

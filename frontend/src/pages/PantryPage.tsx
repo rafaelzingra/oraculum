@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPantryEntry, listPantry, normalizePantryQuantity } from '../services/pantry'
 import { listProducts } from '../services/product'
-import type { Product } from '../types/product'
+import { categoryLabel, type Product } from '../types/product'
 import type { PantryProduct } from '../types/pantry'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 
@@ -113,7 +113,7 @@ export function PantryPage() {
             <select value={productId} onChange={(event) => setProductId(event.target.value)}>
               <option value="">Select a product</option>
               {products.map((product) => <option key={product.id} value={product.id}>
-                {product.name} — {product.category} — {product.unit} — {product.id}
+                {product.name} — {categoryLabel(product.category)} — {product.unit} — {product.id}
               </option>)}
             </select>
           </label>
@@ -142,7 +142,7 @@ export function PantryPage() {
                 {pantry.map((item) => (
                   <ListItem key={item.id}>
                     <strong>{item.name}</strong>
-                    <span>{item.category} — {item.unit}</span>
+                    <span>{categoryLabel(item.category)} — {item.unit}</span>
                     <span>{item.id}</span>
                     <span>Total received registered: {item.registeredTotal.replace('.', ',')} {item.unit}</span>
                   </ListItem>
@@ -162,7 +162,7 @@ export function PantryPage() {
                 {pantry.flatMap((item) => item.entries.map((entry) => (
                   <ListItem key={entry.id}>
                     <strong>{item.name}</strong>
-                    <span>{item.category} — {item.unit}</span>
+                    <span>{categoryLabel(item.category)} — {item.unit}</span>
                     <span>{item.id}</span>
                     <span>{entry.quantity.replace('.', ',')} {item.unit}</span>
                     <time dateTime={entry.recordedAt}>{new Date(entry.recordedAt).toLocaleString()}</time>

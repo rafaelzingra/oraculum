@@ -4,7 +4,8 @@ import {
   equivalentUnit, normalizeReceiptDescription, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
 } from '../services/receipt'
 import { normalizeStoreName, validStoreName } from '../services/store'
-import { isProductUnit, productUnits, type Product, type ProductUnit } from '../types/product'
+import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product, type ProductUnit } from '../types/product'
+import { CategorySelect } from './CategorySelect'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
 import type { ReceiptDraft } from '../types/receipt'
 import type { Store } from '../types/store'
@@ -167,8 +168,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
 
   function saveProduct() {
     if (!productForm) return
-    if (!validLength(productForm.name) || !validLength(productForm.category)) {
-      setProductForm({ ...productForm, error: 'Product name and category must contain 2 to 50 characters.' })
+    if (!validLength(productForm.name)) {
+      setProductForm({ ...productForm, error: 'Product name must contain 2 to 50 characters.' })
+      return
+    }
+    if (!isProductCategory(productForm.category)) {
+      setProductForm({ ...productForm, error: 'Select a product category.' })
       return
     }
     if (!isProductUnit(productForm.unit)) {
@@ -176,7 +181,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       return
     }
     const product: NewProductInput = {
-      key: `new-${nextKey.current++}`, name: productForm.name.trim(), category: productForm.category.trim(), unit: productForm.unit,
+      key: `new-${nextKey.current++}`, name: productForm.name.trim(), category: productForm.category, unit: productForm.unit,
     }
     setLocalProducts((current) => [...current, product])
     setLines((current) => current.map((entry) => entry.id === productForm.line
@@ -327,10 +332,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     onChange={(event) => selectProduct(line, event.target.value)}>
                     <option value="">Select a product</option>
                     {products.map((product) => <option key={product.id} value={`p:${product.id}`}>
-                      {product.name} — {product.category} — {product.unit} — {product.id}
+                      {product.name} — {categoryLabel(product.category)} — {product.unit} — {product.id}
                     </option>)}
                     {localProducts.map((product) => <option key={product.key} value={`n:${product.key}`}>
-                      {product.name} — {product.category} — {product.unit} (new)
+                      {product.name} — {categoryLabel(product.category)} — {product.unit} (new)
                     </option>)}
                     <option value={CREATE}>Create new product...</option>
                   </select>
@@ -339,8 +344,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                   <div className="receipt-inline-form">
                     <Field label="New product name" value={productForm.name}
                       onChange={(event) => setProductForm({ ...productForm, name: event.target.value, error: null })} />
-                    <Field label="New product category" value={productForm.category}
-                      onChange={(event) => setProductForm({ ...productForm, category: event.target.value, error: null })} />
+                    <CategorySelect label="New product category" value={productForm.category}
+                      onChange={(category) => setProductForm({ ...productForm, category, error: null })} />
                     <label className="field"><span>New product unit</span>
                       <select value={productForm.unit} onChange={(event) => setProductForm({ ...productForm, unit: event.target.value, error: null })}>
                         <option value="">Select a unit</option>

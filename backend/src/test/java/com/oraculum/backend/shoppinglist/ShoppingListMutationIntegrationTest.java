@@ -152,7 +152,7 @@ class ShoppingListMutationIntegrationTest {
 
     private void insertProduct(UUID productId, UUID familyId) {
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
-                productId, familyId, "Rice", "Grocery", "quilograma");
+                productId, familyId, "Rice", "pantry_staples", "quilograma");
     }
 
     private int countItems(UUID familyId) {

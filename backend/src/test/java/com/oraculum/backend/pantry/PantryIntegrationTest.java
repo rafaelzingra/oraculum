@@ -52,7 +52,7 @@ class PantryIntegrationTest {
         jdbc.update("INSERT INTO family (id, name) VALUES (?, ?), (?, ?)", family, "First", otherFamily, "Second");
         jdbc.update("INSERT INTO user_family (user_id, family_id) VALUES (?, ?)", user, family);
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
-                product, family, "Milk", "Food", "litro", otherProduct, otherFamily, "Milk", "Food", "litro");
+                product, family, "Milk", "dairy_eggs_deli", "litro", otherProduct, otherFamily, "Milk", "dairy_eggs_deli", "litro");
     }
 
     @AfterEach
