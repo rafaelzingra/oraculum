@@ -101,7 +101,7 @@ class ShoppingListListIntegrationTest {
 
     private void insertProduct(UUID productId, UUID familyId, String name) {
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
-                productId, familyId, name, "Grocery", "unidade");
+                productId, familyId, name, "pantry_staples", "unidade");
     }
 
     private UUID insertItem(UUID familyId, UUID productId, ShoppingListStatus itemStatus) {

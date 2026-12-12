@@ -13,6 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProductService {
     private static final Set<String> UNITS = Set.of("unidade", "grama", "quilograma", "mililitro", "litro");
+    /** Feature 019, Grill Q1: códigos da lista padronizada; o rótulo fica no frontend. */
+    static final Set<String> CATEGORIES = Set.of("produce", "meat_seafood", "dairy_eggs_deli", "bakery",
+            "pantry_staples", "beverages", "frozen", "snacks_sweets", "cleaning", "personal_care", "baby", "pet",
+            "other");
     private static final String OUTER_SPACES =
             "^[\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+"
                     + "|[\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+$";
@@ -28,14 +32,16 @@ public class ProductService {
     public Product create(UUID userId, String name, String category, String unit) {
         Family family = requireFamily(userId);
         String normalizedName = normalize(name);
-        String normalizedCategory = normalize(category);
-        if (!validLength(normalizedName) || !validLength(normalizedCategory)) {
-            throw new FamilyOperationException("Nome e categoria devem conter de 2 a 50 caracteres.", false);
+        if (!validLength(normalizedName)) {
+            throw new FamilyOperationException("Nome deve conter de 2 a 50 caracteres.", false);
+        }
+        if (category == null || !CATEGORIES.contains(category)) {
+            throw new FamilyOperationException("Categoria inválida.", false);
         }
         if (unit == null || !UNITS.contains(unit)) {
             throw new FamilyOperationException("Unidade inválida.", false);
         }
-        return products.create(family.id(), normalizedName, normalizedCategory, unit);
+        return products.create(family.id(), normalizedName, category, unit);
     }
 
     public List<Product> list(UUID userId) {

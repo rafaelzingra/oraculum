@@ -64,7 +64,7 @@ class ReceiptImportIntegrationTest {
                 user, family, otherUser, otherFamily);
         jdbc.update("INSERT INTO store (id, family_id, name) VALUES (?, ?, ?)", store, family, "Mercado");
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
-                rice, family, "Arroz", "Mercearia", "unidade", beans, family, "Feijão", "Mercearia", "unidade");
+                rice, family, "Arroz", "pantry_staples", "unidade", beans, family, "Feijão", "pantry_staples", "unidade");
         jdbc.update("INSERT INTO shopping_list_item (id, family_id, product_id) VALUES (?, ?, ?)",
                 UUID.randomUUID(), family, rice);
     }
@@ -142,7 +142,7 @@ class ReceiptImportIntegrationTest {
     @Test
     void createsStoreAndProductsInsideThePurchaseTransaction() throws Exception {
         confirm(user, "{\"date\":\"2026-12-12\",\"newStore\":{\"name\":\"Mercado Exemplo\"},"
-                + "\"newProducts\":[{\"key\":\"n1\",\"name\":\"Banana\",\"category\":\"Hortifruti\",\"unit\":\"quilograma\"}],"
+                + "\"newProducts\":[{\"key\":\"n1\",\"name\":\"Banana\",\"category\":\"produce\",\"unit\":\"quilograma\"}],"
                 + "\"items\":[{\"newProductKey\":\"n1\",\"quantity\":\"1.234\",\"unitPrice\":\"5.99\",\"receiptDescription\":\"BANANA PRATA KG\"},"
                 + "{\"newProductKey\":\"n1\",\"quantity\":\"0.5\",\"unitPrice\":\"5.99\"}]}")
                 .andExpect(status().isCreated())
@@ -158,12 +158,15 @@ class ReceiptImportIntegrationTest {
 
     @Test
     void rollsBackCreatedRecordsWhenAnyPartIsRejected() throws Exception {
-        String newProduct = "\"newProducts\":[{\"key\":\"n1\",\"name\":\"Banana\",\"category\":\"Hortifruti\",\"unit\":\"quilograma\"}]";
+        String newProduct = "\"newProducts\":[{\"key\":\"n1\",\"name\":\"Banana\",\"category\":\"produce\",\"unit\":\"quilograma\"}]";
         for (String body : new String[] {
             "{\"date\":\"2026-12-12\",\"newStore\":{\"name\":\"Novo\"}," + newProduct + ",\"items\":["
                     + "{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptDescription\":\"X\"},"
                     + "{\"productId\":\"" + rice + "\",\"quantity\":\"0\",\"unitPrice\":\"1\"}]}",
             "{\"date\":\"2026-12-12\",\"newStore\":{\"name\":\"Novo\"},\"newProducts\":[{\"key\":\"n1\",\"name\":\"B\","
+                    + "\"category\":\"produce\",\"unit\":\"quilograma\"}],\"items\":["
+                    + "{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptDescription\":\"X\"}]}",
+            "{\"date\":\"2026-12-12\",\"newStore\":{\"name\":\"Novo\"},\"newProducts\":[{\"key\":\"n1\",\"name\":\"Banana\","
                     + "\"category\":\"Hortifruti\",\"unit\":\"quilograma\"}],\"items\":["
                     + "{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptDescription\":\"X\"}]}",
             "{\"date\":\"2026-12-12\",\"newStore\":{\"name\":\"N\"},\"items\":[" + item(rice, "1", "1", "X") + "]}",

@@ -43,8 +43,8 @@ class PurchaseSchemaIntegrationTest {
                 sql.execute("INSERT INTO store (id, family_id, name) VALUES ('" + store + "', '" + family
                         + "', 'Store'), ('" + otherStore + "', '" + otherFamily + "', 'Store')");
                 sql.execute("INSERT INTO product (id, family_id, name, category, unit) VALUES ('" + product
-                        + "', '" + family + "', 'Milk', 'Food', 'litro'), ('" + otherProduct
-                        + "', '" + otherFamily + "', 'Milk', 'Food', 'litro')");
+                        + "', '" + family + "', 'Milk', 'dairy_eggs_deli', 'litro'), ('" + otherProduct
+                        + "', '" + otherFamily + "', 'Milk', 'dairy_eggs_deli', 'litro')");
                 sql.execute("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES ('" + purchase
                         + "', '" + family + "', '2026-01-01', '" + store + "')");
                 assertThrows(SQLException.class, () -> sql.execute("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES ('"
