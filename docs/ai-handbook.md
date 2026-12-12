@@ -824,6 +824,8 @@ Solutions deve focar em:
 
 Evitar copiar regras de negócio já registradas na Spec.
 
+Solutions é o único lugar do contrato de API (endpoints, payloads, códigos de resposta). A Interface da Spec descreve só o comportamento visível; Plan e Tasks citam a seção de Solutions em vez de reescrever o contrato.
+
 ## Plan
 
 Plan deve focar em:

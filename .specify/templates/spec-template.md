@@ -86,6 +86,7 @@
   - Main actions
   - Empty, loading and error states
   - Mobile behavior
+  No API contract here: endpoints, payloads and status codes live only in solutions.md.
 -->
 
 ## Requirements *(mandatory)*
