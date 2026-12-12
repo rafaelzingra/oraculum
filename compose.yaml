@@ -49,6 +49,25 @@ services:
       timeout: 5s
       retries: 10
 
+  # Banco descartável para os testes locais (scripts/dev/test.mjs). Os testes de schema apagam tabelas,
+  # por isso não usam o banco de desenvolvimento. Só sobe com --profile test; os dados somem ao derrubar.
+  postgresql-test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: oraculum_test
+      POSTGRES_USER: oraculum_test
+      POSTGRES_PASSWORD: oraculum_test
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oraculum_test -d oraculum_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
 volumes:
   frontend-node-modules:
   backend-maven-cache:

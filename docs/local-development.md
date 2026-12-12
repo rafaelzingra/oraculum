@@ -18,7 +18,7 @@ Verifique as ferramentas no PowerShell:
 - `docker compose version`
 - `docker info`
 
-Não instale Node.js, Java ou Maven no host para esta feature. Frontend e backend fornecem esses runtimes dentro dos containers.
+Para só rodar a aplicação, não é preciso Node.js, Java ou Maven no host: frontend e backend fornecem esses runtimes dentro dos containers. Os testes locais (seção "Testes locais") pedem Java 21 e Node no host.
 
 Versões fixadas pela feature:
 
@@ -66,6 +66,19 @@ O frontend não participa do cálculo da saúde. Ele apenas consome a resposta d
 - Backend: alterações em arquivos Java são recompiladas e o Spring Boot DevTools reinicia o contexto da aplicação no container.
 - Não execute `docker compose up` novamente após uma alteração normal em frontend ou backend.
 - Execute novamente o Compose ou reconstrua os serviços quando alterar Dockerfiles, imagens base, dependências, arquivos do Compose ou manifests de dependências.
+
+## Testes locais
+
+Com Docker, Java 21 e Node no host, na raiz do repositório:
+
+```powershell
+node scripts/dev/test.mjs            # backend (unit + integração) e Playwright
+node scripts/dev/test.mjs backend    # só backend
+node scripts/dev/test.mjs e2e        # só Playwright, com o backend real
+node scripts/dev/test.mjs e2e -- tests/receipt-import.spec.ts
+```
+
+O script sobe o banco descartável `postgresql-test` (porta 5433, perfil `test` do Compose), roda os testes e derruba o banco e o backend ao sair, inclusive com Ctrl+C. Ele não usa o banco de desenvolvimento, porque os testes de schema apagam tabelas, e pode rodar com o `docker compose up` ativo (backend de teste na 8081, Vite na 5174).
 
 ## Dados locais e parada
 
