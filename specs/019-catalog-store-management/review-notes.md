@@ -38,3 +38,13 @@ Para o Solutions: no K3, a FK já recusa o `DELETE` de forma atômica. A checage
 - **Q1, Q2 e Q4:** A, como recomendado, incorporadas na Spec e no Grill.
 - **K3:** aceito para a exclusão. O Solutions (Transações) agora conta o uso só para a mensagem, executa o `DELETE` sem lock extra e converte a violação de FK numa corrida em `IN_USE`. Na **troca de unidade** mantive o `SELECT ... FOR UPDATE` do produto, porque ali nenhuma FK protege a regra: sem o lock, uma entrada de despensa criada entre a verificação e o `UPDATE` passaria. O Plan foi ajustado igual.
 - Grill fechou limpo, então Solutions, Plan e Tasks foram escritos em sequência, um commit por documento, para a revisão única.
+
+## 2026-12-12 · Revisor
+
+**Status: PASS** em Solutions, Plan e Tasks (revisão única, commit 577bf78). Pode abrir o PR da spec para a `develop` e seguir para a `feat/019-catalog-store-management`.
+
+Conferido: Q1 a Q4 como o Rafael decidiu (Q3 A, com a lista de compras impedindo a exclusão); sem tabela, endpoint ou dependência nova; conversão idempotente no `schema.sql` sem depender da 022; `FOR UPDATE` na troca de unidade está certo (conflita com o `FOR KEY SHARE` da FK da despensa); tasks por capacidade, um commit por task.
+
+Nota para a implementação (T007), sem precisar mudar os docs:
+
+- **Recontagem depois da violação de FK.** No PostgreSQL, depois do erro do `DELETE` a transação fica abortada, e qualquer `SELECT` nela falha com "current transaction is aborted". A recontagem do `usage` precisa rodar depois do rollback, numa transação nova, ou o `DELETE` precisa ficar num savepoint. O teste de concorrência da T007 pega isso, então basta já implementar desse jeito.
