@@ -52,7 +52,7 @@
 
 **Independent Test**: conforme a US2 da [Spec](spec.md).
 
-- [ ] T004 [US2] **Parecidos na tela** (Plan, etapa 3):
+- [x] T004 [US2] **Parecidos na tela** (Plan, etapa 3):
   - "Similar products" com até 3 botões "Use <nome>", incluindo os produtos novos de outras linhas com "(new)" (Q5);
   - usar um parecido associa todas as linhas do grupo e desmarca o grupo;
   - categoria do produto automático vinda do parecido existente ([Solutions, Categoria sugerida](solutions.md#categoria-sugerida-grill-q1)).

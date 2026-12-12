@@ -118,6 +118,18 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     }))
   }
 
+  /** Grill Q4 e Q5: produtos da família e produtos novos de outras linhas do rascunho. */
+  function similarFor(line: Line, ownKey: string): SimilarCandidate[] {
+    const drafted: SimilarCandidate[] = [
+      ...autoProducts.filter((product) => product.key !== ownKey)
+        .map((product) => ({ ref: `n:${product.key}`, name: product.name, category: product.category, unit: product.unit, kind: 'new' as const })),
+      ...localProducts.map((product) => ({
+        ref: `n:${product.key}`, name: product.name, category: product.category, unit: product.unit, kind: 'new' as const,
+      })),
+    ]
+    return similarProducts(line.description, [...existingCandidates(), ...drafted])
+  }
+
   /** FR-002: nome, unidade e categoria sugeridos a partir do cupom e dos produtos parecidos da família. */
   function newAuto(line: Line): AutoProduct {
     const category = suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
@@ -145,6 +157,15 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     }
     const auto = autoProducts.find((product) => product.group === group)
     if (auto) dropAutos([auto.key], lines.map((entry) => groupOf(entry) === group ? cleared(entry) : entry))
+  }
+
+  function applySimilar(line: Line, ref: string) {
+    const group = groupOf(line)
+    const unit = unitOf(ref)
+    const nextLines = lines.map((entry) => groupOf(entry) === group ? withProduct(entry, ref, unit) : entry)
+    const auto = autoProducts.find((product) => product.group === group)
+    if (auto) dropAutos([auto.key], nextLines)
+    else setLines(nextLines)
   }
 
   function updateAuto(key: string, patch: Partial<Pick<AutoProduct, 'name' | 'category' | 'unit'>>) {
@@ -429,6 +450,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             const group = groupOf(line)
             const first = lines.findIndex((entry) => groupOf(entry) === group)
             const auto = autoProducts.find((product) => product.group === group)
+            const similar = auto && first === index ? similarFor(line, auto.key) : []
             return (
               <div className="receipt-line" key={line.id} data-testid="receipt-line">
                 <strong>{line.description}</strong>
@@ -461,6 +483,17 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                         {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
                       </select>
                     </label>
+                    {similar.length > 0 && (
+                      <div className="receipt-similar">
+                        <span>Similar products</span>
+                        {similar.map((candidate) => (
+                          <Button key={candidate.ref} type="button" variant="secondary" disabled={busy}
+                            onClick={() => applySimilar(line, candidate.ref)}>
+                            Use {describe(candidate.name, candidate.category, candidate.unit)}{candidate.kind === 'new' ? ' (new)' : ''}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
                 {!auto && <label className="field"><span>{label} product</span>
