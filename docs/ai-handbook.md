@@ -696,7 +696,7 @@ Informar resultado das execuções.
 
 ## Screenshots
 
-Obrigatório em PR que cria ou altera tela: prints das telas novas ou alteradas em viewport de celular (podem ser os screenshots do Playwright). Salvar em `specs/<feature-id>-<feature-name>/screenshots/` e exibir no corpo do PR com link para o arquivo na branch, para revisão pelo GitHub no celular.
+Obrigatório só em PR de feature nova ou com alteração de tela (PR de docs ou instruções não leva): prints das telas novas ou alteradas em viewport de celular (podem ser os screenshots do Playwright). Salvar em `specs/<feature-id>-<feature-name>/screenshots/` e exibir no corpo do PR com link para o arquivo na branch, para revisão pelo GitHub no celular.
 
 ## Risks
 
