@@ -749,6 +749,8 @@ Evitar combinar:
 
 Preferir commits pequenos e rastreáveis.
 
+Na implementação, fazer um commit ao concluir cada task, citando o ID da task (exemplo: `feat: implementar backend da US1 (T001)`). O push pode ficar para o fim.
+
 ---
 
 # Specification Artifacts
@@ -806,6 +808,11 @@ Grill existe para:
 - levantar perguntas relevantes
 
 Após a resolução, o Grill deve registrar decisões de forma concisa e apontar para a fonte oficial correspondente.
+
+Perguntas obrigatórias (todo Grill responde, mesmo que a resposta seja "nenhuma"):
+
+1. **Dependências reais**: cada dependência citada no Product Vision já está entregue? Se não estiver, a feature precisa ser implementável sem ela, ou a dependência é real e a feature espera.
+2. **Insumos externos** (dados reais, credenciais, contas, fixtures): quem fornece e até quando. Insumo sem dono e sem prazo não pode virar critério de conclusão de task.
 
 ## Solutions
 

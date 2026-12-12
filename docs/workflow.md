@@ -16,6 +16,10 @@ PR
 ↓
 Merge
 
+# Revisão de Solutions, Plan e Tasks
+
+Quando o Grill fecha sem pendências (todas as perguntas resolvidas e incorporadas à Spec), Solutions, Plan e Tasks são escritos em sequência e revisados numa só parada. Se o Grill deixar pendências, cada artefato é revisado separadamente.
+
 # Branch Strategy
 
 ## Specification Branch
