@@ -18,3 +18,16 @@ Recomendações para o Grill (o Rafael decide):
 2. **Categorias que já existem:** converter automaticamente quando o texto bater com uma categoria da lista (sem diferenciar maiúsculas e acentos) e mandar o resto para "Outros", de forma idempotente no `schema.sql`, no padrão atual. Não depender da 022 (migrações), que vem depois na ordem.
 3. **Excluir em uso:** recusar a exclusão de produto usado em compra, despensa ou lista de compras, e de mercado usado em compra, dizendo onde está em uso. A associação do cupom já cai junto com o produto.
 4. **Trocar unidade em uso:** recusar só se o produto tiver entradas na despensa (a quantidade lá está na unidade do produto). Compras não impedem, porque cada item guarda a própria unidade.
+
+## 2026-12-12 · Revisor
+
+**Status: PASS** no Grill (commit c32defd). Perguntas obrigatórias respondidas, sem dependência futura nem insumo externo, e Q1 a Q4 são decisões de produto bem formuladas.
+
+Recomendações (o Rafael decide):
+
+- **Q1: A.** 13 categorias em inglês.
+- **Q2: A.** Conversão automática, o resto vai para "Other".
+- **Q3: C**, revisando o que recomendei na Spec. O item da lista de compras é passageiro (a lista zera na 025) e não guarda histórico, então bloquear a exclusão por causa dele só atrapalha. Ele sai junto com o produto. Compras e despensa continuam impedindo.
+- **Q4: A.** Recusar a troca de unidade só com entradas na despensa.
+
+Para o Solutions: no K3, a FK já recusa o `DELETE` de forma atômica. A checagem de uso pode servir só para a mensagem, e a violação de FK numa corrida vira a mesma recusa "em uso", sem lock extra.
