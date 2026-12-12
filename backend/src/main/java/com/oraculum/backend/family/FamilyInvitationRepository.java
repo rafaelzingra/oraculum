@@ -44,6 +44,32 @@ public class FamilyInvitationRepository {
                 """, OffsetDateTime.class, UUID.randomUUID(), familyId, tokenHash, createdBy);
     }
 
+    public record ValidInvitation(UUID id, UUID familyId, String familyName, OffsetDateTime expiresAt) {
+    }
+
+    /** Convite que ainda vale: ativo e não expirado (Solutions, Persistência). */
+    public Optional<ValidInvitation> findValid(String tokenHash, boolean forUpdate) {
+        return jdbc.query("""
+                SELECT i.id, i.family_id, f.name, i.expires_at
+                FROM family_invitation i
+                JOIN family f ON f.id = i.family_id
+                WHERE i.token_hash = ? AND i.status = 'ACTIVE' AND i.expires_at > CURRENT_TIMESTAMP
+                """ + (forUpdate ? " FOR UPDATE OF i" : ""),
+                (rs, rowNum) -> new ValidInvitation(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("family_id", UUID.class),
+                        rs.getString("name"),
+                        rs.getObject("expires_at", OffsetDateTime.class)),
+                tokenHash).stream().findFirst();
+    }
+
+    public void markAccepted(UUID invitationId, UUID userId) {
+        jdbc.update("""
+                UPDATE family_invitation SET status = 'ACCEPTED', accepted_by = ?, accepted_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND status = 'ACTIVE'
+                """, userId, invitationId);
+    }
+
     public Optional<OffsetDateTime> activeExpiry(UUID familyId) {
         return jdbc.queryForList("""
                 SELECT expires_at FROM family_invitation

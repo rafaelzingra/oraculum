@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,43 @@ public class FamilyInvitationService {
         String token = InvitationToken.generate();
         OffsetDateTime expiresAt = invitations.insert(family.id(), InvitationToken.hash(token), userId);
         return new GeneratedInvitation(token, expiresAt);
+    }
+
+    public record OpenedInvitation(String familyName, OffsetDateTime expiresAt) {
+    }
+
+    /** Pública: só o nome da família e a validade; qualquer convite que não vale tem a mesma resposta (FR-010). */
+    public OpenedInvitation lookup(String token) {
+        return invitations.findValid(InvitationToken.hash(token), false)
+                .map(invitation -> new OpenedInvitation(invitation.familyName(), invitation.expiresAt()))
+                .orElseThrow(InvitationException::invalid);
+    }
+
+    /**
+     * Aceitação atômica (Solutions, Transações): trava a família do convite, relê o convite com lock, confere
+     * família do usuário e limite, cria o vínculo e consome o convite. A segunda aceitação concorrente encontra o
+     * convite já usado.
+     */
+    @Transactional
+    public Family accept(UUID userId, String token) {
+        String hash = InvitationToken.hash(token);
+        UUID familyId = invitations.findValid(hash, false).orElseThrow(InvitationException::invalid).familyId();
+        families.lockFamily(familyId);
+        FamilyInvitationRepository.ValidInvitation invitation = invitations.findValid(hash, true)
+                .orElseThrow(InvitationException::invalid);
+        if (families.existsByUserId(userId)) {
+            throw InvitationException.alreadyInFamily();
+        }
+        if (invitations.countUsers(invitation.familyId()) >= MAX_USERS) {
+            throw InvitationException.familyFull();
+        }
+        try {
+            families.associate(userId, invitation.familyId());
+        } catch (DuplicateKeyException exception) {
+            throw InvitationException.alreadyInFamily();
+        }
+        invitations.markAccepted(invitation.id(), userId);
+        return families.findByUserId(userId).orElseThrow(() -> new IllegalStateException("Falha ao associar a família."));
     }
 
     public Optional<OffsetDateTime> activeExpiry(UUID userId) {

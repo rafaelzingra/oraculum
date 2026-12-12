@@ -1,10 +1,13 @@
 package com.oraculum.backend.family;
 
+import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/families")
 public class FamilyInvitationController {
     private final FamilyInvitationService invitations;
+    private final ObjectMapper json;
 
-    public FamilyInvitationController(FamilyInvitationService invitations) {
+    public FamilyInvitationController(FamilyInvitationService invitations, ObjectMapper json) {
         this.invitations = invitations;
+        this.json = json;
+    }
+
+    public record OpenedInvitationResponse(String familyName, String expiresAt) {
     }
 
     public record InvitationResponse(String token, String expiresAt) {
@@ -74,6 +82,46 @@ public class FamilyInvitationController {
             return ResponseEntity.ok(users);
         } catch (InvitationException exception) {
             return rejected(exception);
+        }
+    }
+
+    /** Público: abre o convite antes do login (Spec US2-1). O token vem no corpo, fora de URLs e logs (K2). */
+    @PostMapping("/invitations/lookup")
+    public ResponseEntity<?> lookup(HttpServletRequest request, @RequestBody(required = false) String body) {
+        String token = tokenOf(request, body);
+        if (token == null) return invalidRequest();
+        try {
+            FamilyInvitationService.OpenedInvitation opened = invitations.lookup(token);
+            return ResponseEntity.ok(new OpenedInvitationResponse(opened.familyName(), iso(opened.expiresAt())));
+        } catch (InvitationException exception) {
+            return rejected(exception);
+        }
+    }
+
+    @PostMapping("/invitations/accept")
+    public ResponseEntity<?> accept(Authentication authentication, HttpServletRequest request,
+                                    @RequestBody(required = false) String body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        String token = tokenOf(request, body);
+        if (token == null) return invalidRequest();
+        try {
+            Family family = invitations.accept(userId, token);
+            return ResponseEntity.ok(new FamilyDtos.FamilyResponse(family.id().toString(), family.name()));
+        } catch (InvitationException exception) {
+            return rejected(exception);
+        }
+    }
+
+    /** Corpo exatamente {"token": "<texto>"}, sem query string. */
+    private String tokenOf(HttpServletRequest request, String body) {
+        if (!request.getParameterMap().isEmpty() || body == null) return null;
+        try {
+            JsonNode node = json.readTree(body);
+            if (node == null || !node.isObject() || node.size() != 1 || !node.path("token").isTextual()) return null;
+            return node.get("token").textValue();
+        } catch (IOException exception) {
+            return null;
         }
     }
 
