@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  createInvitation, formatExpiry, getActiveInvitation, invitationLink, listFamilyUsers,
+  createInvitation, formatExpiry, getActiveInvitation, invitationLink, listFamilyUsers, revokeInvitation,
 } from '../services/invitation'
 import type { FamilyUser, GeneratedInvitation, Loaded } from '../types/invitation'
 import { Button, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
@@ -35,28 +35,47 @@ export function FamilyAccess() {
     return () => { cancelled = true }
   }, [])
 
-  async function generate() {
+  async function exclusive(action: () => Promise<void>) {
     if (pending.current) return
     pending.current = true
     setBusy(true)
     setNotice(null)
     try {
-      const result = await createInvitation()
-      if (result.outcome === 'success') {
-        setGenerated(result.value)
-        setActive({ ok: true, value: { expiresAt: result.value.expiresAt } })
-      } else {
-        setGenerated(null)
-        setNotice(result.outcome === 'full'
-          ? { text: `Your family already has ${MAX_USERS} people with access.`, tone: 'error' }
-          : { text: result.message, tone: 'error' })
-        await refresh()
-      }
+      await action()
     } finally {
       pending.current = false
       setBusy(false)
     }
   }
+
+  /** US3: o convite deixa de valer na hora e some da tela. */
+  const revoke = () => exclusive(async () => {
+    const result = await revokeInvitation()
+    if (result.ok) {
+      setGenerated(null)
+      setActive({ ok: true, value: null })
+      setNotice({ text: 'Invitation invalidated. The link no longer works.', tone: 'success' })
+    } else {
+      setNotice({ text: result.message, tone: 'error' })
+      setGenerated(null)
+      await refresh()
+    }
+  })
+
+  /** Gerar um novo convite invalida o anterior no backend (US3-2). */
+  const generate = () => exclusive(async () => {
+    const result = await createInvitation()
+    if (result.outcome === 'success') {
+      setGenerated(result.value)
+      setActive({ ok: true, value: { expiresAt: result.value.expiresAt } })
+    } else {
+      setGenerated(null)
+      setNotice(result.outcome === 'full'
+        ? { text: `Your family already has ${MAX_USERS} people with access.`, tone: 'error' }
+        : { text: result.message, tone: 'error' })
+      await refresh()
+    }
+  })
 
   async function copy(link: string) {
     try {
@@ -76,6 +95,12 @@ export function FamilyAccess() {
   }
 
   const full = users?.ok === true && users.value.length >= MAX_USERS
+  const manage = (
+    <div className="form-actions">
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void generate()}>Generate new link</Button>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void revoke()}>Invalidate</Button>
+    </div>
+  )
 
   return (
     <Panel id="access" className="family-access">
@@ -103,11 +128,15 @@ export function FamilyAccess() {
                 <Button type="button" variant="secondary" onClick={() => void share(invitationLink(generated.token))}>Share link</Button>
               )}
             </div>
+            {manage}
           </div>
         ) : active === null ? <Message>Loading invitation...</Message> : !active.ok ? (
           <Message tone="error">{active.message}</Message>
         ) : active.value ? (
-          <Message>An invitation link is active until {formatExpiry(active.value.expiresAt)}. The link is shown only when it is created.</Message>
+          <div className="form">
+            <Message>An invitation link is active until {formatExpiry(active.value.expiresAt)}. The link is shown only when it is created.</Message>
+            {manage}
+          </div>
         ) : (
           <div className="form-actions">
             <Button type="button" disabled={busy || users === null || !users.ok} onClick={() => void generate()}>Invite person</Button>

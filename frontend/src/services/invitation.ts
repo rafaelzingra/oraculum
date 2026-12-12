@@ -149,3 +149,15 @@ export async function acceptInvitation(token: string): Promise<AcceptResult> {
   }
   return { outcome: 'unknown', authExpired: false }
 }
+
+/** Invalida o convite ativo; `204` também quando não havia convite (Solutions, Contrato da API). */
+export async function revokeInvitation(): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const response = await fetch('/families/me/invitations/active', { method: 'DELETE' })
+    if (response.status === 204) return { ok: true }
+    if (response.status === 401 || response.status === 403) return { ok: false, message: 'Please sign in again.' }
+  } catch {
+    // Sem resposta: a tela recarrega o convite ativo para mostrar o estado real.
+  }
+  return { ok: false, message: 'Could not invalidate the invitation.' }
+}

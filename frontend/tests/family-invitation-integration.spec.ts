@@ -45,3 +45,30 @@ test('a second local account joins by the link and shares the same data', async 
     await guest.close()
   }
 })
+
+test('invalidated and replaced links stop working', async ({ page, browser, baseURL }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await signUp(page, 'revoker')
+  expect((await page.request.post('/families', { data: { name: 'Revoke family' } })).ok()).toBe(true)
+  await page.goto('/')
+  const field = page.getByLabel('Invitation link')
+  await page.getByRole('button', { name: 'Invite person' }).click()
+  const replaced = await field.inputValue()
+  await page.getByRole('button', { name: 'Generate new link' }).click()
+  await expect(field).not.toHaveValue(replaced)
+  const invalidated = await field.inputValue()
+  await page.getByRole('button', { name: 'Invalidate' }).click()
+  await expect(page.getByRole('button', { name: 'Invite person' })).toBeVisible()
+
+  const visitor = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 } })
+  try {
+    const visitorPage = await visitor.newPage()
+    for (const link of [replaced, invalidated]) {
+      await visitorPage.goto(link)
+      await expect(visitorPage.getByText('This invitation is no longer valid. Ask for a new link.')).toBeVisible()
+      await expect(visitorPage.getByText('Revoke family')).toHaveCount(0)
+    }
+  } finally {
+    await visitor.close()
+  }
+})
