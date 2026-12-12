@@ -246,9 +246,12 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
 | 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
 | 016 | Market History | ✅ Concluída |  |
-| 017 | Receipt Import | 📝 Somente spec | Spec completa para leitura do QR da NFC-e em `specs/017-receipt-import`; liberada para implementação. Cadastro automático de produtos a partir do cupom na 034. |
+| 017 | Receipt Import | ✅ Concluída | Leitura do QR da NFC-e (PR #76). Cadastro automático de produtos a partir do cupom na 034. |
+| 018 | Family Invitation | ✅ Concluída | PR #85. |
+| 019 | Catalog & Store Management | ✅ Concluída | PR #87. |
+| 034 | Receipt Product Auto-Registration | 🚧 Em especificação | Spec em revisão em `spec/034-receipt-product-auto-registration`. |
 
-Features 018 a 034: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap.
+Features 020 a 033: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap.
 
 Atualizado em 2026-12-12.
 
@@ -272,9 +275,9 @@ As features concluídas estão descritas nas suas specs em `specs/`. As specs im
 
 ---
 
-## Em andamento
+## Feature antecipada
 
-A 017 foi antecipada e é implementada antes da Fase A, porque não depende de nenhuma feature planejada.
+A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque não dependia de nenhuma feature planejada.
 
 ### Feature 017 - Receipt Import
 
