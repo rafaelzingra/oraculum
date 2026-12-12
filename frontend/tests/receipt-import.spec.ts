@@ -3,6 +3,7 @@ import { openShopping } from './helpers'
 
 const qrImage = 'tests/fixtures/receipt-qr.png'
 const noQrImage = 'tests/fixtures/receipt-no-qr.png'
+const thermalQrImage = 'tests/fixtures/receipt-qr-thermal.png'
 const accessKey = '35261212345678000195650010000001231123456784'
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
 const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'Food', unit: 'unidade' }
@@ -152,6 +153,15 @@ test.describe('US1 — import a receipt by its QR code', () => {
     await expect(page.getByTestId('receipt-line')).toHaveCount(0)
     await expect(page.getByLabel('Take photo')).toBeAttached()
     expect(writes).toHaveLength(0)
+  })
+
+  // QR sintético com falhas de impressão térmica (furos e riscos nos módulos), como em cupons reais amassados.
+  test('reads a QR code with thermal printing gaps', async ({ page }) => {
+    const { drafts } = await setup(page)
+    await page.getByLabel('Take photo').setInputFiles(thermalQrImage)
+    await expect(page.getByTestId('receipt-line')).toHaveCount(4)
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0]).toContain(`p=${accessKey}|2|1|1|`)
   })
 })
 
