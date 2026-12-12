@@ -33,7 +33,7 @@ test('pull requests classify changes before selecting the applicable gates', asy
   assert.match(ci.jobs.documentation.if, /needs\.classify\.outputs\.scope == 'docs'/)
   assert.match(JSON.stringify(ci.jobs.documentation.steps), /git diff --check/)
   for (const job of ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests',
-    'playwright', 'eslint', 'checkstyle', 'spotless', 'results']) {
+    'playwright', 'results']) {
     assert.ok(ci.jobs[job], `Missing required PR job: ${job}`)
     if (job !== 'results') {
       assert.deepEqual(ci.jobs[job].needs, ['classify'])
@@ -41,17 +41,28 @@ test('pull requests classify changes before selecting the applicable gates', asy
       assert.match(ci.jobs[job].if, /needs\.classify\.outputs\.scope == 'full'/)
     }
   }
+  for (const job of ['eslint', 'checkstyle', 'spotless']) assert.equal(ci.jobs[job], undefined)
+  const frontend = JSON.stringify(ci.jobs.frontend_build.steps)
+  assert.match(frontend, /npm run build/)
+  assert.match(frontend, /npm run lint:eslint/)
+  assert.match(frontend, /npm audit --omit=dev --audit-level=high/)
+  const backend = JSON.stringify(ci.jobs.backend_build.steps)
+  for (const goal of ['spotless:check', 'checkstyle:check', 'package']) assert.match(backend, new RegExp(goal))
   assert.equal(ci.jobs.pending, undefined)
   assert.deepEqual(ci.jobs.results.needs, [
     'classify', 'documentation', 'frontend_build', 'backend_build', 'unit_tests', 'integration_tests',
-    'playwright', 'eslint', 'checkstyle', 'spotless',
+    'playwright',
   ])
   assert.match(JSON.stringify(ci.jobs.results), /always\(\)/)
 })
 
-test('develop pushes run builds and tests', async () => {
+test('develop pushes are classified and run builds and tests', async () => {
   const ci = await workflow()
   assert.deepEqual(ci.on.push.branches, ['develop'])
+  const classify = JSON.stringify(ci.jobs.classify)
+  assert.match(classify, /github\.event\.before/)
+  for (const step of ci.jobs.classify.steps) assert.equal(step.if, undefined)
+  assert.doesNotMatch(ci.jobs.documentation.if, /pull_request/)
   assert.equal(ci.on.push.paths, undefined)
   assert.equal(ci.on.push['paths-ignore'], undefined)
   for (const job of ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright']) {
@@ -68,10 +79,16 @@ test('classification permits only complete, non-executable documentation changes
   assert.equal(classifyRawDiff(record('A', 'specs/007/spec.md', '000000')), 'docs')
   assert.equal(classifyRawDiff(record('D', 'README.md', '100644', '000000')), 'docs')
   assert.equal(classifyRawDiff(record('M', 'frontend/README.md')), 'docs')
+  assert.equal(classifyRawDiff(record('M', '.github/copilot-instructions.md')), 'docs')
+  assert.equal(classifyRawDiff(record('M', '.github/skills/speckit-implement/SKILL.md')), 'docs')
+  assert.equal(classifyRawDiff(record('M', '.specify/memory/constitution.md')), 'docs')
   for (const raw of [
     '',
     record('M', 'docs/guide.md') + record('M', 'frontend/src/app.ts'),
     record('M', '.github/workflows/ci.yml'),
+    record('M', '.github/workflows/notes.md'),
+    record('M', '.github/dependabot.yml'),
+    record('M', '.specify/scripts/powershell/common.ps1'),
     record('M', 'frontend/package-lock.json'),
     record('M', 'unknown.md'),
     record('M', 'docs/link.md', '100644', '120000'),

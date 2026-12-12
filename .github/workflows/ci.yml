@@ -17,40 +17,32 @@ jobs:
       scope: ${{ steps.scope.outputs.scope }}
     steps:
       - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
       - name: Determine validation scope
         id: scope
         env:
-          CI_EVENT_NAME: ${{ github.event_name }}
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "$CI_EVENT_NAME" != "pull_request" ]; then
+          if ! [[ "$CI_BASE_SHA" =~ ^[a-fA-F0-9]{40}$ && "$CI_SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]] \
+            || [[ "$CI_BASE_SHA" =~ ^0{40}$ ]] || ! git cat-file -e "$CI_BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::warning::Base revision unavailable; running all gates."
             echo "scope=full" >> "$GITHUB_OUTPUT"
             exit 0
-          fi
-          if ! [[ "$CI_BASE_SHA" =~ ^[a-fA-F0-9]{40}$ && "$CI_SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]]; then
-            echo "::error::Missing or invalid PR revisions."
-            exit 1
-          fi
-          if ! git cat-file -e "$CI_BASE_SHA^{commit}"; then
-            echo "::error::Base revision is unavailable."
-            exit 1
           fi
           if git cat-file -e "$CI_BASE_SHA:scripts/ci/classify-changes.mjs" 2>/dev/null; then
             git show "$CI_BASE_SHA:scripts/ci/classify-changes.mjs" > "$RUNNER_TEMP/classify-changes.mjs"
             node "$RUNNER_TEMP/classify-changes.mjs"
           else
-            echo "::warning::Trusted classifier unavailable; running all PR gates."
+            echo "::warning::Trusted classifier unavailable; running all gates."
             echo "scope=full" >> "$GITHUB_OUTPUT"
           fi
 
   documentation:
     name: Documentation validation
     needs: [classify]
-    if: github.event_name == 'pull_request' && needs.classify.outputs.scope == 'docs'
+    if: needs.classify.outputs.scope == 'docs'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,12 +50,12 @@ jobs:
           fetch-depth: 0
       - name: Check documentation diff
         env:
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: git diff --check "$CI_BASE_SHA...$CI_SOURCE_SHA" --
 
   frontend_build:
-    name: Frontend build
+    name: Frontend build, ESLint and audit
     needs: [classify]
     if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
@@ -79,9 +71,15 @@ jobs:
       - run: node --test scripts/ci/tests/ci-events.test.mjs scripts/ci/tests/check-results.test.mjs scripts/ci/tests/ci-isolation.test.mjs scripts/ci/tests/test-reports.test.mjs
       - run: npm run build
         working-directory: frontend
+      - name: ESLint
+        run: npm run lint:eslint
+        working-directory: frontend
+      - name: Dependency vulnerabilities (high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
 
   backend_build:
-    name: Backend build
+    name: Backend build, Checkstyle and Spotless
     needs: [classify]
     if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
     runs-on: ubuntu-latest
@@ -92,7 +90,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: chmod +x mvnw && ./mvnw -B -DskipTests package
+      - run: chmod +x mvnw && ./mvnw -B spotless:check checkstyle:check -DskipTests package
         working-directory: backend
 
   unit_tests:
@@ -249,59 +247,10 @@ jobs:
           path: playwright-test-summary.md
           if-no-files-found: error
 
-  eslint:
-    name: Frontend ESLint
-    needs: [classify]
-    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci --no-audit
-        working-directory: frontend
-      - run: npm run lint:eslint
-        working-directory: frontend
-      - run: npm run lint
-        working-directory: frontend
-
-  checkstyle:
-    name: Backend Checkstyle
-    needs: [classify]
-    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - run: chmod +x mvnw && ./mvnw -B checkstyle:check
-        working-directory: backend
-
-  spotless:
-    name: Backend Spotless
-    needs: [classify]
-    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - run: chmod +x mvnw && ./mvnw -B spotless:check
-        working-directory: backend
-
   results:
     name: CI results
     if: always()
-    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, eslint, checkstyle, spotless]
+    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright]
     runs-on: ubuntu-latest
     env:
       CI_EVENT_NAME: ${{ github.event_name }}

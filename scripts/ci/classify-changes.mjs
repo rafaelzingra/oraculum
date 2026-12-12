@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url'
 const sha = /^[a-f0-9]{40}$/i
 const documentPath = (path) =>
   path === 'README.md' || path === 'frontend/README.md' || path === 'backend/HELP.md' ||
-  /^(docs|specs)\/.+\.md$/.test(path)
+  /^(docs|specs|\.specify)\/.+\.md$/.test(path) ||
+  (/^\.github\/.+\.md$/.test(path) && !path.startsWith('.github/workflows/'))
 
 export function classifyRawDiff(raw) {
   if (!raw || !raw.endsWith('\0')) return 'full'
@@ -37,7 +38,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       process.exitCode = 1
     } else {
       const scope = classifyRawDiff(diff.stdout)
-      console.log(`PR classification: ${scope}; base: ${base}; source: ${head}`)
+      console.log(`Classification: ${scope}; base: ${base}; source: ${head}`)
       if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `scope=${scope}\n`)
     }
   }
