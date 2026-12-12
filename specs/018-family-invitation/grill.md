@@ -2,7 +2,7 @@
 
 **Feature Branch**: `spec/018-family-invitation`
 
-**Status**: Pending decisions
+**Status**: Ready for Solutions
 
 **Base da análise**: [spec.md](spec.md) (aprovada), AI Handbook, Workflow, Context Policy, Product Vision (Feature 018, Guardrails, Core Domain, Authentication Strategy), specs das Features 003 e 005, `docs/ui-guidelines.md`, mock `family.png` e o esquema atual de `user_family`.
 
@@ -20,38 +20,23 @@
 - **D5 - Important**: No máximo um convite válido por família; gerar um novo invalida o anterior (Spec FR-005, US3-2).
 - **D6 - Important**: A aceitação exige confirmação explícita depois de mostrar o nome da família (Spec FR-007).
 
-## Questões em aberto
+## Questões Resolvidas
 
-- **Q1 - Formato do convite** (Spec FR-002):
-  - **A (recomendado)**: só link. Abre direto do aplicativo de mensagens e é o caminho mais curto até a aceitação (SC-001).
-  - B: só código para digitar no app.
-  - C: link e código curto.
-- **Q2 - Validade** (Spec FR-004):
-  - **A (recomendado)**: 7 dias. Cobre a outra pessoa abrir no fim de semana, e o risco de vazamento fica limitado por Q3 e pela invalidação (US3).
-  - B: 48 horas.
-  - C: 24 horas.
-- **Q3 - Uso do convite** (Spec FR-006):
-  - **A (recomendado)**: uso único. Um link encaminhado por engano não deixa mais ninguém entrar depois da primeira aceitação.
-  - B: vários usos dentro da validade.
-- **Q4 - Limite de usuários por família** (Spec FR-009):
-  - **A (recomendado)**: 2 usuários, como no Problema do Product Vision ("a outra pessoa adulta") e no nome da Fase A ("a dois"). Como remover usuário está fora de escopo, um limite baixo evita acessos que depois não podem ser desfeitos. O limite pode subir em outra feature.
-  - B: sem limite.
-  - C: outro limite fixo (exemplo: 5).
-- **Q5 - Quem tem acesso** (Spec FR-014):
-  - **A (recomendado)**: a tela da família lista os usuários com acesso (email da conta), só para leitura. Sem isso, nenhum dos dois consegue confirmar que a aceitação aconteceu nem ver quem enxerga os dados.
-  - B: não mostrar.
-- **Q6 - Convidado que já criou uma família** (Spec US2-5):
-  - **A (recomendado)**: sempre recusar, como a spec define. O produto ainda não está em produção (Feature 024), então hoje ninguém além do Rafael tem família, e o caso não acontece no primeiro uso.
-  - B: aceitar quando a família do convidado não tem nenhum dado, descartando essa família. Isso se aproxima da "troca entre famílias" que está fora de escopo, por isso precisa de decisão explícita.
-- **Q7 - Conta local** (Spec, Assumptions):
-  - **A (recomendado)**: uma sessão local já autenticada também pode aceitar. A autenticação local continua implementada, e isso simplifica os testes.
-  - B: exigir login Google na aceitação, mesmo para quem já tem sessão local.
+Rafael escolheu A em todas (Q1 a Q7), incorporadas à spec:
+
+- **Q1 - Formato**: só link (Spec, Decisões de Escopo; FR-002).
+- **Q2 - Validade**: 7 dias, com data e hora de expiração exibidas (FR-004).
+- **Q3 - Uso**: uso único, inclusive com aceitações concorrentes (FR-006; US2-7).
+- **Q4 - Limite**: 2 usuários por família, verificado ao gerar e ao aceitar (FR-009; US1-5, US2-8).
+- **Q5 - Quem tem acesso**: a tela da família lista o email de cada conta vinculada, só para leitura (FR-014; US2-9; Interface).
+- **Q6 - Convidado com família**: sempre recusado, mesmo com a família vazia (Spec, Decisões de Escopo; US2-5).
+- **Q7 - Conta local**: uma sessão local já autenticada pode aceitar; o Google Login é o meio oferecido na tela do convite (Spec, Decisões de Escopo; Edge Cases).
 
 ## Riscos
 
 - **K1 - Critical**: Entrada forçada. Alguém pode mandar o próprio convite para uma vítima, que aceita sem perceber e passa a registrar dados numa família alheia. A mitigação é a confirmação explícita com o nome da família (D6), e ela não pode ser pulada nem automatizada no retorno do login.
-- **K2 - Critical**: Vazamento do link (encaminhamento, histórico, logs, cabeçalho Referer). O valor do convite não pode ser adivinhado (FR-003), vale por tempo limitado (Q2) e, recomendado, uma vez só (Q3). Solutions decide como ele trafega e é guardado para não aparecer em logs nem no Referer.
-- **K3 - Important**: Corrida na aceitação. Duas aceitações simultâneas, ou a mesma pessoa aceitando dois convites, não podem ultrapassar o limite (Q4), usar o convite duas vezes (Q3) nem criar dois vínculos para o mesmo usuário (D2, SC-004).
+- **K2 - Critical**: Vazamento do link (encaminhamento, histórico, logs, cabeçalho Referer). O valor do convite não pode ser adivinhado (FR-003), vale por 7 dias (Q2) e uma vez só (Q3). Solutions decide como ele trafega e é guardado para não aparecer em logs nem no Referer.
+- **K3 - Important**: Corrida na aceitação. Duas aceitações simultâneas, ou a mesma pessoa aceitando dois convites, não podem ultrapassar 2 usuários (Q4), usar o convite duas vezes (Q3) nem criar dois vínculos para o mesmo usuário (D2, SC-004).
 - **K4 - Important**: Retorno do Google Login. O convite precisa sobreviver ao redirecionamento da 005 (FR-012) sem virar um redirecionamento aberto para destino externo.
 - **K5 - Important**: Premissa de isolamento. A spec assume que todas as features já filtram dados pela família do usuário, e não pelo usuário que criou o dado. Uma feature que filtre pelo usuário quebraria o SC-002. Solutions confirma isso, e um E2E com dois usuários cobre todas as áreas.
 - **K6 - Minor**: Outra família não pode descobrir se um convite existe por diferença de resposta ou de tempo (FR-010, US1-4).
@@ -67,4 +52,6 @@
 
 ## Recommendation
 
-**Pending decisions**: Q1 a Q7. Com as respostas incorporadas à spec e sem novas pendências, Solutions, Plan e Tasks seguem numa só parada de revisão (workflow).
+**Ready for Solutions**
+
+Q1 a Q7 foram decididas pelo Rafael e incorporadas à spec, que não tem mais pontos em aberto.

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft
+**Status**: Approved (decisões do Grill incorporadas)
 
 **Input**: Feature 018 do Product Vision: o usuário gera um convite (link ou código) e outra pessoa, entrando com Google, passa a fazer parte da mesma família e vê os mesmos dados.
 
@@ -18,6 +18,11 @@ Hoje cada família tem um único usuário (Feature 003). A outra pessoa adulta d
 - **Sem papéis.** Todos os usuários de uma família têm as mesmas permissões, inclusive para gerar convites (Fora de escopo do Product Vision: papéis e permissões diferentes).
 - **Uma família por usuário** (Decisão tomada). Quem já pertence a uma família não pode aceitar convite de outra. Não há troca, fusão ou saída de família nesta feature.
 - **Entrada com Google** (Decisão tomada). A tela do convite oferece o Google Login da Feature 005 a quem não está autenticado.
+- **Convite por link, válido por 7 dias, uso único** (Grill Q1, Q2, Q3). Quem gerou envia o link pelo canal que preferir.
+- **No máximo 2 usuários por família** (Grill Q4), como no Problema do Product Vision. Remover usuário está fora de escopo, então o limite evita acessos que não podem ser desfeitos.
+- **A tela da família mostra quem tem acesso** (Grill Q5): o email de cada conta vinculada, só para leitura.
+- **Quem já tem família é sempre recusado** (Grill Q6), mesmo que a família dela esteja vazia.
+- **Sessão local também aceita** (Grill Q7): uma pessoa já autenticada com conta local (Feature 002) pode aceitar. O Google Login é o meio de entrada oferecido na tela do convite.
 - Fora de escopo, como no Product Vision: envio de email, papéis, várias famílias por usuário, saída ou remoção de usuário.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -36,7 +41,7 @@ Como usuário de uma família, quero gerar um convite para enviar à outra pesso
 2. **Given** um usuário com família, **When** ele copia o convite, **Then** o conteúdo copiado basta para outra pessoa chegar à aceitação, sem outra informação.
 3. **Given** um usuário sem família, **When** ele tenta gerar um convite, **Then** a operação é recusada.
 4. **Given** um usuário de outra família, **When** ele tenta consultar ou invalidar o convite, **Then** a operação é recusada sem revelar se o convite existe.
-5. **Given** a família atingiu o limite de usuários, **When** um usuário tenta gerar um convite, **Then** a operação é recusada com o motivo. [NEEDS CLARIFICATION: limite de usuários por família, ver FR-009]
+5. **Given** a família já tem 2 usuários, **When** um usuário tenta gerar um convite, **Then** a operação é recusada com o motivo.
 
 ---
 
@@ -56,7 +61,9 @@ Como pessoa convidada, quero abrir o convite, entrar com Google e confirmar a en
 4. **Given** um convite válido, **When** a pessoa abre o convite e desiste sem confirmar, **Then** nada muda: ela continua sem família e o convite continua válido.
 5. **Given** uma pessoa autenticada que já pertence a uma família (a mesma ou outra), **When** ela abre um convite, **Then** a entrada é recusada com o motivo, e sua família e o convite não mudam.
 6. **Given** um convite expirado, já usado, invalidado ou inexistente, **When** alguém o abre, **Then** vê que o convite não vale mais, sem saber de qual família era, e nada muda.
-7. **Given** duas pessoas aceitando ao mesmo tempo um convite que só pode ser usado uma vez, **When** as duas confirmam, **Then** só uma entra na família. [NEEDS CLARIFICATION: uso único ou múltiplo, ver FR-006]
+7. **Given** duas pessoas aceitando ao mesmo tempo o mesmo convite, **When** as duas confirmam, **Then** só uma entra na família, e a outra vê que o convite não vale mais.
+8. **Given** uma família com 2 usuários e um convite gerado antes de atingir o limite, **When** alguém tenta aceitá-lo, **Then** a entrada é recusada com o motivo e nada muda.
+9. **Given** a aceitação confirmada, **When** qualquer um dos dois usuários abre a tela da família, **Then** vê os emails das duas contas com acesso.
 
 ---
 
@@ -80,7 +87,7 @@ Como usuário da família, quero invalidar um convite que enviei por engano ou p
 - Pessoa não autenticada que desiste do Google Login: volta ao convite sem nada alterado.
 - Convite que expira entre a abertura e a confirmação: a confirmação é recusada como convite que não vale mais.
 - O usuário que gerou o convite abre o próprio convite: recusado, porque já pertence à família.
-- Pessoa que entrou com conta local (Feature 002) e já está autenticada: o convite trata a sessão existente como qualquer usuário autenticado (ver Assumptions).
+- Pessoa que entrou com conta local (Feature 002) e já está autenticada: o convite trata a sessão existente como qualquer usuário autenticado (Grill Q7).
 - Duplo clique ou reenvio na confirmação: no máximo um vínculo é criado.
 - Falha ao confirmar (rede, servidor): a pessoa não é informada de que entrou sem o vínculo ter sido gravado. Uma nova tentativa não cria vínculo duplicado.
 - Dois usuários editando o mesmo dado ao mesmo tempo seguem as regras das features que já existem. Esta feature não cria tratamento novo de concorrência entre usuários.
@@ -89,29 +96,29 @@ Como usuário da família, quero invalidar um convite que enviei por engano ou p
 
 - **Tela de referência**: `docs/ui/mocks/family.png`. O convite é uma ação nova na área de membros da tela da família. O mock não define o visual dessa ação.
 - **Ações principais**:
-  - Tela da família: "Convidar pessoa" gera o convite e mostra o convite ativo com a validade, "Copiar" e "Invalidar".
+  - Tela da família: "Convidar pessoa" gera o convite e mostra o link ativo com a validade, "Copiar link" e "Invalidar". Quando a família já tem 2 usuários, "Convidar pessoa" não aparece e a tela explica o limite. A lista "Pessoas com acesso" mostra o email de cada conta vinculada.
   - Tela do convite: nome da família, "Entrar com Google" (se não autenticado), "Entrar na família" (confirmar) e "Agora não".
-- **Estados**: tela da família sem convite ativo, gerando e com erro ao gerar. Tela do convite carregando, válido, inválido (expirado, usado, invalidado ou inexistente, com uma única mensagem), recusado porque a pessoa já tem família e erro ao confirmar. Erro nunca aparece como "sem convite".
-- **Celular**: a tela do convite funciona a partir de 360 px, com "Entrar na família" como ação principal em destaque. "Copiar" usa a área de transferência e, quando o navegador oferece, o compartilhamento nativo do celular.
+- **Estados**: tela da família sem convite ativo, gerando, com erro ao gerar e com o limite de usuários atingido; lista de acesso carregando e com erro. Tela do convite carregando, válido, inválido (expirado, usado, invalidado ou inexistente, com uma única mensagem), recusado porque a pessoa já tem família, recusado porque a família atingiu o limite e erro ao confirmar. Erro nunca aparece como "sem convite".
+- **Celular**: a tela do convite funciona a partir de 360 px, com "Entrar na família" como ação principal em destaque. "Copiar link" usa a área de transferência e, quando o navegador oferece, o compartilhamento nativo do celular.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: O sistema DEVE permitir que qualquer usuário de uma família gere um convite para essa família.
-- **FR-002**: O convite DEVE ter o formato [NEEDS CLARIFICATION: link, código para digitar ou ambos] e conter informação suficiente para chegar à aceitação sem outra informação.
+- **FR-002**: O convite DEVE ser um link que leva à tela de aceitação sem outra informação.
 - **FR-003**: O convite DEVE ser impossível de adivinhar e não pode revelar dados da família a quem não o possui.
-- **FR-004**: O convite DEVE expirar depois de [NEEDS CLARIFICATION: validade do convite], e a validade DEVE ser exibida.
+- **FR-004**: O convite DEVE expirar 7 dias depois de gerado, e a data e a hora de expiração DEVEM ser exibidas.
 - **FR-005**: Cada família DEVE ter no máximo um convite válido por vez. Gerar um novo invalida o anterior.
-- **FR-006**: Um convite DEVE poder ser aceito [NEEDS CLARIFICATION: uma única vez ou várias vezes dentro da validade], com aceitações concorrentes respeitando esse limite.
+- **FR-006**: Um convite DEVE poder ser aceito uma única vez, inclusive com aceitações concorrentes. Depois de aceito, passa a ser tratado como convite que não vale mais.
 - **FR-007**: A aceitação DEVE exigir usuário autenticado sem família e confirmação explícita depois de mostrar o nome da família.
 - **FR-008**: A aceitação DEVE associar o usuário à família do convite, dando acesso a todos os dados da família com as mesmas permissões dos demais usuários.
-- **FR-009**: A família DEVE ter no máximo [NEEDS CLARIFICATION: limite de usuários por família, ou sem limite] usuários. Gerar ou aceitar convite além do limite é recusado.
+- **FR-009**: A família DEVE ter no máximo 2 usuários. Gerar convite com 2 usuários na família é recusado, e aceitar um convite que levaria a família além de 2 usuários é recusado com o motivo.
 - **FR-010**: O sistema DEVE recusar convite expirado, usado, invalidado ou inexistente com a mesma resposta, sem indicar qual é o caso nem a família.
 - **FR-011**: Usuários da família DEVEM poder invalidar o convite ativo.
 - **FR-012**: A tela do convite DEVE oferecer o Google Login a quem não está autenticado e retornar ao convite depois do login, sem perder o convite.
 - **FR-013**: Aceitar um convite NÃO DEVE criar, alterar ou associar Membros da família.
-- **FR-014**: A tela da família DEVE [NEEDS CLARIFICATION: mostrar ou não quais usuários (contas) têm acesso à família].
+- **FR-014**: A tela da família DEVE mostrar, só para leitura, o email de cada conta vinculada à família, visível para os usuários dessa família e para ninguém mais.
 - **FR-015**: Nenhum dado de outra família DEVE ser acessível por meio de convite, inclusive o nome da família de um convite inválido.
 
 ### Key Entities
@@ -131,7 +138,6 @@ Como usuário da família, quero invalidar um convite que enviei por engano ou p
 
 ## Assumptions
 
-- O Google Login da Feature 005 continua sendo o meio de entrada oferecido. Uma pessoa que já está autenticada com conta local (Feature 002) pode aceitar, porque a autenticação local continua implementada (Product Vision, Authentication Strategy) e não há regra que a exclua.
 - O compartilhamento do convite é feito pela própria pessoa, fora do Oraculum (copiar e colar ou compartilhamento nativo). Não há envio de email.
 - As features existentes já filtram todos os dados pela família do usuário autenticado. Por isso, um segundo usuário vê os mesmos dados sem mudar nenhuma delas.
 - A edição da família (Feature 010) passa a valer para qualquer usuário da família, sem regra nova.
