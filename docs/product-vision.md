@@ -246,9 +246,9 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
 | 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
 | 016 | Market History | ✅ Concluída |  |
-| 017 | Receipt Import | 📝 Somente spec | Spec completa para leitura do QR da NFC-e em `specs/017-receipt-import`; liberada para implementação. |
+| 017 | Receipt Import | 📝 Somente spec | Spec completa para leitura do QR da NFC-e em `specs/017-receipt-import`; liberada para implementação. Cadastro automático de produtos a partir do cupom na 034. |
 
-Features 018 a 033: ⬜ Planejadas.
+Features 018 a 034: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap.
 
 Atualizado em 2026-12-12.
 
@@ -303,10 +303,19 @@ A 017 foi antecipada e é implementada antes da Fase A, porque não depende de n
 
 - **Problema:** produtos e mercados cadastrados errado não podem ser corrigidos, e a categoria em texto livre impede agrupar gastos.
 - **Resultado esperado:** editar e excluir produtos e mercados; categoria escolhida de uma lista padronizada de categorias de supermercado.
-- **Fora de escopo:** categorias personalizadas pelo usuário, mescla de produtos duplicados, endereço ou dados fiscais do mercado.
+- **Fora de escopo:** categorias personalizadas pelo usuário, mescla de produtos duplicados, cadastro automático de produtos a partir do cupom (034), endereço ou dados fiscais do mercado.
 - **Depende de:** 011, 013.
 - **Decisões tomadas:** nenhuma.
 - **Interface:** sem mock; seguir `docs/ui-guidelines.md`.
+
+### Feature 034 - Receipt Product Auto-Registration
+
+- **Problema:** na primeira importação de um cupom (017), cada item precisa ser associado a um produto existente ou cadastrado à mão, um por vez; um cupom de 30 itens exige 30 cadastros ou associações. Um cadastro automático simples duplicaria o mesmo produto a cada mercado, porque a descrição é texto livre de cada varejista e a página pública da SEFAZ-SP mostra só o código interno do mercado, não o código de barras.
+- **Resultado esperado:** ao revisar o rascunho do cupom, os itens sem produto associado vêm marcados para cadastro automático. O produto criado recebe só os campos do catálogo da 011: nome a partir da descrição, unidade pela equivalência da 017 (UN, KG, G, L, ML) e categoria sugerida da lista padronizada da 019, confirmada pela pessoa. Quantidade, peso e preço vão para o item da compra, como já acontece na 017. Antes de criar, o sistema sugere produtos da família com nome parecido, e a pessoa escolhe entre usar o existente ou criar um novo. Tudo é gravado numa única confirmação, junto com as associações de descrição da 017.
+- **Fora de escopo:** base externa de produtos ou código de barras (Cosmos e similares), leitura do XML da NFC-e, associação pelo par mercado + código interno do item, mescla de produtos já duplicados, associação entre famílias, biblioteca de busca aproximada ou extensão nova no PostgreSQL, serviços pagos.
+- **Depende de:** 017, 019.
+- **Decisões tomadas:** categoria sugerida da lista padronizada da 019 e confirmada pela pessoa, sem categoria padrão provisória; itens sem associação vêm marcados para cadastro automático, com opção de desmarcar e associar a um produto existente; a sugestão de produtos parecidos entra nesta feature, por comparação simples das palavras do nome normalizado entre os produtos da família; a associação por mercado + código interno fica fora, porque a associação por descrição da 017 já resolve compras repetidas no mesmo mercado e o código não ajuda entre mercados.
+- **Interface:** sem mock; tela de revisão do cupom da 017, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 020 - Purchase Management
 
