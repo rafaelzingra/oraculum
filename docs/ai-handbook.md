@@ -600,6 +600,8 @@ O merge deve ser bloqueado quando uma validação obrigatória aplicável falhar
 - Vulnerabilidade crítica for encontrada
 - Vulnerabilidade alta não aprovada for encontrada
 
+Enquanto o repositório for privado no plano gratuito, sem branch protection, o bloqueio é por processo: PR com gate obrigatório falhando não é mergeado. A Feature 008 (bloqueio automático) foi cancelada por esse motivo.
+
 ---
 
 # Definition of Done

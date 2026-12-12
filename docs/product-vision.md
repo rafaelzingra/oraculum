@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Oraculum é uma plataforma de organização familiar que combina planejamento, calendário, compras domésticas, controle de despensa, histórico de preços, inteligência de consumo e assistência por linguagem natural.
+Oraculum é uma plataforma de organização familiar que combina calendário compartilhado, lista de compras, registro de compras por foto do cupom, despensa estimada, histórico de preços, insights de gastos e sugestão de receitas.
 
-O objetivo é centralizar informações do cotidiano familiar em um único lugar, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
+O objetivo é que os adultos responsáveis pela casa tenham a mesma versão dos compromissos e das compras da família em um único lugar, acessível de qualquer lugar e principalmente pelo celular, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
 
 A plataforma evolui gradualmente de um modelo baseado em entrada manual para recursos mais avançados de automação e inteligência artificial, mantendo simplicidade e utilidade como princípios centrais.
 
@@ -20,6 +20,8 @@ A plataforma evolui gradualmente de um modelo baseado em entrada manual para rec
 - Evitar dependência de integrações externas para funcionalidades essenciais.
 - Construir recursos incrementais com valor imediato para os usuários.
 - Manter a família como principal boundary de segurança do sistema.
+- Projetar toda tela para uso no celular, além do desktop (ver `docs/ui-guidelines.md`).
+- Manter custo zero de operação sempre que possível (AWS free tier, sem APIs pagas).
 
 ---
 
@@ -41,7 +43,7 @@ Exemplos:
 - Despensa
 - Histórico de preços
 - Insights
-- Assistentes
+- Receitas
 
 ### Security Boundary
 
@@ -76,90 +78,44 @@ Apenas usuários autenticados administram os membros da família.
 
 ### Objective
 
-Permitir criação e administração da família.
+Permitir criação e administração da família e o uso compartilhado por mais de um usuário.
 
 ### Planned Features
 
-- Criação da família
-- Visualização da família
-- Atualização de dados da família
+- Criação, visualização e atualização da família
 - Gerenciamento de membros
 - Responsável principal
-- Convites futuros para usuários adicionais
+- Convite de usuário adicional para a mesma família
 
 ### Future Scenarios
 
+- Minha esposa e eu vemos os mesmos dados da família?
 - Quem faz parte da família?
-- Quem é o responsável principal?
-- Quantos membros temos cadastrados?
 
 ---
 
-## Module 2 - Shopping & Pantry Management
+## Module 2 - Shopping & Pantry
 
 ### Objective
 
-Controlar compras domésticas, estoque da despensa e gerar inteligência sobre consumo.
+Montar a lista de compras, registrar o que foi comprado com o mínimo de digitação e, a partir das compras, estimar a despensa e sugerir o que precisa entrar na próxima compra.
 
 ### Planned Features
 
-#### Product Catalog
-
-- Cadastro de produtos
-- Categorias
-- Unidades de medida
-
-#### Shopping List
-
-- Lista de compras
-- Itens recorrentes
-- Controle de status dos itens
-
-#### Stores
-
-- Cadastro de mercados
-- Cadastro de estabelecimentos
-
-#### Purchase Registration
-
-- Registro manual de compras
-- Associação ao estabelecimento
-- Controle de quantidade
-- Controle de preço
-
-#### Pantry Control
-
-- Produtos disponíveis
-- Quantidade estimada
-- Última compra
-- Movimentação de estoque
-
-#### Receipt OCR
-
-- Upload de cupom fiscal
-- Extração automática de produtos
-- Extração automática de preços
-
-#### Price History
-
-- Histórico de preços
-- Evolução de preços
-- Comparação entre mercados
-
-#### Consumption Intelligence
-
-- Produtos mais consumidos
-- Produtos essenciais
-- Produtos esquecidos
-- Produtos próximos de acabar
+- Catálogo de produtos com categorias padronizadas
+- Mercados
+- Lista de compras única da família, com itens adicionados manualmente, itens fixos e itens sugeridos
+- Registro de compras manual e por foto do cupom fiscal impresso
+- Correção e exclusão de cadastros e compras
+- Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
+- Sugestão automática de itens frequentes e de itens acabando na lista
 
 ### Future Scenarios
 
-- Tenho leite em casa?
-- Quando comprei café pela última vez?
-- Qual mercado possui melhor histórico de preço para arroz?
-- Quais produtos estão faltando?
+- O que preciso comprar?
 - O que está acabando?
+- Quando comprei café pela última vez?
+- Registrar a compra de hoje tirando foto do cupom.
 
 ---
 
@@ -167,123 +123,81 @@ Controlar compras domésticas, estoque da despensa e gerar inteligência sobre c
 
 ### Objective
 
-Centralizar eventos e compromissos da família.
+Ter o calendário da família dentro do app, com a mesma versão para os usuários da família, usando o Google Calendar como armazenamento e para notificações.
 
 ### Planned Features
 
-- Cadastro de eventos
-- Visualização em calendário
-- Cadastro de aniversários
-- Cadastro de datas importantes
-- Eventos recorrentes básicos
+- Visualização em calendário dos compromissos da família
+- Criação de compromissos pelo app
+- Aniversários dos membros da família
+- Feriados
+- Lembretes recorrentes de contas a pagar (sem valores)
 
 ### Calendar Integration
 
-A única integração de calendário suportada será:
-
-- Google Calendar
+A única integração de calendário suportada é o Google Calendar. Os eventos ficam armazenados no Google Calendar; o app não mantém cópia própria nem sincronização bidirecional.
 
 ### Future Scenarios
 
-- Quais compromissos tenho hoje?
-- Existem aniversários esta semana?
-- Quais eventos estão agendados para sábado?
-- Criar compromisso diretamente pela aplicação
+- Quais compromissos temos esta semana?
+- Existe aniversário ou feriado próximo?
+- Quando vence a conta de luz?
 
 ---
 
-## Module 4 - Family Insights
+## Module 4 - Dashboard & Insights
 
 ### Objective
 
-Gerar inteligência baseada nos dados coletados pela própria família.
+Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábitos de compra a partir das compras registradas.
 
 ### Planned Features
 
-- Tendências de consumo
-- Gastos por categoria
-- Gastos por mercado
-- Produtos com aumento de preço
-- Produtos comprados com frequência
-- Evolução de hábitos de compra
+- Dashboard inicial: próximos compromissos, itens na lista, produtos acabando, gasto do mês
+- Gasto total do mês e comparação com o mês anterior
+- Gastos por categoria e por mercado
+- Tendências de preço por produto
+- Produtos comprados em excesso em relação ao histórico
+- Metas de gasto mensais (opcional)
 
 ### Future Scenarios
 
 - Quanto gastamos com supermercado este mês?
-- Qual mercado utilizamos com mais frequência?
+- Em que categoria gastamos mais?
 - O café aumentou de preço?
-- Qual produto está ficando mais caro?
+- Estamos comprando algo além do normal?
 
 ---
 
-## Module 5 - Smart Assistants
+## Module 5 - Recipes
 
 ### Objective
 
-Permitir interação por linguagem natural utilizando os dados da própria família.
+Sugerir receitas usando o que está na despensa, sem custo de operação.
 
 ### Planned Features
 
-- Consulta da despensa
-- Consulta de compras
-- Consulta de calendário
-- Consulta de histórico de preços
-- Respostas em linguagem natural
-
-### Future Scenarios
-
-- Tem arroz em casa?
-- O que preciso comprar?
-- Quais compromissos tenho amanhã?
-- Onde o café está mais barato?
-- Quando foi a última compra de leite?
-
----
-
-## Module 6 - Recipe Assistant
-
-### Objective
-
-Sugerir receitas utilizando os ingredientes disponíveis na despensa.
-
-### Planned Features
-
-- Consulta da despensa
-- Sugestão de receitas
+- Sugestão de receitas com os produtos da despensa
 - Identificação de ingredientes faltantes
-- Aproveitamento de ingredientes disponíveis
 
 ### Future Scenarios
 
 - O que posso cozinhar hoje?
-- O que posso fazer com arroz, frango e cenoura?
-- Quais ingredientes faltam para esta receita?
 
 ---
 
 # Authentication Strategy
 
-## Local Authentication
+Os usuários da família entram com Google Login. A autenticação local (Feature 002) permanece implementada, mas não recebe evolução no roadmap atual; verificação de email, recuperação de senha e administração de contas locais ficam em "A decidir".
 
-A autenticação local permanece suportada.
+O JWT em cookie HttpOnly permanece sendo a representação oficial da sessão da aplicação.
 
-Recursos:
+---
 
-- Registro
-- Login
-- JWT
-- Cookies HttpOnly
-- Controle de sessão
+# Environments
 
-## Federated Authentication
-
-A única autenticação federada suportada será:
-
-- Google Login
-
-A autenticação federada complementa a autenticação local.
-
-O JWT permanece sendo a representação oficial da sessão da aplicação.
+- Desenvolvimento: local (Feature 001).
+- Produção: AWS, dentro do free tier (ver `docs/architecture-vision.md`).
 
 ---
 
@@ -293,12 +207,14 @@ Não fazem parte do escopo atual:
 
 - Marketplace
 - ERP doméstico
-- Controle financeiro completo
+- Controle financeiro completo (pagamento, conciliação ou valores de contas)
 - Compartilhamento público
 - Rede social familiar
 - Multi-organização
 - Multi-tenant
-- Aplicativos móveis nativos
+- Aplicativos móveis nativos (o uso em celular é pelo navegador)
+- Assistentes em linguagem natural
+- APIs ou serviços pagos
 - Integração com Outlook Calendar
 - Integração com Microsoft Login
 
@@ -310,366 +226,227 @@ Não fazem parte do escopo atual:
 
 Esta tabela é a única fonte do status das features. Outros documentos (README, instruções de agentes) devem referenciá-la em vez de copiá-la.
 
-Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação · 📝 Somente spec · ⬜ Planejada.
+Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação · 🔁 Em revisão · 📝 Somente spec · ⬜ Planejada · ⛔ Cancelada · ♻️ Substituída.
 
 | Feature | Nome | Status | Observação |
 |---|---|---|---|
 | 001 | Local Development Environment | ✅ Concluída |  |
-| 002 | Authentication Foundation | ✅ Concluída |  |
+| 002 | Authentication Foundation | ✅ Concluída | Autenticação local sem evolução no roadmap atual. |
 | 003 | Family Foundation | ✅ Concluída |  |
 | 004 | Family Members Foundation | ✅ Concluída |  |
 | 005 | Google Authentication Foundation | ✅ Concluída | Specs em `specs/005-federated-authentication-foundation`. |
 | 006 | Frontend Design Foundation | ✅ Concluída |  |
 | 007 | CI Foundation | ✅ Concluída |  |
-| 008 | Pull Request Quality Gates | 📝 Somente spec | Não implementada; o bloqueio automático de merge ainda não existe (ver spec da 009). |
-| 009 | Security Maintenance & CVE Remediation | ✅ Concluída | Revisão e evidências registradas nas specs, sem efeito prático no repositório: não há `dependabot.yml` nem verificação de CVE no CI. |
+| 008 | Pull Request Quality Gates | ⛔ Cancelada | Sem branch protection enquanto o repositório for privado; os gates rodam no CI por área alterada. |
+| 009 | Security Maintenance & CVE Remediation | ✅ Concluída | Dependabot e verificação de CVE no CI efetivados pelo PR #68. |
 | 010 | Family Management | ✅ Concluída |  |
-| 011 | Product Catalog Foundation | ✅ Concluída |  |
-| 012 | Shopping List Foundation | ✅ Concluída |  |
-| 013 | Store Foundation | ✅ Concluída |  |
-| 014 | Purchase Registration | ✅ Concluída |  |
-| 015 | Pantry Foundation | ✅ Concluída |  |
+| 011 | Product Catalog Foundation | ✅ Concluída | Edição, exclusão e categorias padronizadas na 019. |
+| 012 | Shopping List Foundation | ✅ Concluída | Ciclo da lista evolui na 025. |
+| 013 | Store Foundation | ✅ Concluída | Edição e exclusão na 019. |
+| 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
+| 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
 | 016 | Market History | ✅ Concluída |  |
-| 017 | Receipt OCR Foundation | 🚧 Em especificação | spec, grill, solutions e plan; falta tasks. |
+| 017 | Receipt OCR Foundation | 🔁 Em revisão | Spec, grill, solutions e plan existem; revisar conforme a seção da feature antes das tasks. |
 
-Features 018 a 036: ⬜ Planejadas.
+Features 018 a 033: ⬜ Planejadas.
 
 Atualizado em 2026-12-12.
 
-## Foundations Iniciais
+## Guardrails das features
 
-### Feature 001 - Local Development Environment
+Toda feature planejada tem cinco campos, que a spec deve respeitar:
 
-Objetivo:
+- **Problema:** a situação real da família.
+- **Resultado esperado:** o que o usuário consegue fazer ao final.
+- **Fora de escopo:** o que a spec não deve incluir.
+- **Depende de:** features e decisões anteriores.
+- **Decisões tomadas:** escolhas do Rafael que o agente não pode refazer. O que não estiver decidido e mudar o produto deve ser perguntado no Grill, não decidido pelo agente.
 
-- Configurar React
-- Configurar Spring Boot
-- Configurar PostgreSQL
-- Configurar ambiente local
+- **Interface:** mock de referência em `docs/ui/mocks/`, quando houver tela.
 
-### Feature 002 - Authentication Foundation
+Toda feature com tela segue `docs/ui-guidelines.md` e tem a seção "Interface" na spec. Dados exibidos nos mocks são exemplos, não requisitos.
 
-Objetivo:
+## Features concluídas (001 a 016)
 
-- Registro
-- Login
-- JWT
-- Cookies HttpOnly
-- Controle de sessão
-- Proteção de rotas
+As features concluídas estão descritas nas suas specs em `specs/`. As specs implementadas são registro histórico e não são reescritas; evoluções entram em features novas que as referenciam.
 
 ---
 
-# Priority 1
+## Fase A - Usar de verdade, a dois e no celular
 
-### Feature 003 - Family Foundation
+### Feature 018 - Family Invitation
 
-Objetivo:
+- **Problema:** só uma pessoa usa a família; a outra pessoa adulta da casa não vê os mesmos dados.
+- **Resultado esperado:** o usuário gera um convite (link ou código) e outra pessoa, entrando com Google, passa a fazer parte da mesma família e vê os mesmos dados.
+- **Fora de escopo:** envio de email, papéis e permissões diferentes entre usuários, troca entre várias famílias, saída ou remoção de usuário.
+- **Depende de:** 003, 005.
+- **Decisões tomadas:** os usuários entram com Google; um usuário pertence a uma única família.
+- **Interface:** `family.png` (área de membros; convite é ação nova).
 
-- Criar conceito de família
-- Definir boundary de segurança
-- Associar usuário autenticado à família
-- Permitir criação da primeira família
+### Feature 019 - Catalog & Store Management
 
-### Feature 004 - Family Members Foundation
+- **Problema:** produtos e mercados cadastrados errado não podem ser corrigidos, e a categoria em texto livre impede agrupar gastos.
+- **Resultado esperado:** editar e excluir produtos e mercados; categoria escolhida de uma lista padronizada de categorias de supermercado.
+- **Fora de escopo:** categorias personalizadas pelo usuário, mescla de produtos duplicados, endereço ou dados fiscais do mercado.
+- **Depende de:** 011, 013.
+- **Decisões tomadas:** nenhuma.
+- **Interface:** sem mock; seguir `docs/ui-guidelines.md`.
 
-Objetivo:
+### Feature 020 - Purchase Management
 
-- Gerenciar membros da família
-- Identificar responsáveis
-- Relacionar membros à família
-- Manter membros sem conta própria
+- **Problema:** compras registradas com erro não podem ser corrigidas e a lista de compras realizadas não mostra o total.
+- **Resultado esperado:** editar e excluir compras e seus itens; ver total e quantidade de itens de cada compra (tela "Compras Realizadas" do mock).
+- **Fora de escopo:** descontos, formas de pagamento, impostos.
+- **Depende de:** 014.
+- **Decisões tomadas:** total é derivado dos itens, sem persistência própria.
+- **Interface:** `purchases.png`.
 
-### Feature 005 - Google Authentication Foundation
+### Feature 021 - Mobile Experience
 
-Objetivo:
+- **Problema:** o uso principal é no celular, inclusive dentro do mercado, e as telas foram pensadas para desktop.
+- **Resultado esperado:** navegação, lista de compras e registro de compra usáveis no celular conforme `docs/ui-guidelines.md`.
+- **Fora de escopo:** app nativo, uso offline, notificações push.
+- **Depende de:** 006, 012, 014.
+- **Decisões tomadas:** uso pelo navegador do celular.
+- **Interface:** `shopping_list.png`, `purchases.png` adaptados ao celular.
 
-- Login com Google
-- Associação com usuários existentes
-- Emissão de JWT
-- Integração com autenticação atual
+### Feature 022 - Database Migrations
 
-### Feature 006 - Frontend Design Foundation
+- **Problema:** o schema é recriado por `schema.sql` a cada inicialização; em produção isso arrisca os dados da família.
+- **Resultado esperado:** mudanças de schema versionadas e aplicadas de forma incremental, preservando os dados existentes.
+- **Fora de escopo:** mudança de banco, réplicas, mudanças de modelo de dados de negócio.
+- **Depende de:** nenhuma.
+- **Decisões tomadas:** nenhuma.
 
-Objetivo:
+### Feature 023 - AWS Infrastructure
 
-- Design System inicial
-- Estrutura visual da aplicação
-- Componentes reutilizáveis
-- Layout base
+- **Problema:** não há ambiente de produção.
+- **Resultado esperado:** infraestrutura de produção da `docs/architecture-vision.md` (S3 + CloudFront, EC2 com backend e PostgreSQL em Docker) provisionada por Terraform, com HTTPS, segredos fora do repositório e backup automático do banco.
+- **Fora de escopo:** ambiente de desenvolvimento na AWS, alta disponibilidade, RDS, ECS, Kubernetes, observabilidade além de logs básicos.
+- **Depende de:** 022.
+- **Decisões tomadas:** desenvolvimento local, produção na AWS; conta AWS no free tier legado.
 
-### Feature 007 - CI Foundation
+### Feature 024 - Production Deployment
 
-Objetivo:
-
-- Pipeline de integração contínua
-- Execução automática de validações
-- Padronização de builds
-
-### Feature 008 - Pull Request Quality Gates
-
-Objetivo:
-
-Bloquear merge quando:
-
-- Frontend Build falhar
-- Backend Build falhar
-- Unit Tests falharem
-- Integration Tests falharem
-- Playwright falhar
-- ESLint falhar
-- Checkstyle falhar
-- Spotless falhar
-- Vulnerabilidade crítica for encontrada
-- Vulnerabilidade alta não aprovada for encontrada
-
-Ferramentas obrigatórias:
-
-- GitHub Actions
-- Dependabot
-
-### Feature 009 - Security Maintenance & CVE Remediation
-
-Objetivo:
-
-- Gestão contínua de dependências
-- Correção de vulnerabilidades
-- Atualizações de segurança
-
-### Feature 010 - Family Management
-
-Objetivo:
-
-- Edição da família
-- Administração de membros
-- Dados da família
-- Operações administrativas
+- **Problema:** publicar uma nova versão exige passos manuais.
+- **Resultado esperado:** merge em `main` publica frontend e backend em produção pelo GitHub Actions; proteções básicas ativas (security headers, limite de tentativas de login).
+- **Fora de escopo:** promoção entre ambientes, deploy sem indisponibilidade, rollback automático.
+- **Depende de:** 007, 023.
+- **Decisões tomadas:** só existe o ambiente de produção na AWS.
 
 ---
 
-# Priority 2
+## Fase B - Compras inteligentes
 
-### Feature 011 - Product Catalog Foundation
+### Feature 017 - Receipt OCR (revisão)
 
-Objetivo:
+- **Problema:** digitar cada item da compra é lento.
+- **Resultado esperado:** tirar foto do cupom impresso no celular, revisar o rascunho e confirmar a compra; nas próximas vezes, descrições já associadas a produtos vêm preenchidas e produtos novos podem ser criados no próprio fluxo.
+- **Fora de escopo:** PDF, vários cupons por operação, persistência da imagem, serviços pagos de OCR.
+- **Depende de:** 014, 019, 021, 024 (memória da EC2 em produção).
+- **Decisões tomadas:** cupons impressos comuns de mercados de São Paulo; OCR é o caminho principal; custo zero.
+- **Interface:** sem mock; ação de câmera a partir de `purchases.png`.
+- **Revisão pendente:** a spec atual exclui criação de produtos e não lembra a associação descrição → produto; o Solutions usa Tesseract na mesma EC2 sem avaliar memória e precisão. Revisar spec, grill e solutions antes das tasks.
 
-- Cadastro de produtos
-- Categorias
-- Unidades de medida
+### Feature 025 - Shopping List Cycle
 
-### Feature 012 - Shopping List Foundation
+- **Problema:** a lista não conversa com a compra e precisa ser remontada à mão.
+- **Resultado esperado:** ao finalizar a compra, a lista é zerada mantendo apenas os itens marcados como fixos; itens podem ser adicionados manualmente a qualquer momento.
+- **Fora de escopo:** várias listas, listas por mercado, quantidades na lista.
+- **Depende de:** 012, 014.
+- **Decisões tomadas:** lista única da família, usada sempre.
+- **Interface:** `shopping_list.png` (lista única; ignorar seletor "Lista da Semana" e "Nova lista").
 
-Objetivo:
+### Feature 026 - Estimated Pantry
 
-- Lista de compras
-- Marcação de itens necessários
-- Controle de status dos itens
+- **Problema:** a família não sabe o que tem em casa sem conferir.
+- **Resultado esperado:** despensa estimada a partir das compras e da frequência de recompra de cada produto, com status em estoque / acabando / sem estoque e ajuste manual ("acabou", "ainda tenho").
+- **Fora de escopo:** controle exato de estoque, consumo item a item, validade, lote, localização.
+- **Depende de:** 014, 020.
+- **Decisões tomadas:** substitui a 015 e aposenta sua tela; a despensa é estimativa e pode errar.
+- **Interface:** `pantry.png`.
 
-### Feature 013 - Store Foundation
+### Feature 027 - Shopping Suggestions
 
-Objetivo:
-
-- Cadastro de mercados
-- Cadastro de estabelecimentos
-
-### Feature 014 - Purchase Registration
-
-Objetivo:
-
-- Registro manual de compras
-- Quantidade
-- Preço
-- Mercado
-
-### Feature 015 - Pantry Foundation
-
-Objetivo:
-
-- Controle de despensa
-- Quantidade disponível
-- Histórico de entrada de produtos
-
-### Feature 016 - Market History
-
-Objetivo:
-
-- Histórico por mercado
-- Último mercado utilizado
-- Evolução de compras por estabelecimento
-
-### Feature 017 - Receipt OCR Foundation
-
-Objetivo:
-
-- Upload de foto
-- Leitura automática de cupom fiscal
-- Extração de itens e preços
-
-### Feature 018 - Price History
-
-Objetivo:
-
-- Histórico de preços
-- Tendências de valor
-- Comparações ao longo do tempo
-
-### Feature 019 - Purchase Insights
-
-Objetivo:
-
-- Produtos mais comprados
-- Produtos esquecidos
-- Tendências de consumo
-
-### Feature 020 - Household Essentials
-
-Objetivo:
-
-- Produtos essenciais
-- Itens que não podem faltar
-- Alertas de reposição
+- **Problema:** itens frequentes e itens acabando são esquecidos na lista.
+- **Resultado esperado:** produtos frequentes e acabando entram automaticamente na lista como sugeridos; o usuário mantém ou remove na hora da compra.
+- **Fora de escopo:** notificações, sugestão de mercado ou preço.
+- **Depende de:** 025, 026.
+- **Decisões tomadas:** o usuário sempre decide se compra.
+- **Interface:** `shopping_list.png` (itens sugeridos destacados).
 
 ---
 
-# Priority 3
+## Fase C - Calendário da família
 
-### Feature 021 - Family Calendar Foundation
+### Feature 028 - Family Calendar
 
-Objetivo:
+- **Problema:** os adultos da casa precisam da mesma versão dos compromissos sem sair do app.
+- **Resultado esperado:** ver em calendário (mês e dia) os compromissos da família e criar novos pelo app; os usuários da família veem os mesmos eventos e recebem as notificações do Google.
+- **Fora de escopo:** eventos armazenados no app, sincronização bidirecional, outros provedores, convites a pessoas de fora da família.
+- **Depende de:** 005, 018.
+- **Decisões tomadas:** Google Calendar é o armazenamento e o canal de notificações.
+- **Interface:** `calendar.png`.
 
-- Eventos familiares
-- Visualização em calendário
-- Agenda compartilhada
+### Feature 029 - Birthdays & Holidays
 
-### Feature 022 - Birthdays & Important Dates
+- **Problema:** aniversários e feriados precisam ser lembrados.
+- **Resultado esperado:** aniversários dos membros (data de nascimento da 004) e feriados aparecem no calendário da família.
+- **Fora de escopo:** datas comemorativas personalizadas além dos aniversários dos membros.
+- **Depende de:** 004, 028.
+- **Decisões tomadas:** nenhuma.
+- **Interface:** `calendar.png`.
 
-Objetivo:
+### Feature 030 - Bill Reminders
 
-- Aniversários
-- Datas comemorativas
-- Eventos recorrentes
-
-### Feature 023 - Google Calendar Integration
-
-Objetivo:
-
-- Leitura de eventos
-- Criação de eventos
-- Sincronização com Google Calendar
-
-Dependência:
-
-- Google Authentication Foundation
-
----
-
-# Priority 4
-
-### Feature 024 - Pantry Assistant
-
-Objetivo:
-
-Permitir consultas em linguagem natural:
-
-- Tem leite em casa?
-- Tem arroz?
-- Quanto café ainda temos?
-
-### Feature 025 - Shopping Assistant
-
-Objetivo:
-
-Permitir consultas como:
-
-- O que preciso comprar?
-- O que está faltando?
-- O que está acabando?
-
-### Feature 026 - Ingredient Matching Foundation
-
-Objetivo:
-
-- Estruturar relacionamento entre ingredientes e produtos da despensa
-- Base para receitas e assistentes culinários
-
-### Feature 027 - Recipe Assistant Foundation
-
-Objetivo:
-
-- Utilizar os ingredientes da despensa como base para sugestões de receitas
-
-### Feature 028 - Recipe Suggestions
-
-Objetivo:
-
-- Sugerir receitas
-- Identificar ingredientes faltantes
-- Aproveitar ingredientes disponíveis
+- **Problema:** contas a pagar são esquecidas.
+- **Resultado esperado:** criar lembretes recorrentes de contas (nome e dia de vencimento) que aparecem no calendário.
+- **Fora de escopo:** valores, pagamento, histórico financeiro.
+- **Depende de:** 028.
+- **Decisões tomadas:** sem valor.
+- **Interface:** `calendar.png`.
 
 ---
 
-# Priority 5
+## Fase D - Dashboard e insights
 
-### Feature 029 - Email Verification
+### Feature 031 - Home Dashboard
 
-Objetivo:
+- **Problema:** não há uma visão rápida do dia da família.
+- **Resultado esperado:** tela inicial do mock com próximos compromissos, itens na lista, produtos acabando e gasto do mês, derivados das features existentes.
+- **Fora de escopo:** personalização do dashboard, widgets novos sem feature de origem.
+- **Depende de:** 020, 026, 028.
+- **Decisões tomadas:** nenhuma.
+- **Interface:** `dashboard.png`.
 
-- Verificação de email
-- Ativação de conta
+### Feature 032 - Spending Insights
 
-### Feature 030 - Account Recovery
-
-Objetivo:
-
-- Recuperação de senha
-- Redefinição de senha
-
-### Feature 031 - Security Hardening
-
-Objetivo:
-
-- Rate limiting
-- Proteção contra brute force
-- Security headers
-- Auditoria básica
+- **Problema:** a família não sabe para onde vai o gasto de supermercado.
+- **Resultado esperado:** gasto do mês e comparação com o anterior, gastos por categoria e por mercado, tendência de preço por produto e produtos comprados acima do histórico (tela "Insights" do mock). Metas de gasto mensais, se mantidas.
+- **Fora de escopo:** previsão, exportação, dados externos de preço.
+- **Depende de:** 016, 019, 020.
+- **Decisões tomadas:** dados derivados das compras, sem tabelas de agregação.
+- **Interface:** `insights.png`.
 
 ---
 
-# Priority 6
+## Fase E - Receitas
 
-### Feature 032 - Terraform Foundation
+### Feature 033 - Recipe Suggestions
 
-Objetivo:
+- **Problema:** decidir o que cozinhar com o que há em casa.
+- **Resultado esperado:** sugestões de receitas a partir da despensa estimada, indicando ingredientes faltantes.
+- **Fora de escopo:** cadastro de receitas pelo usuário, planejamento semanal de refeições, serviços pagos.
+- **Depende de:** 026.
+- **Decisões tomadas:** custo zero. A fonte das receitas será decidida em ADR antes da spec.
+- **Interface:** `recipes.png`, `recipes_suggestions.png`.
 
-- Provisionamento automatizado da infraestrutura
+---
 
-### Feature 033 - AWS Infrastructure Foundation
+## A decidir
 
-Objetivo:
-
-- Preparar a infraestrutura AWS do projeto
-
-### Feature 034 - Deployment Pipeline Foundation
-
-Objetivo:
-
-- Pipeline automatizado de deploy
-- Promoção entre ambientes
-
-### Feature 035 - Production Deployment
-
-Objetivo:
-
-- Disponibilizar o Oraculum em ambiente produtivo
-
-### Feature 036 - Observability Foundation
-
-Objetivo:
-
-- Logs centralizados
-- Métricas
-- Monitoramento
-- Alertas operacionais
+- Administração de contas locais: verificação de email, recuperação e redefinição de senha.
+- Observabilidade além de logs básicos (métricas, alertas).
 
 ---
 
@@ -677,11 +454,8 @@ Objetivo:
 
 O produto será considerado evoluindo corretamente quando:
 
-- Famílias conseguirem administrar seus dados em um único local.
-- Compras domésticas forem registradas regularmente.
-- A despensa permanecer atualizada.
-- O histórico de preços gerar valor para decisões de compra.
-- O calendário familiar for utilizado de forma recorrente.
-- Os assistentes responderem utilizando dados reais da família.
-- As sugestões de receitas utilizarem informações da despensa.
-- A maior parte da inteligência da plataforma for derivada dos próprios dados históricos da família.
+- Os adultos da casa usarem o app no celular com os mesmos dados da família.
+- Compras forem registradas regularmente, em sua maioria por foto do cupom.
+- A lista de compras se montar em boa parte sozinha a partir das sugestões.
+- O calendário da família for usado no lugar de outros calendários compartilhados.
+- Os insights de gastos forem consultados mensalmente.
