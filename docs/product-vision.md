@@ -246,7 +246,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
 | 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
 | 016 | Market History | ✅ Concluída |  |
-| 017 | Receipt Import | 🔁 Em revisão | Muda de OCR para leitura do QR code da NFC-e; docs atuais (OCR) devem ser refeitos conforme a seção da feature. |
+| 017 | Receipt Import | 📝 Somente spec | Spec refeita para leitura do QR da NFC-e em `specs/017-receipt-import`. Implementação aguarda a prova de viabilidade da SEFAZ (T000) e as Features 019 e 021. |
 
 Features 018 a 033: ⬜ Planejadas.
 
@@ -346,7 +346,7 @@ As features concluídas estão descritas nas suas specs em `specs/`. As specs im
 - **Depende de:** 014, 019, 021.
 - **Decisões tomadas:** cupons de São Paulo; desde 01/01/2026 o varejo de SP emite NFC-e (o CF-e SAT foi encerrado em 31/12/2025), e todo cupom traz QR code com link para a consulta pública. A leitura é pelo QR, sem custo. Se o QR não for lido ou a SEFAZ estiver indisponível, o usuário registra a compra manualmente (014). Nenhuma compra é criada sem confirmação.
 - **Interface:** sem mock; ação de câmera a partir de `purchases.png`.
-- **Revisão pendente:** a spec, o grill, o solutions e o plan atuais da 017 tratam de OCR com Tesseract e não servem mais. Refazer a partir desta definição. Riscos para o Grill/Solutions: a página da SEFAZ é HTML sem contrato e pode mudar; o link curto do QR redireciona (seguir redirecionamentos só para hosts da SEFAZ-SP); correspondência entre descrição do cupom e produto do catálogo.
+- **Revisão:** concluída em `specs/017-receipt-import` (QR da NFC-e); os docs de OCR foram removidos. Riscos e decisões no Grill da feature.
 
 ### Feature 025 - Shopping List Cycle
 
