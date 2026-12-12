@@ -57,7 +57,7 @@ jobs:
   frontend_build:
     name: Frontend build, ESLint and audit
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
   backend_build:
     name: Backend build, Checkstyle and Spotless
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
   unit_tests:
     name: Backend unit tests
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -124,7 +124,7 @@ jobs:
   integration_tests:
     name: Backend integration tests
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -172,7 +172,7 @@ jobs:
   playwright:
     name: Playwright
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:

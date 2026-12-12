@@ -557,7 +557,7 @@ Feature 004:
 
 # Quality Gates
 
-Todo Pull Request que não seja comprovadamente exclusivo de documentação deve executar obrigatoriamente:
+Os gates oficiais são:
 
 - Frontend Build
 - Backend Build
@@ -568,9 +568,18 @@ Todo Pull Request que não seja comprovadamente exclusivo de documentação deve
 - Checkstyle
 - Spotless
 
-Pull Requests compostos exclusivamente por documentação reconhecida devem executar as validações documentais aplicáveis, sem obrigatoriedade dos gates acima.
+Cada Pull Request e cada atualização de `develop` executa somente os gates que fazem sentido para as áreas alteradas:
 
-A classificação deve considerar todas as alterações da revisão. Alterações de código, configuração, dependências ou comportamento, caminhos não reconhecidos e classificação incompleta ou incerta não podem utilizar o conjunto reduzido.
+| Alteração | Gates executados |
+|-----------|------------------|
+| Somente documentação (`*.md` fora de `frontend/src`, `backend/src` e `.github/workflows`) | Validação documental |
+| `frontend/**` (com ou sem documentação) | Frontend Build, ESLint, auditoria de dependências e Playwright |
+| `backend/**` (com ou sem documentação) | Backend Build, Checkstyle, Spotless, Unit Tests, Integration Tests e Playwright |
+| Frontend e backend juntos, CI (`.github/workflows`, `scripts/ci`), infraestrutura da raiz (`compose.yaml`) ou qualquer caminho não reconhecido | Todos os gates |
+
+Documentação nunca dispara Playwright nem testes de integração.
+
+A classificação deve considerar todas as alterações da revisão. Caminhos não reconhecidos, links simbólicos, submódulos e classificação incompleta ou incerta executam todos os gates. A regra é aplicada por `scripts/ci/classify-changes.mjs`, lido da revisão base.
 
 Dependabot deve permanecer habilitado.
 
