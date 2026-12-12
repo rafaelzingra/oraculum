@@ -43,3 +43,20 @@ Para o Grill e o Solutions:
 
 - **FR-002:** a recomendação continua a mesma: um dicionário pequeno no código, escrito pelo dev no Solutions. O produto parecido com categoria tem prioridade, e sem acerto o campo fica vazio. Depois da resposta, reescrever o SC-001 com um critério verificável, sem "alinhado depois".
 - **FR-012 no Solutions:** se a pessoa desmarcar só uma das linhas de mesma descrição e associar a um produto existente, as duas linhas vão disputar a mesma associação de descrição. O Solutions deve dizer qual vale (por exemplo, a ação vale para todas as linhas da mesma descrição). É detalhe de solução, não pergunta para o Rafael.
+
+## 2026-12-12 · Revisor
+
+Status: PASS · etapa: grill · commit: 179be83
+
+As perguntas obrigatórias estão respondidas: as dependências (017 e 019) estão em `develop`, e o único insumo, o dicionário, tem dono, que é o dev no Solutions. As seis perguntas são decisões de produto legítimas, e os riscos K3 e K4 estão bem delegados ao Solutions.
+
+Recomendações (o Rafael decide):
+
+- **Q1: A.** O produto parecido vem primeiro e o dicionário depois. É a única opção que serve à primeira importação e também aprende com os produtos que a família já corrigiu.
+- **Q2: A.** Hoje a 017 corta seco em 50 caracteres (`ReceiptImport.tsx`). O Solutions deve usar a mesma função de nome sugerido na criação manual da 017, para as duas não divergirem.
+- **Q3: A.**
+- **Q4: A.** Três parecidos cabem no cartão de celular sem rolagem, e os números e as palavras curtas ficam fora.
+- **Q5: A.** Ajuda contra o risco K1, a duplicação, que é o maior risco da feature.
+- **Q6: A.** O resumo de quantos produtos serão criados já está na seção Interface da spec. A opção C acrescentaria uma tela de conferência sem ganho real, porque a 019 já permite corrigir a categoria depois.
+
+Depois das decisões, incorporar as respostas na spec e reescrever o SC-001 de forma verificável. Por exemplo: "num cupom de teste em que todos os itens batem com o dicionário, nenhum item exige escolha de categoria".
