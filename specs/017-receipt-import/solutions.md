@@ -25,8 +25,8 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 
 ### Validação do QR e chave de acesso (backend)
 
-- Entrada: texto do QR com até 1.000 caracteres. Precisa ser uma URL `https` cujo host esteja na allowlist da consulta pública de NFC-e da SEFAZ-SP (ex.: `www.nfce.fazenda.sp.gov.br`). A lista exata é fixada no código a partir de QR reais e não vem de variável de ambiente.
-- A chave de acesso é o primeiro campo do parâmetro `p` (formatos de QR da NFC-e v2 e v3). Ela é aceita só com 44 dígitos, UF `35`, modelo `65` (posições 21-22) e dígito verificador módulo 11 correto. Qualquer falha resulta em "cupom não suportado" (US2-2), sem requisição externa.
+- Entrada: texto do QR com até 1.000 caracteres. Precisa ser uma URL `https` cujo host esteja na allowlist da consulta pública de NFC-e da SEFAZ-SP (ex.: `www.nfce.fazenda.sp.gov.br`). A lista exata é definida na implementação, a partir da documentação pública da SEFAZ-SP e de um QR real fornecido pelo Rafael, fixada no código e não vem de variável de ambiente.
+- A chave de acesso é o primeiro campo do parâmetro `p`. Os formatos de QR aceitos são definidos na implementação, pela mesma documentação pública e pelo QR real. Ela é aceita só com 44 dígitos, UF `35`, modelo `65` (posições 21-22) e dígito verificador módulo 11 correto. Qualquer falha resulta em "cupom não suportado" (US2-2), sem requisição externa.
 
 ### Consulta à SEFAZ (K1, K3)
 
@@ -41,7 +41,7 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 - Uma classe dedicada (`SefazSpReceiptParser`) usa Jsoup (MIT), uma dependência nova que se justifica pelo HTML sem contrato. Ela lê só o nome do emitente, a data de emissão e, por item, descrição, quantidade, unidade e preço unitário. A seção do consumidor não é lida (FR-003, K5).
 - Tudo ou nada: se faltar um campo obrigatório em qualquer item, se houver número ilegível ou se não houver item, a consulta falha, sem rascunho parcial (FR-010).
 - Números com vírgula viram strings decimais com ponto, exatas, com todas as casas do cupom e sem arredondar, o que vale também para valores acima do limite da 014 (FR-015). A data de emissão é convertida para o fuso `America/Sao_Paulo` e só o dia é mantido.
-- Fixtures de páginas reais anonimizadas, sem CPF e sem nome, ficam em `src/test/resources`. Uma mudança no layout da SEFAZ aparece como teste falhando com fixture nova, não como dado errado em produção.
+- As fixtures são geradas a partir de uma página real salva do navegador pelo Rafael e anonimizada (sem CPF, sem nome do consumidor e com chave sintética de DV válido), e ficam em `src/test/resources`. Uma mudança no layout da SEFAZ aparece como teste falhando com fixture nova, não como dado errado em produção.
 
 ### Contrato do rascunho
 
@@ -56,7 +56,7 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
   - `accessKey`: validada como na seção de chave de acesso e gravada na compra (FR-016).
   - Em cada item, `receiptDescription`: de 1 a 120 caracteres após a normalização. Ela cria ou atualiza a associação (FR-007).
   - `newStore: { name }` como alternativa a `storeId` (exatamente um dos dois), e `newProducts: [{ key, name, category, unit }]`, com o item podendo usar `newProductKey` em vez de `productId` (exatamente um dos dois). A `key` é gerada pelo cliente e permite que várias linhas usem o mesmo produto novo.
-- Produtos e estabelecimentos novos são criados na transação da compra, reutilizando a validação e a gravação de `ProductService` e `StoreService` vigentes (011/013/019), e não pelos endpoints de cadastro. Assim, cancelar não deixa cadastro órfão (FR-004, US1-6). A US4-3 é atendida pela mesma validação no frontend no momento da criação e repetida no backend na confirmação.
+- Produtos e estabelecimentos novos são criados na transação da compra, reutilizando a validação e a gravação de `ProductService` e `StoreService` vigentes (011/013), e não pelos endpoints de cadastro. Assim, cancelar não deixa cadastro órfão (FR-004, US1-6). A US4-3 é atendida pela mesma validação no frontend no momento da criação e repetida no backend na confirmação.
 - Compra, itens, cadastros novos e associações são gravados numa transação só. Qualquer rejeição desfaz tudo, com a resposta `400 MUTATION_REJECTED` da 014 (FR-006). O `201` responde no formato de consulta da 014, sem `accessKey`, e a comparação de "Resultado do Registro" usa nome, categoria e unidade para os itens de produto novo.
 - O upsert da associação usa `INSERT ... ON CONFLICT (family_id, normalized_description) DO UPDATE`. Itens repetidos com a mesma descrição na mesma compra ficam com o produto da última linha.
 - Confiar na `accessKey` enviada pelo cliente afeta só o aviso da própria família, por isso não há token de rascunho assinado.
@@ -65,7 +65,7 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 
 - `schema.sql`, ou migration se a Feature 022 já estiver concluída, de modo idempotente e preservando os dados:
   - `purchase.access_key CHAR(44) NULL`, com `CHECK (access_key ~ '^[0-9]{44}$')` e índice não único `(family_id, access_key)`. A chave não é única (Spec, Key Entities).
-  - `receipt_description_mapping (family_id, normalized_description VARCHAR(120), product_id)`, com PK `(family_id, normalized_description)` e FK `(family_id, product_id)` para `product(family_id, id)` com `ON DELETE CASCADE`, para não sugerir produto excluído pela 019.
+  - `receipt_description_mapping (family_id, normalized_description VARCHAR(120), product_id)`, com PK `(family_id, normalized_description)` e FK `(family_id, product_id)` para `product(family_id, id)` com `ON DELETE CASCADE`, para que a associação nunca aponte para produto inexistente.
 - Normalização da descrição (Q6): remover espaços externos, reduzir espaços internos a um e converter para maiúsculas com `Locale.ROOT`. Acentos e pontuação são mantidos, para não juntar descrições diferentes (K4).
 
 ### Interface
@@ -74,11 +74,11 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 - A equivalência de unidade (Q1) fica num mapa único no frontend: `UN→unidade`, `KG→quilograma`, `G→grama`, `L→litro`, `ML→mililitro`, após trim e maiúsculas. Ela é aplicada ao associar ou trocar o produto e ao sugerir a unidade de um produto novo (FR-014).
 - Os valores do cupom aparecem nos campos convertidos para vírgula. A validação de formato e limite da 014 que já existe marca o que excede (FR-015), sem uma regra nova.
 - Os campos de produto e estabelecimento reutilizam as listas e os seletores da 014, com a opção "criar novo" que abre o formulário de cadastro existente em modo local (sem gravar). O resultado da confirmação reutiliza o tratamento de mutação da 014.
-- As falhas oferecem "Registrar manualmente", que abre o formulário da 014 vazio. O layout de celular segue a Feature 021 e `docs/ui-guidelines.md`.
+- As falhas oferecem "Registrar manualmente", que abre o formulário da 014 vazio. O layout de celular segue `docs/ui-guidelines.md`.
 
 ## Validação
 
-- Testes unitários no backend: validação do QR e da chave (DV, UF, modelo, formatos v2 e v3), allowlist e redirecionamentos (permitido, para fora da allowlist, excesso de saltos, endereço privado), parser com fixtures (página válida, item incompleto, sem itens, layout desconhecido, campos do consumidor ignorados), conversão decimal sem arredondamento e normalização da descrição.
+- Testes unitários no backend: validação do QR e da chave (DV, UF, modelo e formatos definidos na implementação), allowlist e redirecionamentos (permitido, para fora da allowlist, excesso de saltos, endereço privado), parser com fixtures (página válida, item incompleto, sem itens, layout desconhecido, campos do consumidor ignorados), conversão decimal sem arredondamento e normalização da descrição.
 - Testes de integração em PostgreSQL: consulta simulada com `com.sun.net.httpserver.HttpServer` do JDK (sem dependência nova), usando a allowlist substituída só pela configuração de teste. Cobrem rascunho com `suggestedProduct` e `alreadyImported` por família, confirmação com `accessKey`, associações, produto e estabelecimento novos, rollback total quando um item é inválido (nenhum cadastro nem associação criado), isolamento entre famílias e o registro manual da 014 inalterado.
 - Playwright, com viewport de celular: fixtures de imagem com QR gerado e o rascunho simulado por `page.route`, no padrão das specs atuais. Cobrem importação pela câmera e pela galeria, as três falhas com "Registrar manualmente", unidade sem equivalência, casas decimais excedentes, aviso de cupom já importado, criação de produto e estabelecimento no fluxo e cancelamento. Uma spec de integração com o backend real confirma uma compra importada e verifica que ela aparece na consulta.
 

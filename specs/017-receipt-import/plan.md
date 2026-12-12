@@ -6,7 +6,7 @@
 
 ## Summary
 
-Planejar a importação de compra pelo QR da NFC-e de SP: primeiro provar que a consulta à SEFAZ-SP funciona a partir de uma Lambda e, só então, implementar leitura do QR no navegador, rascunho no backend e confirmação pelo registro de compra da Feature 014, conforme [Solutions](solutions.md).
+Planejar a importação de compra pelo QR da NFC-e de SP: leitura do QR no navegador, rascunho no backend a partir da consulta à SEFAZ-SP e confirmação pelo registro de compra da Feature 014, conforme [Solutions](solutions.md).
 
 ## Technical Context
 
@@ -26,46 +26,30 @@ Planejar a importação de compra pelo QR da NFC-e de SP: primeiro provar que a 
 
 ## Constitution Check
 
-- **Simplicidade e reutilização — PASS**: reutilizar endpoint, serviço e telas da 014 e a validação de cadastro da 011, da 013 e da 019. Há só um endpoint novo, que não grava nada, e duas dependências justificadas em Solutions.
+- **Simplicidade e reutilização — PASS**: reutilizar endpoint, serviço e telas da 014 e a validação de cadastro da 011 e da 013. Há só um endpoint novo, que não grava nada, e duas dependências justificadas em Solutions.
 - **Segurança — PASS**: família resolvida pela sessão; allowlist com validação a cada redirecionamento; override da allowlist só no perfil de teste (etapa 3).
 - **Produto e escopo — PASS**: segue a Spec com as decisões Q1 a Q6 do Grill, sem OCR nem outros estados.
-- **Custo — PASS**: sem serviço pago; a prova de viabilidade usa uma Lambda temporária, removida ao final.
-- **Governança — PASS**: esta branch só tem documentos. A implementação acontece em `feat/017-receipt-import`, depois do merge da spec e das Features 019 e 021.
+- **Custo — PASS**: sem serviço pago.
+- **Governança — PASS**: esta branch só tem documentos. A implementação acontece em `feat/017-receipt-import`, depois do merge da spec.
 
 ## Estratégia de Execução
 
-### Etapa 0 — Prova de viabilidade da consulta à SEFAZ (antes de qualquer implementação)
-
-Não depende da 019 nem da 021 e pode rodar assim que a spec for aprovada. O código é descartável, fica fora do repositório (não vai para `spec/*`) e nada dele é mergeado.
-
-1. Juntar pelo menos 3 cupons reais e recentes de estabelecimentos diferentes, de preferência com QR nos formatos v2 e v3.
-2. Publicar uma Lambda temporária em `sa-east-1`, sem VPC, runtime Java 21, que receba o texto do QR e faça a consulta com `java.net.http.HttpClient`, seguindo os redirecionamentos à mão, como em [Solutions](solutions.md#consulta-à-sefaz-k1-k3). Ela registra só, por salto, status, host, `Content-Type`, charset, tamanho e tempo.
-3. Executar 3 vezes cada cupom, em horários diferentes. Para comparar, repetir uma vez de uma rede residencial.
-4. Guardar, para as próximas etapas, a cadeia de hosts (para fechar a allowlist), os formatos de QR encontrados e uma cópia de cada página, anonimizada (sem CPF, sem nome do consumidor e com a chave trocada por uma sintética com DV válido), para as fixtures do parser.
-5. Remover a Lambda e seus logs.
-
-**Critério de saída**
-
-- **Seguir** se todas as execuções a partir da Lambda retornarem `200 text/html` com emitente, data e itens legíveis, sem captcha nem página de desafio, dentro de 10 s.
-- **Parar e voltar para decisão do Rafael** se aparecer captcha, página de desafio em JavaScript, `403` ou bloqueio que só aconteça a partir da AWS, ou timeouts repetidos. Registrar a evidência no [Grill](grill.md) como risco materializado e não seguir para a etapa 1. A solução alternativa é uma decisão de produto e de arquitetura, não do agente.
-- O resultado é registrado no Grill num PR de docs, junto com a allowlist e os formatos confirmados.
-
 ### Etapa 1 — Pré-requisitos
 
-1. Confirmar que a 019 e a 021 estão mergeadas na `develop`. Criar `feat/017-receipt-import` a partir dela.
-2. Revisar o que a 019 entregou e alinhar com a 017: validação de produto com categorias padronizadas, a política de exclusão de produto (deve ser compatível com `ON DELETE CASCADE` da associação) e os componentes de celular da 021.
+1. Depois do merge da spec, criar `feat/017-receipt-import` a partir da `develop`.
+2. Definir a allowlist de hosts e os formatos de QR aceitos a partir da documentação pública da SEFAZ-SP e de um QR real fornecido pelo Rafael. Gerar as fixtures do parser a partir de uma página real salva do navegador pelo Rafael e anonimizada (sem CPF, sem nome do consumidor e com a chave trocada por uma sintética com DV válido).
 3. Se a 022 (migrations) já estiver concluída, a persistência entra como migration; senão, como `schema.sql` idempotente ([Solutions, Persistência](solutions.md#persistência)).
 
 ### Etapa 2 — Backend: persistência e validação do QR
 
 1. Adicionar a coluna e a tabela, com testes de schema novo e existente, preservando dados.
-2. Validar o QR e a chave de acesso com os formatos confirmados na etapa 0, com testes unitários.
+2. Validar o QR e a chave de acesso com os formatos definidos na etapa 1, com testes unitários.
 
 ### Etapa 3 — Backend: consulta e interpretação
 
 1. Política de hosts: a allowlist de produção é uma constante no código principal. A substituição para apontar a um stub local existe só em `src/test` (configuração de teste ativada pelo perfil de teste) e não vai no pacote da Lambda. Um teste garante que, sem o perfil de teste, URL `http://localhost` e host fora da allowlist são rejeitados.
 2. Cliente HTTP com redirecionamentos manuais, bloqueio de endereços privados, timeouts e limite de resposta, testado contra o `HttpServer` do JDK.
-3. `SefazSpReceiptParser` com as fixtures da etapa 0, cobrindo o caso tudo ou nada e a garantia de que dados do consumidor não são lidos.
+3. `SefazSpReceiptParser` com as fixtures da etapa 1, cobrindo o caso tudo ou nada e a garantia de que dados do consumidor não são lidos.
 4. Endpoint de rascunho (`POST /families/me/receipt-imports`), com `suggestedProduct` e `alreadyImported` por família, testado em integração.
 
 ### Etapa 4 — Backend: extensão da confirmação da 014
@@ -91,22 +75,19 @@ Não depende da 019 nem da 021 e pode rodar assim que a spec for aprovada. O có
 ## Ordem de Integração
 
 ```text
-Spec aprovada ─► Etapa 0 (viabilidade) ─► [parar se bloqueado]
-                                    │
-019 + 021 mergeadas ────────────────┴─► Etapa 1 ─► 2 ─► 3 ─► 4 ─► 5 ─► 6
+Spec mergeada ─► Etapa 1 ─► 2 ─► 3 ─► 4 ─► 5 ─► 6
 ```
 
 O backend fica completo e testado (etapas 2 a 4) antes do frontend, que consome contratos já estáveis. O registro manual da 014 continua funcionando em todas as etapas.
 
 ## Riscos Técnicos
 
-- **SEFAZ bloquear a consulta a partir da AWS ou exigir captcha**: tratado pela etapa 0 e pelo critério de saída, antes de investir na implementação.
-- **Layout da página mudar entre a etapa 0 e a entrega**: as fixtures são renovadas na etapa 3 se o layout tiver mudado, e o parser fica isolado numa classe.
+- **SEFAZ bloquear a consulta a partir da AWS ou exigir captcha**: vira falha de consulta com registro manual (Spec US2); o ajuste é decidido depois, com uso real ([Grill](grill.md), K7).
+- **Layout da página mudar até a entrega**: as fixtures são renovadas a partir de uma nova página salva, e o parser fica isolado numa classe.
 - **Override da allowlist vazar para produção**: só existe em `src/test`, com teste garantindo que não está ativo fora do perfil de teste.
 - **Upsert de descrições repetidas**: deduplicação no serviço e teste dedicado (etapa 4).
 - **Regressão na 014 com a extensão do contrato**: os testes da 014 rodam sem alteração, e os campos novos são opcionais.
-- **Divergência com o que a 019 e a 021 entregarem**: a etapa 1 revisa e alinha antes do código. Se a divergência mudar o produto, volta para o Grill.
-- **Latência somada (cold start, despertar do Neon e SEFAZ)**: medida na etapa 0. Se passar do orçamento de 10 s, entra no registro da etapa 0 para decisão.
+- **Latência somada (cold start, despertar do Neon e SEFAZ)**: acima do orçamento de 10 s, a consulta cai na falha de consulta com registro manual; observada no uso real.
 - **Dependências novas (Jsoup, `zxing-wasm`)**: passam pela auditoria de CVE do CI e pelo Dependabot.
 
 ## Quality Gates
@@ -128,7 +109,7 @@ backend/src/main/java/com/oraculum/backend/
 backend/src/main/resources/schema.sql   # ou migration, se a 022 existir
 backend/src/test/
 ├── java/.../receipt/          # unitários, integração, override da allowlist (só teste)
-└── resources/receipt/         # fixtures anonimizadas da etapa 0
+└── resources/receipt/         # fixtures anonimizadas da etapa 1
 
 frontend/src/
 ├── pages/                     # tela de compras: ações e revisão
