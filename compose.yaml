@@ -2,6 +2,15 @@ services:
   frontend:
     build:
       context: ./frontend
+    # O node_modules fica num volume que sobrevive às subidas: reinstala só quando o package-lock.json mudou.
+    command:
+      - sh
+      - -c
+      - >-
+        h=$$(sha1sum package-lock.json);
+        [ "$$h" = "$$(cat node_modules/.lock-hash 2>/dev/null)" ]
+        || { npm ci --no-audit --no-fund && echo "$$h" > node_modules/.lock-hash; };
+        exec npm run dev -- --host 0.0.0.0
     ports:
       - "5173:5173"
     volumes:
