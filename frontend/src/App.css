@@ -143,3 +143,9 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Feature 018: quem tem acesso e convite por link */
+.family-access .access-list .list-item { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.family-access .invitation { display: grid; gap: .75rem; margin-top: 1rem; }
+.family-access .invitation h3 { margin: 0; font-size: 1rem; }
+.family-access .invitation input[readonly] { font-family: monospace; font-size: .85rem; }
