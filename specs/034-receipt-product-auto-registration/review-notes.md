@@ -1,0 +1,20 @@
+# Review notes: 034 Receipt Product Auto-Registration
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-12 · Revisor
+
+Status: CONCERNS · etapa: spec · commit: 287f55f
+
+Escopo, fora de escopo e decisões tomadas batem com o guardrail da 034 no Product Vision. Depende de 017 e 019, as duas já em `develop`. A 017 já grava produtos novos, compra e associações numa transação só (`newProducts` + `newProductKey` em `PurchaseService.create`), então a feature é quase toda na revisão do frontend, mais a sugestão de categoria e de parecidos. Dois pontos a corrigir antes do Grill:
+
+1. **FR-009 e US1 cenário 6 contradizem a 014 e a 017.** "Uma nova tentativa não cria produtos ou compras em dobro" exige idempotência, que não existe: o "Resultado do Registro" da 014 permite reenviar com aviso de possível duplicação, e a 017 (FR-006) segue essa regra sem deduplicação. Correção: trocar por "a confirmação segue o Resultado do Registro da 014, como na 017, e um produto só é apresentado como criado depois de gravado". Se quiser idempotência de verdade, é escopo novo e vira pergunta no Grill, não requisito da spec.
+
+2. **A sugestão de categoria (FR-002) decide se o SC-001 e o teste independente da US1 são possíveis.** O teste da US1 parte de uma família sem produtos e espera categoria sugerida em todos os itens. Se a categoria vier do produto parecido da família, ela nunca aparece na primeira importação, que é justamente o caso da feature. Se vier de um dicionário de palavras por categoria, é um insumo que precisa de dono. O Grill deve responder: (a) a fonte da sugestão; (b) quem escreve o dicionário, se houver. Recomendação: dicionário pequeno no código (palavras comuns de cupom para as 13 categorias da 019), escrito pelo dev no Solutions, sem depender do Rafael; produto parecido com categoria tem prioridade sobre o dicionário; sem acerto, campo vazio. Depois da resposta, alinhar o SC-001 e o teste da US1 a ela.
+
+Para enxugar o Grill (não precisa perguntar ao Rafael, já tem resposta técnica):
+
+- **Duas linhas com a mesma descrição:** um único produto para as duas. A chave de `receipt_description_mapping` é `(family_id, normalized_description)`, então dois produtos para a mesma descrição quebrariam a confirmação. A 017 já permite várias linhas com o mesmo `newProductKey`.
+- **Produto novo do rascunho como opção para outras linhas:** a 017 já suporta pelo `newProductKey`. Só falta decidir se aparece na tela, e isso pode ser uma recomendação simples no Grill.
+
+As demais NEEDS CLARIFICATION (nome com mais de 50 caracteres, capitalização, limite e ordem dos parecidos) são decisões de produto legítimas para o Grill.
