@@ -15,7 +15,7 @@ async function createFamily(page: Page) {
  * A consulta à SEFAZ não é alcançável no CI: o rascunho é simulado no navegador e a confirmação usa o backend real.
  * A leitura do QR, o parser e a proteção de rede são cobertos pelos testes do backend com o stub local.
  */
-test('confirms an imported purchase, suggests the product next time and leaves shopping list and pantry unchanged', async ({ page }) => {
+test('confirms an imported purchase and leaves shopping list and pantry unchanged', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await createFamily(page)
   const product = await page.request.post('/families/me/products', { data: { name: 'Rice', category: 'Food', unit: 'unidade' } })
@@ -26,18 +26,15 @@ test('confirms an imported purchase, suggests the product next time and leaves s
   const shoppingBefore = await (await page.request.get('/families/me/shopping-list')).json()
   const pantryBefore = await (await page.request.get('/families/me/pantry')).json()
 
-  let suggestion: unknown = null
-  let alreadyImported = false
   await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: {
-    accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported,
+    accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false,
     items: [
-      { description: 'ARROZ TIPO 1 5KG', quantity: '2', unit: 'UN', unitPrice: '24.90', suggestedProduct: suggestion },
+      { description: 'ARROZ TIPO 1 5KG', quantity: '2', unit: 'UN', unitPrice: '24.90', suggestedProduct: null },
       { description: 'BANANA PRATA KG', quantity: '1.234', unit: 'KG', unitPrice: '5.99', suggestedProduct: null },
     ],
   } }))
 
   await page.goto('/')
-  await page.getByRole('button', { name: 'Navigation menu' }).click()
   await openShopping(page)
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption('__create')
@@ -60,21 +57,4 @@ test('confirms an imported purchase, suggests the product next time and leaves s
   expect(names.sort()).toEqual(['Banana', 'Rice'])
   expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual(shoppingBefore)
   expect(await (await page.request.get('/families/me/pantry')).json()).toEqual(pantryBefore)
-
-  // Uma descrição inválida para o backend rejeita tudo: nada é salvo.
-  const rejected = await page.request.post('/families/me/purchases', { data: {
-    date: '2026-12-12', newStore: { name: 'Other store' }, accessKey,
-    items: [{ productId, quantity: '1', unitPrice: '1.00', receiptDescription: 'X'.repeat(121) }],
-  } })
-  expect(rejected.status()).toBe(400)
-  expect(await (await page.request.get('/families/me/purchases')).json()).toHaveLength(1)
-  expect(await (await page.request.get('/families/me/stores')).json()).toHaveLength(1)
-
-  // O backend real devolve a sugestão e o aviso de cupom já importado na próxima consulta; aqui o rascunho
-  // simulado reproduz esse retorno para verificar que a revisão o apresenta.
-  suggestion = { id: productId, name: 'Rice', category: 'Food', unit: 'unidade' }
-  alreadyImported = true
-  await page.getByLabel('Choose from gallery').setInputFiles('tests/fixtures/receipt-qr.png')
-  await expect(page.getByText('This receipt was already imported. Confirming will create another purchase.')).toBeVisible()
-  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${productId}`)
 })

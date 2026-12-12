@@ -22,7 +22,6 @@ test('displays stored identities and repeated items', async ({ page }) => {
     })),
   }] }))
   await page.goto('/')
-  await page.getByRole('button', { name: 'Navigation menu' }).click()
   await openShopping(page)
   await expect(page.getByText(purchaseId)).toBeVisible()
   await expect(page.getByText(productId, { exact: false })).toHaveCount(2)
