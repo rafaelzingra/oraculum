@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { CategorySelect } from './CategorySelect'
-import { createProduct, listProducts, updateProduct } from '../services/product'
+import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
@@ -19,6 +19,7 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
   const [notice, setNotice] = useState<Notice | null>(null)
   const [editing, setEditing] = useState<Draft | null>(null)
   const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(true)
@@ -115,6 +116,27 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
     }
   }
 
+/** US4: excluir com confirmação; o que está em uso é recusado dizendo onde (Grill Q3). */
+  const confirmDelete = (product: Product) => exclusive(async () => {
+    const result = await deleteProduct(product.id)
+    setConfirming(null)
+    if (result.outcome === 'success') {
+      const remaining = products.filter((item) => item.id !== product.id)
+      setProducts(remaining)
+      onProductsChange(remaining)
+      setItemNotice(null)
+      setNotice({ text: 'Product deleted.', tone: 'success' })
+    } else if (result.outcome === 'rejected') {
+      setItemNotice({ id: product.id, text: result.message, tone: 'error' })
+    } else {
+      setItemNotice(null)
+      setNotice(result.outcome === 'missing'
+        ? { text: 'This product no longer exists.', tone: 'error' }
+        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+      await refresh()
+    }
+  })
+
   function replace(product: Product) {
     const updated = products.map((item) => item.id === product.id ? product : item)
     setProducts(updated)
@@ -203,10 +225,24 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
                   <>
                     <strong>{product.name}</strong>
                     <span>{categoryLabel(product.category)} — {product.unit}</span>
-                    <div className="item-actions">
-                      <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${product.name} ${product.id}`}
-                        onClick={() => { setEditing({ ...product }); setItemNotice(null) }}>Edit</Button>
-                    </div>
+                    {confirming === product.id ? (
+                      <div className="delete-confirmation">
+                        <span>Delete {product.name}?</span>
+                        <div className="item-actions">
+                          <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${product.name} ${product.id}`}
+                            onClick={() => void confirmDelete(product)}>Delete</Button>
+                          <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${product.name} ${product.id}`}
+                            onClick={() => setConfirming(null)}>Keep</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="item-actions">
+                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${product.name} ${product.id}`}
+                          onClick={() => { setEditing({ ...product }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
+                        <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${product.name} ${product.id}`}
+                          onClick={() => { setConfirming(product.id); setItemNotice(null) }}>Delete</Button>
+                      </div>
+                    )}
                   </>
                 )}
                 {itemNotice?.id === product.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}

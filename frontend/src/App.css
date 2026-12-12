@@ -168,3 +168,4 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .catalog-item .form { width: 100%; }
 .item-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .item-actions button, .catalog-item .form-actions button { min-height: 44px; }
+.delete-confirmation { display: grid; gap: .5rem; }

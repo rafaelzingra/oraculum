@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
-import { createStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
+import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
@@ -20,6 +20,7 @@ export function StorePage() {
   const [uncertain, setUncertain] = useState(false)
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
   const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
   const pending = useRef(true)
   const initialRequest = useRef<Promise<[
     Awaited<ReturnType<typeof listStores>>,
@@ -104,6 +105,26 @@ export function StorePage() {
       setBusy(false)
     }
   }
+
+/** US4: excluir com confirmação; o que está em uso é recusado dizendo onde (Grill Q3). */
+  const confirmDelete = (store: Store) => exclusive(async () => {
+    const result = await deleteStore(store.id)
+    setConfirming(null)
+    if (result.outcome === 'success') {
+      const remaining = stores.filter((item) => item.id !== store.id)
+      setStores(remaining)
+      setItemNotice(null)
+      setNotice({ text: 'Store deleted.', tone: 'success' })
+    } else if (result.outcome === 'rejected') {
+      setItemNotice({ id: store.id, text: result.message, tone: 'error' })
+    } else {
+      setItemNotice(null)
+      setNotice(result.outcome === 'missing'
+        ? { text: 'This store no longer exists.', tone: 'error' }
+        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+      await refresh()
+    }
+  })
 
   /** US3: corrigir o nome; o histórico desta tela passa a mostrar o nome novo. */
   const saveEdit = (draft: { id: string; name: string }) => exclusive(async () => {
@@ -191,10 +212,24 @@ export function StorePage() {
                       <>
                         <strong>{store.name}</strong>
                         <span>{store.id}</span>
-                        <div className="item-actions">
-                          <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${store.name} ${store.id}`}
-                            onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null) }}>Edit</Button>
-                        </div>
+                        {confirming === store.id ? (
+                          <div className="delete-confirmation">
+                            <span>Delete {store.name}?</span>
+                            <div className="item-actions">
+                              <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${store.name} ${store.id}`}
+                                onClick={() => void confirmDelete(store)}>Delete</Button>
+                              <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${store.name} ${store.id}`}
+                                onClick={() => setConfirming(null)}>Keep</Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="item-actions">
+                            <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${store.name} ${store.id}`}
+                              onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
+                            <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${store.name} ${store.id}`}
+                              onClick={() => { setConfirming(store.id); setItemNotice(null) }}>Delete</Button>
+                          </div>
+                        )}
                       </>
                     )}
                     {itemNotice?.id === store.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}

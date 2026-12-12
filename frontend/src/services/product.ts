@@ -52,3 +52,8 @@ export function updateProduct(id: string, name: string, category: string, unit: 
     body: JSON.stringify({ name, category, unit }),
   }, (value): value is Product => isProduct(value) && value.id === id)
 }
+
+export function deleteProduct(id: string) {
+  return catalogMutation(`/families/me/products/${id}`, { method: 'DELETE' },
+    (value): value is undefined => value === undefined)
+}

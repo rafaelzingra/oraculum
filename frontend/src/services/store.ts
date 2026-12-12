@@ -72,3 +72,8 @@ export function updateStore(id: string, name: string) {
     body: JSON.stringify({ name }),
   }, (value): value is Store => isStore(value) && value.id === id)
 }
+
+export function deleteStore(id: string) {
+  return catalogMutation(`/families/me/stores/${id}`, { method: 'DELETE' },
+    (value): value is undefined => value === undefined)
+}
