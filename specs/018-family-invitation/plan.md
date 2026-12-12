@@ -71,7 +71,6 @@ Playwright por US e um E2E com backend real e dois usuários. Validação manual
 - **Retorno do Google Login (K4):** o E2E simula o retorno com `?federatedSuccess=true` e o `sessionStorage` preenchido. O fluxo real com Google é manual.
 - **WebView de aplicativos de mensagem:** não dá para automatizar. Fica na validação manual do Rafael no celular, abrindo o link pelo WhatsApp.
 - **Contagem de usuários e limite:** verificada nos dois pontos (gerar e aceitar) dentro do lock. Um teste cobre o convite gerado com 1 usuário e aceito depois que a família chegou a 2.
-- **Consequência visível do hash do token:** se a revisão preferir reexibir o link, muda só o armazenamento e a resposta de `GET .../active` (Solutions, Alternativas). As etapas continuam as mesmas.
 
 ## Quality Gates
 

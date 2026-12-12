@@ -18,7 +18,7 @@ Verificado no código: nenhuma tabela de dados tem `user_id`, e todos os serviç
 
 - **Token**: 32 bytes de `SecureRandom`, em Base64 URL sem padding (43 caracteres). Não carrega dados e não pode ser adivinhado (FR-003).
 - **No banco fica só o SHA-256 do token** (`token_hash`, hex). Quem lê o banco não consegue montar um link válido.
-- **Consequência visível, para confirmar na revisão:** o link só pode ser mostrado no momento em que é gerado. Depois de recarregar a tela, a família vê "convite ativo até <data e hora>" com "Invalidar" e "Gerar novo link" (que invalida o anterior, FR-005), mas não o link de novo. A alternativa, guardar o token em texto puro para reexibir o link, está em Alternativas.
+- **Consequência visível, confirmada na revisão** ([review-notes](review-notes.md)): o link só pode ser mostrado no momento em que é gerado. Depois de recarregar a tela, a família vê "convite ativo até <data e hora>" com "Invalidar" e "Gerar novo link" (que invalida o anterior, FR-005), mas não o link de novo. A alternativa, guardar o token em texto puro para reexibir o link, está em Alternativas.
 - O token nunca vai para log nem para mensagem de erro. Valores com formato inválido seguem o mesmo caminho de busca por hash, para que formato inválido, inexistente, expirado, usado e invalidado tenham a mesma resposta e um tempo parecido (FR-010, K6).
 
 ### Link e roteamento no frontend
@@ -157,7 +157,7 @@ Textos em inglês, como no resto do app. Os rótulos da Spec viram:
 
 ## Alternativas
 
-- **Token em texto puro no banco, para reexibir o link:** rejeitado como padrão. Com acesso de leitura ao banco, alguém poderia entrar em uma família que ainda tenha vaga. O custo da escolha é a consequência visível descrita acima, que precisa de confirmação na revisão.
+- **Token em texto puro no banco, para reexibir o link:** rejeitado como padrão. Com acesso de leitura ao banco, alguém poderia entrar em uma família que ainda tenha vaga. O custo da escolha é a consequência visível descrita acima, aceita na revisão.
 - **Token assinado sem estado (JWT):** rejeitado. Não permite uso único nem invalidação (FR-005, FR-006, US3) sem guardar estado mesmo assim.
 - **Token no caminho (`GET /families/invitations/{token}`):** rejeitado. O token apareceria em logs de URL.
 - **Convite dentro do `state` do OAuth ou parâmetro de retorno no callback:** rejeitado. Mudaria o fluxo da 005 e abriria espaço para redirecionamento aberto (K4). O `sessionStorage` resolve sem tocar no backend de autenticação.
@@ -165,6 +165,6 @@ Textos em inglês, como no resto do app. Os rótulos da Spec viram:
 
 ## Riscos Técnicos
 
-- **Navegador embutido de aplicativos de mensagem:** o Google bloqueia login dentro do WebView de alguns apps (`disallowed_useragent`). Quem abrir o link dentro do WhatsApp pode não conseguir entrar com Google ali. O `sessionStorage` também não passa do WebView para o navegador. Mitigação: se o login falhar, a tela do convite orienta a abrir o link no navegador. Validação manual no celular, no plano.
+- **Navegador embutido de aplicativos de mensagem:** o Google bloqueia login dentro do WebView de alguns apps (`disallowed_useragent`). Quem abrir o link dentro do WhatsApp pode não conseguir entrar com Google ali. O `sessionStorage` também não passa do WebView para o navegador. Mitigação, confirmada na revisão: se o login falhar, a tela do convite orienta a abrir o link no navegador. Validação manual no celular, no plano.
 - **Convite pendente em outra aba:** o `sessionStorage` é por aba. Se o login abrir em outra aba, o convite precisa ser aberto de novo pelo link. Aceitável: o fluxo da 005 usa a mesma aba.
 - **`schema.sql` sem migrations:** a tabela nova segue o padrão idempotente das features anteriores até a 022.

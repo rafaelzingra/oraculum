@@ -49,7 +49,7 @@
   - tela do convite antes da tela de login e da família, com os casos sem sessão, com família e sem família;
   - "Sign in with Google" pelo fluxo da 005 e retorno à tela do convite;
   - aceitação com o resultado no padrão de `mutation.ts`, incluindo a recuperação de falha de rede;
-  - orientação para abrir no navegador quando o login falhar (Solutions, Riscos Técnicos), se confirmada na revisão.
+  - orientação para abrir o link no navegador quando o login falhar (Solutions, Riscos Técnicos).
 - [ ] T006 [US2] **Validação da US2**:
   - Playwright com viewport de 360 px e mocks, cobrindo:
     - convite pendente sobrevivendo ao retorno do login;
