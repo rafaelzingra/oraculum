@@ -6,14 +6,16 @@ import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 import { PurchaseList } from './PurchaseList'
+import { ReceiptImport } from './ReceiptImport'
 
 type DraftItem = { productId: string; quantity: string; unitPrice: string }
 type Notice = { text: string; tone: MessageTone }
 const blankItem = (): DraftItem => ({ productId: '', quantity: '', unitPrice: '' })
 
-export function PurchaseRegistration({ catalogProducts: products, catalogState }: {
+export function PurchaseRegistration({ catalogProducts: products, catalogState, onCatalogChanged }: {
   catalogProducts: Product[]
   catalogState: { loading: boolean; error: string | null }
+  onCatalogChanged?: () => void
 }) {
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
@@ -104,9 +106,36 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState }
     }
   }
 
+  async function refreshAfterUncertainImport() {
+    const current = await listPurchases()
+    if (!active.current) return
+    if (current.ok) {
+      setPurchases(current.purchases)
+      setPurchaseError(null)
+    } else {
+      setPurchaseError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+    }
+  }
+
+  function openManualRegistration() {
+    resetForm()
+    const panel = document.getElementById('register-purchase')
+    panel?.scrollIntoView({ block: 'start' })
+    panel?.querySelector<HTMLInputElement>('input')?.focus()
+  }
+
   return (
     <>
-      <Panel>
+      {!loading && !catalogState.loading && !dependencyError && !catalogState.error && (
+        <ReceiptImport products={products} stores={stores} onManual={openManualRegistration}
+          onUncertain={() => void refreshAfterUncertainImport()}
+          onImported={(purchase, created) => {
+            setPurchases((current) => [...current, purchase])
+            if (created.store) setStores((current) => [...current, purchase.store])
+            if (created.products) onCatalogChanged?.()
+          }} />
+      )}
+      <Panel id="register-purchase">
         <div className="panel-heading"><h2>Register purchase</h2></div>
         {dependencyError && <Message tone="error">{dependencyError}</Message>}
         {catalogState.error && <Message tone="error">Purchase product selection unavailable. See Products for details.</Message>}

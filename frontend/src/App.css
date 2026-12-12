@@ -101,8 +101,23 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .binary-control { display: flex; align-items: center; gap: .45rem; color: var(--color-muted); font-size: .82rem; font-weight: 600; }
 .binary-control input { width: 1.05rem; height: 1.05rem; accent-color: var(--color-primary); }
 .health-status { max-width: 25rem; }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--color-error); }
+.field-error { color: var(--color-error-ink); font-size: .8rem; }
+.receipt-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.receipt-actions .file-button { flex: 1 1 12rem; min-height: 44px; }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-button { position: relative; }
+.file-button.is-disabled { opacity: .6; pointer-events: none; }
+.receipt-review .button, .receipt-failure .button { min-height: 44px; }
+.receipt-line { display: grid; gap: .6rem; padding: .9rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-background); min-width: 0; }
+.receipt-line strong { overflow-wrap: anywhere; }
+.receipt-reference { color: var(--color-muted); font-size: .85rem; }
+.receipt-badge { justify-self: start; padding: .15rem .55rem; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: .75rem; font-weight: 700; }
+.receipt-inline-form { display: grid; gap: .6rem; padding: .75rem; border: 1px dashed var(--color-secondary); border-radius: 8px; }
 
 @media (max-width: 720px) {
+  .receipt-confirm { position: sticky; bottom: 0; padding: .6rem 0; background: var(--color-surface); }
+  .receipt-actions .file-button { flex-basis: 100%; }
   .application-layout { display: block; }
   .sidebar { position: static; display: none; height: auto; max-height: calc(100vh - 68px); overflow-y: auto; padding: 1rem; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .sidebar--open { display: flex; }

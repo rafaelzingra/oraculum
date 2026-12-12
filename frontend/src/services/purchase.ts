@@ -1,5 +1,5 @@
 import { isProductUnit, type Product } from '../types/product'
-import type { Purchase, PurchaseInput } from '../types/purchase'
+import type { ImportedPurchaseInput, Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { sessionStatus } from './auth'
 import { mutate, type MutationResult } from './mutation'
@@ -99,6 +99,49 @@ export async function createPurchase(input: PurchaseInput, products: Product[], 
       ? 'Outcome unknown. Access to purchases is unavailable.' : 'Outcome unknown. Could not verify your session.' }
   }
   return result
+}
+
+/**
+ * Confirma uma compra importada pelo mesmo endpoint da Feature 014. O sucesso só é confirmado quando a resposta
+ * corresponde ao envio; produtos e estabelecimento novos são comparados por nome, categoria e unidade.
+ */
+export async function createImportedPurchase(input: ImportedPurchaseInput, products: Product[], stores: Store[]): Promise<MutationResult<Purchase>> {
+  const result = await mutate('/families/me/purchases', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }, (value): value is Purchase => isPurchase(value) && importedPurchaseMatches(value, input, products, stores),
+  'Purchase registered.', 201)
+  if (result.outcome === 'unknown' && result.authExpired) {
+    const session = await sessionStatus()
+    if (session !== 'expired') return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
+      ? 'Outcome unknown. Access to purchases is unavailable.' : 'Outcome unknown. Could not verify your session.' }
+  }
+  return result
+}
+
+function importedPurchaseMatches(purchase: Purchase, input: ImportedPurchaseInput, products: Product[], stores: Store[]): boolean {
+  if (purchase.date !== input.date || purchase.items.length !== input.items.length) return false
+  if (input.storeId !== undefined) {
+    if (!stores.some((store) => store.id === input.storeId && store.id === purchase.store.id && store.name === purchase.store.name)) return false
+  } else if (!input.newStore || purchase.store.name !== input.newStore.name) {
+    return false
+  }
+  const remaining = [...purchase.items]
+  for (const item of input.items) {
+    const expected = item.productId !== undefined
+      ? products.find((product) => product.id === item.productId)
+      : input.newProducts?.find((product) => product.key === item.newProductKey)
+    if (!expected) return false
+    const index = remaining.findIndex((entry) => (item.productId === undefined || entry.product.id === item.productId)
+      && entry.product.name === expected.name && entry.product.category === expected.category
+      && entry.product.unit === expected.unit
+      && decimalKey(entry.quantity) === decimalKey(item.quantity)
+      && decimalKey(entry.unitPrice) === decimalKey(item.unitPrice))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+  }
+  return true
 }
 
 export { validDate as validPurchaseDate }
