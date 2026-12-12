@@ -35,7 +35,7 @@
   - `suggestProductName` na criação manual de produto.
 
   Ajustar os testes da 017 em `receipt-import.spec.ts` que esperam itens sem produto, sem mudar o que verificam. Suíte Playwright completa verde.
-- [ ] T003 [US1] **Validação da US1**: Playwright com viewport de 360 px e mocks, em `frontend/tests/receipt-auto-registration.spec.ts`:
+- [x] T003 [US1] **Validação da US1**: Playwright com viewport de 360 px e mocks, em `frontend/tests/receipt-auto-registration.spec.ts`:
   - itens marcados com nome, unidade e categoria sugeridos;
   - categoria vazia e unidade sem equivalência impedindo a confirmação;
   - edição dos campos refletida no corpo enviado;
