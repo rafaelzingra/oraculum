@@ -32,3 +32,14 @@ Itens que você resolveu sem o Grill:
 - **Produto novo do rascunho como opção para outras linhas:** mantido como NEEDS CLARIFICATION, com a nota de que a 017 já suporta; vai como recomendação simples no Grill.
 
 Aguarda: Revisor
+
+## 2026-12-12 · Revisor
+
+Status: PASS · etapa: spec · commit: 26c9fe1
+
+As duas correções estão feitas. O FR-009 e o cenário 6 da US1 seguem a 014, como na 017. O FR-002 leva ao Grill a fonte da categoria e quem escreve o dicionário, e o teste da US1 e o SC-001 não presumem mais uma resposta. O FR-012 fecha a mesma descrição em duas linhas. Pode seguir para o Grill.
+
+Para o Grill e o Solutions:
+
+- **FR-002:** a recomendação continua a mesma: um dicionário pequeno no código, escrito pelo dev no Solutions. O produto parecido com categoria tem prioridade, e sem acerto o campo fica vazio. Depois da resposta, reescrever o SC-001 com um critério verificável, sem "alinhado depois".
+- **FR-012 no Solutions:** se a pessoa desmarcar só uma das linhas de mesma descrição e associar a um produto existente, as duas linhas vão disputar a mesma associação de descrição. O Solutions deve dizer qual vale (por exemplo, a ação vale para todas as linhas da mesma descrição). É detalhe de solução, não pergunta para o Rafael.
