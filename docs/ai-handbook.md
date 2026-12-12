@@ -638,6 +638,8 @@ Self-approval é proibido.
 
 A revisão deve ser realizada por um revisor independente.
 
+Os documentos da spec são entregues para revisão por commit e push na branch `spec/*`, conforme `docs/workflow.md` (Paradas para revisão).
+
 ---
 
 # Pull Request Quality Standard
@@ -691,6 +693,10 @@ Listar:
 - Spotless
 
 Informar resultado das execuções.
+
+## Screenshots
+
+Obrigatório só em PR de feature nova ou com alteração de tela (PR de docs ou instruções não leva): prints das telas novas ou alteradas em viewport de celular (podem ser os screenshots do Playwright). Salvar em `specs/<feature-id>-<feature-name>/screenshots/` e exibir no corpo do PR com link para o arquivo na branch, para revisão pelo GitHub no celular.
 
 ## Risks
 

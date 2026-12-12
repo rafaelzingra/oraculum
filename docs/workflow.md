@@ -16,9 +16,13 @@ PR
 ↓
 Merge
 
-# Revisão de Solutions, Plan e Tasks
+# Paradas para revisão
+
+As paradas para revisão dos documentos são: Spec, Grill e Solutions/Plan/Tasks.
 
 Quando o Grill fecha sem pendências (todas as perguntas resolvidas e incorporadas à Spec), Solutions, Plan e Tasks são escritos em sequência e revisados numa só parada. Se o Grill deixar pendências, cada artefato é revisado separadamente.
+
+Ao terminar uma etapa, o agente faz commit (`docs: ...`) dos documentos da feature e push para a branch `spec/<feature-id>-<feature-name>`. O revisor lê os documentos direto no GitHub. Ao parar para revisão, o agente informa apenas a branch e o hash do commit, sem colar o conteúdo dos documentos. Correções pedidas na revisão seguem o mesmo fluxo: novo commit, push e informar branch e commit.
 
 # Branch Strategy
 
