@@ -64,7 +64,8 @@ async function downscaled(file: Blob): Promise<ImageData | null> {
 export async function readReceiptQr(file: Blob): Promise<string | null> {
   try {
     const { readBarcodes } = await reader()
-    const options = { formats: ['QRCode' as const], tryHarder: true, maxNumberOfSymbols: 1 }
+    // tryDenoise fecha as falhas da impressão térmica (furos e riscos nos módulos), comuns em cupons amassados.
+    const options = { formats: ['QRCode' as const], tryHarder: true, tryDenoise: true, maxNumberOfSymbols: 1 }
     const small = await downscaled(file)
     for (const input of small ? [small, file] : [file]) {
       const found = (await readBarcodes(input, options)).find((result) => result.isValid && result.text)
