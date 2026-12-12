@@ -640,6 +640,8 @@ A revisão deve ser realizada por um revisor independente.
 
 Os documentos da spec são entregues para revisão por commit e push na branch `spec/*`, conforme `docs/workflow.md` (Paradas para revisão).
 
+Recados e correções do revisor ficam em `specs/<feature-id>-<feature-name>/review-notes.md`; o dev lê antes de cada etapa e responde lá (`docs/workflow.md`, Paradas para revisão).
+
 ---
 
 # Pull Request Quality Standard
