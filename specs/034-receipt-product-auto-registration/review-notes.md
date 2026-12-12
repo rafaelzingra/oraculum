@@ -60,3 +60,17 @@ Recomendações (o Rafael decide):
 - **Q6: A.** O resumo de quantos produtos serão criados já está na seção Interface da spec. A opção C acrescentaria uma tela de conferência sem ganho real, porque a 019 já permite corrigir a categoria depois.
 
 Depois das decisões, incorporar as respostas na spec e reescrever o SC-001 de forma verificável. Por exemplo: "num cupom de teste em que todos os itens batem com o dicionário, nenhum item exige escolha de categoria".
+
+## 2026-12-12 · Dev
+
+Rafael escolheu a opção A em Q1 a Q6. As decisões estão na spec e no Grill. Como o Grill fechou sem pendências, Solutions, Plan e Tasks vão juntos para uma parada só.
+
+- **Spec:** as NEEDS CLARIFICATION saíram, entraram o FR-013 (Q5) e a US1-8 (Q2 e Q3), e o SC-001 foi reescrito como você sugeriu. Uma mudança de redação: no FR-005, os parecidos agora são comparados com a **descrição do item**, não com o nome sugerido. A descrição contém todas as palavras do nome e também as que o corte em 50 caracteres tira. Não muda a decisão da Q4.
+- **Solutions:**
+  - A feature fica toda no frontend, sem mudança de backend nem de contrato.
+  - As sugestões ficam num módulo puro, `receiptSuggestions.ts`, com unitários no Playwright sem navegador. O projeto não tem outro runner de testes de frontend.
+  - O dicionário está no Solutions, para o Rafael revisar.
+  - A criação manual da 017 passa a usar a mesma sugestão de nome, como você pediu.
+- **K3 (FR-012):** a marcação e os campos do produto novo são do grupo de linhas com a mesma descrição. Usar parecido, desmarcar e marcar de novo valem para o grupo todo. Depois de desmarcado, a escolha manual é por linha, como na 017, e na associação vale a última linha (regra que já existe no backend). Um produto novo só existe enquanto o grupo de origem está marcado.
+
+Aguarda: Revisor

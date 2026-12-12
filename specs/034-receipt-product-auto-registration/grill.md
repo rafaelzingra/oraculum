@@ -2,7 +2,7 @@
 
 **Feature Branch**: `spec/034-receipt-product-auto-registration`
 
-**Status**: Aguardando decisões (Q1 a Q6)
+**Status**: Ready for Solutions
 
 **Base da análise**: [spec.md](spec.md) (PASS na revisão, commit 26c9fe1), [review-notes.md](review-notes.md), Product Vision (Feature 034, Guardrails), `docs/ui-guidelines.md`, a tela de revisão da 017 (`ReceiptImport.tsx`) e o esquema atual de `product` e `receipt_description_mapping`.
 
@@ -22,57 +22,16 @@
 - **D7 - Important**: Linhas com a mesma descrição marcadas para cadastro criam um único produto (Spec FR-012).
 - **D8 - Minor**: Base externa, XML da NFC-e, mercado + código interno, mescla de duplicados e associação entre famílias ficam fora.
 
-## Questões em Aberto
+## Questões Resolvidas
 
-Recomendação marcada em cada uma (A).
+Rafael aprovou a recomendação (A) em todas (Q1 a Q6), incorporadas à spec:
 
-### Q1 - De onde vem a categoria sugerida
-
-A primeira importação é o caso principal da feature, e nela a família ainda não tem produtos. A fonte precisa funcionar sem eles.
-
-- **A (recomendada)**: as duas fontes, em ordem. Primeiro, a categoria do produto parecido da família com mais palavras em comum (Q4). Sem parecido, um dicionário pequeno no código que liga palavras comuns de cupom às 13 categorias da 019 (por exemplo, LEITE, IOGURTE, QUEIJO → Dairy, Eggs & Deli; DETERG, AMAC, DESINF → Cleaning; CERV, REFRIG, SUCO → Beverages). Sem acerto, o campo fica vazio. O dicionário é escrito pelo dev no Solutions.
-- **B**: só o dicionário, sem olhar os produtos da família.
-- **C**: só a categoria do produto parecido. Na primeira importação nenhum item vem com categoria, e a pessoa escolhe as 30.
-
-### Q2 - Descrição maior que 50 caracteres
-
-A descrição do cupom pode ter até 120 caracteres, e o nome do produto aceita no máximo 50 (011).
-
-- **A (recomendada)**: o nome sugerido é cortado no fim da última palavra inteira que cabe em 50 caracteres. A pessoa pode editar antes de confirmar.
-- **B**: o nome vem completo, marcado como inválido, e a pessoa corrige antes de confirmar, como os valores com casas decimais demais na 017.
-- **C**: corte seco em 50 caracteres, mesmo no meio de uma palavra.
-
-### Q3 - Maiúsculas do nome sugerido
-
-O cupom vem em maiúsculas e abreviado (por exemplo, "LEITE UHT INTEGRAL PIRACANJUBA 1L").
-
-- **A (recomendada)**: só a primeira letra maiúscula e o resto em minúsculas, mantendo como no cupom as palavras com número: "Leite uht integral piracanjuba 1L".
-- **B**: primeira letra de cada palavra maiúscula: "Leite Uht Integral Piracanjuba 1l".
-- **C**: como no cupom, em maiúsculas.
-
-Nenhuma opção expande abreviações: isso exigiria um dicionário de abreviações por varejista, fora do tamanho da feature.
-
-### Q4 - Quantos parecidos mostrar e em que ordem
-
-- **A (recomendada)**: até 3 por item, do que tem mais palavras em comum para o que tem menos, e em empate por nome. Palavras com número ("1L", "500G") e com menos de 3 letras ("UN", "DE") não contam como palavra em comum.
-- **B**: até 5 por item, com os mesmos critérios.
-- **C**: todos os que tiverem pelo menos uma palavra em comum, numa lista rolável.
-
-### Q5 - Produto novo do rascunho como opção para outras linhas
-
-O mesmo produto pode vir com descrições diferentes no mesmo cupom (por exemplo, "LEITE INT 1L" e "LEITE INTEGRAL 1L"). A 017 já permite várias linhas apontando para o mesmo produto novo; falta decidir o que a tela oferece.
-
-- **A (recomendada)**: os produtos marcados para criação no rascunho aparecem na escolha manual de produto das outras linhas e também entre os parecidos, identificados como "new". Escolher um deles desmarca a linha e a associa ao produto novo, e na confirmação é criado um produto só.
-- **B**: aparecem só na escolha manual de produto, não entre os parecidos.
-- **C**: não aparecem. Cada linha marcada cria o próprio produto.
-
-### Q6 - Como a pessoa confirma a categoria sugerida
-
-O Product Vision diz "categoria sugerida e confirmada pela pessoa".
-
-- **A (recomendada)**: a categoria sugerida aparece já escolhida no item, identificada como sugestão. Confirmar a compra confirma as categorias à vista, e a pessoa troca a que estiver errada antes disso. Com isso, um cupom com todas as categorias sugeridas é confirmado sem nenhum toque por item.
-- **B**: cada categoria sugerida precisa de um toque de "OK" no item antes da confirmação. São até 30 toques a mais num cupom de 30 itens.
-- **C**: como A, mas o resumo antes de confirmar lista os produtos novos com a categoria de cada um, para uma última conferência numa tela só.
+- **Q1 - Fonte da categoria**: primeiro a categoria do produto parecido da família com mais palavras em comum; sem parecido, o dicionário fixo de palavras de cupom por categoria, escrito pelo dev no Solutions; sem acerto, campo vazio (Spec: Decisões de Escopo; FR-002).
+- **Q2 - Descrição maior que 50 caracteres**: corte no fim da última palavra inteira que cabe em 50 caracteres, editável (Spec: Decisões de Escopo; US1-8).
+- **Q3 - Maiúsculas**: só a primeira letra maiúscula, o resto em minúsculas, palavras com número como no cupom; sem expandir abreviações (Spec: Decisões de Escopo; Edge Cases).
+- **Q4 - Parecidos**: até 3, por número de palavras em comum e, em empate, por nome; palavras com número ou com menos de 3 letras não contam (Spec: Decisões de Escopo; FR-005; US2-1 e US2-4).
+- **Q5 - Produto novo do rascunho para outras linhas**: aparece na escolha de produto e entre os parecidos das outras linhas, identificado como novo; um único produto criado (Spec: Decisões de Escopo; FR-013; US2-6).
+- **Q6 - Confirmação da categoria**: a sugestão aparece já escolhida e identificada como sugestão; confirmar a compra confirma as categorias à vista (Spec: Decisões de Escopo; Interface; SC-001).
 
 ## Riscos
 
@@ -92,4 +51,6 @@ O Product Vision diz "categoria sugerida e confirmada pela pessoa".
 
 ## Recommendation
 
-**Aguardando decisões do Rafael (Q1 a Q6).** Depois delas, as decisões entram na spec, o SC-001 é reescrito com um critério verificável e o Grill fica pronto para o Solutions.
+**Ready for Solutions**
+
+Q1 a Q6 foram decididas pelo Rafael e incorporadas à spec, que não tem mais pontos em aberto. O SC-001 foi reescrito com um critério verificável, como pediu a revisão.
