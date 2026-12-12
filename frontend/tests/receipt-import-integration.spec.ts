@@ -40,6 +40,8 @@ test('confirms an imported purchase and leaves shopping list and pantry unchange
   await page.getByLabel('Receipt store').selectOption('__create')
   await page.getByLabel('New store name').fill('Mercado Exemplo')
   await page.getByRole('button', { name: 'Create store' }).click()
+  // Feature 034: os itens vêm marcados para cadastro automático; aqui a associação é manual, como na 017.
+  for (const index of [0, 1]) await page.getByTestId('receipt-line').nth(index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
   await page.getByLabel('Receipt item 1 product').selectOption(`p:${productId}`)
   await page.getByLabel('Receipt item 2 product').selectOption('__create')
   await page.getByLabel('New product name').fill('Banana')
@@ -57,4 +59,46 @@ test('confirms an imported purchase and leaves shopping list and pantry unchange
   expect(names.sort()).toEqual(['Banana', 'Rice'])
   expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual(shoppingBefore)
   expect(await (await page.request.get('/families/me/pantry')).json()).toEqual(pantryBefore)
+})
+
+// Feature 034: cadastro automático com backend real (T007).
+test('creates one product per repeated description and reuses a similar product', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await createFamily(page)
+  const milk = await page.request.post('/families/me/products', { data: { name: 'Leite Integral', category: 'dairy_eggs_deli', unit: 'unidade' } })
+  expect(milk.status()).toBe(201)
+  const milkId = (await milk.json()).id as string
+  const store = await page.request.post('/families/me/stores', { data: { name: 'Mercado Exemplo' } })
+  expect(store.status()).toBe(201)
+  const storeId = (await store.json()).id as string
+
+  await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: {
+    accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false,
+    items: [
+      { description: 'LEITE INTEGRAL UHT 1L', quantity: '2', unit: 'UN', unitPrice: '4.99', suggestedProduct: null },
+      { description: 'BANANA PRATA KG', quantity: '1.234', unit: 'KG', unitPrice: '5.99', suggestedProduct: null },
+      { description: 'BANANA PRATA KG', quantity: '0.5', unit: 'KG', unitPrice: '5.99', suggestedProduct: null },
+    ],
+  } }))
+
+  await page.goto('/')
+  await openShopping(page)
+  await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+  await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
+  const lines = page.getByTestId('receipt-line')
+  await lines.nth(0).getByRole('button', { name: /^Use Leite Integral/ }).click()
+  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${milkId}`)
+  await expect(page.getByLabel('Receipt item 2 category for new product')).toHaveValue('produce')
+  await expect(lines.nth(2).getByText('Same new product as item 2')).toBeVisible()
+  await page.getByLabel('Receipt item 2 name for new product').fill('Banana prata')
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+
+  const products = await (await page.request.get('/families/me/products')).json() as { id: string; name: string; category: string; unit: string }[]
+  expect(products.map((entry) => entry.name).sort()).toEqual(['Banana prata', 'Leite Integral'])
+  const banana = products.find((entry) => entry.name === 'Banana prata')!
+  expect(banana).toMatchObject({ category: 'produce', unit: 'quilograma' })
+  const purchases = await (await page.request.get('/families/me/purchases')).json() as { items: { product: { id: string } }[] }[]
+  expect(purchases).toHaveLength(1)
+  expect(purchases[0].items.map((entry) => entry.product.id)).toEqual([milkId, banana.id, banana.id])
 })

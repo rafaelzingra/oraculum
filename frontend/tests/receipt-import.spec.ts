@@ -83,6 +83,11 @@ function line(page: Page, index: number) {
   return page.getByTestId('receipt-line').nth(index)
 }
 
+/** Feature 034: itens sem associação vêm marcados; estes testes da 017 associam ou criam à mão. */
+async function unmark(page: Page, ...indexes: number[]) {
+  for (const index of indexes) await line(page, index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 }
@@ -100,6 +105,7 @@ test.describe('US1 — import a receipt by its QR code', () => {
     await expect(page.getByLabel('Receipt purchase date')).toHaveValue('2026-12-12')
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     await expect(line(page, 0).getByText('Receipt: 1 UN × R$ 24,90')).toBeVisible()
+    await unmark(page, 0, 1, 2)
 
     // Unidade equivalente: valores do cupom preenchidos.
     await page.getByLabel('Receipt item 1 product').selectOption(`p:${rice.id}`)
@@ -213,7 +219,8 @@ test.describe('US3 — products suggested from previous imports', () => {
     await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${rice.id}`)
     await expect(line(page, 0).getByText('Product from a previous import')).toBeVisible()
     await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
-    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue('')
+    await expect(page.getByLabel('Receipt item 4 product')).toHaveValue(`p:${rice.id}`)
+    await expect(line(page, 1).getByRole('checkbox', { name: 'Create new product' })).toBeChecked()
     await expect(line(page, 1).getByText('Product from a previous import')).toHaveCount(0)
 
     await page.getByLabel('Receipt item 1 product').selectOption(`p:${brownRice.id}`)
@@ -239,8 +246,9 @@ test.describe('US4 — create store and products during the review', () => {
     await page.getByRole('button', { name: 'Create store' }).click()
     await expect(page.getByLabel('Receipt store')).toHaveValue('new')
 
+    await unmark(page, 0, 1)
     await page.getByLabel('Receipt item 2 product').selectOption('__create')
-    await expect(page.getByLabel('New product name')).toHaveValue('BANANA PRATA KG')
+    await expect(page.getByLabel('New product name')).toHaveValue('Banana prata kg')
     await expect(page.getByLabel('New product unit')).toHaveValue('quilograma')
     await page.getByLabel('New product name').fill('B')
     await page.getByRole('button', { name: 'Create product' }).click()
@@ -284,6 +292,7 @@ test.describe('US4 — create store and products during the review', () => {
     await page.getByLabel('Choose from gallery').setInputFiles(qrImage)
     await page.getByLabel('Receipt store').selectOption('__create')
     await page.getByRole('button', { name: 'Create store' }).click()
+    await unmark(page, 0)
     await page.getByLabel('Receipt item 1 product').selectOption('__create')
     await page.getByLabel('New product category').selectOption('pantry_staples')
     await page.getByRole('button', { name: 'Create product' }).click()
