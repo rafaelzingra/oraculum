@@ -638,6 +638,8 @@ Self-approval é proibido.
 
 A revisão deve ser realizada por um revisor independente.
 
+Os documentos da spec são entregues para revisão por commit e push na branch `spec/*`, conforme `docs/workflow.md` (Paradas para revisão).
+
 ---
 
 # Pull Request Quality Standard
