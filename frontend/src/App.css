@@ -163,3 +163,8 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   color: var(--color-muted);
   font-size: 0.875rem;
 }
+
+.catalog-item { overflow-wrap: anywhere; }
+.catalog-item .form { width: 100%; }
+.item-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.item-actions button, .catalog-item .form-actions button { min-height: 44px; }

@@ -1,5 +1,6 @@
 import { isProductUnit, type Product, type ProductUnit } from '../types/product'
 import { sessionStatus } from './auth'
+import { catalogMutation } from './catalog'
 import { mutate } from './mutation'
 
 function isProduct(value: unknown): value is Product {
@@ -42,4 +43,12 @@ export function createProduct(name: string, category: string, unit: ProductUnit)
     body: JSON.stringify({ name, category, unit }),
   }, (value): value is Product => isProduct(value)
     && value.name === name && value.category === category && value.unit === unit, 'Product created.', 201)
+}
+
+export function updateProduct(id: string, name: string, category: string, unit: ProductUnit) {
+  return catalogMutation(`/families/me/products/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, category, unit }),
+  }, (value): value is Product => isProduct(value) && value.id === id)
 }

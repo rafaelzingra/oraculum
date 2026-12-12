@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { CategorySelect } from './CategorySelect'
-import { createProduct, listProducts } from '../services/product'
+import { createProduct, listProducts, updateProduct } from '../services/product'
 import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
+type Draft = { id: string; name: string; category: string; unit: string }
 type ProductCatalogProps = {
   onProductsChange: (products: Product[]) => void
   onLoadStateChange?: (state: { loading: boolean; error: string | null }) => void
@@ -16,6 +17,8 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
   const [category, setCategory] = useState('')
   const [unit, setUnit] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [editing, setEditing] = useState<Draft | null>(null)
+  const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(true)
@@ -75,25 +78,80 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
         onProductsChange(updatedProducts)
         resetForm()
       } else if (result.outcome === 'unknown') {
-        const current = await listProducts()
-        if (current.ok) {
-          setProducts(current.products)
-          onProductsChange(current.products)
-          setLoadError(null)
-          onLoadStateChange?.({ loading: false, error: null })
-        } else {
-          const error = current.authExpired
-            ? 'Current state is unknown. Please sign in again.'
-            : 'Current state is unknown.'
-          setLoadError(error)
-          onLoadStateChange?.({ loading: false, error })
-        }
+        await refresh()
       }
     } finally {
       pending.current = false
       setBusy(false)
     }
   }
+
+  async function refresh() {
+    const current = await listProducts()
+    if (current.ok) {
+      setProducts(current.products)
+      onProductsChange(current.products)
+      setLoadError(null)
+      onLoadStateChange?.({ loading: false, error: null })
+    } else {
+      const error = current.authExpired
+        ? 'Current state is unknown. Please sign in again.'
+        : 'Current state is unknown.'
+      setLoadError(error)
+      onLoadStateChange?.({ loading: false, error })
+    }
+  }
+
+  /** Uma ação por vez na tela, contra clique duplo (Spec, Edge Cases). */
+  async function exclusive(action: () => Promise<void>) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    try {
+      await action()
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  function replace(product: Product) {
+    const updated = products.map((item) => item.id === product.id ? product : item)
+    setProducts(updated)
+    onProductsChange(updated)
+  }
+
+  /** US1: corrigir nome, categoria e unidade, com as regras da criação. */
+  const saveEdit = (draft: Draft) => exclusive(async () => {
+    const name = draft.name.trim()
+    if ([...name].length < 2 || [...name].length > 50) {
+      setItemNotice({ id: draft.id, text: 'Product name must contain 2 to 50 characters.', tone: 'error' })
+      return
+    }
+    if (!isProductCategory(draft.category)) {
+      setItemNotice({ id: draft.id, text: 'Select a product category.', tone: 'error' })
+      return
+    }
+    if (!isProductUnit(draft.unit)) {
+      setItemNotice({ id: draft.id, text: 'Select a product unit.', tone: 'error' })
+      return
+    }
+    const result = await updateProduct(draft.id, name, draft.category, draft.unit)
+    if (result.outcome === 'success') {
+      replace(result.value)
+      setEditing(null)
+      setItemNotice({ id: draft.id, text: 'Product updated.', tone: 'success' })
+    } else if (result.outcome === 'rejected') {
+      setItemNotice({ id: draft.id, text: result.message, tone: 'error' })
+    } else {
+      setEditing(null)
+      setNotice(result.outcome === 'missing'
+        ? { text: 'This product no longer exists.', tone: 'error' }
+        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+      setItemNotice(null)
+      await refresh()
+    }
+  })
 
   return (
     <Panel id="products">
@@ -122,9 +180,36 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
           {products.length === 0 ? !loadError && <EmptyState>No products yet.</EmptyState> : (
           <List>
             {products.map((product) => (
-              <ListItem key={product.id}>
-                <strong>{product.name}</strong>
-                <span>{categoryLabel(product.category)} — {product.unit}</span>
+              <ListItem key={product.id} className="catalog-item">
+                {editing?.id === product.id ? (
+                  <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
+                    <Field label="Edit product name" value={editing.name}
+                      onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
+                    <CategorySelect label="Edit product category" value={editing.category}
+                      onChange={(category) => setEditing({ ...editing, category })} />
+                    <label className="field">
+                      <span>Edit product unit</span>
+                      <select value={editing.unit} onChange={(event) => setEditing({ ...editing, unit: event.target.value })}>
+                        {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </label>
+                    <div className="form-actions">
+                      <Button type="submit" disabled={busy} aria-label="Save product changes">Save</Button>
+                      <Button type="button" variant="secondary" disabled={busy} aria-label="Cancel product changes"
+                        onClick={() => { setEditing(null); setItemNotice(null) }}>Cancel</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <strong>{product.name}</strong>
+                    <span>{categoryLabel(product.category)} — {product.unit}</span>
+                    <div className="item-actions">
+                      <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${product.name} ${product.id}`}
+                        onClick={() => { setEditing({ ...product }); setItemNotice(null) }}>Edit</Button>
+                    </div>
+                  </>
+                )}
+                {itemNotice?.id === product.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
               </ListItem>
             ))}
           </List>
