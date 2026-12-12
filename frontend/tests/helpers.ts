@@ -24,3 +24,7 @@ export async function openShopping(page: Page) {
 export async function openPantry(page: Page) {
   await openSection(page, 'Pantry')
 }
+
+export async function openMarkets(page: Page) {
+  await openSection(page, 'Markets')
+}
