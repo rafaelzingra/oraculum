@@ -27,7 +27,7 @@ Categoria de produto da lista fixa de 13 (com conversão das que já existem), e
 ## Constitution Check
 
 - **Simplicidade e reutilização — PASS**: reutiliza os pacotes `product` e `store`, o padrão de `mutation.ts` e as telas existentes; sem tela, tabela, endpoint de categorias ou dependência nova.
-- **Segurança — PASS**: tudo filtrado pela família, com `404` uniforme para item inexistente ou de outra família; exclusão e troca de unidade serializadas com `FOR UPDATE`.
+- **Segurança — PASS**: tudo filtrado pela família, com `404` uniforme para item inexistente ou de outra família; exclusão atômica pela FK e troca de unidade serializada com `FOR UPDATE`.
 - **Produto e escopo — PASS**: segue a Spec com Q1 a Q4. Sem categorias personalizadas, mescla, cadastro automático (034) ou dados fiscais.
 - **Custo — PASS**: sem serviço novo.
 - **Governança — PASS**: esta branch só tem documentos. A implementação acontece em `feat/019-catalog-store-management`, depois do merge da spec, com um commit por task.
@@ -52,7 +52,7 @@ Edição no próprio item do catálogo e da lista de mercados, com resultado no 
 
 ### Etapa 5 — Backend da exclusão (US4)
 
-`DELETE` de produto e de mercado com `usage` e a sequência de travas do Solutions. A concorrência é testada com duas transações reais.
+`DELETE` de produto e de mercado com `usage`, com a violação de FK numa corrida convertida em `IN_USE` (Solutions, Transações). A concorrência é testada com duas transações reais.
 
 ### Etapa 6 — Frontend da exclusão e entrega (US4)
 
@@ -68,7 +68,7 @@ Confirmação no próprio item e mensagem de uso. Por último, o Playwright com 
 
 - **Testes existentes com categoria livre:** ajustados nas etapas 1 e 2, sem mudar o que verificam. A suíte completa roda nessas etapas, não só os testes novos.
 - **Conversão no `schema.sql`:** roda em todo start. Um teste de integração executa o script duas vezes sobre categorias antigas e confere o resultado e a idempotência.
-- **Corrida entre verificação de uso e exclusão (K3):** coberta pelo `FOR UPDATE` e pelas FKs. A `DataIntegrityViolationException` vira `IN_USE` como rede de segurança.
+- **Corrida entre verificação de uso e exclusão (K3):** a FK recusa o `DELETE` de forma atômica, e a violação vira `IN_USE`. A troca de unidade usa `FOR UPDATE`, porque nenhuma FK protege a verificação da despensa.
 
 ## Quality Gates
 

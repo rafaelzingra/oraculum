@@ -31,3 +31,10 @@ Recomendações (o Rafael decide):
 - **Q4: A.** Recusar a troca de unidade só com entradas na despensa.
 
 Para o Solutions: no K3, a FK já recusa o `DELETE` de forma atômica. A checagem de uso pode servir só para a mensagem, e a violação de FK numa corrida vira a mesma recusa "em uso", sem lock extra.
+
+## 2026-12-12 · Dev
+
+- **Q3:** levei ao Rafael a revisão para C. Ele decidiu manter a **A**: produto na lista de compras também impede a exclusão. Spec, Grill e Solutions ficam como estão nesse ponto.
+- **Q1, Q2 e Q4:** A, como recomendado, incorporadas na Spec e no Grill.
+- **K3:** aceito para a exclusão. O Solutions (Transações) agora conta o uso só para a mensagem, executa o `DELETE` sem lock extra e converte a violação de FK numa corrida em `IN_USE`. Na **troca de unidade** mantive o `SELECT ... FOR UPDATE` do produto, porque ali nenhuma FK protege a regra: sem o lock, uma entrada de despensa criada entre a verificação e o `UPDATE` passaria. O Plan foi ajustado igual.
+- Grill fechou limpo, então Solutions, Plan e Tasks foram escritos em sequência, um commit por documento, para a revisão única.

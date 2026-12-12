@@ -97,22 +97,26 @@ Mesmo padrão das features anteriores:
 
 - **Sem tabela nova.** Só a conversão e a restrição de categoria (acima).
 - O `ProductRepository` e o `StoreRepository` ganham:
-  - `findForUpdate(familyId, id)`;
+  - `findForUpdate(familyId, id)`, só para produto;
   - `update`;
   - `delete`;
   - as contagens de uso, com `EXISTS` e `COUNT(DISTINCT purchase_id)`.
 
 ### Transações e concorrência (K3)
 
-- **Edição e exclusão rodam em `@Transactional`**, na ordem:
-  1. `SELECT ... FROM product|store WHERE family_id = ? AND id = ? FOR UPDATE` (ausente: `NOT_FOUND`);
-  2. a verificação de uso (Q3) ou de despensa (Q4);
-  3. o `UPDATE` ou `DELETE`.
-- **Por que isso basta:** as chaves estrangeiras de compra, despensa e lista travam a linha referenciada em `FOR KEY SHARE` ao inserir, e esse modo conflita com o `FOR UPDATE`. Por isso:
-  - um uso novo criado ao mesmo tempo espera a exclusão ou a edição terminar;
-  - depois de uma exclusão, esse uso falha pela FK, em vez de criar uma referência solta;
-  - depois de uma troca de unidade, a entrada da despensa é gravada já com a unidade nova.
-- **Rede de segurança:** se mesmo assim o `DELETE` violar uma FK, a `DataIntegrityViolationException` vira `409 IN_USE`, com o uso contado de novo.
+- **Exclusão** (`@Transactional`), sem lock extra (sugestão da revisão do Grill):
+  1. busca o item pela família (ausente: `NOT_FOUND`);
+  2. conta o uso; se houver, responde `IN_USE` com `usage`;
+  3. executa o `DELETE`.
+
+  A FK já recusa o `DELETE` de forma atômica. Se outro usuário (018) criar um uso entre a contagem e o `DELETE`, a `DataIntegrityViolationException` da FK vira a mesma recusa `IN_USE`, com o uso contado de novo. Nenhuma referência fica solta.
+- **Edição de produto** (`@Transactional`), na ordem:
+  1. `SELECT ... FROM product WHERE family_id = ? AND id = ? FOR UPDATE` (ausente: `NOT_FOUND`);
+  2. a verificação de despensa (Q4), só quando a unidade muda;
+  3. o `UPDATE`.
+
+  Aqui nenhuma FK protege a regra, então o lock é necessário. O `FOR KEY SHARE` que a FK da despensa toma ao inserir conflita com o `FOR UPDATE`. Assim, uma entrada de despensa criada ao mesmo tempo espera a edição terminar e é gravada já com a unidade nova, e a verificação não deixa passar uma troca com despensa.
+- **Edição de mercado:** `UPDATE ... WHERE family_id = ? AND id = ?`; nenhuma linha afetada responde `NOT_FOUND`.
 - **Duas edições ao mesmo tempo:** vale a última, como na Feature 010 (Spec, Edge Cases).
 
 ### Interface
