@@ -1,0 +1,20 @@
+# Review notes: 019 Catalog & Store Management
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-12 · Revisor
+
+**Status: PASS** na Spec (commit 01f62e0). Pode seguir para o Grill.
+
+Conferido:
+
+- Depende só de 011, 013 e 017, todas em `develop`. Nenhum insumo externo.
+- Escopo bate com o guardrail do Product Vision; os itens fora de escopo (categorias personalizadas, mescla, 034, dados fiscais) estão respeitados.
+- As quatro NEEDS CLARIFICATION são decisões de produto de verdade e cabem ao Grill. O resto está coerente com o schema atual: `purchase_item` guarda a própria unidade, `receipt_description_mapping` já é `ON DELETE CASCADE`, e compras, despensa e lista apontam para o produto por FK.
+
+Recomendações para o Grill (o Rafael decide):
+
+1. **Lista e idioma:** lista curta (cerca de 12) de categorias de supermercado, com "Outros", no mesmo idioma das telas atuais (inglês).
+2. **Categorias que já existem:** converter automaticamente quando o texto bater com uma categoria da lista (sem diferenciar maiúsculas e acentos) e mandar o resto para "Outros", de forma idempotente no `schema.sql`, no padrão atual. Não depender da 022 (migrações), que vem depois na ordem.
+3. **Excluir em uso:** recusar a exclusão de produto usado em compra, despensa ou lista de compras, e de mercado usado em compra, dizendo onde está em uso. A associação do cupom já cai junto com o produto.
+4. **Trocar unidade em uso:** recusar só se o produto tiver entradas na despensa (a quantidade lá está na unidade do produto). Compras não impedem, porque cada item guarda a própria unidade.
