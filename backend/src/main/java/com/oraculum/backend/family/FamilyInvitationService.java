@@ -76,6 +76,14 @@ public class FamilyInvitationService {
         return families.findByUserId(userId).orElseThrow(() -> new IllegalStateException("Falha ao associar a família."));
     }
 
+    /** Invalida o convite ativo; sem convite ativo não faz nada (US3, idempotente). */
+    @Transactional
+    public void revokeActive(UUID userId) {
+        Family family = familyOf(userId);
+        families.lockFamily(family.id());
+        invitations.revokeActive(family.id());
+    }
+
     public Optional<OffsetDateTime> activeExpiry(UUID userId) {
         return invitations.activeExpiry(familyOf(userId).id());
     }

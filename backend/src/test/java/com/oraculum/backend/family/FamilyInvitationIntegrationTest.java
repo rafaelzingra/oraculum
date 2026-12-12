@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -403,5 +404,40 @@ class FamilyInvitationIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(response);
+    }
+
+    @Test
+    void invalidatingTheActiveInvitationIsImmediateIdempotentAndPerFamily() throws Exception {
+        UUID owner = user("a@example.test");
+        familyWith(owner);
+        UUID other = user("b@example.test");
+        familyWith(other);
+        String token = tokenFor(owner);
+        String otherToken = tokenFor(other);
+
+        mockMvc.perform(as(owner, delete("/families/me/invitations/active"))).andExpect(status().isNoContent());
+        assertEquals("REVOKED", statusOf(token));
+        lookup(token).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("INVITATION_INVALID"));
+        accept(user("c@example.test"), token).andExpect(status().isNotFound());
+        mockMvc.perform(as(owner, get("/families/me/invitations/active"))).andExpect(jsonPath("$.invitation").isEmpty());
+        mockMvc.perform(as(owner, delete("/families/me/invitations/active"))).andExpect(status().isNoContent());
+
+        assertEquals("ACTIVE", statusOf(otherToken));
+        lookup(otherToken).andExpect(status().isOk());
+    }
+
+    @Test
+    void invalidatingRequiresAFamilySessionAndNoParameters() throws Exception {
+        mockMvc.perform(as(user("a@example.test"), delete("/families/me/invitations/active")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FAMILY_NOT_FOUND"));
+        mockMvc.perform(delete("/families/me/invitations/active")).andExpect(status().isForbidden());
+        UUID owner = user("b@example.test");
+        familyWith(owner);
+        String token = tokenFor(owner);
+        mockMvc.perform(as(owner, delete("/families/me/invitations/active")).param("x", "1")).andExpect(status().isBadRequest());
+        mockMvc.perform(as(owner, delete("/families/me/invitations/active")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        assertEquals("ACTIVE", statusOf(token));
     }
 }

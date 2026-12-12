@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -66,6 +67,20 @@ public class FamilyInvitationController {
         try {
             ActiveInvitation active = invitations.activeExpiry(userId).map(expiry -> new ActiveInvitation(iso(expiry))).orElse(null);
             return ResponseEntity.ok(Collections.singletonMap("invitation", active));
+        } catch (InvitationException exception) {
+            return rejected(exception);
+        }
+    }
+
+    @DeleteMapping("/me/invitations/active")
+    public ResponseEntity<?> revoke(Authentication authentication, HttpServletRequest request,
+                                    @RequestBody(required = false) String body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!emptyRequest(request, body)) return invalidRequest();
+        try {
+            invitations.revokeActive(userId);
+            return ResponseEntity.noContent().build();
         } catch (InvitationException exception) {
             return rejected(exception);
         }
