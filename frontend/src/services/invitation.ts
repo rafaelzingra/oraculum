@@ -64,3 +64,88 @@ export async function createInvitation(): Promise<GenerateResult> {
   }
   return { outcome: 'failed', message: 'Could not create the invitation link.' }
 }
+
+const PENDING_INVITE = 'oraculum.pendingInvite'
+const TOKEN = /^[A-Za-z0-9_-]{1,128}$/
+
+/**
+ * Move o token de `#invite=<token>` para o `sessionStorage` e troca o endereço por `#invite`,
+ * tirando o token da barra e do histórico (Solutions, Link e roteamento). Devolve o convite pendente.
+ */
+export function capturePendingInvite(): string | null {
+  const hash = window.location.hash
+  if (hash.startsWith('#invite=')) {
+    const token = decodeURIComponent(hash.slice('#invite='.length))
+    if (TOKEN.test(token)) sessionStorage.setItem(PENDING_INVITE, token)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#invite`)
+  }
+  return sessionStorage.getItem(PENDING_INVITE)
+}
+
+export function clearPendingInvite(): void {
+  sessionStorage.removeItem(PENDING_INVITE)
+  if (window.location.hash === '#invite') {
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#family`)
+  }
+}
+
+export type LookupResult =
+  | { outcome: 'valid'; familyName: string; expiresAt: string }
+  | { outcome: 'invalid' }
+  | { outcome: 'failed' }
+
+export async function lookupInvitation(token: string): Promise<LookupResult> {
+  try {
+    const response = await fetch('/families/invitations/lookup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    })
+    if (response.status === 404) return { outcome: 'invalid' }
+    if (response.ok) {
+      const body: unknown = await response.json()
+      if (record(body) && typeof body.familyName === 'string' && isIso(body.expiresAt)) {
+        return { outcome: 'valid', familyName: body.familyName, expiresAt: body.expiresAt }
+      }
+    }
+  } catch {
+    // Sem resposta: a tela oferece tentar de novo.
+  }
+  return { outcome: 'failed' }
+}
+
+export const invitationMessages = {
+  INVITATION_INVALID: 'This invitation is no longer valid. Ask for a new link.',
+  ALREADY_IN_FAMILY: 'You already belong to a family, so you cannot join another one.',
+  FAMILY_FULL: 'This family already has 2 people with access, the maximum.',
+} as const
+
+type Family = { id: string; name: string }
+
+export type AcceptResult =
+  | { outcome: 'success'; value: Family }
+  | { outcome: 'rejected'; message: string }
+  | { outcome: 'unknown'; authExpired: boolean }
+
+/** Resultado no padrão de `mutation.ts`: só códigos conhecidos viram recusa; o resto é desconhecido. */
+export async function acceptInvitation(token: string): Promise<AcceptResult> {
+  try {
+    const response = await fetch('/families/invitations/accept', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    })
+    if (response.status === 401 || response.status === 403) return { outcome: 'unknown', authExpired: true }
+    const body: unknown = await response.json()
+    if (response.ok && record(body) && typeof body.id === 'string' && typeof body.name === 'string') {
+      return { outcome: 'success', value: { id: body.id, name: body.name } }
+    }
+    if ((response.status === 404 || response.status === 409) && record(body)
+      && typeof body.code === 'string' && body.code in invitationMessages) {
+      return { outcome: 'rejected', message: invitationMessages[body.code as keyof typeof invitationMessages] }
+    }
+  } catch {
+    // Falha de rede ou corpo inválido: a tela consulta GET /families/me antes de concluir.
+  }
+  return { outcome: 'unknown', authExpired: false }
+}
