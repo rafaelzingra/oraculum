@@ -80,7 +80,7 @@
 
 ## Phase 5: Entrega
 
-- [ ] T007 [US1, US2, US3] **Validação com backend real** (Plan, etapa 5): em `receipt-import-integration.spec.ts`, importar um cupom com uma descrição repetida, um item que usa um parecido existente e um item novo. Confirmar e verificar no catálogo e na lista de compras:
+- [x] T007 [US1, US2, US3] **Validação com backend real** (Plan, etapa 5): em `receipt-import-integration.spec.ts`, importar um cupom com uma descrição repetida, um item que usa um parecido existente e um item novo. Confirmar e verificar no catálogo e na lista de compras:
   - um único produto para a descrição repetida;
   - nenhum produto novo para o item do parecido;
   - a categoria escolhida no produto novo.

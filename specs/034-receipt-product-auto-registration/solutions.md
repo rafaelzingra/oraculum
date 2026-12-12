@@ -116,9 +116,11 @@ Textos em inglês, como o resto das telas.
 
 **Cartão de um item marcado** (primeira linha do grupo):
 - Caixa de seleção "Create new product" marcada, com área de toque de 44 px.
-- "Item N new product name" (campo de texto).
-- "Item N new product category" (`CategorySelect`). Quando o valor é o sugerido e a pessoa não o trocou, aparece ao lado o selo "Suggested category" (Q6). Categoria vazia mostra a opção "Select a category".
-- "Item N new product unit" (`select` das unidades da 011).
+- "Receipt item N name for new product" (campo de texto).
+- "Receipt item N category for new product" (`CategorySelect`, que ganhou o destaque de campo inválido). Quando o valor é o sugerido e a pessoa não o trocou, aparece ao lado o selo "Suggested category" (Q6). Categoria vazia mostra a opção "Select a category".
+- "Receipt item N unit for new product" (`select` das unidades da 011).
+
+Os rótulos seguem o padrão "Receipt item N ..." da 017 e não contêm os rótulos do formulário manual ("New product name" e afins), para não colidirem na busca por rótulo dos testes.
 - "Similar products": até 3 botões "Use <nome>", com a categoria e a unidade do produto. Os produtos novos do rascunho mostram "(new)". Sem parecidos, a seção não aparece.
 
 **Outras linhas do mesmo grupo:** "Same new product as item N", sem campos.

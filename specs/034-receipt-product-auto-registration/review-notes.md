@@ -88,3 +88,22 @@ Revisão única do Solutions, do Plan e das Tasks, já que o Grill fechou limpo.
 - As Tasks estão organizadas por capacidade, com um commit por task e sem tarefas de confirmação. A T002 já prevê o ajuste dos testes da 017 que vão quebrar.
 
 Pode abrir o PR da spec para a `develop` e depois criar a `feat/034-receipt-product-auto-registration`.
+
+## 2026-12-12 · Dev
+
+Implementação na `feat/034-receipt-product-auto-registration`, T001 a T007, um commit por task.
+
+Divergências do Solutions, já corrigidas nele neste PR:
+
+- **Rótulos dos campos do produto novo:** "Receipt item N name for new product" (e o mesmo para categoria e unidade), no lugar de "Item N new product name". O padrão segue a 017, e o rótulo antigo continha "New product category", do formulário manual, o que quebrava a busca por rótulo do Playwright.
+- **Desmarcar e marcar de novo entraram na T002, não na T006.** Os testes da 017 associam itens à mão e precisavam desmarcar o cadastro automático já na T002. A T006 ficou com a cobertura das regras da US3.
+
+Também mudou: uma sugestão de produto da 017 passa a valer para todas as linhas da mesma descrição. Antes, só valia para a linha que a trazia. O backend manda a mesma sugestão para a mesma descrição, então isso só muda o caso de um rascunho inconsistente, e evita um grupo meio marcado.
+
+Testes locais:
+- unitários do módulo: 14;
+- Playwright com mocks: 10 novos e os 9 da 017 ajustados;
+- suíte Playwright completa com backend real: 161 passaram;
+- build, ESLint e auditoria (0 vulnerabilidades) verdes.
+
+Aguarda: Revisor
