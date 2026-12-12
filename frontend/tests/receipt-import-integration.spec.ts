@@ -18,7 +18,7 @@ async function createFamily(page: Page) {
 test('confirms an imported purchase and leaves shopping list and pantry unchanged', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await createFamily(page)
-  const product = await page.request.post('/families/me/products', { data: { name: 'Rice', category: 'Food', unit: 'unidade' } })
+  const product = await page.request.post('/families/me/products', { data: { name: 'Rice', category: 'pantry_staples', unit: 'unidade' } })
   expect(product.status()).toBe(201)
   const productId = (await product.json()).id as string
   expect((await page.request.post('/families/me/shopping-list/items', { data: { productId } })).status()).toBe(201)
@@ -43,7 +43,7 @@ test('confirms an imported purchase and leaves shopping list and pantry unchange
   await page.getByLabel('Receipt item 1 product').selectOption(`p:${productId}`)
   await page.getByLabel('Receipt item 2 product').selectOption('__create')
   await page.getByLabel('New product name').fill('Banana')
-  await page.getByLabel('New product category').fill('Fruit')
+  await page.getByLabel('New product category').selectOption('produce')
   await page.getByRole('button', { name: 'Create product' }).click()
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()

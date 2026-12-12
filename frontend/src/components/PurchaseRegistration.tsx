@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPurchase, listPurchases, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import { listStores } from '../services/store'
-import type { Product } from '../types/product'
+import { categoryLabel, type Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
@@ -155,7 +155,7 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState, 
                 <select value={item.productId} onChange={(event) => changeItem(index, { productId: event.target.value })}>
                   <option value="">Select a product</option>
                   {products.map((product) => <option key={product.id} value={product.id}>
-                    {product.name} — {product.category} — {product.unit} — {product.id}
+                    {product.name} — {categoryLabel(product.category)} — {product.unit} — {product.id}
                   </option>)}
                 </select>
               </label>

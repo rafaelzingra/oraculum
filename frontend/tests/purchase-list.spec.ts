@@ -17,7 +17,7 @@ test('displays stored identities and repeated items', async ({ page }) => {
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [{
     id: purchaseId, date: '2026-01-01', store: { id: storeId, name: 'Market' },
     items: [1, 2].map(() => ({
-      product: { id: productId, name: 'Milk', category: 'Food', unit: 'litro' },
+      product: { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' },
       quantity: '1.500', unitPrice: '2.50',
     })),
   }] }))
@@ -56,7 +56,7 @@ test('rejects a purchase list using invalid decimal transport syntax', async ({ 
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [{
     id: purchaseId, date: '2026-01-01', store: { id: storeId, name: 'Market' },
-    items: [{ product: { id: productId, name: 'Milk', category: 'Food', unit: 'litro' },
+    items: [{ product: { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' },
       quantity: '1,5', unitPrice: '2.50' }],
   }] }))
   await page.goto('/')

@@ -10,9 +10,9 @@ async function authenticatedFamily(page: Page) {
   await page.route('**/families/me/members', (route) => route.fulfill({ json: [] }))
 }
 
-async function fillProduct(page: Page, name = 'Milk', category = 'Dairy', unit = 'litro') {
+async function fillProduct(page: Page, name = 'Milk', category = 'dairy_eggs_deli', unit = 'litro') {
   await page.getByLabel('Product name').fill(name)
-  await page.getByLabel('Product category').fill(category)
+  await page.getByLabel('Product category').selectOption(category)
   await page.getByLabel('Product unit').selectOption(unit)
 }
 
@@ -24,7 +24,7 @@ test('creates a normalized product with any available unit and can cancel', asyn
     const body = route.request().postDataJSON()
     submitted.push(body.unit)
     expect(body.name).toBe('Green  Tea')
-    expect(body.category).toBe('Hot  Drinks')
+    expect(body.category).toBe('beverages')
     return route.fulfill({ status: 201, json: { id: productId, ...body } })
   })
   await page.goto('/')
@@ -32,13 +32,14 @@ test('creates a normalized product with any available unit and can cancel', asyn
   const units = ['unidade', 'grama', 'quilograma', 'mililitro', 'litro']
   await expect(page.getByLabel('Product unit').locator('option[value]')).toHaveCount(6)
   for (const unit of units) {
-    await fillProduct(page, ' \u00a0Green  Tea\ufeff ', '  Hot  Drinks  ', unit)
+    await fillProduct(page, ' \u00a0Green  Tea\ufeff ', 'beverages', unit)
     await page.getByRole('button', { name: 'Add product' }).click()
     await expect(page.getByText('Product created.')).toBeVisible()
   }
   await fillProduct(page)
   await page.getByRole('button', { name: 'Cancel product' }).click()
   await expect(page.getByLabel('Product name')).toHaveValue('')
+  await expect(page.getByLabel('Product category')).toHaveValue('')
   expect(submitted).toEqual(units)
 })
 
@@ -52,23 +53,20 @@ test('validates Unicode code points and does not send invalid input', async ({ p
   })
   await page.goto('/')
   await openShopping(page)
-  await fillProduct(page, '😀', 'Food', 'grama')
+  await fillProduct(page, '😀', 'pantry_staples', 'grama')
   await page.getByRole('button', { name: 'Add product' }).click()
-  await expect(page.getByText('Product name and category must contain 2 to 50 characters.')).toBeVisible()
-  await fillProduct(page, '😀'.repeat(51), 'Food', 'grama')
+  await expect(page.getByText('Product name must contain 2 to 50 characters.')).toBeVisible()
+  await fillProduct(page, '😀'.repeat(51), 'pantry_staples', 'grama')
   await page.getByRole('button', { name: 'Add product' }).click()
-  await expect(page.getByText('Product name and category must contain 2 to 50 characters.')).toBeVisible()
-  await fillProduct(page, 'Name', '😀', 'grama')
+  await expect(page.getByText('Product name must contain 2 to 50 characters.')).toBeVisible()
+  await fillProduct(page, 'Name', '', 'grama')
   await page.getByRole('button', { name: 'Add product' }).click()
-  await expect(page.getByText('Product name and category must contain 2 to 50 characters.')).toBeVisible()
-  await fillProduct(page, 'Name', '😀'.repeat(51), 'grama')
-  await page.getByRole('button', { name: 'Add product' }).click()
-  await expect(page.getByText('Product name and category must contain 2 to 50 characters.')).toBeVisible()
-  await fillProduct(page, 'Name', 'Food', '')
+  await expect(page.getByText('Select a product category.')).toBeVisible()
+  await fillProduct(page, 'Name', 'pantry_staples', '')
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByText('Select a product unit.')).toBeVisible()
   expect(submissions).toBe(0)
-  await fillProduct(page, '😀😀', '😀'.repeat(50), 'grama')
+  await fillProduct(page, '😀😀', 'other', 'grama')
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByText('Product created.')).toBeVisible()
   expect(submissions).toBe(1)
@@ -112,7 +110,7 @@ test('distinguishes confirmed rejection from an unknown outcome', async ({ page 
     attempt++
     if (attempt === 1) return route.fulfill({ status: 400, json: { code: 'MUTATION_REJECTED', error: 'Product rejected.' } })
     if (attempt === 2) {
-      return route.fulfill({ status: 201, json: { id: productId, name: 'Different', category: 'Dairy', unit: 'litro' } })
+      return route.fulfill({ status: 201, json: { id: productId, name: 'Different', category: 'dairy_eggs_deli', unit: 'litro' } })
     }
     if (attempt === 3) return route.fulfill({ status: 200, json: { id: productId, ...route.request().postDataJSON() } })
     return route.fulfill({ status: 201, json: { id: productId } })

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { CategorySelect } from './CategorySelect'
 import { createProduct, listProducts } from '../services/product'
-import { isProductUnit, productUnits, type Product } from '../types/product'
+import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
 type ProductCatalogProps = {
@@ -50,9 +51,12 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
   async function submit() {
     if (pending.current) return
     const normalizedName = name.trim()
-    const normalizedCategory = category.trim()
-    if ([normalizedName, normalizedCategory].some((value) => [...value].length < 2 || [...value].length > 50)) {
-      setNotice({ text: 'Product name and category must contain 2 to 50 characters.', tone: 'error' })
+    if ([...normalizedName].length < 2 || [...normalizedName].length > 50) {
+      setNotice({ text: 'Product name must contain 2 to 50 characters.', tone: 'error' })
+      return
+    }
+    if (!isProductCategory(category)) {
+      setNotice({ text: 'Select a product category.', tone: 'error' })
       return
     }
     if (!isProductUnit(unit)) {
@@ -63,7 +67,7 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
     setBusy(true)
     setNotice(null)
     try {
-      const result = await createProduct(normalizedName, normalizedCategory, unit)
+      const result = await createProduct(normalizedName, category, unit)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
         const updatedProducts = [...products, result.value]
@@ -99,7 +103,7 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
       </div>
       <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <Field label="Product name" value={name} onChange={(event) => setName(event.target.value)} />
-        <Field label="Product category" value={category} onChange={(event) => setCategory(event.target.value)} />
+        <CategorySelect label="Product category" value={category} onChange={setCategory} />
         <label className="field">
           <span>Product unit</span>
           <select value={unit} onChange={(event) => setUnit(event.target.value)}>
@@ -120,7 +124,7 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
             {products.map((product) => (
               <ListItem key={product.id}>
                 <strong>{product.name}</strong>
-                <span>{product.category} — {product.unit}</span>
+                <span>{categoryLabel(product.category)} — {product.unit}</span>
               </ListItem>
             ))}
           </List>

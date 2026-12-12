@@ -4,8 +4,8 @@ import { openPantry } from './helpers'
 const productId = '00000000-0000-4000-8000-000000000002'
 const homonymId = '00000000-0000-4000-8000-000000000004'
 const entryId = '00000000-0000-4000-8000-000000000003'
-const product = { id: productId, name: 'Milk', category: 'Food', unit: 'litro' }
-const homonym = { ...product, id: homonymId, category: 'Powder', unit: 'grama' }
+const product = { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' }
+const homonym = { ...product, id: homonymId, category: 'pantry_staples', unit: 'grama' }
 const recordedAt = '2026-03-01T10:00:00Z'
 const entry = { id: entryId, quantity: '1.500', recordedAt }
 const grouped = { ...product, registeredTotal: '1.500', entries: [entry] }

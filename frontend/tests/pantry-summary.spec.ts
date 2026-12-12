@@ -4,8 +4,8 @@ import { openPantry } from './helpers'
 const firstId = '00000000-0000-4000-8000-000000000002'
 const secondId = '00000000-0000-4000-8000-000000000004'
 const products = [
-  { id: firstId, name: 'Tea', category: 'Drinks', unit: 'grama' },
-  { id: secondId, name: 'Tea', category: 'Herbal', unit: 'grama' },
+  { id: firstId, name: 'Tea', category: 'beverages', unit: 'grama' },
+  { id: secondId, name: 'Tea', category: 'beverages', unit: 'grama' },
 ]
 
 async function setup(page: Page, pantryStatus: number, pantry: unknown) {

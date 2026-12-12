@@ -3,7 +3,7 @@ import { openShopping } from './helpers'
 
 const productId = 'a4044342-d9f1-4291-b839-5aa9a476d103'
 const itemId = 'b4044342-d9f1-4291-b839-5aa9a476d103'
-const product = { id: productId, name: 'Milk', category: 'Dairy', unit: 'litro' }
+const product = { id: productId, name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
 type ListItem = typeof product & { id: string; productId: string; status: 'necessary' | 'completed' }
 
 async function authenticatedFamily(page: Page) {

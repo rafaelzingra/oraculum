@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { addShoppingListItem, listShoppingList, removeShoppingListItem, updateShoppingListItemStatus } from '../services/shoppingList'
-import type { Product } from '../types/product'
+import { categoryLabel, type Product } from '../types/product'
 import type { ShoppingListItem, ShoppingListStatus } from '../types/shoppingList'
 
 type Notice = { text: string; tone: MessageTone }
@@ -102,7 +102,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
             {matchingItems.map((item) => (
               <ListItem key={item.id}>
                 <strong>{item.name}</strong>
-                <span>{item.category} — {item.unit}</span>
+                <span>{categoryLabel(item.category)} — {item.unit}</span>
                 <span>{title}</span>
                 <Button type="button" variant="secondary" disabled={busy}
                   aria-label={`${status === 'necessary' ? 'Complete' : 'Mark necessary'} ${item.name}`}
@@ -133,7 +133,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
             onChange={(event) => setSelectedProductId(event.target.value)}>
             <option value="">Select a product</option>
             {products.map((product) => (
-              <option key={product.id} value={product.id}>{product.name} — {product.category} — {product.unit}</option>
+              <option key={product.id} value={product.id}>{product.name} — {categoryLabel(product.category)} — {product.unit}</option>
             ))}
           </select>
         </label>

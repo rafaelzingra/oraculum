@@ -3,7 +3,7 @@ import { openShopping } from './helpers'
 
 const productId = 'a4044342-d9f1-4291-b839-5aa9a476d103'
 const itemId = 'b4044342-d9f1-4291-b839-5aa9a476d103'
-const product = { id: productId, name: 'Milk', category: 'Dairy', unit: 'litro' }
+const product = { id: productId, name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
 
 async function authenticatedFamily(page: Page) {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))

@@ -4,7 +4,7 @@ import { openShopping } from './helpers'
 const storeId = '00000000-0000-4000-8000-000000000001'
 const productId = '00000000-0000-4000-8000-000000000002'
 const purchaseId = '00000000-0000-4000-8000-000000000003'
-const product = { id: productId, name: 'Milk', category: 'Food', unit: 'litro' }
+const product = { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' }
 const store = { id: storeId, name: 'Market' }
 
 async function setup(page: Page) {
@@ -166,7 +166,7 @@ test('shares the catalog load and updates purchase choices after product creatio
   await openShopping(page)
   await expect(page.getByText('Add a product before registering a purchase.')).toBeVisible()
   await page.getByLabel('Product name', { exact: true }).fill(product.name)
-  await page.getByLabel('Product category').fill(product.category)
+  await page.getByLabel('Product category').selectOption(product.category)
   await page.getByLabel('Product unit').selectOption(product.unit)
   await page.getByRole('button', { name: 'Add product' }).click()
   await expect(page.getByLabel('Purchase product 1').locator(`option[value="${productId}"]`)).toHaveCount(1)

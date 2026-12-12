@@ -6,10 +6,10 @@ const noQrImage = 'tests/fixtures/receipt-no-qr.png'
 const thermalQrImage = 'tests/fixtures/receipt-qr-thermal.png'
 const accessKey = '35261212345678000195650010000001231123456784'
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
-const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'Food', unit: 'unidade' }
-const banana = { id: '00000000-0000-4000-8000-000000000012', name: 'Banana', category: 'Fruit', unit: 'quilograma' }
-const coffee = { id: '00000000-0000-4000-8000-000000000013', name: 'Coffee', category: 'Food', unit: 'unidade' }
-const brownRice = { id: '00000000-0000-4000-8000-000000000014', name: 'Brown rice', category: 'Food', unit: 'unidade' }
+const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'pantry_staples', unit: 'unidade' }
+const banana = { id: '00000000-0000-4000-8000-000000000012', name: 'Banana', category: 'produce', unit: 'quilograma' }
+const coffee = { id: '00000000-0000-4000-8000-000000000013', name: 'Coffee', category: 'pantry_staples', unit: 'unidade' }
+const brownRice = { id: '00000000-0000-4000-8000-000000000014', name: 'Brown rice', category: 'pantry_staples', unit: 'unidade' }
 const products = [rice, banana, coffee, brownRice]
 
 type Item = { description: string; quantity: string; unit: string; unitPrice: string; suggestedProduct: typeof rice | null }
@@ -244,10 +244,10 @@ test.describe('US4 — create store and products during the review', () => {
     await expect(page.getByLabel('New product unit')).toHaveValue('quilograma')
     await page.getByLabel('New product name').fill('B')
     await page.getByRole('button', { name: 'Create product' }).click()
-    await expect(page.getByText('Product name and category must contain 2 to 50 characters.')).toBeVisible()
+    await expect(page.getByText('Product name must contain 2 to 50 characters.')).toBeVisible()
     await expect(page.getByTestId('receipt-line')).toHaveCount(4)
     await page.getByLabel('New product name').fill('Banana prata')
-    await page.getByLabel('New product category').fill('Fruit')
+    await page.getByLabel('New product category').selectOption('produce')
     await page.getByRole('button', { name: 'Create product' }).click()
     await expect(page.getByLabel('Receipt item 2 quantity')).toHaveValue('1,2345')
     await page.getByLabel('Receipt item 2 quantity').fill('1,234')
@@ -260,7 +260,7 @@ test.describe('US4 — create store and products during the review', () => {
     expect(writes).toEqual([{
       date: '2026-12-12',
       newStore: { name: 'Mercado Exemplo' },
-      newProducts: [{ key: 'new-1', name: 'Banana prata', category: 'Fruit', unit: 'quilograma' }],
+      newProducts: [{ key: 'new-1', name: 'Banana prata', category: 'produce', unit: 'quilograma' }],
       accessKey,
       items: [
         { productId: rice.id, quantity: '1', unitPrice: '24.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
@@ -282,7 +282,7 @@ test.describe('US4 — create store and products during the review', () => {
     await page.getByLabel('Receipt store').selectOption('__create')
     await page.getByRole('button', { name: 'Create store' }).click()
     await page.getByLabel('Receipt item 1 product').selectOption('__create')
-    await page.getByLabel('New product category').fill('Food')
+    await page.getByLabel('New product category').selectOption('pantry_staples')
     await page.getByRole('button', { name: 'Create product' }).click()
     await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('n:new-1')
     await page.getByRole('button', { name: 'Cancel import' }).click()

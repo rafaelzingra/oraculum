@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { normalizePurchaseDecimal, purchaseMatches } from '../src/services/purchase'
 
-const product = { id: '00000000-0000-4000-8000-000000000001', name: 'Milk', category: 'Food', unit: 'litro' as const }
+const product = { id: '00000000-0000-4000-8000-000000000001', name: 'Milk', category: 'pantry_staples', unit: 'litro' as const }
 const input = {
   date: '2026-01-01',
   storeId: '00000000-0000-4000-8000-000000000002',

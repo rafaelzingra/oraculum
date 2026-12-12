@@ -6,8 +6,8 @@ const homonymId = '00000000-0000-4000-8000-000000000004'
 const firstEntryId = '00000000-0000-4000-8000-000000000003'
 const secondEntryId = '00000000-0000-4000-8000-000000000005'
 const products = [
-  { id: productId, name: 'Milk', category: 'Food', unit: 'litro' },
-  { id: homonymId, name: 'Milk', category: 'Powder', unit: 'grama' },
+  { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' },
+  { id: homonymId, name: 'Milk', category: 'pantry_staples', unit: 'grama' },
 ]
 
 test('keeps repeated pantry entries separate and identifies homonyms in history', async ({ page }) => {

@@ -6,7 +6,7 @@ const stores = [
   { id: '00000000-0000-4000-8000-000000000003', name: 'Corner Shop' },
 ]
 
-const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'Food', unit: 'litro' }
+const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'pantry_staples', unit: 'litro' }
 const repeatedItem = { product, quantity: '1.500', unitPrice: '2.50' }
 const purchases = [
   {

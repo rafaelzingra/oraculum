@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { openShopping } from './helpers'
 
 const products = [
-  { id: 'a4044342-d9f1-4291-b839-5aa9a476d103', name: 'Milk', category: 'Dairy', unit: 'litro' },
-  { id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Rice', category: 'Grocery', unit: 'quilograma' },
+  { id: 'a4044342-d9f1-4291-b839-5aa9a476d103', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' },
+  { id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' },
 ]
 
 async function authenticatedFamily(page: Page) {
