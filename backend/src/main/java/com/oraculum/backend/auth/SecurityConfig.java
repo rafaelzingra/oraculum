@@ -23,7 +23,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/register", "/auth/login", "/auth/expire-cookie", "/auth/federated/**", "/actuator/health").permitAll()
-                        .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/primary-responsible", "/families/me/members", "/families/me/members/**", "/families/me/products", "/families/me/stores", "/families/me/purchases", "/families/me/receipt-imports", "/families/me/pantry", "/families/me/pantry/**", "/families/me/shopping-list", "/families/me/shopping-list/**").authenticated()
+                        .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/primary-responsible", "/families/me/invitations", "/families/me/invitations/active", "/families/me/users", "/families/me/members", "/families/me/members/**", "/families/me/products", "/families/me/stores", "/families/me/purchases", "/families/me/receipt-imports", "/families/me/pantry", "/families/me/pantry/**", "/families/me/shopping-list", "/families/me/shopping-list/**").authenticated()
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
