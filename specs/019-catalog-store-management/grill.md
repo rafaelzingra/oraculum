@@ -2,7 +2,7 @@
 
 **Feature Branch**: `spec/019-catalog-store-management`
 
-**Status**: Aguardando decisões do Rafael (Q1 a Q4)
+**Status**: Ready for Solutions
 
 **Base da análise**: [spec.md](spec.md) (PASS na revisão), [review-notes.md](review-notes.md), Product Vision (Feature 019, Guardrails), `docs/ui-guidelines.md` e o esquema atual de `product`, `store`, `purchase`, `purchase_item`, `pantry_entry`, `shopping_list_item` e `receipt_description_mapping`.
 
@@ -20,18 +20,16 @@
 - **D5 - Important**: Telas mostram o nome e a categoria atuais; corrigir vale também para o que já foi registrado (Spec FR-008).
 - **D6 - Minor**: Mescla de produtos duplicados, dados fiscais do mercado e cadastro automático pelo cupom (034) ficam fora.
 
-## Questões em Aberto
+## Questões Resolvidas
 
-Recomendação marcada em cada uma (A, alinhada com a revisão).
+Rafael aprovou a recomendação (A) em todas (Q1 a Q4), incorporadas à spec:
 
-### Q1 - Quais categorias e em que idioma
-
-- **A (recomendada)**: lista curta de 13 categorias de supermercado, em inglês como o resto das telas:
+- **Q1 - Categorias e idioma**: 13 categorias em inglês, como o resto das telas. Cada uma com o equivalente em português usado na conversão (Q2):
   - Produce (hortifruti)
   - Meat & Seafood (açougue e peixaria)
   - Dairy, Eggs & Deli (laticínios, ovos e frios)
   - Bakery (padaria)
-  - Pantry Staples (mercearia: arroz, feijão, massas, óleo, enlatados)
+  - Pantry Staples (mercearia)
   - Beverages (bebidas)
   - Frozen (congelados)
   - Snacks & Sweets (salgadinhos, biscoitos e doces)
@@ -40,26 +38,11 @@ Recomendação marcada em cada uma (A, alinhada com a revisão).
   - Baby (bebê)
   - Pet (pet)
   - Other (outros)
-- **B**: a mesma lista em português, só nas categorias, com o resto das telas em inglês.
-- **C**: lista menor, com cerca de 8 grupos (por exemplo, juntar Bakery com Pantry Staples, Baby e Pet com Other).
 
-### Q2 - O que acontece com as categorias que já existem
-
-- **A (recomendada)**: conversão automática e idempotente no `schema.sql`. Quando o texto bate com uma categoria da lista, sem diferenciar maiúsculas e acentos, em inglês ou no equivalente em português da Q1 (por exemplo, "limpeza" vira Cleaning e "hortifruti" vira Produce), o produto recebe essa categoria. O resto vai para "Other", e a pessoa corrige pela edição (US1).
-- **B**: todos os produtos existentes vão para "Other", sem tentativa de conversão.
-- **C**: os produtos existentes ficam "sem categoria", e a escolha passa a ser exigida na próxima edição. Isso cria um estado a mais em todas as telas que mostram a categoria.
-
-### Q3 - Excluir produto ou mercado em uso
-
-- **A (recomendada)**: recusar a exclusão de produto usado em compra, despensa ou lista de compras, e de mercado usado em compra, com uma mensagem que diz onde ele está em uso (por exemplo, "Used in 3 purchases and the shopping list"). A associação de descrição do cupom (017) é removida junto com o produto, sem impedir a exclusão.
-- **B**: arquivar em vez de excluir. O item em uso some do catálogo e das escolhas, mas o histórico continua mostrando o nome.
-- **C**: como A, mas a lista de compras não impede a exclusão: o item da lista sai junto com o produto, e só compras e despensa impedem.
-
-### Q4 - Trocar a unidade de um produto em uso
-
-- **A (recomendada)**: recusar a troca só se o produto tiver entradas na despensa, porque a quantidade da despensa está na unidade do produto. Compras não impedem, porque cada item de compra guarda a própria unidade (017).
-- **B**: recusar a troca se o produto foi usado em qualquer lugar (compra, despensa ou lista).
-- **C**: permitir sempre. Entradas antigas da despensa passam a ser lidas na unidade nova, o que pode mudar o saldo mostrado.
+  Spec: Decisões de Escopo; FR-003.
+- **Q2 - Categorias que já existem**: conversão automática e idempotente no `schema.sql`. O texto que bate com uma categoria, em inglês ou no equivalente em português da Q1, sem diferenciar maiúsculas e acentos, recebe essa categoria; o resto vai para Other (Spec: Decisões de Escopo; FR-007; US2-3).
+- **Q3 - Excluir em uso**: recusar a exclusão de produto usado em compra, despensa ou lista de compras e de mercado usado em compra, dizendo onde está em uso. A associação de descrição do cupom cai junto com o produto (Spec: Decisões de Escopo; FR-006; US4-3 a US4-5).
+- **Q4 - Trocar unidade em uso**: recusar só quando o produto tem entradas na despensa. Compras não impedem (Spec: Decisões de Escopo; FR-004; US1-4 e US1-5).
 
 ## Riscos
 
@@ -78,4 +61,6 @@ Recomendação marcada em cada uma (A, alinhada com a revisão).
 
 ## Recommendation
 
-**Aguardando Rafael**: Q1 a Q4 mudam o produto e precisam de decisão antes do Solutions.
+**Ready for Solutions**
+
+Q1 a Q4 foram decididas pelo Rafael e incorporadas à spec, que não tem mais pontos em aberto.

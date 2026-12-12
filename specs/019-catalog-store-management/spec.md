@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft (aguardando Grill)
+**Status**: Approved (decisões do Grill incorporadas)
 
 **Input**: Feature 019 do Product Vision: editar e excluir produtos e mercados, e escolher a categoria do produto de uma lista padronizada de categorias de supermercado.
 
@@ -15,10 +15,10 @@ Hoje um produto (Feature 011) tem nome, categoria em texto livre e unidade, e um
 ### Decisões de Escopo
 
 - **Mesmas regras de validação da criação.** Editar um produto ou mercado segue as regras de nome e unidade da 011 e da 013. Nomes repetidos continuam permitidos, como na criação.
-- **Categoria só da lista padronizada.** Criar ou editar um produto exige escolher uma categoria da lista, em todos os lugares onde um produto é criado: o catálogo (011) e a criação de produto na revisão do cupom (017). [NEEDS CLARIFICATION: quais são as categorias da lista e em que idioma aparecem na tela]
-- **Categorias que já existem.** [NEEDS CLARIFICATION: o que acontece com a categoria em texto livre dos produtos já cadastrados quando a lista padronizada entrar]
-- **Excluir o que está em uso.** Um produto pode estar em compras registradas (014), na despensa (015), na lista de compras (012) e em associações de descrição do cupom (017). Um mercado pode estar em compras registradas. [NEEDS CLARIFICATION: o que acontece ao excluir um produto ou mercado em uso, e o que o histórico de compras mostra depois]
-- **Trocar a unidade de um produto em uso.** A despensa guarda a quantidade na unidade do produto, e as compras já registradas guardam a unidade de cada item. [NEEDS CLARIFICATION: a unidade de um produto que já foi usado pode ser trocada]
+- **Categoria só da lista padronizada.** Criar ou editar um produto exige escolher uma categoria da lista, em todos os lugares onde um produto é criado: o catálogo (011) e a criação de produto na revisão do cupom (017). A lista tem 13 categorias, em inglês como o resto das telas (Grill Q1): Produce, Meat & Seafood, Dairy, Eggs & Deli, Bakery, Pantry Staples, Beverages, Frozen, Snacks & Sweets, Cleaning, Personal Care, Baby, Pet e Other.
+- **Categorias que já existem** (Grill Q2). São convertidas automaticamente: quando o texto bate com uma categoria da lista, sem diferenciar maiúsculas e acentos, em inglês ou no equivalente em português do Grill Q1 (por exemplo, "limpeza" vira Cleaning e "hortifruti" vira Produce), o produto recebe essa categoria. O resto vai para Other, e a pessoa corrige pela edição (US1).
+- **Excluir o que está em uso.** Um produto pode estar em compras registradas (014), na despensa (015), na lista de compras (012) e em associações de descrição do cupom (017). Um mercado pode estar em compras registradas. Excluir um produto usado em compra, despensa ou lista de compras, ou um mercado usado em compra, é recusado com uma mensagem que diz onde ele está em uso (Grill Q3). A associação de descrição do cupom não impede a exclusão: é removida junto com o produto. Como nada em uso é excluído, o histórico de compras não muda.
+- **Trocar a unidade de um produto em uso.** A despensa guarda a quantidade na unidade do produto, e as compras já registradas guardam a unidade de cada item. A troca de unidade é recusada só quando o produto tem entradas na despensa (Grill Q4). Compras não impedem a troca, porque cada item de compra guarda a própria unidade.
 - **O nome mostrado é o atual.** Compras, histórico de mercado, despensa e lista de compras mostram o nome e a categoria atuais do produto e do mercado. Uma correção vale também para o que já foi registrado.
 - **Isolamento por família.** Só usuários da família editam ou excluem seus produtos e mercados, como nas features 011 e 013.
 - Fora de escopo, como no Product Vision: categorias personalizadas pelo usuário, mescla de produtos duplicados, cadastro automático de produtos a partir do cupom (034), endereço ou dados fiscais do mercado.
@@ -38,7 +38,8 @@ Como usuário da família, quero corrigir o nome, a categoria e a unidade de um 
 1. **Given** um produto da família, **When** o usuário altera o nome e escolhe outra categoria da lista, **Then** o produto é salvo com os novos valores e todas as telas que o mostram passam a exibi-los.
 2. **Given** a edição de um produto, **When** o nome não respeita as regras da 011 ou nenhuma categoria da lista está escolhida, **Then** a alteração é recusada com o motivo e o produto não muda.
 3. **Given** a edição de um produto, **When** o usuário desiste, **Then** nada muda.
-4. **Given** um produto que já foi usado, **When** o usuário tenta trocar a unidade, **Then** o sistema segue a regra definida no Grill para unidade de produto em uso.
+4. **Given** um produto com entradas na despensa, **When** o usuário tenta trocar a unidade, **Then** a alteração é recusada com o motivo e o produto não muda.
+5. **Given** um produto usado só em compras ou na lista de compras, **When** o usuário troca a unidade, **Then** o produto é salvo com a nova unidade, e as compras já registradas continuam com a unidade de cada item.
 
 ---
 
@@ -54,7 +55,7 @@ Como usuário da família, quero escolher a categoria de uma lista fixa de categ
 
 1. **Given** o cadastro de um produto no catálogo ou na revisão do cupom, **When** o usuário escolhe a categoria, **Then** só as categorias da lista estão disponíveis.
 2. **Given** uma requisição com categoria fora da lista, **When** o sistema a recebe, **Then** ela é recusada e nada é gravado.
-3. **Given** produtos cadastrados antes desta feature, **When** a lista padronizada entra em uso, **Then** a categoria deles segue a regra definida no Grill para categorias que já existem.
+3. **Given** produtos cadastrados antes desta feature, **When** a lista padronizada entra em uso, **Then** cada um recebe a categoria da lista que corresponde ao texto antigo, em inglês ou em português, sem diferenciar maiúsculas e acentos, ou Other quando nenhuma corresponde.
 
 ---
 
@@ -80,13 +81,15 @@ Como usuário da família, quero excluir um produto ou mercado cadastrado por en
 
 **Why this priority**: Produtos e mercados errados atrapalham a escolha. A correção (US1 e US3) já resolve boa parte dos casos.
 
-**Independent Test**: Excluir um produto e um mercado sem uso e verificar que somem das listas e das escolhas. Tentar excluir um produto e um mercado em uso e verificar a regra definida no Grill.
+**Independent Test**: Excluir um produto e um mercado sem uso e verificar que somem das listas e das escolhas. Tentar excluir um produto e um mercado em uso e verificar que a exclusão é recusada, dizendo onde estão em uso.
 
 **Acceptance Scenarios**:
 
 1. **Given** um produto ou mercado sem uso, **When** o usuário confirma a exclusão, **Then** ele some do catálogo, da lista de mercados e das escolhas.
 2. **Given** a exclusão de um produto ou mercado, **When** o usuário não confirma, **Then** nada muda.
-3. **Given** um produto ou mercado em uso, **When** o usuário tenta excluí-lo, **Then** o sistema segue a regra definida no Grill para exclusão de item em uso, e o histórico de compras continua consistente.
+3. **Given** um produto usado em compra, despensa ou lista de compras, **When** o usuário tenta excluí-lo, **Then** a exclusão é recusada com uma mensagem que diz onde ele está em uso, e nada muda.
+4. **Given** um mercado usado em compra, **When** o usuário tenta excluí-lo, **Then** a exclusão é recusada com uma mensagem que diz em quantas compras ele está, e nada muda.
+5. **Given** um produto sem uso que tem associação de descrição do cupom, **When** o usuário confirma a exclusão, **Then** o produto e a associação são removidos.
 
 ---
 
@@ -106,7 +109,7 @@ Como usuário da família, quero excluir um produto ou mercado cadastrado por en
   - Mercados (013): "Edit" e "Delete" em cada mercado; edição do nome, com "Save" e "Cancel".
   - Exclusão sempre com confirmação.
   - Cadastro de produto no catálogo e na revisão do cupom: categoria escolhida de uma lista, no lugar do campo de texto.
-- **Estados**: edição salvando, recusada com motivo e com resultado desconhecido; exclusão confirmando, recusada com motivo e com resultado desconhecido; listas carregando, vazias e com erro, distintas entre si.
+- **Estados**: edição salvando, recusada com motivo (inclusive unidade com despensa) e com resultado desconhecido; exclusão confirmando, recusada por estar em uso (dizendo onde) e com resultado desconhecido; listas carregando, vazias e com erro, distintas entre si.
 - **Celular**: a partir de 360 px, edição em uma coluna no próprio item, alvos de toque de pelo menos 44 px e confirmação de exclusão sem sair da tela.
 
 ## Requirements *(mandatory)*
@@ -116,10 +119,10 @@ Como usuário da família, quero excluir um produto ou mercado cadastrado por en
 - **FR-001**: O sistema DEVE permitir que usuários da família editem nome, categoria e unidade de um produto da família, com as regras de validação da 011, observada a regra de unidade em uso (FR-004).
 - **FR-002**: O sistema DEVE permitir que usuários da família editem o nome de um mercado da família, com as regras de validação da 013.
 - **FR-003**: A categoria de um produto DEVE ser uma das categorias da lista padronizada, na criação e na edição, pelo catálogo e pela revisão do cupom. Valores fora da lista DEVEM ser recusados.
-- **FR-004**: A troca de unidade de um produto já usado DEVE seguir a decisão do Grill. [NEEDS CLARIFICATION: ver Decisões de Escopo]
+- **FR-004**: A troca de unidade DEVE ser recusada quando o produto tem entradas na despensa, e permitida nos demais casos.
 - **FR-005**: O sistema DEVE permitir excluir um produto ou mercado da família, com confirmação explícita.
-- **FR-006**: A exclusão de produto ou mercado em uso DEVE seguir a decisão do Grill, sem deixar compras, despensa, lista de compras ou associações do cupom inconsistentes. [NEEDS CLARIFICATION: ver Decisões de Escopo]
-- **FR-007**: Os produtos cadastrados antes desta feature DEVEM ter a categoria tratada conforme a decisão do Grill. [NEEDS CLARIFICATION: ver Decisões de Escopo]
+- **FR-006**: A exclusão DEVE ser recusada para produto usado em compra, despensa ou lista de compras e para mercado usado em compra, com o motivo e onde está em uso. As associações de descrição do cupom DEVEM ser removidas junto com o produto excluído.
+- **FR-007**: Os produtos cadastrados antes desta feature DEVEM receber a categoria da lista que corresponde ao texto antigo (inglês ou português, sem diferenciar maiúsculas e acentos) ou Other, sem nenhum produto ficar com categoria fora da lista.
 - **FR-008**: Compras, histórico de mercado, despensa e lista de compras DEVEM mostrar o nome e a categoria atuais do produto e o nome atual do mercado.
 - **FR-009**: Editar ou excluir produto ou mercado de outra família DEVE ser tratado como item inexistente, sem revelar dados.
 - **FR-010**: Uma falha sem resposta ao salvar ou excluir NÃO DEVE ser apresentada como sucesso, e uma nova tentativa NÃO DEVE gravar a alteração duas vezes.
@@ -135,7 +138,7 @@ Como usuário da família, quero excluir um produto ou mercado cadastrado por en
 ### Measurable Outcomes
 
 - **SC-001**: Um produto ou mercado corrigido aparece com os novos valores em 100% das telas que o mostram, na próxima consulta.
-- **SC-002**: 100% dos produtos têm uma categoria da lista padronizada ou seguem a regra do Grill para categorias que já existem; nenhum produto novo é gravado com categoria fora da lista.
+- **SC-002**: Depois da entrada da feature, 100% dos produtos, antigos e novos, têm uma categoria da lista padronizada.
 - **SC-003**: Nenhuma exclusão deixa compra, item da despensa, item da lista de compras ou associação do cupom apontando para produto ou mercado inexistente.
 - **SC-004**: Corrigir um produto ou mercado no celular leva no máximo 3 toques além da digitação (editar, alterar, salvar).
 
