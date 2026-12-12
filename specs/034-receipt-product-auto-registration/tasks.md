@@ -56,7 +56,7 @@
   - "Similar products" com até 3 botões "Use <nome>", incluindo os produtos novos de outras linhas com "(new)" (Q5);
   - usar um parecido associa todas as linhas do grupo e desmarca o grupo;
   - categoria do produto automático vinda do parecido existente ([Solutions, Categoria sugerida](solutions.md#categoria-sugerida-grill-q1)).
-- [ ] T005 [US2] **Validação da US2**: Playwright com viewport de 360 px e mocks:
+- [x] T005 [US2] **Validação da US2**: Playwright com viewport de 360 px e mocks:
   - parecidos ordenados e limitados a 3;
   - categoria sugerida a partir do parecido;
   - usar um parecido existente envia `productId` e nenhum produto novo para a linha;

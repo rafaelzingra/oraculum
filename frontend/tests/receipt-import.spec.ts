@@ -85,7 +85,7 @@ function line(page: Page, index: number) {
 
 /** Feature 034: itens sem associação vêm marcados; estes testes da 017 associam ou criam à mão. */
 async function unmark(page: Page, ...indexes: number[]) {
-  for (const index of indexes) await line(page, index).getByLabel('Create new product').uncheck()
+  for (const index of indexes) await line(page, index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -220,7 +220,7 @@ test.describe('US3 — products suggested from previous imports', () => {
     await expect(line(page, 0).getByText('Product from a previous import')).toBeVisible()
     await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
     await expect(page.getByLabel('Receipt item 4 product')).toHaveValue(`p:${rice.id}`)
-    await expect(line(page, 1).getByLabel('Create new product')).toBeChecked()
+    await expect(line(page, 1).getByRole('checkbox', { name: 'Create new product' })).toBeChecked()
     await expect(line(page, 1).getByText('Product from a previous import')).toHaveCount(0)
 
     await page.getByLabel('Receipt item 1 product').selectOption(`p:${brownRice.id}`)
