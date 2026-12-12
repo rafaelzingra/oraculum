@@ -4,27 +4,18 @@
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [grill.md](grill.md), [solutions.md](solutions.md)
 
-**Organization**: Uma tarefa manual de viabilidade (etapa 0) e, depois, tarefas por user story, divididas em backend, frontend e validação. Contratos, regras e decisões técnicas ficam na Spec e no Solutions; as tarefas só os referenciam.
+**Organization**: Tarefas por user story, divididas em backend, frontend e validação. Contratos, regras e decisões técnicas ficam na Spec e no Solutions; as tarefas só os referenciam.
 
-**Bloqueio**: T001 em diante só começam quando T000 passar no critério de saída do [Plan](plan.md#etapa-0--prova-de-viabilidade-da-consulta-à-sefaz-antes-de-qualquer-implementação) **e** as Features 019 e 021 estiverem mergeadas na `develop`. A implementação acontece em `feat/017-receipt-import`.
-
-## Phase 0: Viabilidade (manual)
-
-- [ ] T000 **[MANUAL — Rafael]** Executar a etapa 0 do [Plan](plan.md) com cupons reais e a conta AWS do Rafael. O agente não cria recursos na AWS, não pede nem manuseia credenciais e não recebe cupons sem anonimização. **Entregáveis**, num PR de docs que atualiza o [Grill](grill.md):
-  - Resultado: **passou** ou **bloqueado** (captcha, desafio, `403`/bloqueio vindo da AWS, timeouts), com status, tempos e a comparação com a rede residencial.
-  - Allowlist: a cadeia de hosts observada em cada consulta, inclusive nos redirecionamentos.
-  - Formatos de QR: as versões encontradas (v2, v3) e um exemplo de cada, com a chave trocada por uma sintética com DV válido.
-  - Páginas anonimizadas: uma por cupom, sem CPF e sem nome do consumidor, com a chave sintética, para servir de fixture em `backend/src/test/resources/receipt/`.
-
-  Se o resultado for **bloqueado**, a feature para e volta para decisão do Rafael. Nenhuma tarefa abaixo é iniciada.
+**Bloqueio**: T001 em diante ficam liberadas depois do merge da spec na `develop`. A implementação acontece em `feat/017-receipt-import`.
 
 ## Phase 1: Foundational (backend)
 
 - [ ] T001 Implementar a consulta do cupom no backend, no pacote `receipt`, conforme [Solutions](solutions.md) (validação do QR e da chave, consulta à SEFAZ, interpretação da página) e as etapas 2 e 3 do [Plan](plan.md):
-  - validação do QR e da chave com os formatos entregues em T000;
-  - política de hosts com a allowlist de T000 como constante de produção, e a substituição só em `src/test`, ativada pelo perfil de teste;
+  - allowlist de hosts e formatos de QR definidos a partir da documentação pública da SEFAZ-SP e de um QR real fornecido pelo Rafael;
+  - validação do QR e da chave com esses formatos;
+  - política de hosts com a allowlist como constante de produção, e a substituição só em `src/test`, ativada pelo perfil de teste;
   - cliente HTTP com redirecionamentos manuais, bloqueio de endereços privados, timeouts e limite de resposta;
-  - `SefazSpReceiptParser` com Jsoup e as fixtures de T000.
+  - `SefazSpReceiptParser` com Jsoup e fixtures geradas a partir de uma página real salva do navegador pelo Rafael e anonimizada (sem CPF, sem nome do consumidor e com chave sintética), em `backend/src/test/resources/receipt/`.
 
   Inclui testes unitários: QR e chave, allowlist (inclusive a rejeição de `localhost` fora do perfil de teste), redirecionamentos contra o `HttpServer` do JDK, parser tudo ou nada, dados do consumidor ignorados e decimais sem arredondamento.
 
@@ -46,10 +37,11 @@
   - equivalência de unidade (Q1), valores do cupom como referência, validação de casas decimais da 014 (Q2) e remoção de linhas;
   - aviso de cupom já importado (Q3);
   - confirmação com o "Resultado do Registro" da 014, e cancelamento sem gravar;
-  - layout de celular da 021.
+  - layout de celular de `docs/ui-guidelines.md`.
 - [ ] T004 [US1] **Validação da US1**:
   - Playwright com viewport de celular, imagens com QR gerado e rascunho por `page.route`, cobrindo os cenários 1 a 12 da US1: câmera e galeria, linhas repetidas e removidas, unidade equivalente e sem equivalência, decimais excedentes, aviso de duplicidade e cancelamento;
-  - uma spec de integração com o backend real, que confirma uma compra importada e a encontra na consulta de compras.
+  - uma spec de integração com o backend real, que confirma uma compra importada e a encontra na consulta de compras;
+  - verificação do SC-006: a lista de compras e a despensa ficam inalteradas depois da importação confirmada.
 
 ## Phase 3: User Story 2 - Registro manual quando a importação falha (Priority: P1)
 
@@ -83,12 +75,12 @@
 **Independent Test**: conforme a US4 da [Spec](spec.md).
 
 - [ ] T010 [US4] **Backend da US4**: `newStore` e `newProducts`, com `newProductKey` nos itens, criados na transação da compra, reutilizando a validação e a gravação de `ProductService` e `StoreService` vigentes (Solutions, Confirmação). Testes de integração: criação com várias linhas usando o mesmo produto novo, exatamente um entre `storeId`/`newStore` e entre `productId`/`newProductKey`, e rollback total (item inválido resulta em nenhuma compra, cadastro ou associação).
-- [ ] T011 [US4] **Frontend da US4**: a opção "criar novo" nos seletores abre o formulário de cadastro existente em modo local, com nome sugerido pelo cupom e unidade sugerida pela equivalência (FR-014). Os dados são validados pelas regras da 011, da 013 e da 019 no momento da criação, preservando o rascunho. A comparação do "Resultado do Registro" usa nome, categoria e unidade nos itens de produto novo.
+- [ ] T011 [US4] **Frontend da US4**: a opção "criar novo" nos seletores abre o formulário de cadastro existente em modo local, com nome sugerido pelo cupom e unidade sugerida pela equivalência (FR-014). Os dados são validados pelas regras da 011 e da 013 no momento da criação, preservando o rascunho. A comparação do "Resultado do Registro" usa nome, categoria e unidade nos itens de produto novo.
 - [ ] T012 [US4] **Validação da US4**: Playwright cobrindo a criação de estabelecimento e de produto com sugestões, cadastro inválido com o rascunho preservado, e cancelamento depois de criar localmente sem nenhum cadastro gravado. A spec de integração de T004 é estendida com um produto novo.
 
 ## Dependencies & Execution Order
 
-- **T000** bloqueia todas as demais. O merge das Features 019 e 021 também bloqueia T001 em diante.
+- O merge da spec na `develop` libera T001 em diante.
 - **Backend**: T001 → T002 → T007 → T010. T002, T007 e T010 alteram `PurchaseService` e o contrato do `POST /families/me/purchases`, então são sequenciais.
 - **Frontend**: T003 depende de T002. T005 depende de T003. T008 depende de T003 e T007. T011 depende de T003 e T010. Todas alteram a tela de revisão, então são sequenciais entre si.
 - **Validação**: cada tarefa de validação depende do frontend e do backend da sua US (T004: T002, T003; T006: T001, T005; T009: T007, T008; T012: T010, T011).

@@ -23,7 +23,7 @@ Uma pessoa autenticada poderá tirar uma foto do cupom fiscal no celular. O sist
 - Casas decimais: quantidade ou preço do cupom com mais casas que o aceito pela Feature 014 vêm como no cupom, marcados como inválidos, e a pessoa corrige antes de confirmar. Não há arredondamento automático.
 - Cupom já importado: a compra criada pela importação guarda a chave de acesso da NFC-e. Se a família já tiver compra com a mesma chave, a revisão avisa que o cupom já foi importado e permite continuar; a nova compra também guarda a chave.
 - Associação de descrições: ao confirmar, cada descrição do cupom fica associada ao produto escolhido para ela. Nas importações seguintes da mesma família, itens com a mesma descrição vêm com esse produto preenchido, ainda sujeito à revisão. A pessoa pode trocar o produto; a associação passa a apontar para o último produto confirmado.
-- Produtos e estabelecimentos novos podem ser criados no próprio fluxo, com as regras de cadastro das Features 011/019 e 013/019; a descrição ou o nome do cupom servem só como sugestão de nome. Ao criar um produto, a unidade vem sugerida a partir da unidade do cupom quando houver equivalência.
+- Produtos e estabelecimentos novos podem ser criados no próprio fluxo, com as regras de cadastro das Features 011 e 013; a descrição ou o nome do cupom servem só como sugestão de nome. Ao criar um produto, a unidade vem sugerida a partir da unidade do cupom quando houver equivalência.
 - Linhas do cupom podem ser removidas antes da confirmação. Linhas repetidas permanecem itens distintos, sem deduplicação.
 - Nada do cupom é persistido além da compra confirmada com sua chave de acesso, seus itens, os cadastros criados no fluxo e as associações de descrição: a imagem, a página consultada e o rascunho são descartados.
 - Se o QR não for lido, não for de uma NFC-e de SP ou a consulta falhar, nenhum dado parcial é apresentado como lido; a pessoa é encaminhada ao registro manual da Feature 014.
@@ -115,7 +115,6 @@ Como pessoa autenticada, quero criar um produto ou estabelecimento que ainda nã
 - Casas decimais acima do limite da Feature 014: valor como no cupom, marcado inválido, sem arredondamento (US1-10).
 - Mesmo cupom importado duas vezes, inclusive por adultos diferentes da família: aviso sem bloqueio (US1-11). Compras registradas manualmente não têm chave de acesso e não geram aviso.
 - Falha na consulta de produtos ou estabelecimentos da família durante a revisão é apresentada como falha, não como lista vazia.
-- Produto associado a uma descrição que foi excluído (após a Feature 019) não é sugerido.
 
 ## Interface
 
@@ -140,7 +139,7 @@ Como pessoa autenticada, quero criar um produto ou estabelecimento que ainda nã
 - **FR-006**: A confirmação DEVE registrar a compra pelas regras da Feature 014 (validação, atomicidade, isolamento e "Resultado do Registro"), com um item por linha incluída, sem deduplicação. Itens sem produto ou com valores inválidos DEVEM impedir a confirmação.
 - **FR-007**: Ao confirmar, o sistema DEVE gravar, para a família, a associação entre a descrição de cada item incluído e o produto confirmado, substituindo associação anterior da mesma descrição.
 - **FR-008**: Ao montar um rascunho, o sistema DEVE preencher o produto de itens cuja descrição tenha associação na família atual, sem preencher com produtos de outra família ou indisponíveis.
-- **FR-009**: Criar produto ou estabelecimento na revisão DEVE seguir as regras de cadastro vigentes (Features 011, 013 e 019), usando descrição ou nome do cupom apenas como sugestão; falha nesse cadastro NÃO DEVE descartar o rascunho.
+- **FR-009**: Criar produto ou estabelecimento na revisão DEVE seguir as regras de cadastro vigentes (Features 011 e 013), usando descrição ou nome do cupom apenas como sugestão; falha nesse cadastro NÃO DEVE descartar o rascunho.
 - **FR-010**: Em QR não lido, cupom não suportado ou falha de consulta, o sistema DEVE informar a causa de forma distinta, NÃO DEVE apresentar dados parciais como lidos e DEVE oferecer acesso ao registro manual da Feature 014.
 - **FR-011**: A imagem, a página consultada e o rascunho NÃO DEVEM ser persistidos.
 - **FR-012**: Todas as operações DEVEM exigir autenticação e família associada, determinada pela sessão; nenhuma associação, produto ou estabelecimento de outra família pode ser usado ou divulgado.
@@ -155,7 +154,7 @@ Como pessoa autenticada, quero criar um produto ou estabelecimento que ainda nã
 - **Linha do rascunho**: descrição, quantidade, unidade e preço unitário como no cupom (mantidos como referência), mais o produto associado e os valores revisados.
 - **Compra importada**: compra da Feature 014 criada pela importação, que guarda a chave de acesso da NFC-e; a chave não é única, pois a mesma família pode importar o cupom de novo após o aviso.
 - **Associação de descrição**: pertence à família; liga uma descrição de cupom a um produto da família; criada ou atualizada na confirmação.
-- **Compra, item de compra, produto e estabelecimento**: registros existentes das Features 011, 013, 014 e 019.
+- **Compra, item de compra, produto e estabelecimento**: registros existentes das Features 011, 013 e 014.
 
 ## Success Criteria *(mandatory)*
 
@@ -174,7 +173,6 @@ Como pessoa autenticada, quero criar um produto ou estabelecimento que ainda nã
 ## Assumptions
 
 - Features 002, 003, 011, 013 e 014 fornecem autenticação, família, catálogo, estabelecimentos e registro de compra.
-- O Product Vision define a 017 como dependente da 014, da 019 e da 021. A 019 (categorias padronizadas, edição e exclusão) e a 021 (experiência no celular) ainda não foram implementadas; a 017 só será implementada depois delas, e as referências a elas nesta spec valem a partir dessa implementação.
 - Todo cupom do varejo de SP emitido a partir de 01/01/2026 é NFC-e com QR para a consulta pública (Decisões tomadas no Product Vision).
 - A página pública da SEFAZ-SP é HTML sem contrato e pode mudar; quando não puder ser interpretada, aplica-se a falha de consulta da US2.
 - A data de emissão do cupom é interpretada no horário de São Paulo.

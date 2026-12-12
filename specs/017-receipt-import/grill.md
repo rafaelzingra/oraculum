@@ -18,7 +18,7 @@
 ## Questões Resolvidas
 
 - **R1 - Origem da imagem**: câmera ou foto da galeria (Spec FR-001, Interface).
-- **R2 - Dependências**: implementação só depois da 019 e da 021, conforme o Product Vision (Spec, Assumptions).
+- **R2 - Dependências**: a 017 usa as regras de cadastro das Features 011 e 013 e o layout de celular de `docs/ui-guidelines.md`, sem depender da 019 nem da 021 (Spec FR-009, Interface).
 - **Q1 - Unidade divergente**: Rafael escolheu A. Unidade equivalente vem preenchida; sem equivalência, campos vazios com o cupom como referência; unidade sugerida ao criar produto; sem conversão (Spec, Decisões de Escopo; US1-8/9; US4-1; FR-014).
 - **Q2 - Casas decimais**: Rafael escolheu A. Valor como no cupom, marcado inválido, sem arredondamento (Spec, Decisões de Escopo; US1-10; FR-015).
 - **Q3 - Cupom duplicado**: Rafael escolheu B. A compra importada guarda a chave de acesso; aviso na revisão quando a família já tem a mesma chave, sem bloquear (Spec, Decisões de Escopo; US1-11/12; FR-016; Key Entities).
@@ -34,19 +34,19 @@
 - **K4 - Important**: Uma associação errada se propaga para as próximas importações. Ela continua sujeita à revisão e pode ser trocada (Spec US3), mas a normalização (Q6) não deve juntar descrições diferentes.
 - **K5 - Important**: Dados pessoais. A página traz CPF e nome do consumidor quando informados. Esses dados não podem ser lidos para o rascunho, registrados em log nem persistidos (D6).
 - **K6 - Minor**: A leitura do QR depende da qualidade da foto. Foto ruim cai em "QR não lido", com nova tentativa ou registro manual.
+- **K7 - Important**: Bloqueio vindo da AWS. A SEFAZ pode bloquear acessos de IPs de nuvem ou exigir captcha. Se acontecer, a falha de consulta já leva ao registro manual (Spec US2), e o ajuste é decidido depois, com uso real.
 
 ## Dependências
 
 - Features 002, 003: autenticação e família.
 - Features 011, 013: produtos e estabelecimentos, inclusive criação no fluxo.
 - Feature 014: registro de compra, validação e "Resultado do Registro"; passa a ter chave de acesso opcional na compra (FR-016).
-- Features 019 e 021 (Product Vision): implementação da 017 só depois delas (R2).
 
 ## Itens para Solutions
 
 - Onde o QR é lido (navegador ou backend) e como a imagem chega sem ser persistida.
-- Obtenção da chave de acesso a partir do QR ou da página, validação de host da SEFAZ-SP a cada redirecionamento, timeouts e limite de tamanho da resposta (K1, K3).
-- Interpretação da página e detecção de mudança de formato como falha de consulta (K2), com fixtures de páginas reais anonimizadas nos testes.
+- Allowlist de hosts e formatos de QR definidos na implementação, a partir da documentação pública da SEFAZ-SP e de um QR real fornecido pelo Rafael. Obtenção da chave de acesso a partir do QR ou da página, validação de host da SEFAZ-SP a cada redirecionamento, timeouts e limite de tamanho da resposta (K1, K3).
+- Interpretação da página e detecção de mudança de formato como falha de consulta (K2), com fixtures geradas a partir de uma página real salva do navegador pelo Rafael e anonimizada.
 - Modelo e normalização da associação de descrição (Q6); chave de acesso na compra e consulta de duplicidade restrita à família (Q3).
 - Mapeamento de unidades equivalentes (Q1) e validação de casas decimais sem arredondamento (Q2).
 - Testes: unitários e de integração para leitura, consulta simulada, isolamento e atomicidade; Playwright para a importação completa (câmera e galeria), as três falhas com registro manual, unidade sem equivalência, aviso de cupom já importado, preenchimento na segunda importação e criação no fluxo, com viewport de celular.
@@ -55,4 +55,4 @@
 
 **Ready for Solutions**
 
-Q1 a Q6 foram decididas pelo Rafael e incorporadas à spec, que não tem mais pontos em aberto. A implementação continua condicionada à conclusão das Features 019 e 021.
+Q1 a Q6 foram decididas pelo Rafael e incorporadas à spec, que não tem mais pontos em aberto.
