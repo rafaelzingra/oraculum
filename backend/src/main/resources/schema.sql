@@ -113,6 +113,23 @@ CREATE TABLE IF NOT EXISTS purchase_item (
         REFERENCES product(family_id, id)
 );
 
+ALTER TABLE purchase
+    ADD COLUMN IF NOT EXISTS access_key CHAR(44)
+    CONSTRAINT ck_purchase_access_key CHECK (access_key ~ '^[0-9]{44}$');
+
+CREATE INDEX IF NOT EXISTS idx_purchase_family_access_key
+    ON purchase(family_id, access_key);
+
+CREATE TABLE IF NOT EXISTS receipt_description_mapping (
+    family_id UUID NOT NULL,
+    normalized_description VARCHAR(120) NOT NULL,
+    product_id UUID NOT NULL,
+    CONSTRAINT pk_receipt_description_mapping PRIMARY KEY (family_id, normalized_description),
+    CONSTRAINT ck_receipt_description_mapping_length CHECK (char_length(normalized_description) BETWEEN 1 AND 120),
+    CONSTRAINT fk_receipt_description_mapping_product_family FOREIGN KEY (family_id, product_id)
+        REFERENCES product(family_id, id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS shopping_list_item (
     id UUID PRIMARY KEY,
     family_id UUID NOT NULL,
