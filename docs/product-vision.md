@@ -105,7 +105,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Catálogo de produtos com categorias padronizadas
 - Mercados
 - Lista de compras única da família, com itens adicionados manualmente, itens fixos e itens sugeridos
-- Registro de compras manual e por foto do cupom fiscal impresso
+- Registro de compras manual e por foto do QR code do cupom fiscal (NFC-e de SP)
 - Correção e exclusão de cadastros e compras
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
 - Sugestão automática de itens frequentes e de itens acabando na lista
@@ -246,7 +246,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
 | 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
 | 016 | Market History | ✅ Concluída |  |
-| 017 | Receipt OCR Foundation | 🔁 Em revisão | Spec, grill, solutions e plan existem; revisar conforme a seção da feature antes das tasks. |
+| 017 | Receipt Import | 🔁 Em revisão | Muda de OCR para leitura do QR code da NFC-e; docs atuais (OCR) devem ser refeitos conforme a seção da feature. |
 
 Features 018 a 033: ⬜ Planejadas.
 
@@ -338,15 +338,15 @@ As features concluídas estão descritas nas suas specs em `specs/`. As specs im
 
 ## Fase B - Compras inteligentes
 
-### Feature 017 - Receipt OCR (revisão)
+### Feature 017 - Receipt Import (revisão)
 
 - **Problema:** digitar cada item da compra é lento.
-- **Resultado esperado:** tirar foto do cupom impresso no celular, revisar o rascunho e confirmar a compra; nas próximas vezes, descrições já associadas a produtos vêm preenchidas e produtos novos podem ser criados no próprio fluxo.
-- **Fora de escopo:** PDF, vários cupons por operação, persistência da imagem, serviços pagos de OCR.
-- **Depende de:** 014, 019, 021, 024 (memória da EC2 em produção).
-- **Decisões tomadas:** cupons impressos comuns de mercados de São Paulo; OCR é o caminho principal; custo zero.
+- **Resultado esperado:** tirar foto do cupom no celular; o sistema lê o QR code da NFC-e, consulta a página pública da SEFAZ-SP e monta um rascunho da compra com data, estabelecimento e itens (descrição, quantidade, unidade, preço unitário); o usuário revisa e confirma. Descrições já associadas a produtos vêm preenchidas nas próximas vezes, e produtos e estabelecimentos novos podem ser criados no próprio fluxo.
+- **Fora de escopo:** OCR do texto impresso, cupons de outros estados, consulta manual pela chave de acesso, PDF ou XML, vários cupons por operação, persistência da imagem ou da página consultada, dados do consumidor (CPF), serviços pagos.
+- **Depende de:** 014, 019, 021.
+- **Decisões tomadas:** cupons de São Paulo; desde 01/01/2026 o varejo de SP emite NFC-e (o CF-e SAT foi encerrado em 31/12/2025), e todo cupom traz QR code com link para a consulta pública. A leitura é pelo QR, sem custo. Se o QR não for lido ou a SEFAZ estiver indisponível, o usuário registra a compra manualmente (014). Nenhuma compra é criada sem confirmação.
 - **Interface:** sem mock; ação de câmera a partir de `purchases.png`.
-- **Revisão pendente:** a spec atual exclui criação de produtos e não lembra a associação descrição → produto; o Solutions usa Tesseract na mesma EC2 sem avaliar memória e precisão. Revisar spec, grill e solutions antes das tasks.
+- **Revisão pendente:** a spec, o grill, o solutions e o plan atuais da 017 tratam de OCR com Tesseract e não servem mais. Refazer a partir desta definição. Riscos para o Grill/Solutions: a página da SEFAZ é HTML sem contrato e pode mudar; o link curto do QR redireciona (seguir redirecionamentos só para hosts da SEFAZ-SP); correspondência entre descrição do cupom e produto do catálogo.
 
 ### Feature 025 - Shopping List Cycle
 
