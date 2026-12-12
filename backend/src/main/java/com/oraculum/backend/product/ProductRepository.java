@@ -1,6 +1,7 @@
 package com.oraculum.backend.product;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,5 +26,23 @@ public class ProductRepository {
         return jdbc.query("SELECT id, family_id, name, category, unit FROM product WHERE family_id = ? ORDER BY id",
                 (rs, row) -> new Product(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class),
                         rs.getString("name"), rs.getString("category"), rs.getString("unit")), familyId);
+    }
+
+    /** Trava o produto: conflita com o FOR KEY SHARE que as FKs tomam ao inserir uso novo (Solutions, K3). */
+    public Optional<Product> findForUpdate(UUID familyId, UUID id) {
+        return jdbc.query("SELECT id, family_id, name, category, unit FROM product WHERE family_id = ? AND id = ? FOR UPDATE",
+                (rs, row) -> new Product(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class),
+                        rs.getString("name"), rs.getString("category"), rs.getString("unit")), familyId, id)
+                .stream().findFirst();
+    }
+
+    public void update(UUID familyId, UUID id, String name, String category, String unit) {
+        jdbc.update("UPDATE product SET name = ?, category = ?, unit = ? WHERE family_id = ? AND id = ?",
+                name, category, unit, familyId, id);
+    }
+
+    public boolean hasPantryEntries(UUID familyId, UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM pantry_entry WHERE family_id = ? AND product_id = ?)", Boolean.class, familyId, id));
     }
 }

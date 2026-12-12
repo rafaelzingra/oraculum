@@ -25,4 +25,8 @@ public class StoreRepository {
                 (rs, row) -> new Store(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class),
                         rs.getString("name")), familyId);
     }
+
+    public boolean update(UUID familyId, UUID id, String name) {
+        return jdbc.update("UPDATE store SET name = ? WHERE family_id = ? AND id = ?", name, familyId, id) == 1;
+    }
 }

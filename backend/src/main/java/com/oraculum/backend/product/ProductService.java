@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ public class ProductService {
     private static final String OUTER_SPACES =
             "^[\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+"
                     + "|[\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+$";
+    static final String NOT_FOUND = "Produto não encontrado.";
     private final ProductRepository products;
     private final FamilyRepository families;
 
@@ -31,6 +33,26 @@ public class ProductService {
     @Transactional
     public Product create(UUID userId, String name, String category, String unit) {
         Family family = requireFamily(userId);
+        String normalizedName = validated(name, category, unit);
+        return products.create(family.id(), normalizedName, category, unit);
+    }
+
+    /** Edição com as regras da criação; a unidade não muda enquanto houver despensa (Grill Q4). */
+    @Transactional
+    public Product update(UUID userId, UUID productId, String name, String category, String unit) {
+        Family family = requireFamily(userId);
+        String normalizedName = validated(name, category, unit);
+        Product current = products.findForUpdate(family.id(), productId)
+                .orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
+        if (!current.unit().equals(unit) && products.hasPantryEntries(family.id(), productId)) {
+            throw new CatalogException(HttpStatus.CONFLICT, "UNIT_IN_USE",
+                    "A unidade não pode mudar enquanto o produto tem entradas na despensa.", null);
+        }
+        products.update(family.id(), productId, normalizedName, category, unit);
+        return new Product(productId, family.id(), normalizedName, category, unit);
+    }
+
+    private String validated(String name, String category, String unit) {
         String normalizedName = normalize(name);
         if (!validLength(normalizedName)) {
             throw new FamilyOperationException("Nome deve conter de 2 a 50 caracteres.", false);
@@ -41,7 +63,7 @@ public class ProductService {
         if (unit == null || !UNITS.contains(unit)) {
             throw new FamilyOperationException("Unidade inválida.", false);
         }
-        return products.create(family.id(), normalizedName, category, unit);
+        return normalizedName;
     }
 
     public List<Product> list(UUID userId) {
