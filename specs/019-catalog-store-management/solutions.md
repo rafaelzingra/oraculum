@@ -73,7 +73,7 @@ Produto ou mercado inexistente, de outra família ou com `{id}` que não é UUID
 ### Endpoints e roteamento
 
 - As rotas ficam sob `/families/me/...`, então não há mudança no CloudFront (ADR-002).
-- No `SecurityConfig`, `"/families/me/products/**"` e `"/families/me/stores/**"` entram nos matchers autenticados. Hoje só os caminhos exatos estão lá.
+- No `SecurityConfig`, só `PUT` e `DELETE` em `/families/me/products/{id}` e `/families/me/stores/{id}` entram nos matchers autenticados, além dos caminhos exatos que já estão lá. Liberar `/**` faria métodos inexistentes (como `GET /families/me/stores/{id}`) passarem de `403` para `405`; os outros métodos continuam negados.
 
 ### Contrato da API
 

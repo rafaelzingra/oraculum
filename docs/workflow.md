@@ -26,6 +26,18 @@ Ao terminar uma etapa, o agente faz commit (`docs: ...`) dos documentos da featu
 
 Recados entre revisor e dev ficam em `specs/<feature-id>-<feature-name>/review-notes.md`, na branch da feature (`spec/*` ou `feat/*`). O revisor registra ali veredito, correções e recados; o dev lê o arquivo antes de cada etapa e responde no mesmo arquivo. Cada entrada leva data e assinatura (`Revisor` ou `Dev`). Fazer `git pull` antes de escrever. O arquivo segue no merge como histórico.
 
+Cada entrada do revisor começa com uma linha de status legível por máquina: `Status: PASS | CONCERNS | FAIL · etapa: <spec|grill|solutions-plan-tasks|implementacao> · commit: <hash>`. Uma entrada do dev que pede resposta termina com `Aguarda: Revisor`.
+
+Regras do ciclo:
+
+- **Merge só com a última entrada respondida.** O PR da spec ou da feature só é mergeado quando a última entrada do `review-notes.md` é do revisor, com `Status: PASS` para o commit do PR. Uma nota que chegar depois do merge vira correção na branch seguinte.
+- **Código diverge do Solutions: corrigir o Solutions no próprio PR.** Se a implementação precisar sair diferente do Solutions (contrato, status HTTP, regra de segurança), o dev ajusta o Solutions no mesmo PR da feature e registra a divergência na entrada do dev, em vez de deixar a correção para depois.
+- **Decisão do Rafael vence.** O que o Rafael aprovou (no Grill ou nas recomendações) não muda em silêncio. Se o revisor quiser mudar uma recomendação já aprovada, escreve `Proposta de mudança de decisão: <qual>` na entrada, e o dev só aplica depois do Rafael confirmar.
+
+# Sessões do agente
+
+Uma sessão do Claude Code por feature: começar a feature numa sessão nova (ou depois de `/clear`) e não emendar outra feature na mesma conversa. Sessões longas compactam o contexto no meio da implementação e forçam releitura (retro 018/019).
+
 # Branch Strategy
 
 ## Specification Branch

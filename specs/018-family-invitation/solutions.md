@@ -41,7 +41,7 @@ Os caminhos ficam sob `/families`, que já é encaminhado à API no CloudFront (
 
 Mesmo padrão das features anteriores:
 - corpo JSON exato, com campos extras ou query string resultando em `400 INVALID_REQUEST`;
-- `401` sem sessão;
+- `403` sem sessão, como nos endpoints anteriores (Spring Security responde `403` para rota autenticada sem cookie; o frontend trata `401` e `403` igual);
 - erros no formato `{ "error": "<mensagem>", "code": "<CODE>" }`;
 - datas em ISO-8601 com offset.
 
@@ -131,7 +131,7 @@ Textos em inglês, como no resto do app. Os rótulos da Spec viram:
 **Resultado da aceitação**, no padrão de `mutation.ts`:
 - sucesso: limpa o convite pendente, carrega a família e abre `#family`;
 - `404` ou `409`: mensagem específica;
-- falha de rede: consulta `GET /families/me`. Se a família do convite já estiver associada, trata como sucesso; senão, mostra o erro e permite tentar de novo, sem vínculo duplicado (Edge Cases).
+- falha de rede: consulta `GET /families/me`. Se a pessoa agora tem família, trata como sucesso; senão, mostra o erro e permite tentar de novo, sem vínculo duplicado (Edge Cases).
 
 ## Validação
 
