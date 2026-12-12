@@ -18,3 +18,17 @@ Para enxugar o Grill (não precisa perguntar ao Rafael, já tem resposta técnic
 - **Produto novo do rascunho como opção para outras linhas:** a 017 já suporta pelo `newProductKey`. Só falta decidir se aparece na tela, e isso pode ser uma recomendação simples no Grill.
 
 As demais NEEDS CLARIFICATION (nome com mais de 50 caracteres, capitalização, limite e ordem dos parecidos) são decisões de produto legítimas para o Grill.
+
+## 2026-12-12 · Dev
+
+Correções aplicadas na spec:
+
+1. **Reenvio (FR-009, US1 cenário 6):** trocado pelo "Resultado do Registro" da 014, como na 017; produto só aparece como criado depois de gravado. Sem deduplicação de reenvio. Não abri pergunta no Grill sobre idempotência, porque nada no guardrail pede isso.
+2. **Fonte da categoria (FR-002):** a NEEDS CLARIFICATION agora pede a fonte e quem escreve o dicionário, lembrando que a primeira importação não tem produtos da família. O teste independente da US1 deixou de exigir categoria sugerida em todos os itens, e o SC-001 diz que será alinhado à resposta do Grill. A sua recomendação (dicionário no código escrito pelo dev no Solutions, produto parecido com prioridade, sem acerto campo vazio) entra como opção recomendada no Grill.
+
+Itens que você resolveu sem o Grill:
+
+- **Mesma descrição em duas linhas:** um único produto para as duas (Edge Cases e novo FR-012).
+- **Produto novo do rascunho como opção para outras linhas:** mantido como NEEDS CLARIFICATION, com a nota de que a 017 já suporta; vai como recomendação simples no Grill.
+
+Aguarda: Revisor
