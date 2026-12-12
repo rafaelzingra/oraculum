@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Roda os testes localmente com um banco descartável e derruba tudo ao sair.
+// Roda os testes localmente com um banco descartável e remove esse banco ao sair.
 //
 //   node scripts/dev/test.mjs            backend (unit + integração) e Playwright
 //   node scripts/dev/test.mjs backend    só os testes do backend
@@ -53,12 +53,13 @@ function run(command, commandArgs, cwd) {
 }
 
 function mvnw(mvnArgs) {
-  return windows ? run('mvnw.cmd', ['-B', ...mvnArgs], backend) : run('sh', ['./mvnw', '-B', ...mvnArgs], backend)
+  return windows ? run(`"${join(backend, 'mvnw.cmd')}"`, ['-B', ...mvnArgs], backend) : run('sh', ['./mvnw', '-B', ...mvnArgs], backend)
 }
 
 function cleanup() {
   if (server && server.exitCode === null) server.kill()
-  spawnSync('docker', [...compose, 'down'], { cwd: root, stdio: 'inherit' })
+  // Só o banco de teste: `down` derrubaria também o ambiente de desenvolvimento.
+  spawnSync('docker', [...compose, 'rm', '--stop', '--force', 'postgresql-test'], { cwd: root, stdio: 'inherit' })
 }
 
 process.on('SIGINT', () => {
