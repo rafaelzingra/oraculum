@@ -131,12 +131,16 @@ Pipelines previstos:
 
 ### Development
 
+Ambiente local (Feature 001), sem infraestrutura na AWS.
+
 Objetivo:
 
-- Integração contínua
-- Validação técnica
+- Desenvolvimento e validação técnica
+- Integração contínua no GitHub Actions
 
 ### Production
+
+Único ambiente na AWS, dentro do free tier.
 
 Objetivo:
 

@@ -78,6 +78,16 @@
 - What happens when [boundary condition]?
 - How does system handle [error scenario]?
 
+## Interface *(include if feature has screens)*
+
+<!--
+  Follow docs/ui-guidelines.md. Keep it short:
+  - Reference mock (docs/ui/mocks/...) or "sem mock"
+  - Main actions
+  - Empty, loading and error states
+  - Mobile behavior
+-->
+
 ## Requirements *(mandatory)*
 
 <!--

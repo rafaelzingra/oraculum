@@ -25,15 +25,12 @@ O objetivo do Oraculum é centralizar as informações mais importantes do cotid
 
 A plataforma evolui gradualmente para apoiar:
 
-- 📅 Compromissos da família
-- 🎂 Datas importantes e aniversários
-- 🛒 Planejamento de compras
-- 🏠 Controle da despensa
-- 💰 Histórico de preços
-- 📈 Insights sobre hábitos de consumo
-- 🍳 Sugestão de receitas
-- 🤖 Assistentes inteligentes
-- 🔗 Integrações de calendário
+- 📅 Calendário da família no Google Calendar, com aniversários, feriados e lembretes de contas
+- 🛒 Lista de compras que se monta a partir do histórico
+- 🧾 Registro de compras por foto do cupom
+- 🏠 Despensa estimada a partir das compras
+- 📈 Dashboard e insights de gastos
+- 🍳 Sugestão de receitas com a despensa
 
 ---
 

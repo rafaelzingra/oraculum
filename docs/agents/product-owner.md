@@ -27,6 +27,9 @@ Toda spec segue o template `.specify/templates/spec-template.md` e deve conter:
 2. User Stories: seção `User Scenarios & Testing`.
 3. Regras de Negócio: seção `Requirements` (Functional Requirements e Key Entities).
 4. Critérios de Aceitação: cenários de aceitação de cada user story e seção `Success Criteria`.
+5. Interface (quando houver tela): seção `Interface`, conforme `docs/ui-guidelines.md`.
+
+A spec respeita os guardrails da feature no Product Vision (Problema, Resultado esperado, Fora de escopo, Depende de, Decisões tomadas, Interface). Não incluir o que está em "Fora de escopo" nem refazer "Decisões tomadas". Dúvida que mude o produto vira pergunta no Grill, não decisão do agente.
 
 ## Optimization Rules
 
