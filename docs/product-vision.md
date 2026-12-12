@@ -322,7 +322,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 006 | Frontend Design Foundation | ✅ Concluída |  |
 | 007 | CI Foundation | ✅ Concluída |  |
 | 008 | Pull Request Quality Gates | 📝 Somente spec | Não implementada; o bloqueio automático de merge ainda não existe (ver spec da 009). |
-| 009 | Security Maintenance & CVE Remediation | ✅ Concluída | Revisão e evidências registradas nas specs. |
+| 009 | Security Maintenance & CVE Remediation | ✅ Concluída | Revisão e evidências registradas nas specs, sem efeito prático no repositório: não há `dependabot.yml` nem verificação de CVE no CI. |
 | 010 | Family Management | ✅ Concluída |  |
 | 011 | Product Catalog Foundation | ✅ Concluída |  |
 | 012 | Shopping List Foundation | ✅ Concluída |  |
