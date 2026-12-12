@@ -74,7 +74,6 @@ async function setup(page: Page, options: { draft?: (route: Route) => Promise<vo
     return route.fulfill({ status: 201, json: created(body) })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Navigation menu' }).click()
   await openShopping(page)
   return { drafts, writes }
 }
@@ -118,9 +117,8 @@ test.describe('US1 — import a receipt by its QR code', () => {
     await expect(line(page, 2).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
     await expect(line(page, 2).getByText('Receipt: 2 PCT × R$ 18,4567')).toBeVisible()
 
-    // Linha repetida pode ser removida; a confirmação não sai com campos inválidos.
-    await page.getByRole('button', { name: 'Remove receipt item 4' }).click()
-    await expect(page.getByTestId('receipt-line')).toHaveCount(3)
+    // Linha repetida continua como item separado; a confirmação não sai com campos inválidos.
+    await page.getByLabel('Receipt item 4 product').selectOption(`p:${rice.id}`)
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
     expect(writes).toHaveLength(0)
@@ -138,25 +136,10 @@ test.describe('US1 — import a receipt by its QR code', () => {
         { productId: rice.id, quantity: '1', unitPrice: '24.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
         { productId: banana.id, quantity: '1.234', unitPrice: '5.99', receiptDescription: 'BANANA PRATA KG' },
         { productId: coffee.id, quantity: '2', unitPrice: '18.45', receiptDescription: 'CAFE TORRADO 500G' },
+        { productId: rice.id, quantity: '1', unitPrice: '1024.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
       ],
     }])
     await expect(page.getByTestId('receipt-line')).toHaveCount(0)
-  })
-
-  test('keeps repeated lines as separate items', async ({ page }) => {
-    const { writes } = await setup(page)
-    await page.getByLabel('Choose from gallery').setInputFiles(qrImage)
-    await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
-    await page.getByLabel('Receipt item 1 product').selectOption(`p:${rice.id}`)
-    await page.getByLabel('Receipt item 4 product').selectOption(`p:${rice.id}`)
-    await page.getByRole('button', { name: 'Remove receipt item 2' }).click()
-    await page.getByRole('button', { name: 'Remove receipt item 2' }).click()
-    await page.getByRole('button', { name: 'Confirm purchase' }).click()
-    await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
-    expect(writes[0].items).toEqual([
-      { productId: rice.id, quantity: '1', unitPrice: '24.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
-      { productId: rice.id, quantity: '1', unitPrice: '1024.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
-    ])
   })
 
   test('warns about an already imported receipt and cancels without saving', async ({ page }) => {
