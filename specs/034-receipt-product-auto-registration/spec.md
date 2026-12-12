@@ -32,7 +32,7 @@ Como usuário da família, quero que os itens do cupom sem produto venham marcad
 
 **Why this priority**: É o valor central da feature: transformar 30 cadastros manuais em uma revisão.
 
-**Independent Test**: Importar um cupom (com a SEFAZ simulada) numa família sem produtos, conferir que todos os itens vêm marcados com nome, unidade e categoria sugeridos, completar o que faltar, confirmar e verificar que a compra, os produtos e as associações de descrição foram gravados juntos.
+**Independent Test**: Importar um cupom (com a SEFAZ simulada) numa família sem produtos, conferir que todos os itens vêm marcados com nome e unidade sugeridos e com categoria sugerida quando houver sugestão (fonte definida no Grill), completar o que faltar, confirmar e verificar que a compra, os produtos e as associações de descrição foram gravados juntos.
 
 **Acceptance Scenarios**:
 
@@ -41,7 +41,7 @@ Como usuário da família, quero que os itens do cupom sem produto venham marcad
 3. **Given** um item marcado, **When** a pessoa edita o nome, a categoria ou a unidade antes de confirmar, **Then** o produto é criado com os valores editados.
 4. **Given** itens marcados com dados válidos, **When** a pessoa confirma, **Then** a compra é registrada pelas regras da 014 e da 017, cada item marcado cria um produto da família associado ao item, e a descrição de cada item fica associada ao produto criado.
 5. **Given** um item marcado com nome fora das regras da 011, **When** a pessoa tenta confirmar, **Then** a confirmação é impedida e o nome é indicado para correção.
-6. **Given** uma confirmação que falha ou tem resultado desconhecido, **When** a resposta chega, **Then** nenhum produto é apresentado como criado sem ter sido gravado, e uma nova tentativa não cria produtos em dobro.
+6. **Given** o envio da confirmação, **When** a resposta for de sucesso, rejeição ou resultado desconhecido, **Then** a interface segue o "Resultado do Registro" da 014, como na 017, e um produto só é apresentado como criado depois de gravado.
 7. **Given** um rascunho com itens marcados, **When** a pessoa cancela ou sai da tela, **Then** nenhum produto, compra ou associação é criado.
 
 ---
@@ -84,8 +84,8 @@ Como usuário da família, quero desmarcar o cadastro automático de um item e a
 
 - Descrição do cupom com mais de 50 caracteres: [NEEDS CLARIFICATION: o nome sugerido vem cortado em 50 caracteres ou vem completo e marcado como inválido, como na 017?]
 - Descrição em maiúsculas e abreviada (por exemplo, "LTE INT PIRACANJ 1L"): [NEEDS CLARIFICATION: o nome sugerido mantém a descrição como está ou muda a capitalização?]
-- Duas linhas do mesmo cupom com a mesma descrição, ambas sem associação: [NEEDS CLARIFICATION: criam um único produto, usado pelas duas linhas, ou um produto por linha?]
-- Linhas com descrições diferentes que a pessoa quer no mesmo produto novo: [NEEDS CLARIFICATION: um produto marcado para criação neste rascunho aparece como opção para as outras linhas?]
+- Duas linhas do mesmo cupom com a mesma descrição, ambas sem associação: criam um único produto, usado pelas duas linhas, porque a associação de descrição da 017 é uma por descrição na família. As linhas continuam itens distintos da compra.
+- Linhas com descrições diferentes que a pessoa quer no mesmo produto novo: [NEEDS CLARIFICATION: um produto marcado para criação neste rascunho aparece como opção para as outras linhas? A 017 já permite várias linhas apontando para o mesmo produto novo; falta decidir se a tela oferece isso.]
 - Palavras comuns como unidades e números ("1L", "500G", "UN") não devem bastar para tornar dois produtos parecidos.
 - Muitos produtos parecidos: [NEEDS CLARIFICATION: limite de sugestões por item e ordem de apresentação.]
 - Outro usuário da família (018) cria um produto com o mesmo nome durante a revisão: a confirmação cria o produto novo mesmo assim, porque nomes repetidos são permitidos (011).
@@ -108,16 +108,17 @@ Como usuário da família, quero desmarcar o cadastro automático de um item e a
 ### Functional Requirements
 
 - **FR-001**: Ao montar o rascunho, o sistema DEVE marcar para cadastro automático todo item sem associação de descrição na família atual.
-- **FR-002**: Para cada item marcado, o sistema DEVE sugerir o nome a partir da descrição do cupom, a unidade pela equivalência da 017 e, quando conseguir, uma categoria da lista padronizada da 019. [NEEDS CLARIFICATION: como a categoria é sugerida.]
+- **FR-002**: Para cada item marcado, o sistema DEVE sugerir o nome a partir da descrição do cupom, a unidade pela equivalência da 017 e, quando conseguir, uma categoria da lista padronizada da 019. [NEEDS CLARIFICATION: fonte da sugestão de categoria (por exemplo, dicionário de palavras de cupom por categoria, categoria do produto parecido da família, ou as duas) e quem escreve o dicionário, se houver. A primeira importação, sem produtos na família, precisa de uma fonte que não dependa deles.]
 - **FR-003**: Unidade sem equivalência e categoria sem sugestão DEVEM ficar vazias e impedir a confirmação até a pessoa escolher. O sistema NÃO DEVE usar categoria ou unidade padrão provisória.
 - **FR-004**: O produto criado DEVE seguir as regras de cadastro da 011 e da 019 (nome de 2 a 50 caracteres, unidade da 011, categoria da lista padronizada), com os valores editados pela pessoa.
 - **FR-005**: Para cada item marcado, o sistema DEVE apresentar os produtos da família cujo nome normalizado (sem diferenciar maiúsculas e acentos) compartilha palavras com o nome sugerido, sem usar biblioteca de busca aproximada nem extensão nova no PostgreSQL.
 - **FR-006**: A pessoa DEVE poder usar um produto parecido, desmarcar o cadastro e associar o item a qualquer produto da família, ou manter a criação.
 - **FR-007**: Na confirmação, produtos novos, compra, itens e associações de descrição DEVEM ser gravados de forma atômica: ou tudo é gravado, ou nada.
 - **FR-008**: Cada descrição de item com produto criado DEVE ficar associada a esse produto, como as associações da 017.
-- **FR-009**: Uma falha sem resposta na confirmação NÃO DEVE ser apresentada como sucesso, e uma nova tentativa NÃO DEVE criar produtos ou compras em dobro.
+- **FR-009**: A confirmação DEVE seguir o "Resultado do Registro" da 014, como na 017 (FR-006): uma falha sem resposta NÃO DEVE ser apresentada como sucesso, e um produto só DEVE ser apresentado como criado depois de gravado. Esta feature não acrescenta deduplicação de reenvio.
 - **FR-010**: A sugestão de produtos parecidos e a criação de produtos DEVEM considerar só a família atual, determinada pela sessão.
 - **FR-011**: Esta feature NÃO DEVE consultar base externa de produtos, ler o XML da NFC-e, associar por mercado + código interno nem mesclar produtos já existentes.
+- **FR-012**: Linhas do rascunho com a mesma descrição marcadas para cadastro DEVEM criar um único produto, associado a todas elas.
 
 ### Key Entities
 
@@ -129,7 +130,7 @@ Como usuário da família, quero desmarcar o cadastro automático de um item e a
 
 ### Measurable Outcomes
 
-- **SC-001**: Num cupom em que todos os itens têm unidade equivalente e categoria sugerida, a primeira importação é confirmada sem nenhum cadastro manual: só conferência e confirmação.
+- **SC-001**: Num cupom em que todos os itens têm unidade equivalente e categoria sugerida, a primeira importação é confirmada sem nenhum cadastro manual: só conferência e confirmação. A parcela de itens com categoria sugerida na primeira importação depende da fonte definida no Grill, e este critério é alinhado a ela depois do Grill.
 - **SC-002**: Nenhum produto, compra ou associação existe depois de um cancelamento ou de uma confirmação que falhou.
 - **SC-003**: 100% dos produtos criados pela importação têm nome, unidade e categoria válidos pelas regras da 011 e da 019.
 - **SC-004**: Nenhum produto de outra família aparece como parecido.
