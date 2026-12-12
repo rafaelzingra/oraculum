@@ -12,7 +12,7 @@
 
 **Goal**: Regras de Q1 a Q4 em funções puras, testadas sem navegador.
 
-- [ ] T001 [US1, US2] **Módulo de sugestões** (Plan, etapa 1): `frontend/src/services/receiptSuggestions.ts` com `suggestProductName`, `significantWords`, `similarProducts`, `suggestCategory` e o dicionário `categoryWords` ([Solutions, Módulo de sugestões](solutions.md#módulo-de-sugestões)). O módulo importa só `types/product.ts`.
+- [x] T001 [US1, US2] **Módulo de sugestões** (Plan, etapa 1): `frontend/src/services/receiptSuggestions.ts` com `suggestProductName`, `significantWords`, `similarProducts`, `suggestCategory` e o dicionário `categoryWords` ([Solutions, Módulo de sugestões](solutions.md#módulo-de-sugestões)). O módulo importa só `types/product.ts`.
 
   Unitários em `frontend/tests/receipt-suggestions.spec.ts`, sem `page`, com os casos do [Solutions, Validação](solutions.md#validação):
   - nome;
