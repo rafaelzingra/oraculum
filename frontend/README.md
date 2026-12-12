@@ -20,9 +20,11 @@ CI job logs identify the tested revision and failed validation.
 CI publishes sanitized test-count summaries and a validation report, including
 after failures. Detailed diagnostics remain in the job logs; raw browser traces
 and test reports are not uploaded.
-PRs and `develop` pushes containing only recognized documentation run a diff
-check instead of the full CI gates. Mixed or unrecognized changes run all gates;
-classification errors fail the workflow rather than approving a reduced run.
+CI runs only the gates for the areas changed by a PR or `develop` push:
+documentation only runs a diff check; `frontend/**` runs the frontend build and
+Playwright; `backend/**` runs the backend build, unit, integration and
+Playwright. Frontend and backend together, CI, infrastructure or unrecognized
+paths run all gates (see Quality Gates in `docs/ai-handbook.md`).
 The frontend build job also runs ESLint and `npm audit` (high or critical
 runtime vulnerabilities fail it); the backend build job also runs Checkstyle
 and Spotless.

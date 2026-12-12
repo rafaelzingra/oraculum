@@ -38,10 +38,13 @@ test('pull requests classify changes before selecting the applicable gates', asy
     if (job !== 'results') {
       assert.deepEqual(ci.jobs[job].needs, ['classify'])
       assert.match(ci.jobs[job].if, /needs\.classify\.result == 'success'/)
-      assert.match(ci.jobs[job].if, /needs\.classify\.outputs\.scope == 'full'/)
     }
   }
   for (const job of ['eslint', 'checkstyle', 'spotless']) assert.equal(ci.jobs[job], undefined)
+  const scopes = (job) => JSON.parse(/fromJSON\('(.+?)'\)/.exec(ci.jobs[job].if)[1]).sort()
+  assert.deepEqual(scopes('frontend_build'), ['frontend', 'full'])
+  for (const job of ['backend_build', 'unit_tests', 'integration_tests']) assert.deepEqual(scopes(job), ['backend', 'full'])
+  assert.deepEqual(scopes('playwright'), ['backend', 'frontend', 'full'])
   const frontend = JSON.stringify(ci.jobs.frontend_build.steps)
   assert.match(frontend, /npm run build/)
   assert.match(frontend, /npm run lint:eslint/)
@@ -71,37 +74,49 @@ test('develop pushes are classified and run builds and tests', async () => {
   }
 })
 
-test('classification permits only complete, non-executable documentation changes', async () => {
+test('classification selects the smallest safe validation set for the changed areas', async () => {
   const { classifyRawDiff } = await import('../classify-changes.mjs')
   const record = (status, path, oldMode = '100644', newMode = '100644') =>
     `:${oldMode} ${newMode} ${'a'.repeat(40)} ${'b'.repeat(40)} ${status}\0${path}\0`
-  assert.equal(classifyRawDiff(record('M', 'docs/guide.md')), 'docs')
-  assert.equal(classifyRawDiff(record('A', 'specs/007/spec.md', '000000')), 'docs')
-  assert.equal(classifyRawDiff(record('D', 'README.md', '100644', '000000')), 'docs')
-  assert.equal(classifyRawDiff(record('M', 'frontend/README.md')), 'docs')
-  assert.equal(classifyRawDiff(record('M', '.github/copilot-instructions.md')), 'docs')
-  assert.equal(classifyRawDiff(record('M', '.github/skills/speckit-implement/SKILL.md')), 'docs')
-  assert.equal(classifyRawDiff(record('M', '.specify/memory/constitution.md')), 'docs')
+  for (const raw of [
+    record('M', 'docs/guide.md'),
+    record('A', 'specs/007/spec.md', '000000'),
+    record('D', 'README.md', '100644', '000000'),
+    record('M', 'frontend/README.md'),
+    record('M', 'unknown.md'),
+    record('M', '.github/copilot-instructions.md'),
+    record('M', '.github/skills/speckit-implement/SKILL.md'),
+    record('M', '.specify/memory/constitution.md'),
+  ]) assert.equal(classifyRawDiff(raw), 'docs', JSON.stringify(raw))
+  for (const raw of [
+    record('M', 'frontend/src/app.ts'),
+    record('M', 'frontend/package-lock.json') + record('M', 'docs/guide.md'),
+    record('A', 'frontend/tests/new.spec.ts', '000000'),
+    record('M', 'frontend/src/notes.md'),
+  ]) assert.equal(classifyRawDiff(raw), 'frontend', JSON.stringify(raw))
+  for (const raw of [
+    record('M', 'backend/pom.xml'),
+    record('M', 'backend/mvnw', '100755', '100755'),
+    record('A', 'backend/src/New.java', '000000') + record('M', 'specs/007/spec.md'),
+  ]) assert.equal(classifyRawDiff(raw), 'backend', JSON.stringify(raw))
   for (const raw of [
     '',
-    record('M', 'docs/guide.md') + record('M', 'frontend/src/app.ts'),
+    record('M', 'frontend/src/app.ts') + record('M', 'backend/pom.xml'),
     record('M', '.github/workflows/ci.yml'),
     record('M', '.github/workflows/notes.md'),
     record('M', '.github/dependabot.yml'),
+    record('M', 'scripts/ci/classify-changes.mjs'),
+    record('M', 'compose.yaml'),
     record('M', '.specify/scripts/powershell/common.ps1'),
-    record('M', 'frontend/package-lock.json'),
-    record('M', 'unknown.md'),
     record('M', 'docs/link.md', '100644', '120000'),
     record('M', 'docs/module.md', '100644', '160000'),
     record('M', 'docs/executable.md', '100644', '100755'),
+    record('M', 'frontend/link', '100644', '120000'),
     record('T', 'docs/type.md'),
     record('M', 'docs/guide.md').slice(0, -1),
-    record('M', 'docs/guide.md') + record('A', 'backend/src/New.java', '000000'),
-    record('D', 'frontend/src/app.ts', '100644', '000000') + record('A', 'docs/app.md', '000000'),
-    record('D', 'docs/app.md', '100644', '000000') + record('A', 'frontend/src/app.ts', '000000'),
-  ]) {
-    assert.notEqual(classifyRawDiff(raw), 'docs', `Unexpected reduced validation for ${JSON.stringify(raw)}`)
-  }
+    record('D', 'frontend/src/app.ts', '100644', '000000') + record('A', 'backend/src/App.java', '000000'),
+    record('D', 'scripts/x.mjs', '100644', '000000') + record('A', 'docs/x.md', '000000'),
+  ]) assert.equal(classifyRawDiff(raw), 'full', JSON.stringify(raw))
 })
 
 test('classification uses the complete Git diff and fails when revisions cannot be read', () => {

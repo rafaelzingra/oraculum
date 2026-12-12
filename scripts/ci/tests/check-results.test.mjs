@@ -63,6 +63,7 @@ test('missing or failed classification cannot approve reduced validation', () =>
   needs.classify.result = 'success'
   assert.notEqual(run('pull_request', needs, '').status, 0)
   assert.notEqual(run('pull_request', needs, 'unknown').status, 0)
+  assert.notEqual(run('pull_request', needs, 'constructor').status, 0)
   const full = successful()
   full.classify.result = 'failure'
   assert.notEqual(run('pull_request', full, 'full').status, 0)
@@ -79,6 +80,28 @@ test('develop requires the full gates, or only documentation validation for docu
   assert.equal(run('push', docs, 'docs').status, 0)
   docs.documentation.result = 'skipped'
   assert.notEqual(run('push', docs, 'docs').status, 0)
+})
+
+test('area scopes require only their gates and reject unexpected failures', () => {
+  const area = (scope, required) => {
+    const needs = successful()
+    for (const job of jobs) needs[job].result = required.includes(job) ? 'success' : 'skipped'
+    assert.equal(run('pull_request', needs, scope).status, 0, scope)
+    assert.equal(run('push', needs, scope).status, 0, scope)
+    for (const job of required) {
+      const failed = structuredClone(needs)
+      failed[job].result = 'skipped'
+      assert.notEqual(run('pull_request', failed, scope).status, 0, `${scope} without ${job}`)
+    }
+    const other = jobs.find((job) => !required.includes(job))
+    if (other) {
+      const unexpected = structuredClone(needs)
+      unexpected[other].result = 'failure'
+      assert.notEqual(run('pull_request', unexpected, scope).status, 0, `${scope} with failed ${other}`)
+    }
+  }
+  area('frontend', ['frontend_build', 'playwright'])
+  area('backend', ['backend_build', 'unit_tests', 'integration_tests', 'playwright'])
 })
 
 test('unsupported events and malformed results fail explicitly', () => {
