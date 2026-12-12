@@ -71,21 +71,7 @@ Esse processo reduz ambiguidades, melhora a rastreabilidade das decisões e ajud
 
 O projeto encontra-se em desenvolvimento ativo.
 
-## Foundations
-
-✅ Feature 001 — Local Development Environment
-
-✅ Feature 002 — Authentication Foundation
-
-✅ Feature 003 — Family Foundation
-
-✅ Feature 004 — Family Members Foundation
-
-✅ Foundations de Qualidade e Segurança
-
-✅ Product Catalog Foundation
-
-🚧 Próximas features em planejamento e implementação
+O status de cada feature é mantido somente no [Product Vision](docs/product-vision.md#product-roadmap).
 
 ---
 
@@ -174,49 +160,7 @@ docs/ai-handbook.md
 
 # 🗺️ Roadmap
 
-## Foundation
-
-✅ Local Development Environment
-
-✅ Authentication Foundation
-
-✅ Family Foundation
-
-✅ Family Members Foundation
-
-✅ Product Catalog Foundation
-
----
-
-## Shopping Module
-
-⬜ Shopping List
-
-⬜ Purchase Registration
-
-⬜ Pantry Management
-
-⬜ Receipt Processing
-
-⬜ Purchase Insights
-
----
-
-## Calendar Module
-
-⬜ Family Calendar
-
-⬜ Calendar Integrations
-
----
-
-## Intelligence Module
-
-⬜ Family Insights
-
-⬜ Smart Assistant
-
-⬜ Recipe Assistant
+O roadmap oficial, com prioridades e status das features, está no [Product Vision](docs/product-vision.md#product-roadmap).
 
 ---
 

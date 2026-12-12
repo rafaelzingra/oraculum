@@ -306,11 +306,39 @@ Não fazem parte do escopo atual:
 
 # Product Roadmap
 
-## Completed
+## Status das Features
+
+Esta tabela é a única fonte do status das features. Outros documentos (README, instruções de agentes) devem referenciá-la em vez de copiá-la.
+
+Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação · 📝 Somente spec · ⬜ Planejada.
+
+| Feature | Nome | Status | Observação |
+|---|---|---|---|
+| 001 | Local Development Environment | ✅ Concluída |  |
+| 002 | Authentication Foundation | ✅ Concluída |  |
+| 003 | Family Foundation | ✅ Concluída |  |
+| 004 | Family Members Foundation | ✅ Concluída |  |
+| 005 | Google Authentication Foundation | ✅ Concluída | Specs em `specs/005-federated-authentication-foundation`. |
+| 006 | Frontend Design Foundation | ✅ Concluída |  |
+| 007 | CI Foundation | ✅ Concluída |  |
+| 008 | Pull Request Quality Gates | 📝 Somente spec | Não implementada; o bloqueio automático de merge ainda não existe (ver spec da 009). |
+| 009 | Security Maintenance & CVE Remediation | ✅ Concluída | Revisão e evidências registradas nas specs. |
+| 010 | Family Management | ✅ Concluída |  |
+| 011 | Product Catalog Foundation | ✅ Concluída |  |
+| 012 | Shopping List Foundation | ✅ Concluída |  |
+| 013 | Store Foundation | ✅ Concluída |  |
+| 014 | Purchase Registration | ✅ Concluída |  |
+| 015 | Pantry Foundation | ✅ Concluída |  |
+| 016 | Market History | ✅ Concluída |  |
+| 017 | Receipt OCR Foundation | 🚧 Em especificação | spec, grill, solutions e plan; falta tasks. |
+
+Features 018 a 036: ⬜ Planejadas.
+
+Atualizado em 2026-12-12.
+
+## Foundations Iniciais
 
 ### Feature 001 - Local Development Environment
-
-**Status:** ✅ Completed
 
 Objetivo:
 
@@ -320,8 +348,6 @@ Objetivo:
 - Configurar ambiente local
 
 ### Feature 002 - Authentication Foundation
-
-**Status:** ✅ Completed
 
 Objetivo:
 
