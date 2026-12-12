@@ -1,3 +1,4 @@
+import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
 import type { FamilyMember } from '../types/member'
@@ -189,6 +190,7 @@ export function FamilyPage({
           {memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
         </Panel>
       )}
+      {family && <FamilyAccess key={family.id} />}
     </>
   )
 }

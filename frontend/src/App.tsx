@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { InvitationScreen } from './components/InvitationScreen'
 import { Button, Field, Message, Panel, type MessageTone } from './components/Visual'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
@@ -10,6 +11,7 @@ import { getHealthStatus, type HealthStatus } from './services/health'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberName, updateMemberResponsible } from './services/member'
 import { startFederatedLogin } from './services/federatedAuth'
+import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
 import type { FamilyMember } from './types/member'
@@ -23,6 +25,8 @@ function App() {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState<Notice | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [pendingInvite, setPendingInvite] = useState<string | null>(() => capturePendingInvite())
+  const [loginError] = useState(() => new URLSearchParams(window.location.search).get('federatedError'))
   const [family, setFamily] = useState<Family | null>(null)
   const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets'>(() =>
     window.location.hash === '#shopping-list' ? 'shopping'
@@ -96,6 +100,7 @@ function App() {
 
   useEffect(() => {
     function updateView() {
+      if (window.location.hash.startsWith('#invite=')) setPendingInvite(capturePendingInvite())
       setActiveView(window.location.hash === '#shopping-list' ? 'shopping'
         : window.location.hash === '#pantry' ? 'pantry'
           : window.location.hash === '#markets' ? 'markets' : 'family')
@@ -123,6 +128,21 @@ function App() {
       setActiveView('family')
       await loadFamily()
     }
+  }
+
+  function dismissInvite() {
+    clearPendingInvite()
+    setPendingInvite(null)
+    setActiveView('family')
+  }
+
+  function handleJoined(joined: Family) {
+    clearPendingInvite()
+    setPendingInvite(null)
+    setFamily(joined)
+    setActiveView('family')
+    setMessage({ text: `You joined ${joined.name}.`, tone: 'success' })
+    void loadFamily()
   }
 
   async function handleExpire() {
@@ -279,6 +299,26 @@ function App() {
   const products = familyId && productCatalog?.familyId === familyId ? productCatalog.products : []
   const primaryLabel = primary && (members.filter((member) => member.name === primary.name).length > 1
     ? `${primary.name} ${primary.id}` : primary.name)
+
+  if (pendingInvite && !checkingSession) {
+    return (
+      <PublicLayout>
+        <InvitationScreen
+          token={pendingInvite}
+          email={user?.email ?? null}
+          hasFamily={familyLoading ? undefined : Boolean(family)}
+          loginError={loginError}
+          onJoined={handleJoined}
+          onAuthExpired={() => {
+            setUser(null)
+            setFamily(null)
+          }}
+          onDismiss={dismissInvite}
+        />
+        {healthStatus}
+      </PublicLayout>
+    )
+  }
 
   if (!user) {
     return (

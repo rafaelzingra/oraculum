@@ -153,3 +153,23 @@ CREATE TABLE IF NOT EXISTS federated_identity (
 
 CREATE INDEX IF NOT EXISTS idx_federated_identity_account
     ON federated_identity(account_id);
+
+CREATE TABLE IF NOT EXISTS family_invitation (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    created_by UUID NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    status VARCHAR(10) NOT NULL,
+    accepted_by UUID,
+    accepted_at TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT uq_family_invitation_token UNIQUE (token_hash),
+    CONSTRAINT ck_family_invitation_status CHECK (status IN ('ACTIVE', 'ACCEPTED', 'REVOKED')),
+    CONSTRAINT fk_family_invitation_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT fk_family_invitation_created_by FOREIGN KEY (created_by) REFERENCES app_user(id),
+    CONSTRAINT fk_family_invitation_accepted_by FOREIGN KEY (accepted_by) REFERENCES app_user(id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_family_invitation_active
+    ON family_invitation (family_id) WHERE status = 'ACTIVE';
