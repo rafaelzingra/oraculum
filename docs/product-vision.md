@@ -246,7 +246,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
 | 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
 | 016 | Market History | ✅ Concluída |  |
-| 017 | Receipt Import | 📝 Somente spec | Spec refeita para leitura do QR da NFC-e em `specs/017-receipt-import`. Implementação aguarda a prova de viabilidade da SEFAZ (T000) e as Features 019 e 021. |
+| 017 | Receipt Import | 📝 Somente spec | Spec completa para leitura do QR da NFC-e em `specs/017-receipt-import`; liberada para implementação. |
 
 Features 018 a 033: ⬜ Planejadas.
 
@@ -259,7 +259,7 @@ Toda feature planejada tem cinco campos, que a spec deve respeitar:
 - **Problema:** a situação real da família.
 - **Resultado esperado:** o que o usuário consegue fazer ao final.
 - **Fora de escopo:** o que a spec não deve incluir.
-- **Depende de:** features e decisões anteriores.
+- **Depende de:** só features concluídas ou anteriores na ordem deste roadmap. Uma spec aprovada deve poder ser implementada logo em seguida; se precisar de uma feature posterior, a ordem do roadmap muda antes da spec.
 - **Decisões tomadas:** escolhas do Rafael que o agente não pode refazer. O que não estiver decidido e mudar o produto deve ser perguntado no Grill, não decidido pelo agente.
 
 - **Interface:** mock de referência em `docs/ui/mocks/`, quando houver tela.
@@ -269,6 +269,22 @@ Toda feature com tela segue `docs/ui-guidelines.md` e tem a seção "Interface" 
 ## Features concluídas (001 a 016)
 
 As features concluídas estão descritas nas suas specs em `specs/`. As specs implementadas são registro histórico e não são reescritas; evoluções entram em features novas que as referenciam.
+
+---
+
+## Em andamento
+
+A 017 foi antecipada e é implementada antes da Fase A, porque não depende de nenhuma feature planejada.
+
+### Feature 017 - Receipt Import
+
+- **Problema:** digitar cada item da compra é lento.
+- **Resultado esperado:** tirar foto do cupom no celular; o sistema lê o QR code da NFC-e, consulta a página pública da SEFAZ-SP e monta um rascunho da compra com data, estabelecimento e itens (descrição, quantidade, unidade, preço unitário); o usuário revisa e confirma. Descrições já associadas a produtos vêm preenchidas nas próximas vezes, e produtos e estabelecimentos novos podem ser criados no próprio fluxo.
+- **Fora de escopo:** OCR do texto impresso, cupons de outros estados, consulta manual pela chave de acesso, PDF ou XML, vários cupons por operação, persistência da imagem ou da página consultada, dados do consumidor (CPF), serviços pagos.
+- **Depende de:** 011, 013, 014 (cadastro de produto e estabelecimento no fluxo segue as regras da 011 e da 013; layout de celular segue `docs/ui-guidelines.md`).
+- **Decisões tomadas:** cupons de São Paulo; desde 01/01/2026 o varejo de SP emite NFC-e (o CF-e SAT foi encerrado em 31/12/2025), e todo cupom traz QR code com link para a consulta pública. A leitura é pelo QR, sem custo. Se o QR não for lido ou a SEFAZ estiver indisponível, o usuário registra a compra manualmente (014). Nenhuma compra é criada sem confirmação.
+- **Interface:** sem mock; ação de câmera a partir de `purchases.png`.
+- **Especificação:** `specs/017-receipt-import` (QR da NFC-e). Riscos e decisões no Grill da feature.
 
 ---
 
@@ -337,16 +353,6 @@ As features concluídas estão descritas nas suas specs em `specs/`. As specs im
 ---
 
 ## Fase B - Compras inteligentes
-
-### Feature 017 - Receipt Import (revisão)
-
-- **Problema:** digitar cada item da compra é lento.
-- **Resultado esperado:** tirar foto do cupom no celular; o sistema lê o QR code da NFC-e, consulta a página pública da SEFAZ-SP e monta um rascunho da compra com data, estabelecimento e itens (descrição, quantidade, unidade, preço unitário); o usuário revisa e confirma. Descrições já associadas a produtos vêm preenchidas nas próximas vezes, e produtos e estabelecimentos novos podem ser criados no próprio fluxo.
-- **Fora de escopo:** OCR do texto impresso, cupons de outros estados, consulta manual pela chave de acesso, PDF ou XML, vários cupons por operação, persistência da imagem ou da página consultada, dados do consumidor (CPF), serviços pagos.
-- **Depende de:** 014, 019, 021.
-- **Decisões tomadas:** cupons de São Paulo; desde 01/01/2026 o varejo de SP emite NFC-e (o CF-e SAT foi encerrado em 31/12/2025), e todo cupom traz QR code com link para a consulta pública. A leitura é pelo QR, sem custo. Se o QR não for lido ou a SEFAZ estiver indisponível, o usuário registra a compra manualmente (014). Nenhuma compra é criada sem confirmação.
-- **Interface:** sem mock; ação de câmera a partir de `purchases.png`.
-- **Revisão:** concluída em `specs/017-receipt-import` (QR da NFC-e); os docs de OCR foram removidos. Riscos e decisões no Grill da feature.
 
 ### Feature 025 - Shopping List Cycle
 
