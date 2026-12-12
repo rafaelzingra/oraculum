@@ -26,7 +26,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T002 [US1] **Marcação automática** (Plan, etapa 2), no `ReceiptImport`:
+- [x] T002 [US1] **Marcação automática** (Plan, etapa 2), no `ReceiptImport`:
   - grupos por descrição e produto automático por grupo em `startReview` ([Solutions, Estado da revisão](solutions.md#estado-da-revisão));
   - campos do produto novo no cartão da primeira linha do grupo e "Same new product as item N" nas outras, com o selo "Suggested category" ([Solutions, Interface](solutions.md#interface));
   - troca de unidade recalculando quantidade e preço pela `withProduct`;

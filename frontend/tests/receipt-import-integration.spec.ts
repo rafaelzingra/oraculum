@@ -40,6 +40,8 @@ test('confirms an imported purchase and leaves shopping list and pantry unchange
   await page.getByLabel('Receipt store').selectOption('__create')
   await page.getByLabel('New store name').fill('Mercado Exemplo')
   await page.getByRole('button', { name: 'Create store' }).click()
+  // Feature 034: os itens vêm marcados para cadastro automático; aqui a associação é manual, como na 017.
+  for (const index of [0, 1]) await page.getByTestId('receipt-line').nth(index).getByLabel('Create new product').uncheck()
   await page.getByLabel('Receipt item 1 product').selectOption(`p:${productId}`)
   await page.getByLabel('Receipt item 2 product').selectOption('__create')
   await page.getByLabel('New product name').fill('Banana')
