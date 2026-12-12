@@ -220,3 +220,67 @@ test.describe('US2 — use a similar product instead of creating one', () => {
     ])
   })
 })
+
+const whiteRice = { id: '00000000-0000-4000-8000-000000000031', name: 'Arroz branco', category: 'pantry_staples', unit: 'unidade' }
+
+function checkbox(page: Page, index: number) {
+  return line(page, index).getByRole('checkbox', { name: 'Create new product' })
+}
+
+test.describe('US3 — unmark and associate manually', () => {
+  test('an unmarked line is associated like in 017, and an empty one blocks the confirmation', async ({ page }) => {
+    const { writes } = await setup(page, [item('LEITE INTEGRAL 1L')], { products: [whiteRice] })
+    await checkbox(page, 0).uncheck()
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('')
+    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveCount(0)
+    await expect(page.getByText(/will be created/)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveAttribute('aria-invalid', 'true')
+    expect(writes).toHaveLength(0)
+
+    await page.getByLabel('Receipt item 1 product').selectOption(`p:${whiteRice.id}`)
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+    expect(writes[0].newProducts).toBeUndefined()
+    expect(writes[0].items).toEqual([
+      { productId: whiteRice.id, quantity: '1', unitPrice: '4.99', receiptDescription: 'LEITE INTEGRAL 1L' },
+    ])
+  })
+
+  test('marking again brings back the suggested values', async ({ page }) => {
+    await setup(page, [item('LEITE INTEGRAL 1L')])
+    await page.getByLabel('Receipt item 1 name for new product').fill('Something else')
+    await page.getByLabel('Receipt item 1 category for new product').selectOption({ label: 'Other' })
+    await checkbox(page, 0).uncheck()
+    await checkbox(page, 0).check()
+    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Leite integral 1L')
+    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('dairy_eggs_deli')
+    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
+  })
+
+  test('unmarking a group clears the other lines that used its new product', async ({ page }) => {
+    await setup(page, [item('LEITE INT 1L'), item('LEITE INTEGRAL 1L')])
+    await line(page, 0).getByRole('button', { name: /^Use Leite integral 1L/ }).click()
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('n:auto-2')
+    await checkbox(page, 1).uncheck()
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('')
+    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue('')
+    await expect(page.getByLabel('Receipt item 1 product').locator('option', { hasText: '(new)' })).toHaveCount(0)
+  })
+
+  test('removing the only line of a group takes its new product out of the submission', async ({ page }) => {
+    const { writes } = await setup(page, [item('LEITE INT 1L'), item('LEITE INTEGRAL 1L'), item('DETERGENTE 500ML')])
+    await line(page, 0).getByRole('button', { name: /^Use Leite integral 1L/ }).click()
+    await expect(page.getByText('2 new products will be created.')).toBeVisible()
+    await page.getByRole('button', { name: 'Remove receipt item 2' }).click()
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('')
+    await expect(page.getByText('1 new product will be created.')).toBeVisible()
+    await checkbox(page, 0).check()
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+    expect(writes[0].newProducts?.map((product) => product.name)).toEqual(['Leite int 1L', 'Detergente 500ML'])
+    expect(writes[0].items.map((entry) => entry.receiptDescription)).toEqual(['LEITE INT 1L', 'DETERGENTE 500ML'])
+    await expectNoHorizontalScroll(page)
+  })
+})

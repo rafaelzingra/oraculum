@@ -69,7 +69,7 @@
 
 **Independent Test**: conforme a US3 da [Spec](spec.md).
 
-- [ ] T006 [US3] **Desmarcar e marcar de novo** (Plan, etapa 4): caixa "Create new product" com as regras de grupo, de produto novo compartilhado e de linha removida do [Solutions, Estado da revisão](solutions.md#estado-da-revisão).
+- [x] T006 [US3] **Desmarcar e marcar de novo** (Plan, etapa 4): caixa "Create new product" com as regras de grupo, de produto novo compartilhado e de linha removida do [Solutions, Estado da revisão](solutions.md#estado-da-revisão).
 
   Playwright com viewport de 360 px e mocks:
   - desmarcar e associar a um produto que não estava entre os parecidos;
