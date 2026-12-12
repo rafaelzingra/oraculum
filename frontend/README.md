@@ -6,12 +6,12 @@ Authentication uses the public layout; authenticated family and member flows use
 
 Shared visual components are in `src/components/Visual.tsx`, layouts in `src/layout/Layouts.tsx`, and color, surface and spacing foundations in `src/styles/tokens.css` and `src/App.css`. Use the shared button, field, panel, message, empty-state, list and binary-control patterns for existing flows. Messages include text and an appropriate status or alert role.
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This template provides a minimal setup to get React working in Vite with HMR.
 
 The development proxy defaults to `http://backend:8080` for Compose. Set
 `ORACULUM_BACKEND_URL` before starting Vite to use a different backend. Run
 `node --test tests/proxy-check.mjs` to verify both proxy configurations.
-Run `npm run lint:eslint` for ESLint and `npm run lint` for Oxlint.
+Run `npm run lint:eslint` for ESLint.
 Run `npm run build` for the frontend build and `npm run test:e2e` for
 Playwright. The integrated member scenario requires a healthy backend and an
 isolated PostgreSQL database. Set `PLAYWRIGHT_PORT` to use a different local
@@ -20,12 +20,15 @@ CI job logs identify the tested revision and failed validation.
 CI publishes sanitized test-count summaries and a validation report, including
 after failures. Detailed diagnostics remain in the job logs; raw browser traces
 and test reports are not uploaded.
-PRs containing only recognized documentation run a diff check instead of the
-full CI gates. Mixed or unrecognized changes run all PR gates; classification
-errors fail the workflow rather than approving a reduced run.
+PRs and `develop` pushes containing only recognized documentation run a diff
+check instead of the full CI gates. Mixed or unrecognized changes run all gates;
+classification errors fail the workflow rather than approving a reduced run.
+The frontend build job also runs ESLint and `npm audit` (high or critical
+runtime vulnerabilities fail it); the backend build job also runs Checkstyle
+and Spotless.
 
-Dependabot runs independently of the CI workflow; its repository settings must
-be confirmed by an administrator.
+Dependabot version and security updates are configured in
+`.github/dependabot.yml` and run independently of the CI workflow.
 
 Currently, two official plugins are available:
 
@@ -35,23 +38,3 @@ Currently, two official plugins are available:
 ## React Compiler
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
