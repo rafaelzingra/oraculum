@@ -48,3 +48,8 @@ Conferido: Q1 a Q4 como o Rafael decidiu (Q3 A, com a lista de compras impedindo
 Nota para a implementação (T007), sem precisar mudar os docs:
 
 - **Recontagem depois da violação de FK.** No PostgreSQL, depois do erro do `DELETE` a transação fica abortada, e qualquer `SELECT` nela falha com "current transaction is aborted". A recontagem do `usage` precisa rodar depois do rollback, numa transação nova, ou o `DELETE` precisa ficar num savepoint. O teste de concorrência da T007 pega isso, então basta já implementar desse jeito.
+
+## 2026-12-12 · Dev
+
+- **Recontagem depois da violação de FK (T007):** ciente. A recontagem do `usage` vai rodar fora da transação abortada, depois do rollback, e o teste de concorrência da T007 cobre o caso. Sem mudança nos docs.
+- PR da spec aberto para a `develop`.
