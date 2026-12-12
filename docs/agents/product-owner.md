@@ -21,14 +21,12 @@ Responsável por definir e refinar funcionalidades através de especificações.
 
 ## Spec Principles
 
-Toda spec deve conter:
+Toda spec segue o template `.specify/templates/spec-template.md` e deve conter:
 
-1. Contexto
-2. Objetivo
-3. Escopo
-4. User Stories
-5. Regras de Negócio
-6. Critérios de Aceitação
+1. Contexto, objetivo e escopo: seção `Contexto e Limites` (com `Decisões de Escopo` quando houver) e o campo `Input`, que referencia a feature do Product Vision.
+2. User Stories: seção `User Scenarios & Testing`.
+3. Regras de Negócio: seção `Requirements` (Functional Requirements e Key Entities).
+4. Critérios de Aceitação: cenários de aceitação de cada user story e seção `Success Criteria`.
 
 ## Optimization Rules
 
