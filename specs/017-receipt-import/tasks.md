@@ -25,20 +25,20 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T002 [US1] **Backend da US1**:
+- [x] T002 [US1] **Backend da US1**:
   - persistência de `purchase.access_key`, em `schema.sql` ou migration conforme a 022;
   - endpoint `POST /families/me/receipt-imports`, com `alreadyImported` por família e os erros `RECEIPT_UNSUPPORTED` e `RECEIPT_LOOKUP_FAILED`;
   - campo opcional `accessKey` no `POST /families/me/purchases`.
 
   Testes de integração: rascunho a partir do stub, `alreadyImported` só para a mesma família, confirmação gravando a chave, nada gravado ao montar o rascunho e testes da 014 passando sem alteração.
-- [ ] T003 [US1] **Frontend da US1**:
+- [x] T003 [US1] **Frontend da US1**:
   - ações "Tirar foto" e "Escolher da galeria", com `zxing-wasm` carregado sob demanda e `.wasm` servido pela própria origem;
   - chamada do rascunho e tela de revisão com data, seleção de estabelecimento existente e associação a produto existente;
   - equivalência de unidade (Q1), valores do cupom como referência, validação de casas decimais da 014 (Q2) e remoção de linhas;
   - aviso de cupom já importado (Q3);
   - confirmação com o "Resultado do Registro" da 014, e cancelamento sem gravar;
   - layout de celular de `docs/ui-guidelines.md`.
-- [ ] T004 [US1] **Validação da US1**:
+- [x] T004 [US1] **Validação da US1**:
   - Playwright com viewport de celular, imagens com QR gerado e rascunho por `page.route`, cobrindo os cenários 1 a 12 da US1: câmera e galeria, linhas repetidas e removidas, unidade equivalente e sem equivalência, decimais excedentes, aviso de duplicidade e cancelamento;
   - uma spec de integração com o backend real, que confirma uma compra importada e a encontra na consulta de compras;
   - verificação do SC-006: a lista de compras e a despensa ficam inalteradas depois da importação confirmada.
@@ -49,8 +49,8 @@
 
 **Independent Test**: conforme a US2 da [Spec](spec.md). O backend desta US (erros do endpoint e falhas da consulta) é entregue em T001 e T002.
 
-- [ ] T005 [US2] **Frontend da US2**: estado "QR não lido", decidido no navegador, com nova foto; "cupom não suportado"; "falha de consulta" com tentar novamente; e, em todos, "Registrar manualmente", que abre o formulário da 014 vazio. Nenhum dado parcial é exibido como lido.
-- [ ] T006 [US2] **Validação da US2**: Playwright cobrindo imagem sem QR, `422` e `502` (incluindo a nota ainda não disponível, simulada como `502`), as mensagens distintas, a abertura do registro manual e nenhuma compra criada. Teste de integração no backend: QR fora da allowlist e redirecionamento para fora dela não geram requisição ao destino (SC-004).
+- [x] T005 [US2] **Frontend da US2**: estado "QR não lido", decidido no navegador, com nova foto; "cupom não suportado"; "falha de consulta" com tentar novamente; e, em todos, "Registrar manualmente", que abre o formulário da 014 vazio. Nenhum dado parcial é exibido como lido.
+- [x] T006 [US2] **Validação da US2**: Playwright cobrindo imagem sem QR, `422` e `502` (incluindo a nota ainda não disponível, simulada como `502`), as mensagens distintas, a abertura do registro manual e nenhuma compra criada. Teste de integração no backend: QR fora da allowlist e redirecionamento para fora dela não geram requisição ao destino (SC-004).
 
 ## Phase 4: User Story 3 - Itens já conhecidos vêm preenchidos (Priority: P2)
 
@@ -58,15 +58,15 @@
 
 **Independent Test**: conforme a US3 da [Spec](spec.md).
 
-- [ ] T007 [US3] **Backend da US3**:
+- [x] T007 [US3] **Backend da US3**:
   - tabela `receipt_description_mapping` e normalização (Solutions);
   - campo opcional `receiptDescription` por item;
   - no `PurchaseService`, deduplicação das descrições normalizadas (vale a última linha), seguida de um único `INSERT ... ON CONFLICT` na transação da compra (etapa 4 do [Plan](plan.md));
   - `suggestedProduct` no rascunho, só com produto existente da família atual.
 
   Testes de integração: preenchimento na segunda importação, troca de produto que atualiza a associação, descrições repetidas na mesma compra (variando maiúsculas e espaços, produtos A e B, resultando numa única associação para B, sem erro), rascunho cancelado sem associação e isolamento entre famílias.
-- [ ] T008 [US3] **Frontend da US3**: enviar `receiptDescription` em cada item, mostrar de forma identificável o produto preenchido por associação e permitir trocá-lo.
-- [ ] T009 [US3] **Validação da US3**: Playwright com rascunho contendo `suggestedProduct`, cobrindo item preenchido, troca de produto refletida no envio e item sem sugestão.
+- [x] T008 [US3] **Frontend da US3**: enviar `receiptDescription` em cada item, mostrar de forma identificável o produto preenchido por associação e permitir trocá-lo.
+- [x] T009 [US3] **Validação da US3**: Playwright com rascunho contendo `suggestedProduct`, cobrindo item preenchido, troca de produto refletida no envio e item sem sugestão.
 
 ## Phase 5: User Story 4 - Criar produto ou estabelecimento no fluxo (Priority: P2)
 
@@ -74,9 +74,9 @@
 
 **Independent Test**: conforme a US4 da [Spec](spec.md).
 
-- [ ] T010 [US4] **Backend da US4**: `newStore` e `newProducts`, com `newProductKey` nos itens, criados na transação da compra, reutilizando a validação e a gravação de `ProductService` e `StoreService` vigentes (Solutions, Confirmação). Testes de integração: criação com várias linhas usando o mesmo produto novo, exatamente um entre `storeId`/`newStore` e entre `productId`/`newProductKey`, e rollback total (item inválido resulta em nenhuma compra, cadastro ou associação).
-- [ ] T011 [US4] **Frontend da US4**: a opção "criar novo" nos seletores abre o formulário de cadastro existente em modo local, com nome sugerido pelo cupom e unidade sugerida pela equivalência (FR-014). Os dados são validados pelas regras da 011 e da 013 no momento da criação, preservando o rascunho. A comparação do "Resultado do Registro" usa nome, categoria e unidade nos itens de produto novo.
-- [ ] T012 [US4] **Validação da US4**: Playwright cobrindo a criação de estabelecimento e de produto com sugestões, cadastro inválido com o rascunho preservado, e cancelamento depois de criar localmente sem nenhum cadastro gravado. A spec de integração de T004 é estendida com um produto novo.
+- [x] T010 [US4] **Backend da US4**: `newStore` e `newProducts`, com `newProductKey` nos itens, criados na transação da compra, reutilizando a validação e a gravação de `ProductService` e `StoreService` vigentes (Solutions, Confirmação). Testes de integração: criação com várias linhas usando o mesmo produto novo, exatamente um entre `storeId`/`newStore` e entre `productId`/`newProductKey`, e rollback total (item inválido resulta em nenhuma compra, cadastro ou associação).
+- [x] T011 [US4] **Frontend da US4**: a opção "criar novo" nos seletores abre o formulário de cadastro existente em modo local, com nome sugerido pelo cupom e unidade sugerida pela equivalência (FR-014). Os dados são validados pelas regras da 011 e da 013 no momento da criação, preservando o rascunho. A comparação do "Resultado do Registro" usa nome, categoria e unidade nos itens de produto novo.
+- [x] T012 [US4] **Validação da US4**: Playwright cobrindo a criação de estabelecimento e de produto com sugestões, cadastro inválido com o rascunho preservado, e cancelamento depois de criar localmente sem nenhum cadastro gravado. A spec de integração de T004 é estendida com um produto novo.
 
 ## Dependencies & Execution Order
 

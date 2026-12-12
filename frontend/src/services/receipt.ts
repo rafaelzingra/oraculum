@@ -1,0 +1,125 @@
+import { isProductUnit, type Product, type ProductUnit } from '../types/product'
+import type { ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
+import { sessionStatus } from './auth'
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const MAX_SIDE = 2000
+
+/** Equivalência entre a unidade do cupom e a unidade do produto (Spec, Q1). Sem conversão. */
+const unitByReceiptCode: Record<string, ProductUnit> = {
+  UN: 'unidade', KG: 'quilograma', G: 'grama', L: 'litro', ML: 'mililitro',
+}
+
+export function equivalentUnit(receiptUnit: string): ProductUnit | null {
+  return unitByReceiptCode[receiptUnit.trim().toUpperCase()] ?? null
+}
+
+/** Valor exato do cupom ("1.2345") no formato de entrada da Feature 014 ("1,2345"), sem arredondar. */
+export function receiptDecimalToInput(value: string): string {
+  return value.replace('.', ',')
+}
+
+/** Mesma normalização do backend para a descrição usada na associação com produtos. */
+export function normalizeReceiptDescription(value: string): string {
+  return value.replace(/[\s\u00a0\u2007\u202f\ufeff]+/gu, ' ').trim().toUpperCase()
+}
+
+let readerReady: Promise<typeof import('zxing-wasm/reader')> | null = null
+
+/** Carrega o leitor sob demanda; o .wasm é servido pela própria origem, não pelo CDN da biblioteca. */
+function reader() {
+  if (!readerReady) {
+    readerReady = Promise.all([
+      import('zxing-wasm/reader'),
+      import('zxing-wasm/reader/zxing_reader.wasm?url'),
+    ]).then(([module, wasm]) => {
+      module.prepareZXingModule({
+        overrides: { locateFile: (path: string, prefix: string) => path.endsWith('.wasm') ? wasm.default : prefix + path },
+      })
+      return module
+    })
+  }
+  return readerReady
+}
+
+async function downscaled(file: Blob): Promise<ImageData | null> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+    return context.getImageData(0, 0, canvas.width, canvas.height)
+  } catch {
+    return null
+  }
+}
+
+/** Lê o QR da foto no navegador: primeiro reduzida, depois na resolução original. A imagem não sai do aparelho. */
+export async function readReceiptQr(file: Blob): Promise<string | null> {
+  try {
+    const { readBarcodes } = await reader()
+    const options = { formats: ['QRCode' as const], tryHarder: true, maxNumberOfSymbols: 1 }
+    const small = await downscaled(file)
+    for (const input of small ? [small, file] : [file]) {
+      const found = (await readBarcodes(input, options)).find((result) => result.isValid && result.text)
+      if (found) return found.text
+    }
+  } catch {
+    // Falha de decodificação é tratada como QR não lido.
+  }
+  return null
+}
+
+function isDecimal(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9]+(?:\.[0-9]+)?$/.test(value)
+}
+
+function isSuggestedProduct(value: unknown): value is Product | null {
+  return value === null || (record(value) && typeof value.id === 'string' && uuid.test(value.id)
+    && typeof value.name === 'string' && typeof value.category === 'string'
+    && typeof value.unit === 'string' && isProductUnit(value.unit))
+}
+
+function isDraftItem(value: unknown): value is ReceiptDraftItem {
+  return record(value) && typeof value.description === 'string' && value.description.trim() !== ''
+    && isDecimal(value.quantity) && typeof value.unit === 'string' && isDecimal(value.unitPrice)
+    && isSuggestedProduct(value.suggestedProduct)
+}
+
+function isDraft(value: unknown): value is ReceiptDraft {
+  return record(value) && typeof value.accessKey === 'string' && /^[0-9]{44}$/.test(value.accessKey)
+    && typeof value.issueDate === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value.issueDate)
+    && typeof value.issuerName === 'string' && typeof value.alreadyImported === 'boolean'
+    && Array.isArray(value.items) && value.items.length > 0 && value.items.every(isDraftItem)
+}
+
+export async function requestReceiptDraft(qrCode: string): Promise<ReceiptDraftResult> {
+  try {
+    const response = await fetch('/families/me/receipt-imports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ qrCode }),
+    })
+    if (response.status === 422) return { ok: false, kind: 'unsupported', message: 'This receipt is not supported.' }
+    if (response.status === 502) return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    if (response.status === 401) return { ok: false, kind: 'error', message: 'Please sign in again.', authExpired: true }
+    if (response.status === 403) {
+      const session = await sessionStatus()
+      if (session === 'expired') return { ok: false, kind: 'error', message: 'Please sign in again.', authExpired: true }
+      return { ok: false, kind: 'error', message: 'Could not import the receipt. Access unavailable.' }
+    }
+    if (response.status === 409) return { ok: false, kind: 'error', message: 'Family not found.' }
+    if (!response.ok) return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    const value: unknown = await response.json()
+    if (isDraft(value)) return { ok: true, draft: value }
+    return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+  } catch {
+    return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+  }
+}

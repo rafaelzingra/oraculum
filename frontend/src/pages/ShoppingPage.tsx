@@ -12,6 +12,8 @@ type ShoppingPageProps = {
 
 export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingPageProps) {
   const [catalogState, setCatalogState] = useState<{ loading: boolean; error: string | null }>({ loading: true, error: null })
+  // Produtos criados na importação de cupom: remonta o catálogo para recarregá-lo do servidor.
+  const [catalogVersion, setCatalogVersion] = useState(0)
   return (
     <>
       <div className="page-heading">
@@ -20,9 +22,10 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
           <p className="subtitle">Manage your family's product catalog and shopping list.</p>
         </div>
       </div>
-      <ProductCatalog key={familyId} onProductsChange={onProductsChange} onLoadStateChange={setCatalogState} />
+      <ProductCatalog key={`${familyId}-${catalogVersion}`} onProductsChange={onProductsChange} onLoadStateChange={setCatalogState} />
       <ShoppingList key={`shopping-list-${familyId}`} products={products} />
-      <PurchaseRegistration key={`purchases-${familyId}`} catalogProducts={products} catalogState={catalogState} />
+      <PurchaseRegistration key={`purchases-${familyId}`} catalogProducts={products} catalogState={catalogState}
+        onCatalogChanged={() => setCatalogVersion((version) => version + 1)} />
     </>
   )
 }

@@ -2,6 +2,7 @@ package com.oraculum.backend.purchase;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,22 +34,48 @@ public class PurchaseController {
         UUID user = authenticatedUserId(authentication);
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
-            if (!httpRequest.getParameterMap().isEmpty() || !hasFields(request, "date", "storeId", "items")
-                    || !request.get("date").isTextual() || !request.get("storeId").isTextual()
-                    || !request.get("items").isArray()) {
+            if (!httpRequest.getParameterMap().isEmpty()
+                    || !hasOnly(request, Set.of("date", "items"), Set.of("storeId", "newStore", "newProducts", "accessKey"))
+                    || !request.get("date").isTextual() || !request.get("items").isArray()
+                    || !optionalText(request, "storeId") || !optionalText(request, "accessKey")) {
                 return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+            }
+            String newStoreName = null;
+            if (request.has("newStore")) {
+                JsonNode store = request.get("newStore");
+                if (!hasOnly(store, Set.of("name"), Set.of()) || !store.get("name").isTextual()) {
+                    return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                }
+                newStoreName = store.get("name").textValue();
+            }
+            List<PurchaseService.NewProduct> newProducts = new ArrayList<>();
+            if (request.has("newProducts")) {
+                if (!request.get("newProducts").isArray()) return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                for (JsonNode product : request.get("newProducts")) {
+                    if (!hasOnly(product, Set.of("key", "name", "category", "unit"), Set.of())
+                            || !allText(product, "key", "name", "category", "unit")) {
+                        return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                    }
+                    newProducts.add(new PurchaseService.NewProduct(product.get("key").textValue(),
+                            product.get("name").textValue(), product.get("category").textValue(),
+                            product.get("unit").textValue()));
+                }
             }
             List<PurchaseService.ItemRequest> items = new ArrayList<>();
             for (JsonNode item : request.get("items")) {
-                if (!hasFields(item, "productId", "quantity", "unitPrice") || !item.get("productId").isTextual()
-                        || !item.get("quantity").isTextual() || !item.get("unitPrice").isTextual()) {
+                if (!hasOnly(item, Set.of("quantity", "unitPrice"), Set.of("productId", "newProductKey", "receiptDescription"))
+                        || !allText(item, "quantity", "unitPrice") || !optionalText(item, "productId")
+                        || !optionalText(item, "newProductKey") || !optionalText(item, "receiptDescription")) {
                     return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
                 }
-                items.add(new PurchaseService.ItemRequest(parseId(item.get("productId").textValue()),
-                        item.get("quantity").textValue(), item.get("unitPrice").textValue()));
+                items.add(new PurchaseService.ItemRequest(
+                        item.has("productId") ? parseId(item.get("productId").textValue()) : null,
+                        text(item, "newProductKey"), item.get("quantity").textValue(), item.get("unitPrice").textValue(),
+                        text(item, "receiptDescription")));
             }
             var input = new PurchaseService.CreateRequest(request.get("date").textValue(),
-                    parseId(request.get("storeId").textValue()), items);
+                    request.has("storeId") ? parseId(request.get("storeId").textValue()) : null, newStoreName,
+                    newProducts, items, text(request, "accessKey"));
             return ResponseEntity.status(HttpStatus.CREATED).body(purchases.create(user, input));
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST, exception.getMessage());
@@ -72,12 +99,33 @@ public class PurchaseController {
         return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
     }
 
-    private boolean hasFields(JsonNode node, String... fields) {
-        if (node == null || !node.isObject() || node.size() != fields.length) return false;
-        for (String field : fields) {
+    /** Exige todos os campos obrigatórios e recusa qualquer campo fora das duas listas. */
+    private boolean hasOnly(JsonNode node, Set<String> required, Set<String> optional) {
+        if (node == null || !node.isObject()) return false;
+        for (String field : required) {
             if (!node.has(field)) return false;
         }
+        var names = node.fieldNames();
+        while (names.hasNext()) {
+            String name = names.next();
+            if (!required.contains(name) && !optional.contains(name)) return false;
+        }
         return true;
+    }
+
+    private boolean optionalText(JsonNode node, String field) {
+        return !node.has(field) || node.get(field).isTextual();
+    }
+
+    private boolean allText(JsonNode node, String... fields) {
+        for (String field : fields) {
+            if (!node.get(field).isTextual()) return false;
+        }
+        return true;
+    }
+
+    private String text(JsonNode node, String field) {
+        return node.has(field) ? node.get(field).textValue() : null;
     }
 
     private UUID parseId(String value) {

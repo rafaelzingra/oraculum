@@ -35,8 +35,19 @@ public class PurchaseRepository {
     }
 
     public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store) {
-        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES (?, ?, ?, ?)",
-                id, family, date, store);
+        insertPurchase(id, family, date, store, null);
+    }
+
+    public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store, String accessKey) {
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                id, family, date, store, accessKey);
+    }
+
+    public boolean existsAccessKey(UUID family, String accessKey) {
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM purchase WHERE family_id = ? AND access_key = ?)",
+                Boolean.class, family, accessKey);
+        return Boolean.TRUE.equals(exists);
     }
 
     public void insertItem(Item item) {
