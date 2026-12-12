@@ -24,6 +24,8 @@ Quando o Grill fecha sem pendências (todas as perguntas resolvidas e incorporad
 
 Ao terminar uma etapa, o agente faz commit (`docs: ...`) dos documentos da feature e push para a branch `spec/<feature-id>-<feature-name>`. O revisor lê os documentos direto no GitHub. Ao parar para revisão, o agente informa apenas a branch e o hash do commit, sem colar o conteúdo dos documentos. Correções pedidas na revisão seguem o mesmo fluxo: novo commit, push e informar branch e commit.
 
+Recados entre revisor e dev ficam em `specs/<feature-id>-<feature-name>/review-notes.md`, na branch da feature (`spec/*` ou `feat/*`). O revisor registra ali veredito, correções e recados; o dev lê o arquivo antes de cada etapa e responde no mesmo arquivo. Cada entrada leva data e assinatura (`Revisor` ou `Dev`). Fazer `git pull` antes de escrever. O arquivo segue no merge como histórico.
+
 # Branch Strategy
 
 ## Specification Branch
