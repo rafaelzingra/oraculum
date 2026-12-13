@@ -102,3 +102,31 @@ test('creates one product per repeated description and reuses a similar product'
   expect(purchases).toHaveLength(1)
   expect(purchases[0].items.map((entry) => entry.product.id)).toEqual([milkId, banana.id, banana.id])
 })
+
+// Feature 035: unidade desconhecida e descrição não identificada confirmadas sem editar, com backend real (T008).
+test('confirms unknown unit and unidentified description without editing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await createFamily(page)
+  const store = await page.request.post('/families/me/stores', { data: { name: 'Mercado Exemplo' } })
+  expect(store.status()).toBe(201)
+  const storeId = (await store.json()).id as string
+
+  await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: {
+    accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false,
+    items: [
+      { description: 'ZZQX WWVK SORTIDO', quantity: '2', unit: 'CX', unitPrice: '12.50', suggestedProduct: null },
+    ],
+  } }))
+
+  await page.goto('/')
+  await openShopping(page)
+  await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+  await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
+  await expect(page.getByText('Category not identified')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+
+  const products = await (await page.request.get('/families/me/products')).json() as { category: string; unit: string }[]
+  expect(products).toHaveLength(1)
+  expect(products[0]).toMatchObject({ category: 'other', unit: 'unidade' })
+})

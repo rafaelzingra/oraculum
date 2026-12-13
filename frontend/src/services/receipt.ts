@@ -6,13 +6,16 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const MAX_SIDE = 2000
 
-/** Equivalência entre a unidade do cupom e a unidade do produto (Spec, Q1). Sem conversão. */
+/** Unidade do produto inferida do código do cupom (Feature 035, Q1 e Q2). Total: código desconhecido vira "unidade". Sem conversão. */
 const unitByReceiptCode: Record<string, ProductUnit> = {
-  UN: 'unidade', KG: 'quilograma', G: 'grama', L: 'litro', ML: 'mililitro',
+  KG: 'quilograma', KGS: 'quilograma',
+  G: 'grama', GR: 'grama',
+  L: 'litro', LT: 'litro', LTS: 'litro',
+  ML: 'mililitro',
 }
 
-export function equivalentUnit(receiptUnit: string): ProductUnit | null {
-  return unitByReceiptCode[receiptUnit.trim().toUpperCase()] ?? null
+export function equivalentUnit(receiptUnit: string): ProductUnit {
+  return unitByReceiptCode[receiptUnit.trim().toUpperCase()] ?? 'unidade'
 }
 
 /** Valor exato do cupom ("1.2345") no formato de entrada da Feature 014 ("1,2345"), sem arredondar. */

@@ -122,12 +122,14 @@ test.describe('US1 — new items come ready to be registered', () => {
     const long = 'PRODUTO DIVERSO SORTIDO EMBALAGEM ECONOMICA FAMILIA GRANDE PROMO'
     const { writes } = await setup(page, [item(long, 'PCT', '2', '7.50')])
     await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Produto diverso sortido embalagem economica')
-    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('')
+    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('other')
     await expect(line(page, 0).getByText('Suggested category')).toHaveCount(0)
-    await expect(page.getByLabel('Receipt item 1 unit for new product')).toHaveValue('')
-    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('')
+    await expect(page.getByLabel('Receipt item 1 unit for new product')).toHaveValue('unidade')
+    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('2')
 
     await page.getByLabel('Receipt item 1 name for new product').fill('P')
+    await page.getByLabel('Receipt item 1 category for new product').selectOption('')
+    await page.getByLabel('Receipt item 1 unit for new product').selectOption('')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
     await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveAttribute('aria-invalid', 'true')
@@ -137,13 +139,13 @@ test.describe('US1 — new items come ready to be registered', () => {
 
     await page.getByLabel('Receipt item 1 name for new product').fill('Kit sortido')
     await page.getByLabel('Receipt item 1 category for new product').selectOption({ label: 'Other' })
-    await page.getByLabel('Receipt item 1 unit for new product').selectOption('unidade')
+    await page.getByLabel('Receipt item 1 unit for new product').selectOption('litro')
     await expect(line(page, 0).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
     await page.getByLabel('Receipt item 1 quantity').fill('2')
     await page.getByLabel('Receipt item 1 unit price').fill('7,50')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
-    expect(writes[0].newProducts).toEqual([{ key: 'auto-1', name: 'Kit sortido', category: 'other', unit: 'unidade' }])
+    expect(writes[0].newProducts).toEqual([{ key: 'auto-1', name: 'Kit sortido', category: 'other', unit: 'litro' }])
     expect(writes[0].items).toEqual([{ newProductKey: 'auto-1', quantity: '2', unitPrice: '7.50', receiptDescription: long }])
   })
 

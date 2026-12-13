@@ -96,6 +96,11 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const [attempted, setAttempted] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [onlyOther, setOnlyOther] = useState(false)
+  const [bulkCategory, setBulkCategory] = useState('')
+  const [bulkUnit, setBulkUnit] = useState('')
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const pending = useRef(false)
   const nextKey = useRef(1)
@@ -135,13 +140,14 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const category = suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
     return {
       key: `auto-${nextAutoKey.current++}`, group: groupOf(line), name: suggestProductName(line.description),
-      category: category ?? '', unit: equivalentUnit(line.unit) ?? '', suggestedCategory: category,
+      category: category ?? 'other', unit: equivalentUnit(line.unit), suggestedCategory: category,
     }
   }
 
   /** Um produto novo só existe enquanto o grupo dele está marcado: as linhas que o usavam ficam sem produto. */
   function dropAutos(keys: string[], nextLines: Line[]) {
     setAutoProducts((current) => current.filter((product) => !keys.includes(product.key)))
+    setSelected((current) => new Set([...current].filter((key) => !keys.includes(key))))
     setLines(nextLines.map((line) => keys.some((key) => line.productRef === `n:${key}`) ? cleared(line) : line))
   }
 
@@ -176,6 +182,39 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     }
   }
 
+  /** Feature 035: aplica categoria e/ou unidade de uma vez aos produtos novos selecionados (grupos), sem mexer nos demais. */
+  function applyBulk() {
+    const keys = autoProducts.filter((product) => selected.has(product.key)).map((product) => product.key)
+    if (keys.length === 0 || (bulkCategory === '' && bulkUnit === '')) return
+    const unit = productUnit(bulkUnit)
+    setAutoProducts((current) => current.map((product) => keys.includes(product.key) ? {
+      ...product,
+      ...(bulkCategory !== '' ? { category: bulkCategory } : {}),
+      ...(unit !== null ? { unit } : {}),
+    } : product))
+    if (unit !== null) {
+      const nextLines = lines.map((entry) => keys.some((key) => entry.productRef === `n:${key}`)
+        ? withProduct(entry, entry.productRef, unit) : entry)
+      setLines(nextLines)
+      const empty = nextLines.filter((entry, index) => entry !== lines[index] && (entry.quantityInput === '' || entry.priceInput === '')).length
+      setBulkNotice(empty > 0 ? (empty === 1 ? '1 line needs quantity and price.' : `${empty} lines need quantity and price.`) : null)
+    } else {
+      setBulkNotice(null)
+    }
+    setSelected(new Set())
+    setBulkCategory('')
+    setBulkUnit('')
+  }
+
+  function toggleSelected(key: string, checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (checked) next.add(key)
+      else next.delete(key)
+      return next
+    })
+  }
+
   function removeLine(id: number) {
     const nextLines = lines.filter((entry) => entry.id !== id)
     const orphans = autoProducts.filter((product) => !nextLines.some((entry) => groupOf(entry) === product.group))
@@ -202,6 +241,11 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setLocalProducts([])
     setProductForm(null)
     setAutoProducts([])
+    setSelected(new Set())
+    setOnlyOther(false)
+    setBulkCategory('')
+    setBulkUnit('')
+    setBulkNotice(null)
     setAttempted(false)
     setUncertain(false)
   }
@@ -279,7 +323,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   function selectProduct(line: Line, ref: string) {
     if (ref === CREATE) {
       setProductForm({ line: line.id, name: suggestProductName(line.description), category: '',
-        unit: equivalentUnit(line.unit) ?? '', error: null })
+        unit: equivalentUnit(line.unit), error: null })
       return
     }
     setLines((current) => current.map((entry) => entry.id === line.id ? withProduct(entry, ref, unitOf(ref)) : entry))
@@ -341,6 +385,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     if (lines.length === 0 || !validPurchaseDate(date) || !storeValid || usedAutos.some((product) => !validAuto(product))
       || parsed.some((entry) => unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null)) {
       setNotice({ text: 'Review the highlighted fields before confirming.', tone: 'error' })
+      // Feature 035: o filtro "Other" esconderia os campos destacados.
+      changeFilter(false)
       return
     }
     // Produtos novos na ordem em que aparecem nas linhas; os automáticos já foram validados acima (FR-004).
@@ -386,7 +432,21 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     }
   }
 
+  /** Linhas escondidas pelo filtro continuam em lines e na confirmação (Solutions, Estado de lote e filtro). */
+  function visible(line: Line): boolean {
+    if (!onlyOther) return true
+    return autoProducts.some((product) => product.group === groupOf(line) && product.category === 'other')
+  }
+
+  function changeFilter(checked: boolean) {
+    setOnlyOther(checked)
+    setSelected(new Set())
+  }
+
   const reviewing = phase.name === 'review'
+  const visibleCount = lines.filter(visible).length
+  const shownAutos = autoProducts.filter((product) => lines.some((line) => visible(line) && groupOf(line) === product.group))
+  const selectedCount = autoProducts.filter((product) => selected.has(product.key)).length
   const newProductCount = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef)).size
 
   return (
@@ -442,7 +502,36 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             </div>
           )}
           {lines.length === 0 && <Message tone="error">All receipt items were removed. Cancel the import or register manually.</Message>}
+          {autoProducts.length > 0 && (
+            <div className="receipt-inline-form receipt-bulk">
+              <label className="receipt-toggle">
+                <input type="checkbox" checked={onlyOther} disabled={busy} onChange={(event) => changeFilter(event.target.checked)} />
+                Show only items in Other
+              </label>
+              {onlyOther && <span className="receipt-reference">Showing {visibleCount} of {lines.length} items</span>}
+              <div className="form-actions">
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => setSelected(new Set(shownAutos.map((product) => product.key)))}>
+                  Select all shown
+                </Button>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => setSelected(new Set())}>Clear selection</Button>
+              </div>
+              <span className="receipt-reference">{selectedCount} selected</span>
+              <CategorySelect label="Bulk category" value={bulkCategory} onChange={setBulkCategory} />
+              <label className="field"><span>Bulk unit</span>
+                <select value={bulkUnit} onChange={(event) => setBulkUnit(event.target.value)}>
+                  <option value="">Select a unit</option>
+                  {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                </select>
+              </label>
+              <Button type="button" disabled={busy || selectedCount === 0 || (bulkCategory === '' && bulkUnit === '')} onClick={applyBulk}>
+                Apply to {selectedCount} selected items
+              </Button>
+              {bulkNotice && <Message tone="warning">{bulkNotice}</Message>}
+            </div>
+          )}
+          {visibleCount === 0 && lines.length > 0 && <Message>No items in Other.</Message>}
           {lines.map((line, index) => {
+            if (!visible(line)) return null
             const label = `Receipt item ${index + 1}`
             const quantityInvalid = (attempted || line.quantityInput !== '') && normalizePurchaseDecimal(line.quantityInput, 'quantity') === null
             const priceInvalid = (attempted || line.priceInput !== '') && normalizePurchaseDecimal(line.priceInput, 'price') === null
@@ -468,6 +557,11 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 {auto && first !== index && <span className="receipt-reference">Same new product as item {first + 1}</span>}
                 {auto && first === index && (
                   <div className="receipt-inline-form">
+                    <label className="receipt-toggle">
+                      <input type="checkbox" checked={selected.has(auto.key)} disabled={busy}
+                        onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
+                      Select item {index + 1}
+                    </label>
                     <Field label={`${label} name for new product`} value={auto.name} aria-invalid={attempted && !validLength(auto.name)}
                       onChange={(event) => updateAuto(auto.key, { name: event.target.value })} />
                     {attempted && !validLength(auto.name) && <span className="field-error">Product name must contain 2 to 50 characters.</span>}
@@ -476,6 +570,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                       onChange={(category) => updateAuto(auto.key, { category })} />
                     {auto.suggestedCategory !== null && auto.category === auto.suggestedCategory
                       && <span className="receipt-badge">Suggested category</span>}
+                    {auto.suggestedCategory === null && auto.category === 'other'
+                      && <span className="receipt-badge">Category not identified</span>}
                     <label className="field"><span>{label} unit for new product</span>
                       <select value={auto.unit} aria-invalid={attempted && !isProductUnit(auto.unit)}
                         onChange={(event) => updateAuto(auto.key, { unit: event.target.value })}>
