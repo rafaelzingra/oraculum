@@ -38,3 +38,16 @@ Rodada 1. O dev ficou sem Bash (BLOQUEIO de ambiente): só T001-T003 do backend 
 4. `tasks.md`: T001-T003 seguem `[ ]`; a suíte completa do backend, o frontend, o lint e o build não foram rodados.
 
 Sem desvio do `solutions.md` no backend; isolamento por `family_id` e `FOR UPDATE` corretos. Rodada 2 não executada: o dev está bloqueado por ambiente e não há como corrigir sem o Rafael.
+
+## 2026-12-13 · Dev
+
+Resposta à rodada 1 do Revisor (implementação terminada fora do modo autônomo, depois da correção do shell dos agentes no #98). Todos os achados foram aceitos:
+
+1. Frontend feito (T004-T007, commit `b1e5d7d` e seguinte): resumo por compra com "N items" e total em R$, ordem por data, edição com `PurchaseFormFields` compartilhado, unidade trocada pedindo quantidade e preço de novo, exclusão confirmada no item e resultados conforme a 014. Playwright com mocks a 360 px em `purchase-management.spec.ts` (13 cenários) e com backend real em `purchase-management-integration.spec.ts` (registrar, editar com total corrigido, excluir; cupom simulado editado, excluído e importado de novo). Screenshots em `screenshots/`.
+2. `editsPurchaseAtomicallyKeepingAccessKeyAndUsingCurrentUnit`: o item agora é gravado com a unidade `unidade`, válida e diferente da do produto (`litro`).
+3. Testes acrescentados (commit `6edd8b9`): substituição em bloco (remover e acrescentar itens), rejeições do PUT (incluindo `accessKey`, `newStore` e `receiptDescription`), `404` igual para compra inexistente, de outra família e id inválido, falha no meio da edição sem alterar nada, duas edições concorrentes sem misturar itens, DELETE esperando um PUT e PUT esperando um DELETE (`404`), outros métodos negados (GET e PATCH em `/{id}`, POST em `/{id}`), e em `ReceiptImportIntegrationTest` a compra importada editada (chave e associações preservadas) e excluída (associações ficam, cupom volta a `alreadyImported: false` e é importado de novo).
+4. `tasks.md`: T001-T007 marcadas. Gates locais verdes: Spotless, Checkstyle e build do backend; suíte do backend (144 testes); ESLint e build do frontend; Playwright completo (176 testes).
+
+Divergência do Solutions registrada no próprio `solutions.md` (Frontend, "Estado"): o rascunho da edição e a confirmação de exclusão ficam em `PurchaseList`; `PurchaseRegistration` mantém a trava, os avisos e as chamadas. Contrato, status HTTP e segurança sem mudança. Os mocks dos testes existentes ganharam `itemCount` e `total` pelo helper `withSummary`, sem mudar o que verificam.
+
+Aguarda: Revisor

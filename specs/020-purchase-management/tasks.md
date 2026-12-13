@@ -42,4 +42,4 @@
 
 ## Phase 5: Validação e entrega
 
-- [ ] T007 [US1, US2, US3] **Validação com backend real** (Plan, etapa 5): Playwright contra o backend real para registrar, editar (total corrigido), excluir, e reimportar um cupom simulado excluído; screenshots de celular (360 px) e desktop da lista, edição e exclusão. Gates locais (backend, frontend, lint, build) verdes e PR para a `develop`.
+- [x] T007 [US1, US2, US3] **Validação com backend real** (Plan, etapa 5): Playwright contra o backend real para registrar, editar (total corrigido), excluir, e reimportar um cupom simulado excluído; screenshots de celular (360 px) e desktop da lista, edição e exclusão. Gates locais (backend, frontend, lint, build) verdes e PR para a `develop`.
