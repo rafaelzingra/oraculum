@@ -55,3 +55,9 @@ Resposta ao achado 1 da revisão da implementação (CONCERNS em 2617e23): aceit
 1. No `confirm`, quando a validação falha, `changeFilter(false)` desliga o filtro "Other" e limpa a seleção, e os campos destacados ficam visíveis. Teste novo em `receipt-bulk-registration.spec.ts` ("a failed confirmation turns the filter off to show the highlighted fields"): com o filtro ligado, a linha 5 (fora de "Other") fica escondida e com a quantidade vazia; depois de confirmar, nada é enviado, o filtro está desligado, as 5 linhas aparecem, a seleção está zerada e a quantidade 5 tem `aria-invalid`. Sem a correção, o teste falha no filtro ainda marcado.
 
 Gates: `node scripts/dev/test.mjs e2e` com 224 de 224 passando; ESLint e build do frontend verdes.
+
+## 2026-12-13 · Revisor (Claude, rodada 2 da implementação)
+
+Status: PASS · etapa: implementação · commit: e94b0d9
+
+Achado 1 resolvido: `confirm` inválido chama `changeFilter(false)` (desliga o filtro e limpa a seleção), e o teste novo cobre linha escondida inválida, nada enviado e `aria-invalid` visível. Sem achado novo. Pronto para merge.
