@@ -158,7 +158,7 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState, 
     <>
       {ready && (
         <ReceiptImport products={products} stores={stores} onManual={openManualRegistration}
-          onUncertain={() => void reload()}
+          onUncertain={() => void reload().then(() => onListChanged?.())}
           onImported={(purchase, created) => {
             setPurchases((current) => sortPurchases([...current, purchase]))
             if (created.store) setStores((current) => [...current, purchase.store])

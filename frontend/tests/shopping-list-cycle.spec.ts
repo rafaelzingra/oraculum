@@ -129,3 +129,47 @@ test('reloads the shopping list after registering a purchase', async ({ page }) 
 test('reloads the shopping list after an unknown purchase result', async ({ page }) => {
   await registerFlow(page, (route) => route.abort('failed'))
 })
+
+async function receiptFlow(page: Page, createResponse: (route: Route) => Promise<void>) {
+  let purchased = false
+  let listReads = 0
+  await authenticatedFamily(page)
+  await page.route('**/families/me/stores', (route) => route.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list', (route) => {
+    listReads += 1
+    return route.fulfill({ json: purchased ? [listItem(true)] : [listItem(true), { ...listItem(false), id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Bread' }] })
+  })
+  await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: {
+    accessKey: '35261212345678000195650010000001231123456784', issueDate: '2026-12-12',
+    issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false,
+    items: [{ description: 'LEITE UHT INTEGRAL 1L', quantity: '1', unit: 'L', unitPrice: '4.99', suggestedProduct: product }],
+  } }))
+  await page.route('**/families/me/purchases', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] })
+    purchased = true
+    return createResponse(route)
+  })
+  await page.goto('/')
+  await openShopping(page)
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByText('Bread')).toBeVisible()
+  await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+  await expect(page.getByTestId('receipt-line')).toHaveCount(1)
+  await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
+  const before = listReads
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(needed.getByText('Bread')).toHaveCount(0)
+  await expect(needed.getByText('Milk')).toBeVisible()
+  expect(listReads).toBeGreaterThan(before)
+}
+
+test('reloads the shopping list after importing a receipt', async ({ page }) => {
+  await receiptFlow(page, (route) => route.fulfill({ status: 201, json: withSummary({
+    id: '00000000-0000-4000-8000-000000000004', date: '2026-12-12', store,
+    items: [{ product, quantity: '1.000', unitPrice: '4.99' }],
+  }) }))
+})
+
+test('reloads the shopping list after an unknown receipt result', async ({ page }) => {
+  await receiptFlow(page, (route) => route.abort('failed'))
+})
