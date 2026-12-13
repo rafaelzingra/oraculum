@@ -33,9 +33,9 @@ Cada item ganha o campo opcional `receiptGtin` (string de 8 a 14 dígitos). Regr
 
 ## Decisões Técnicas
 
-### Banco (migration V4)
+### Banco (migration V5)
 
-`V4__receipt_gtin_mapping.sql`, idempotente como as anteriores:
+`V5__receipt_gtin_mapping.sql`, idempotente como as anteriores:
 
 ```sql
 CREATE TABLE IF NOT EXISTS receipt_gtin_mapping (
@@ -98,7 +98,7 @@ Textos em inglês. O selo é o `receipt-badge` já usado. Mensagem de nome repet
 ## Validação
 
 - **Unitários Java:** `GtinTest` (8, 12, 13, 14 dígitos válidos, dígito errado, prefixo 2, tudo zero, não numérico, normalização a 14); `ProductMatcherTest` (os cenários da US2, plural, abreviação por prefixo, dois candidatos (não liga), nome só de palavras curtas); `SefazSpReceiptParserTest` (código lido, ausente e ilegível); `NameKeyTest`.
-- **Integração Java:** `ReceiptImportIntegrationTest` (ordem descrição, GTIN, semelhança; GTIN de outra família não liga; `gtin` devolvido); `PurchaseIntegrationTest` (associa descrição e GTIN na transação; GTIN reapontado; `receiptGtin` inválido recusado; nome repetido da família e entre `newProducts` recusa tudo sem gravar; criar produto pelo cadastro manual continua aceitando nome repetido); `ProductSchemaIntegrationTest` ou equivalente cobre V4 (chave, `CHECK`, cascata ao excluir produto).
+- **Integração Java:** `ReceiptImportIntegrationTest` (ordem descrição, GTIN, semelhança; GTIN de outra família não liga; `gtin` devolvido); `PurchaseIntegrationTest` (associa descrição e GTIN na transação; GTIN reapontado; `receiptGtin` inválido recusado; nome repetido da família e entre `newProducts` recusa tudo sem gravar; criar produto pelo cadastro manual continua aceitando nome repetido); `ProductSchemaIntegrationTest` ou equivalente cobre V5 (chave, `CHECK`, cascata ao excluir produto).
 - **Fixture:** `sefaz-sp-nfce.html` passa a ter GTINs válidos e um código de prefixo 2 (K3); testes da 017 ajustados sem mudar o que verificam.
 - **Unitários frontend** (`receipt-suggestions.spec.ts`): `nameKey`.
 - **Playwright com mocks** (360 px), `frontend/tests/receipt-product-matching.spec.ts`: selos das quatro origens; troca de produto e de ligação para "Create new product..."; `receiptGtin` no corpo; grupo com nome igual ao de produto existente ligado a ele; dois grupos de mesmo nome com um único `newProducts`; nome editado repetido destacado e envio bloqueado; cupom de 200 itens com ligações automáticas confirmado sem ação por item; sem rolagem horizontal.

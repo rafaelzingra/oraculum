@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [x] T001 [US1] **Migration e GTIN** (Plan, etapa 1): `V4__receipt_gtin_mapping.sql`, classe `Gtin`, leitura de `span.RCod` no `SefazSpReceiptParser`, métodos de consulta e `upsert` em `ReceiptMappingRepository` ([Solutions, Banco, GTIN, Parser](solutions.md#banco-migration-v4)). Testes: `GtinTest`, `SefazSpReceiptParserTest`, esquema da V4. Fixture com GTINs válidos e um de prefixo 2.
+- [x] T001 [US1] **Migration e GTIN** (Plan, etapa 1): `V5__receipt_gtin_mapping.sql`, classe `Gtin`, leitura de `span.RCod` no `SefazSpReceiptParser`, métodos de consulta e `upsert` em `ReceiptMappingRepository` ([Solutions, Banco, GTIN, Parser](solutions.md#banco-migration-v5)). Testes: `GtinTest`, `SefazSpReceiptParserTest`, esquema da V5. Fixture com GTINs válidos e um de prefixo 2.
 - [x] T002 [US1] **Associar na confirmação**: `receiptGtin` no `PurchaseController` e `PurchaseService`, na mesma transação, sem recusar a 017 ([Solutions, Contrato](solutions.md#contrato-de-api)). Testes em `PurchaseIntegrationTest`.
 - [x] T003 [US1] **GTIN no rascunho**: `gtin` e `matchSource` no `ReceiptImportService`, ordem descrição e GTIN. Testes em `ReceiptImportIntegrationTest`, incluindo isolamento por família.
 
@@ -33,7 +33,7 @@
 ## Phase 5: Fechamento
 
 - [x] T009 **Backend real e celular**: teste em `receipt-import-integration.spec.ts` (rascunho ligado por GTIN confirmado sem produto novo, nome repetido recusado; GTIN ponta a ponta no Java); sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
-- [ ] T010 **Status**: marcar a 036 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
+- [x] T010 **Status**: marcar a 036 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
 
 ## Dependências
 

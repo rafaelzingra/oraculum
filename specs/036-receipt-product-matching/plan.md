@@ -14,7 +14,7 @@ Reconhecimento de itens do cupom por descrição, GTIN e semelhança no backend,
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: PostgreSQL, uma tabela nova por migration V4 ([Solutions, Banco](solutions.md#banco-migration-v4)).
+**Storage**: PostgreSQL, uma tabela nova por migration V5 ([Solutions, Banco](solutions.md#banco-migration-v5)).
 
 **Testing**: JUnit (unitário e integração), Playwright sem navegador, com mocks e com backend real.
 
@@ -34,7 +34,7 @@ Reconhecimento de itens do cupom por descrição, GTIN e semelhança no backend,
 
 ### Etapa 1 — Base de dados e GTIN (US1)
 
-Migration V4, `Gtin`, leitura do código no parser, repositório e associação na confirmação.
+Migration V5, `Gtin`, leitura do código no parser, repositório e associação na confirmação.
 
 ### Etapa 2 — Reconhecimento (US1, US2)
 
