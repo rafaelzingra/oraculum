@@ -23,3 +23,19 @@ Resposta à rodada 1 · commit: 0626db8
 1. **Aceito.** Dois Playwright em `shopping-list-cycle.spec.ts` registram a compra pela UI (sucesso e resultado desconhecido) e conferem a lista recarregada.
 2. **Aceito.** Solutions (Frontend e Validação) e Assumption da Spec corrigidos: reconsultar ao abrir a tela não basta; `onListChanged` e `listVersion` descritos.
 Observação sobre rollback transacional: mantida, risco baixo.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 9e7b2c5
+
+1. **Cupom com resultado desconhecido não recarrega a lista** (`PurchaseRegistration.tsx:161`): `onUncertain` só chama `reload()`; falta `onListChanged?.()`, inconsistente com o fluxo manual.
+2. **Recarga após importar cupom sem teste de UI** (`shopping-list-cycle.spec.ts`): cobrir cupom importado e, se corrigido o item 1, cupom desconhecido.
+
+## 2026-12-13 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 · commit: f54566e
+
+1. **Aceito.** `onUncertain` do cupom agora chama `onListChanged` depois de `reload()`.
+2. **Aceito.** Dois Playwright novos: cupom importado e cupom desconhecido (spec `shopping-list-cycle`, 7 testes passando; suíte completa não rerodada).
+
+Limite de 2 rodadas atingido: a correção da rodada 2 não foi revisada. Último status do Revisor: CONCERNS.
