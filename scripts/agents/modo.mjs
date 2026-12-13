@@ -125,20 +125,27 @@ function markDelivered(feature) {
   const result = sections(readFileSync(resultFile, 'utf8'))
   if (!/^entregue/i.test(result.status ?? '')) return
   const branch = `feat/${feature.slug}`
+  let wrote = false
+  let committed = false
   try {
     git(['fetch', '--quiet', 'origin', branch], worktree)
     git(['checkout', '--quiet', '-B', branch, `origin/${branch}`], worktree)
     const file = join(worktree, 'docs', 'product-vision.md')
     const pr = (result.pr ?? '').match(/\/pull\/(\d+)/)
     writeFileSync(file, markDone(readFileSync(file, 'utf8'), feature.id, feature.name, pr ? `PR #${pr[1]}.` : 'Modo autônomo.'))
+    wrote = true
     git(['add', 'docs/product-vision.md'], worktree)
     git(['commit', '--quiet', '-m', `docs: feature ${feature.id} concluída no Product Vision`], worktree)
+    committed = true
     git(['push', '--quiet', 'origin', branch], worktree)
     log(`${feature.id} marcada como concluída no Product Vision, na ${branch}`)
   } catch (error) {
     log(`não consegui marcar a ${feature.id} como concluída: ${error.message}`)
-    // O aviso vai para o resultado; o commit local não fica para trás, senão a próxima volta pararia por trabalho não enviado.
-    spawnSync('git', ['reset', '--quiet', '--hard', `origin/${branch}`], { cwd: worktree })
+    // Desfaz só o que esta função fez (o aviso vai para o resultado), senão a próxima volta pararia por trabalho
+    // não enviado. Nada de reset --hard: se a falha foi no fetch ou no checkout, o worktree pode ter trabalho dos agentes.
+    const undo = (args) => spawnSync('git', args, { cwd: worktree })
+    if (committed) undo(['reset', '--quiet', '--soft', 'HEAD~1'])
+    if (wrote) undo(['restore', '--staged', '--worktree', 'docs/product-vision.md'])
     appendFileSync(resultFile, `\n- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status do Product Vision (o script não conseguiu: ${error.message}).\n`)
   }
 }
@@ -225,6 +232,8 @@ function runFeature(feature, state) {
     // Com -p, a sessão termina quando o orquestrador encerra o turno, e mata o que estiver em segundo plano
     // (foi assim que a 035 perdeu o dev no meio dos gates). Agentes e comandos rodam sempre em primeiro plano.
     CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
+    // Em primeiro plano, a suíte completa no Windows pode passar dos 10 min padrão do Bash.
+    BASH_MAX_TIMEOUT_MS: String(30 * 60 * 1000),
     CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS: '900000',
     // Espera a janela de 5 horas liberar; o limite semanal passa disso e encerra a feature.
     CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS: String(6 * 60 * 60 * 1000),
