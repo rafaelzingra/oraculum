@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T001 [US1] **Resumo do mês** em `frontend/src/services/insights.ts`: dinheiro em centavos, total, variação, cartões ([Solutions, Agregação](solutions.md#agregação-frontendsrcservicesinsightsts-funções-puras)). Unitários primeiro em `frontend/tests/insights.spec.ts`.
+- [x] T001 [US1] **Resumo do mês** em `frontend/src/services/insights.ts`: dinheiro em centavos, total, variação, cartões ([Solutions, Agregação](solutions.md#agregação-frontendsrcservicesinsightsts-funções-puras)). Unitários primeiro em `frontend/tests/insights.spec.ts`.
 - [ ] T002 [US1] **Tela e navegação**: `InsightsPage.tsx`, item "Insights" em `Layouts.tsx`, view em `App.tsx`, seletor de mês, estados e estilos ([Solutions, Interface](solutions.md#interface-frontendsrcpagesinsightspagetsx-estilos-em-appcss)). Teste Playwright com mocks em `frontend/tests/spending-insights.spec.ts`.
 
 ## Phase 2: User Story 2 - Categoria e mercado (Priority: P1)
