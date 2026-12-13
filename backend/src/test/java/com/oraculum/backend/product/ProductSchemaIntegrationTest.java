@@ -65,6 +65,44 @@ class ProductSchemaIntegrationTest {
     }
 
     @Test
+    void gtinMappingHasKeyCheckAndCascadesWithTheProduct() throws SQLException {
+        String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
+        String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "oraculum");
+        String schema = "product_catalog_" + UUID.randomUUID().toString().replace("-", "");
+        String url = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+        UUID family = UUID.randomUUID();
+        UUID product = UUID.randomUUID();
+
+        try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+            admin.createStatement().execute("CREATE SCHEMA " + schema);
+        }
+        try (var ignored = startApplication(url, username, password);
+                Connection connection = DriverManager.getConnection(url, username, password)) {
+            var sql = connection.createStatement();
+            sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
+            sql.execute("INSERT INTO product (id, family_id, name, category, unit) VALUES ('" + product + "', '"
+                    + family + "', 'Rice', 'other', 'unidade')");
+            String insert = "INSERT INTO receipt_gtin_mapping (family_id, gtin, product_id) VALUES ('" + family
+                    + "', '%s', '%s')";
+            sql.execute(insert.formatted("07890000000017", product));
+            assertThrows(SQLException.class, () -> sql.execute(insert.formatted("07890000000017", product)));
+            assertThrows(SQLException.class, () -> sql.execute(insert.formatted("7890000000017", product)));
+            assertThrows(SQLException.class, () -> sql.execute(insert.formatted("0789000000001A", product)));
+            assertThrows(SQLException.class,
+                    () -> sql.execute(insert.formatted("07890000000031", UUID.randomUUID())));
+            sql.execute("DELETE FROM product WHERE id = '" + product + "'");
+            var rows = sql.executeQuery("SELECT count(*) FROM receipt_gtin_mapping WHERE family_id = '" + family + "'");
+            assertTrue(rows.next());
+            assertEquals(0, rows.getInt(1));
+        } finally {
+            try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+                admin.createStatement().execute("DROP SCHEMA " + schema + " CASCADE");
+            }
+        }
+    }
+
+    @Test
     void upgradesAndRestartsWithoutLosingExistingData() throws SQLException {
         String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
         String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
@@ -89,6 +127,7 @@ class ProductSchemaIntegrationTest {
                 sql.execute("DROP TABLE IF EXISTS shopping_list_item");
                 sql.execute("DROP TABLE IF EXISTS pantry_adjustment");
                 sql.execute("DROP TABLE IF EXISTS receipt_description_mapping");
+                sql.execute("DROP TABLE IF EXISTS receipt_gtin_mapping");
                 sql.execute("DROP TABLE IF EXISTS product");
             }
 

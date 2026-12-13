@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T001 [US1] **Migration e GTIN** (Plan, etapa 1): `V4__receipt_gtin_mapping.sql`, classe `Gtin`, leitura de `span.RCod` no `SefazSpReceiptParser`, métodos de consulta e `upsert` em `ReceiptMappingRepository` ([Solutions, Banco, GTIN, Parser](solutions.md#banco-migration-v4)). Testes: `GtinTest`, `SefazSpReceiptParserTest`, esquema da V4. Fixture com GTINs válidos e um de prefixo 2.
+- [x] T001 [US1] **Migration e GTIN** (Plan, etapa 1): `V4__receipt_gtin_mapping.sql`, classe `Gtin`, leitura de `span.RCod` no `SefazSpReceiptParser`, métodos de consulta e `upsert` em `ReceiptMappingRepository` ([Solutions, Banco, GTIN, Parser](solutions.md#banco-migration-v4)). Testes: `GtinTest`, `SefazSpReceiptParserTest`, esquema da V4. Fixture com GTINs válidos e um de prefixo 2.
 - [ ] T002 [US1] **Associar na confirmação**: `receiptGtin` no `PurchaseController` e `PurchaseService`, na mesma transação, sem recusar a 017 ([Solutions, Contrato](solutions.md#contrato-de-api)). Testes em `PurchaseIntegrationTest`.
 - [ ] T003 [US1] **GTIN no rascunho**: `gtin` e `matchSource` no `ReceiptImportService`, ordem descrição e GTIN. Testes em `ReceiptImportIntegrationTest`, incluindo isolamento por família.
 
