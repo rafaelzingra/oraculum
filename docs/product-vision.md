@@ -252,7 +252,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 020 | Purchase Management | ✅ Concluída | PR #96. |
 | 021 | Mobile Experience | ✅ Concluída | PR #97. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
-| 035 | Receipt Bulk Registration | ⬜ Planejada | Evolução da 034, levantada no teste real do cupom. |
+| 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
 
 Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 

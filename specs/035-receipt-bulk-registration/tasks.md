@@ -29,7 +29,7 @@
 ## Phase 4: Fechamento
 
 - [x] T008 **Celular e backend real**: sem rolagem horizontal e alvos de 44 px a 360 px; teste em `receipt-import-integration.spec.ts` ([Solutions, Validação](solutions.md#validação)); screenshots no PR.
-- [ ] T009 **Status**: marcar a 035 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR de implementação.
+- [x] T009 **Status**: marcar a 035 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR de implementação.
 
 ## Dependências
 
