@@ -40,7 +40,13 @@ Os padrões ficam como propriedades do plugin no `pom.xml`; a variável de ambie
 
 ### Testes (Q5)
 
-Auxiliar de teste `TestMigrations.migrate(url, user, password, schema)` que executa o Flyway por API Java com `defaultSchema`/`schemas` e `locations=classpath:db/migration`. Os `*SchemaIntegrationTest` trocam `start(url...)` (que subia o backend para criar o schema) por esse auxiliar, mantendo as asserções de constraints. Cenários novos, num teste `MigrationIntegrationTest`:
+Auxiliar de teste `TestMigrations` (em `backend/src/test/java/com/oraculum/backend`) que executa o Flyway por API Java com `defaultSchema`/`schemas`, `baselineOnMigrate` (baseline 0) e `cleanDisabled`. API:
+
+- `migrate(url, user, password, schema)`: usa `locations=classpath:db/migration`. A sobrecarga `migrate(url, user, password, schema, String... locations)` aceita outros locais (usada no cenário da `V2` extra).
+- `baselineScript()` e `applyBaselineScript(url, user, password)`: leem o `V1__baseline.sql` do classpath e o aplicam por JDBC, simulando o `schema.sql` antigo sobre um banco existente.
+- `reinitialize(url, user, password)`: substituto de `startApplication`/`start(url...)` nos testes de schema. Lê o `currentSchema` da URL, migra e reaplica a `V1` (idempotente), sem subir o backend. Devolve `Initialized`, um `AutoCloseable` sem recursos, que só mantém o try-with-resources dos testes.
+
+Os `*SchemaIntegrationTest` trocam `start(url...)` (que subia o backend para criar o schema) por `reinitialize`, mantendo as asserções de constraints. Cenários novos, num teste `MigrationIntegrationTest`:
 
 1. Banco vazio: migrar cria o schema e registra a `V1`.
 2. Schema não vazio sem `flyway_schema_history`: aplicar o conteúdo da `V1` por JDBC (simula o `schema.sql` antigo), inserir dados, migrar; não falha, dados intactos, histórico com o baseline 0 e a `V1`; segunda execução sem efeito.
