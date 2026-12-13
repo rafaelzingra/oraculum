@@ -1,179 +1,126 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPantryEntry, listPantry, normalizePantryQuantity } from '../services/pantry'
-import { listProducts } from '../services/product'
-import { categoryLabel, type Product } from '../types/product'
-import type { PantryProduct } from '../types/pantry'
-import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
+import { adjustPantry, listPantry } from '../services/pantry'
+import { categoryLabel } from '../types/product'
+import type { PantryItem, PantryStatus } from '../types/pantry'
+import { Button, EmptyState, Message } from '../components/Visual'
 
-type Notice = { text: string; tone: MessageTone }
+type Filter = 'all' | 'running_low' | 'out_of_stock'
+
+const statusLabel: Record<PantryStatus, string> = {
+  in_stock: 'In stock',
+  running_low: 'Running low',
+  out_of_stock: 'Out of stock',
+}
+
+const filters: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'running_low', label: 'Running low' },
+  { value: 'out_of_stock', label: 'Out of stock' },
+]
+
+function formatDate(value: string) {
+  const [year, month, day] = value.split('-')
+  return `${day}/${month}/${year}`
+}
 
 export function PantryPage() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [pantry, setPantry] = useState<PantryProduct[]>([])
-  const [productError, setProductError] = useState<string | null>(null)
-  const [pantryError, setPantryError] = useState<string | null>(null)
-  const [productLoading, setProductLoading] = useState(true)
-  const [pantryLoading, setPantryLoading] = useState(true)
-  const [productId, setProductId] = useState('')
-  const [quantity, setQuantity] = useState('')
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const [uncertain, setUncertain] = useState(false)
-  const [busy, setBusy] = useState(true)
-  const pending = useRef(true)
+  const [items, setItems] = useState<PantryItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [adjusting, setAdjusting] = useState<string | null>(null)
+  const [adjustError, setAdjustError] = useState<{ id: string; text: string } | null>(null)
   const active = useRef(false)
-  const initial = useRef<Promise<[Awaited<ReturnType<typeof listProducts>>, Awaited<ReturnType<typeof listPantry>>]> | null>(null)
+  const pending = useRef(false)
+  const initial = useRef<ReturnType<typeof listPantry> | null>(null)
 
   useEffect(() => {
     active.current = true
-    if (!initial.current) initial.current = Promise.all([listProducts(), listPantry()])
-    void initial.current.then(([productResult, pantryResult]) => {
+    if (!initial.current) initial.current = listPantry()
+    void initial.current.then((result) => {
       if (!active.current) return
-      if (productResult.ok) setProducts(productResult.products)
-      else setProductError(productResult.message)
-      if (pantryResult.ok) setPantry(pantryResult.pantry)
-      else setPantryError(pantryResult.message)
-      pending.current = false
-      setProductLoading(false)
-      setPantryLoading(false)
-      setBusy(false)
+      if (result.ok) setItems(result.items)
+      else setError(result.message)
+      setLoading(false)
     })
     return () => { active.current = false }
   }, [])
 
-  function resetForm() {
-    setProductId('')
-    setQuantity('')
-  }
-
-  async function submit() {
+  async function adjust(item: PantryItem, action: 'ran_out' | 'still_have') {
     if (pending.current) return
-    const normalizedQuantity = normalizePantryQuantity(quantity)
-    if (!products.some((product) => product.id === productId) || !normalizedQuantity) {
-      setNotice({ text: 'Select a product and enter a valid received quantity.', tone: 'error' })
-      return
-    }
     pending.current = true
-    setBusy(true)
-    setNotice(null)
+    setAdjusting(item.productId)
+    setAdjustError(null)
     try {
-      const result = await createPantryEntry({ productId, quantity: normalizedQuantity }, products)
+      const result = await adjustPantry(item.productId, action)
       if (!active.current) return
-      if (result.outcome === 'rejected') {
-        setNotice({ text: `Entry was not registered. ${result.message}`, tone: 'error' })
-      } else if (result.outcome === 'success') {
-        setNotice({ text: result.message, tone: 'success' })
-        setUncertain(false)
-        resetForm()
-        const current = await listPantry()
-        if (!active.current) return
-        if (current.ok) {
-          setPantry(current.pantry)
-          setPantryError(null)
-        } else {
-          setPantryError(current.authExpired
-            ? 'Entry registered. Please sign in again to reload pantry.'
-            : 'Entry registered, but the pantry could not be reloaded.')
-        }
+      if (result.ok) {
+        setItems((current) => current.map((entry) => (entry.productId === result.item.productId ? result.item : entry)))
       } else {
-        setNotice({ text: result.message, tone: 'error' })
-        setUncertain(true)
-        const current = await listPantry()
-        if (!active.current) return
-        if (current.ok) {
-          setPantry(current.pantry)
-          setPantryError(null)
-        } else {
-          setPantryError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
-        }
+        setAdjustError({ id: item.productId, text: result.message })
       }
     } finally {
       pending.current = false
-      if (active.current) setBusy(false)
+      if (active.current) setAdjusting(null)
     }
   }
 
-  const formDisabled = busy || productLoading || !!productError || products.length === 0
+  const lowCount = items.filter((item) => item.status === 'running_low').length
+  const outCount = items.filter((item) => item.status === 'out_of_stock').length
+  const visible = filter === 'all' ? items : items.filter((item) => item.status === filter)
 
   return (
     <>
       <div className="page-heading">
         <div>
           <h1>Pantry</h1>
-          <p className="subtitle">Record received products and review registered quantities.</p>
+          <p className="subtitle">What you probably have at home, estimated from your purchases.</p>
         </div>
       </div>
-      <Panel>
-        <div className="panel-heading"><h2>Register pantry entry</h2></div>
-        {productError && <Message tone="error">{productError}</Message>}
-        {!productLoading && !productError && products.length === 0
-          && <Message>Add a product before registering a pantry entry.</Message>}
-        <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-          <label className="field">
-            <span>Pantry product</span>
-            <select value={productId} onChange={(event) => setProductId(event.target.value)}>
-              <option value="">Select a product</option>
-              {products.map((product) => <option key={product.id} value={product.id}>
-                {product.name} — {categoryLabel(product.category)} — {product.unit} — {product.id}
-              </option>)}
-            </select>
-          </label>
-          <Field label="Received quantity" inputMode="decimal" value={quantity}
-            onChange={(event) => setQuantity(event.target.value)} />
-          {uncertain && <Message tone="warning">
-            Another submission may create an additional pantry entry; the previous outcome remains unknown.
-          </Message>}
-          <div className="form-actions">
-            <Button type="submit" disabled={formDisabled}>Register entry</Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => {
-              resetForm()
-              setNotice(null)
-            }}>Cancel entry</Button>
+      <Message>Estimated from your purchases. It can be wrong.</Message>
+      {loading && <Message>Loading pantry...</Message>}
+      {!loading && error && <Message tone="error">{error}</Message>}
+      {!loading && !error && items.length === 0 && <EmptyState>No products yet. Register a purchase to see your pantry.</EmptyState>}
+      {!loading && !error && items.length > 0 && (
+        <>
+          <div className="pantry-counters" aria-label="Pantry summary">
+            <div className="pantry-counter"><strong>{items.length}</strong><span>Products</span></div>
+            <div className="pantry-counter"><strong>{lowCount}</strong><span>Running low</span></div>
+            <div className="pantry-counter"><strong>{outCount}</strong><span>Out of stock</span></div>
           </div>
-        </form>
-        {notice && <Message tone={notice.tone}>{notice.text}</Message>}
-      </Panel>
-      <Panel>
-        <div className="panel-heading"><h2>Registered totals</h2></div>
-        {pantryLoading ? <Message>Loading pantry...</Message> : (
-          <>
-            {pantryError && <Message tone="error">{pantryError}</Message>}
-            {pantry.length === 0 ? !pantryError && <EmptyState>No pantry entries yet.</EmptyState> : (
-              <List>
-                {pantry.map((item) => (
-                  <ListItem key={item.id}>
+          <div className="pantry-filters" role="group" aria-label="Filter by status">
+            {filters.map((option) => (
+              <Button key={option.value} type="button" variant={filter === option.value ? 'primary' : 'secondary'}
+                aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
+                {option.label}
+              </Button>
+            ))}
+          </div>
+          <p className="pantry-showing" role="status">Showing {visible.length} of {items.length} products</p>
+          {visible.length === 0 ? <EmptyState>No products in this status.</EmptyState> : (
+            <ul className="pantry-list">
+              {visible.map((item) => (
+                <li key={item.productId} className="panel pantry-card">
+                  <div className="pantry-card-head">
                     <strong>{item.name}</strong>
-                    <span>{categoryLabel(item.category)} — {item.unit}</span>
-                    <span>{item.id}</span>
-                    <span>Total received registered: {item.registeredTotal.replace('.', ',')} {item.unit}</span>
-                  </ListItem>
-                ))}
-              </List>
-            )}
-          </>
-        )}
-      </Panel>
-      <Panel>
-        <div className="panel-heading"><h2>Entry history</h2></div>
-        {pantryLoading ? <Message>Loading pantry history...</Message> : (
-          <>
-            {pantryError && <Message tone="error">Pantry history is unavailable.</Message>}
-            {pantry.length === 0 ? !pantryError && <EmptyState>No pantry history yet.</EmptyState> : (
-              <List>
-                {pantry.flatMap((item) => item.entries.map((entry) => (
-                  <ListItem key={entry.id}>
-                    <strong>{item.name}</strong>
-                    <span>{categoryLabel(item.category)} — {item.unit}</span>
-                    <span>{item.id}</span>
-                    <span>{entry.quantity.replace('.', ',')} {item.unit}</span>
-                    <time dateTime={entry.recordedAt}>{new Date(entry.recordedAt).toLocaleString()}</time>
-                    <span>{entry.id}</span>
-                  </ListItem>
-                )))}
-              </List>
-            )}
-          </>
-        )}
-      </Panel>
+                    <span className={`pantry-status pantry-status--${item.status}`}>{statusLabel[item.status]}</span>
+                  </div>
+                  <span>{categoryLabel(item.category)} — {item.unit}</span>
+                  <span>Last purchase {formatDate(item.lastPurchaseDate)}</span>
+                  {item.adjusted && <span className="receipt-badge">Adjusted manually</span>}
+                  {adjustError?.id === item.productId && <Message tone="error">{adjustError.text}</Message>}
+                  <div className="pantry-actions">
+                    <Button type="button" variant="secondary" disabled={adjusting !== null}
+                      aria-label={`Ran out of ${item.name}`} onClick={() => void adjust(item, 'ran_out')}>Ran out</Button>
+                    <Button type="button" variant="secondary" disabled={adjusting !== null}
+                      aria-label={`Still have ${item.name}`} onClick={() => void adjust(item, 'still_have')}>Still have</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </>
   )
 }

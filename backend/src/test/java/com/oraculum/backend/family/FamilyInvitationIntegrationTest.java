@@ -59,7 +59,7 @@ class FamilyInvitationIntegrationTest {
     @AfterEach
     void cleanUp() {
         for (UUID family : families) {
-            for (String table : List.of("purchase_item", "purchase", "pantry_entry", "shopping_list_item",
+            for (String table : List.of("purchase_item", "purchase", "pantry_adjustment", "shopping_list_item",
                     "receipt_description_mapping", "product", "store", "family_member", "family_invitation")) {
                 jdbc.update("DELETE FROM " + table + " WHERE family_id = ?", family);
             }
@@ -381,9 +381,6 @@ class FamilyInvitationIntegrationTest {
         JsonNode store = created(guest, "/families/me/stores", "{\"name\":\"Market\"}");
         created(guest, "/families/me/members", "{\"name\":\"Helena\"}");
         created(guest, "/families/me/shopping-list/items", "{\"productId\":\"" + product.get("id").asText() + "\"}");
-        mockMvc.perform(as(guest, post("/families/me/pantry/entries")).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"productId\":\"" + product.get("id").asText() + "\",\"quantity\":\"2\"}"))
-                .andExpect(result -> assertTrue(result.getResponse().getStatus() < 300, String.valueOf(result.getResponse().getStatus())));
         created(guest, "/families/me/purchases", "{\"date\":\"2026-12-12\",\"storeId\":\"" + store.get("id").asText()
                 + "\",\"items\":[{\"productId\":\"" + product.get("id").asText() + "\",\"quantity\":\"1\",\"unitPrice\":\"5.00\"}]}");
         mockMvc.perform(as(guest, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/families/me"))

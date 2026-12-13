@@ -5,20 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Comparator;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.junit.jupiter.api.AfterEach;
@@ -32,7 +26,6 @@ import org.springframework.context.ConfigurableApplicationContext;
 class MigrationIntegrationTest {
     private static final String TEST_LOCATION = "classpath:db/test-migration";
     private static final String TEST_MIGRATION_HISTORY = "9999:add family test note:true";
-    private static final Pattern MIGRATION_FILE = Pattern.compile("V(\\d+)__(.+)\\.sql");
 
     private String baseUrl;
     private String username;
@@ -158,16 +151,9 @@ class MigrationIntegrationTest {
 
     /** Histórico esperado das migrations de {@code db/migration}, no formato de {@link #history}, em ordem de versão. */
     private static String mainHistory() {
-        URL directory = MigrationIntegrationTest.class.getResource("/db/migration");
-        try (Stream<Path> files = Files.list(Path.of(directory.toURI()))) {
-            return files.map(file -> MIGRATION_FILE.matcher(file.getFileName().toString()))
-                    .filter(Matcher::matches)
-                    .sorted(Comparator.comparingInt(matcher -> Integer.parseInt(matcher.group(1))))
-                    .map(matcher -> matcher.group(1) + ":" + matcher.group(2).replace('_', ' ') + ":true")
-                    .collect(Collectors.joining("|"));
-        } catch (IOException | URISyntaxException e) {
-            throw new IllegalStateException(e);
-        }
+        return TestMigrations.mainMigrations().stream()
+                .map(migration -> TestMigrations.versionAndDescription(migration) + ":true")
+                .collect(Collectors.joining("|"));
     }
 
     private String history(Connection connection) throws SQLException {

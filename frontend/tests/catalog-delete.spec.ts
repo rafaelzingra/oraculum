@@ -65,12 +65,12 @@ test.describe('US4 — delete products and stores', () => {
   })
 
   test('a product in use is refused saying where it is used', async ({ page }) => {
-    const state = await setup(page, { deleteProduct: inUse({ purchases: 3, pantry: true, shoppingList: true }) })
+    const state = await setup(page, { deleteProduct: inUse({ purchases: 3, shoppingList: true }) })
     await openShopping(page)
     await page.getByRole('button', { name: `Delete Milk ${milk.id}` }).click()
     await page.getByRole('button', { name: `Confirm delete Milk ${milk.id}` }).click()
     await expect(productItem(page, 'Milk'))
-      .toContainText('Used in 3 purchases, the pantry and the shopping list. It cannot be deleted.')
+      .toContainText('Used in 3 purchases and the shopping list. It cannot be deleted.')
     await expect(page.getByText('Product deleted.')).toHaveCount(0)
     expect(state.products).toHaveLength(2)
   })

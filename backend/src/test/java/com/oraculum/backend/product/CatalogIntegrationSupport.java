@@ -55,7 +55,7 @@ abstract class CatalogIntegrationSupport {
     @AfterEach
     void cleanUp() {
         for (UUID id : List.of(family, otherFamily)) {
-            for (String table : List.of("purchase_item", "purchase", "pantry_entry", "shopping_list_item",
+            for (String table : List.of("purchase_item", "purchase", "pantry_adjustment", "shopping_list_item",
                     "receipt_description_mapping", "product", "store")) {
                 jdbc.update("DELETE FROM " + table + " WHERE family_id = ?", id);
             }
@@ -87,12 +87,6 @@ abstract class CatalogIntegrationSupport {
     void purchase(String storeId, String productId) throws Exception {
         created(user, "/families/me/purchases", "{\"date\":\"2026-12-12\",\"storeId\":\"" + storeId
                 + "\",\"items\":[{\"productId\":\"" + productId + "\",\"quantity\":\"1\",\"unitPrice\":\"5.00\"}]}");
-    }
-
-    void pantry(String productId) throws Exception {
-        mockMvc.perform(as(user, post("/families/me/pantry/entries")).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"productId\":\"" + productId + "\",\"quantity\":\"2\"}"))
-                .andExpect(result -> assertEquals(201, result.getResponse().getStatus()));
     }
 
     void listItem(String productId) throws Exception {

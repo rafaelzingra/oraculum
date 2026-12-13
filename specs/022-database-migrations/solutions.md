@@ -44,7 +44,7 @@ Auxiliar de teste `TestMigrations` (em `backend/src/test/java/com/oraculum/backe
 
 - `migrate(url, user, password, schema)`: usa `locations=classpath:db/migration`. A sobrecarga `migrate(url, user, password, schema, String... locations)` aceita outros locais (usada no cenário da `V2` extra).
 - `baselineScript()` e `applyBaselineScript(url, user, password)`: leem o `V1__baseline.sql` do classpath e o aplicam por JDBC, simulando o `schema.sql` antigo sobre um banco existente.
-- `reinitialize(url, user, password)`: substituto de `startApplication`/`start(url...)` nos testes de schema. Lê o `currentSchema` da URL, migra e reaplica a `V1` (idempotente), sem subir o backend. Devolve `Initialized`, um `AutoCloseable` sem recursos, que só mantém o try-with-resources dos testes.
+- `reinitialize(url, user, password)`: substituto de `startApplication`/`start(url...)` nos testes de schema. Lê o `currentSchema` da URL, migra e reaplica, em ordem, todas as migrations de `db/migration` (idempotentes), sem subir o backend. Reaplicar só a `V1` recriaria tabelas que migrations posteriores removem (ajuste feito na Feature 026, quando a `V3` removeu `pantry_entry`). `mainMigrations()` e `versionAndDescription(path)` listam esses arquivos em ordem de versão, também usados pelo `MigrationIntegrationTest` para montar o histórico esperado. Devolve `Initialized`, um `AutoCloseable` sem recursos, que só mantém o try-with-resources dos testes.
 
 Os `*SchemaIntegrationTest` trocam `start(url...)` (que subia o backend para criar o schema) por `reinitialize`, mantendo as asserções de constraints. Cenários novos, num teste `MigrationIntegrationTest`:
 
