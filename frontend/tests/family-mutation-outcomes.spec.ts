@@ -4,6 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))
   await page.route('**/families/me/products', (route) => route.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [] }))
 })
 

@@ -25,6 +25,7 @@ async function setup(page: Page, options: Options = {}) {
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: options.products ?? [milk, rice] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [market, corner] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => {
     reads++
@@ -91,6 +92,7 @@ test.describe('US1 — total and item count', () => {
     await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
     await page.route('**/families/me/products', (r) => r.fulfill({ json: [milk] }))
     await page.route('**/families/me/stores', (r) => r.fulfill({ json: [market] }))
+    await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
     await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
     await page.goto('/')
     await openShopping(page)

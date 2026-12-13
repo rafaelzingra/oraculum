@@ -20,6 +20,7 @@ function shoppingItem(status: 'necessary' | 'completed' = 'necessary') {
 test('adds a catalog product and avoids a duplicate list entry', async ({ page }) => {
   await authenticatedFamily(page)
   let items: ReturnType<typeof shoppingItem>[] = []
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: items }))
   await page.route('**/families/me/shopping-list/items', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
@@ -51,6 +52,7 @@ test('reconciles an unknown add result without retrying the mutation', async ({ 
   await authenticatedFamily(page)
   let listReads = 0
   let postCount = 0
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => {
     listReads += 1
     return route.fulfill({ json: listReads > 1 ? [shoppingItem()] : [] })

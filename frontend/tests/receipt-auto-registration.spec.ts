@@ -48,6 +48,7 @@ async function setup(page: Page, items: Item[], options: { products?: Product[];
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: products }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: {
     accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false, items,

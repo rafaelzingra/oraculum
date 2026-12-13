@@ -280,3 +280,9 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .recipe-detail { display: grid; gap: .4rem; min-width: 0; }
 .recipe-detail h2 { margin: .4rem 0 0; font-size: 1rem; }
 .recipe-detail ul, .recipe-detail ol { margin: 0; padding-left: 1.2rem; }
+/* Feature 027: sugestões de compra derivadas da despensa. */
+.suggestions { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--color-primary-dark); border-radius: 10px; background: var(--color-primary-soft); }
+.suggestions h3, .suggestions .subtitle { margin: 0; }
+.suggestion-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; overflow-wrap: anywhere; }
+.suggestion-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.suggestion-actions .button { min-height: 44px; }

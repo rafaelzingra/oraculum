@@ -106,6 +106,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Mercados
 - Lista de compras única da família, com itens adicionados manualmente, itens fixos e itens sugeridos
 - Registro de compras manual e por foto do QR code do cupom fiscal (NFC-e de SP)
+- Reconhecimento do mesmo produto do cupom entre mercados e marcas, sem duplicar o catálogo
 - Correção e exclusão de cadastros e compras
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
 - Sugestão automática de itens frequentes e de itens acabando na lista
@@ -254,12 +255,13 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 022 | Database Migrations | ✅ Concluída | PR #106. |
 | 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
+| 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
 | 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
 | 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
 
-Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
 Atualizado em 2026-12-13.
 
@@ -354,6 +356,15 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 017, 019, 034.
 - **Decisões tomadas:** substitui a decisão da 034 de não ter categoria padrão: categoria não identificada vira "Other", sem bloquear a confirmação; código de unidade do cupom não reconhecido vira "unidade", sem bloquear a confirmação; nenhuma compra é criada sem a confirmação única da 034; a meta é confirmar um cupom de 200 itens sem ação obrigatória por item.
 - **Interface:** sem mock; tela de revisão do cupom da 017/034, seguindo `docs/ui-guidelines.md`.
+
+### Feature 036 - Receipt Product Matching
+
+- **Problema:** o cupom só reconhece um produto pela descrição exata já associada antes (017). A mesma coisa aparece com descrições diferentes em cada mercado e em cada marca ("LEITE INTEG PIRAC 1L", "LT INTEGRAL ITALAC 1L"), então na primeira vez que cada descrição aparece o padrão da 034/035 é criar um produto novo, e a sugestão de parecidos passa despercebida num cupom de 200 itens. O catálogo fica com "Leite integral" duplicado, e despensa, sugestões e insights passam a contar o mesmo produto em pedaços.
+- **Resultado esperado:** ao importar um cupom, itens que já existem no catálogo da família vêm ligados ao produto certo, mesmo vindos de outro mercado, de outra marca ou com outra descrição. O reconhecimento usa, nesta ordem: a descrição já associada (017); o código de barras (GTIN) do item, quando o código exibido no cupom for um GTIN válido; e a semelhança alta entre a descrição e o nome de um produto da família. Os itens ligados automaticamente aparecem identificados na revisão, e a pessoa pode trocar o produto antes de confirmar. Na confirmação, a descrição e o GTIN do item ficam associados ao produto escolhido, para as próximas compras. Nenhuma confirmação cria um produto com o mesmo nome de outro da família, nem dois produtos com o mesmo nome no mesmo cupom.
+- **Fora de escopo:** base externa de produtos ou de códigos de barras (Cosmos e similares), leitura do XML da NFC-e, associação por código interno do mercado (código que não é GTIN válido), mescla de produtos já duplicados, mudança no cadastro manual do catálogo (011/019), associação entre famílias, IA ou aprendizado de máquina, biblioteca de busca aproximada ou extensão nova no PostgreSQL, serviços pagos.
+- **Depende de:** 017, 034, 035.
+- **Decisões tomadas:** o produto do app é genérico ("Leite integral") e reúne várias marcas, embalagens, descrições e GTINs; marca, tamanho e embalagem na descrição não impedem a ligação. O GTIN identifica a variante (uma marca e embalagem), não o produto, então vários GTINs podem apontar para o mesmo produto, e um GTIN nunca cria produto sozinho. A página pública da SEFAZ-SP mostra o código do produto informado pelo mercado: muitos mercados usam o próprio GTIN, outros usam código interno; só código com dígito verificador válido e fora do prefixo 2 (uso interno, como itens pesados) conta como GTIN, e sem GTIN o reconhecimento segue pela descrição e pela semelhança. A ligação automática por semelhança só acontece quando um único produto da família tem semelhança alta; com mais de um candidato ou semelhança baixa, o item segue como hoje (produto novo com sugestão de parecidos). Ligação errada se corrige na revisão do cupom, e nenhuma compra é criada sem a confirmação única da 034. As associações são por família.
+- **Interface:** sem mock; tela de revisão do cupom da 017/034/035, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 022 - Database Migrations
 

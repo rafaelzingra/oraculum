@@ -17,6 +17,7 @@ async function authenticatedFamily(page: Page) {
 test('distinguishes an empty list from a failed query', async ({ page }) => {
   await authenticatedFamily(page)
   let fail = false
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => fail
     ? route.fulfill({ status: 500 })
     : route.fulfill({ json: [] }))
@@ -31,6 +32,7 @@ test('distinguishes an empty list from a failed query', async ({ page }) => {
 
 test('asks the user to sign in again when list access expires', async ({ page }) => {
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ status: 401 }))
 
   await page.goto('/')
@@ -41,6 +43,7 @@ test('asks the user to sign in again when list access expires', async ({ page })
 
 test('shows necessary and completed items in separate sections', async ({ page }) => {
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [
     { ...products[0], id: 'b4044342-d9f1-4291-b839-5aa9a476d103', productId: products[0].id, status: 'necessary', fixed: false },
     { ...products[1], id: 'd4044342-d9f1-4291-b839-5aa9a476d103', productId: products[1].id, status: 'completed', fixed: false },
