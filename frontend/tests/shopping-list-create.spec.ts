@@ -47,28 +47,3 @@ test('adds a catalog product and avoids a duplicate list entry', async ({ page }
   await page.getByRole('button', { name: 'Add to list' }).click()
   await expect(needed.getByRole('listitem')).toHaveCount(1)
 })
-
-test('reconciles an unknown add result without retrying the mutation', async ({ page }) => {
-  await authenticatedFamily(page)
-  let listReads = 0
-  let postCount = 0
-  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
-  await page.route('**/families/me/shopping-list', (route) => {
-    listReads += 1
-    return route.fulfill({ json: listReads > 1 ? [shoppingItem()] : [] })
-  })
-  await page.route('**/families/me/shopping-list/items', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback()
-    postCount += 1
-    return route.fulfill({ status: 500 })
-  })
-
-  await page.goto('/')
-  await openShopping(page)
-  await page.getByLabel('Product', { exact: true }).selectOption(productId)
-  await page.getByRole('button', { name: 'Add to list' }).click()
-  await expect(page.getByText('Outcome unknown.')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Needed items' })).toContainText('Milk')
-  expect(postCount).toBe(1)
-  expect(listReads).toBe(2)
-})

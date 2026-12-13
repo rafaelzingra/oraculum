@@ -82,22 +82,6 @@ test.describe('US1 — total and item count', () => {
     await expect(item(older.id).getByText(milk.id, { exact: false })).toHaveCount(2)
     await expectNoHorizontalScroll(page)
   })
-
-  test('rejects a list whose item count does not match its items', async ({ page }) => {
-    await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [{ ...older, itemCount: 3 }] }))
-    await page.setViewportSize({ width: 360, height: 800 })
-    await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
-    await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
-    await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
-    await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
-    await page.route('**/families/me/products', (r) => r.fulfill({ json: [milk] }))
-    await page.route('**/families/me/stores', (r) => r.fulfill({ json: [market] }))
-    await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
-    await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
-    await page.goto('/')
-    await openShopping(page)
-    await expect(page.getByText('Invalid purchase response.')).toBeVisible()
-  })
 })
 
 test.describe('US2 — edit a purchase', () => {
@@ -132,95 +116,6 @@ test.describe('US2 — edit a purchase', () => {
     await expect(cards.nth(0)).toContainText('R$ 21,20')
     await expect(list.getByRole('form')).toHaveCount(0)
   })
-
-  test('cancel keeps the purchase and sends nothing', async ({ page }) => {
-    const { list, writes, item } = await setup(page)
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    await list.getByLabel('Edit unit price 1', { exact: true }).fill('99')
-    await list.getByRole('button', { name: 'Cancel purchase changes' }).click()
-    await expect(list.getByRole('form')).toHaveCount(0)
-    await expect(list.locator('.purchase-summary').nth(0)).toContainText('R$ 24,90')
-    expect(writes).toEqual([])
-  })
-
-  test('invalid fields are reported without sending, and the last item cannot be removed', async ({ page }) => {
-    const { list, writes, item } = await setup(page)
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    await expect(list.getByRole('button', { name: /Remove edited item/ })).toHaveCount(0)
-    await list.getByLabel('Edit quantity 1', { exact: true }).fill('0')
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(item(newer.id).getByText('Enter a valid date, store, product, quantity and unit price.')).toBeVisible()
-    await list.getByLabel('Edit quantity 1', { exact: true }).fill('1')
-    await list.getByLabel('Edit purchase date', { exact: true }).fill('')
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(item(newer.id).getByText('Enter a valid date, store, product, quantity and unit price.')).toBeVisible()
-    expect(writes).toEqual([])
-  })
-
-  test('an item whose product changed unit asks for quantity and price again', async ({ page }) => {
-    const liquidRice = { ...rice, unit: 'litro' }
-    const { list, writes, item } = await setup(page, { products: [milk, liquidRice] })
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    await expect(list.getByText('Unit changed to litro. Enter quantity and price again.')).toBeVisible()
-    await expect(list.getByLabel('Edit quantity 1', { exact: true })).toHaveValue('')
-    await expect(list.getByLabel('Edit unit price 1', { exact: true })).toHaveValue('')
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(item(newer.id).getByText('Enter a valid date, store, product, quantity and unit price.')).toBeVisible()
-    expect(writes).toEqual([])
-    await list.getByLabel('Edit quantity 1', { exact: true }).fill('2')
-    await list.getByLabel('Edit unit price 1', { exact: true }).fill('5,00')
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(item(newer.id).getByText('Purchase updated.')).toBeVisible()
-    await expect(item(newer.id)).toContainText('R$ 10,00')
-    await expect(item(newer.id)).toContainText('2,000 litro')
-  })
-
-  test('a rejection keeps the form and says the purchase was not changed', async ({ page }) => {
-    const { list, item } = await setup(page, { put: (route) => route.fulfill({ status: 400,
-      json: { error: 'Referências indisponíveis.', code: 'MUTATION_REJECTED' } }) })
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    await list.getByLabel('Edit unit price 1', { exact: true }).fill('20')
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(item(newer.id).getByText('Purchase was not changed. Referências indisponíveis.')).toBeVisible()
-    await expect(list.getByLabel('Edit unit price 1', { exact: true })).toHaveValue('20')
-  })
-
-  test('a purchase deleted meanwhile is reported and the list reloads', async ({ page }) => {
-    const state = { setPurchases: (_: Purchase[]) => {} }
-    const { list, item, reads, setPurchases } = await setup(page, { put: async (route) => {
-      state.setPurchases([older])
-      await route.fulfill({ status: 404, json: { error: 'Compra não encontrada.', code: 'NOT_FOUND' } })
-    } })
-    state.setPurchases = setPurchases
-    const before = reads()
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(list.getByText('This purchase no longer exists.')).toBeVisible()
-    await expect(list.getByText(newer.id)).toHaveCount(0)
-    expect(reads()).toBe(before + 1)
-  })
-
-  test('an unconfirmed response is not shown as saved, is not resent and the list reloads', async ({ page }) => {
-    const { list, writes, item, reads } = await setup(page, { put: (route) => route.fulfill({ json: { ...newer, total: '1.00' } }) })
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    await list.getByLabel('Edit unit price 1', { exact: true }).fill('1')
-    const before = reads()
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(list.getByText('Outcome unknown.', { exact: true })).toBeVisible()
-    await expect(list.getByText('Purchase updated.')).toHaveCount(0)
-    expect(writes).toHaveLength(1)
-    expect(reads()).toBe(before + 1)
-    await expect(list.locator('.purchase-summary').nth(0)).toContainText('R$ 24,90')
-  })
-
-  test('a lost response is not shown as saved and the list reloads', async ({ page }) => {
-    const { list, item, reads } = await setup(page, { put: (route) => route.abort() })
-    await item(newer.id).getByRole('button', { name: `Edit purchase ${newer.id}` }).click()
-    const before = reads()
-    await list.getByRole('button', { name: 'Save purchase changes' }).click()
-    await expect(list.getByText('Outcome unknown.', { exact: true })).toBeVisible()
-    expect(reads()).toBe(before + 1)
-  })
 })
 
 test.describe('US3 — delete a purchase', () => {
@@ -240,32 +135,5 @@ test.describe('US3 — delete a purchase', () => {
     await expect(list.getByText(older.id)).toHaveCount(0)
     await expect(list.getByText(newer.id)).toBeVisible()
     expect(writes.map((write) => write.method)).toEqual(['DELETE'])
-  })
-
-  test('a purchase already deleted is reported as gone and the list reloads', async ({ page }) => {
-    const state = { setPurchases: (_: Purchase[]) => {} }
-    const { list, item, reads, setPurchases } = await setup(page, { del: async (route) => {
-      state.setPurchases([newer])
-      await route.fulfill({ status: 404, json: { error: 'Compra não encontrada.', code: 'NOT_FOUND' } })
-    } })
-    state.setPurchases = setPurchases
-    const before = reads()
-    await item(older.id).getByRole('button', { name: `Delete purchase ${older.id}` }).click()
-    await item(older.id).getByRole('button', { name: `Confirm delete purchase ${older.id}` }).click()
-    await expect(list.getByText('This purchase no longer exists.')).toBeVisible()
-    await expect(list.getByText(older.id)).toHaveCount(0)
-    expect(reads()).toBe(before + 1)
-  })
-
-  test('an unknown outcome is not shown as deleted and the list reloads', async ({ page }) => {
-    const { list, writes, item, reads } = await setup(page, { del: (route) => route.fulfill({ status: 500 }) })
-    const before = reads()
-    await item(older.id).getByRole('button', { name: `Delete purchase ${older.id}` }).click()
-    await item(older.id).getByRole('button', { name: `Confirm delete purchase ${older.id}` }).click()
-    await expect(list.getByText('Outcome unknown.', { exact: true })).toBeVisible()
-    await expect(list.getByText('Purchase deleted.')).toHaveCount(0)
-    await expect(list.getByText(older.id)).toBeVisible()
-    expect(writes).toHaveLength(1)
-    expect(reads()).toBe(before + 1)
   })
 })

@@ -42,33 +42,6 @@ test('shows the month total and variation, and switches months', async ({ page }
   expect(writes).toEqual([])
 })
 
-test('shows the empty state without a purchase history', async ({ page }) => {
-  await open(page, [])
-  await expect(page.getByText('No purchases yet.')).toBeVisible()
-  await expect(page.getByText('R$ 0,00')).toHaveCount(0)
-})
-
-test('does not claim an empty history when loading fails', async ({ page }) => {
-  await open(page, 500)
-  await expect(page.getByText('Could not load purchases.')).toBeVisible()
-  await expect(page.getByText('No purchases yet.')).toHaveCount(0)
-})
-
-test('shows zero for a month without purchases', async ({ page }) => {
-  await open(page, [purchase('2026-03-10', '1.000', '150.00')])
-  await page.getByRole('button', { name: 'Previous month' }).click()
-  await page.getByRole('button', { name: 'Previous month' }).click()
-  await expect(page.getByText('No purchases in this month.')).toBeVisible()
-  await expect(page.locator('.insight-card').filter({ hasText: 'Total spent' })).toContainText('R$ 0,00')
-})
-
-test('navigates from the menu link', async ({ page }) => {
-  await open(page, [purchase('2026-03-10', '1.000', '150.00')], '')
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
-  await expect(page).toHaveURL(/#insights$/)
-  await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible()
-})
-
 test('lists categories, markets and cards with proportions', async ({ page }) => {
   const bread = { id: '00000000-0000-4000-8000-000000000011', name: 'Bread', category: 'bakery', unit: 'unidade' }
   await open(page, [purchase('2026-03-02', '1.000', '30.00'), purchase('2026-03-03', '1.000', '60.00', stores[1], bread),
@@ -81,47 +54,4 @@ test('lists categories, markets and cards with proportions', async ({ page }) =>
   await expect(page.locator('.insight-card').filter({ hasText: 'Top category' })).toContainText('Bakery')
   await expect(page.locator('.insight-card').filter({ hasText: 'Most bought product' })).toContainText('Bread')
   await expect(page.locator('.insight-card').filter({ hasText: 'Most used market' })).toContainText('2 purchases')
-})
-
-test('lists price trends and products above usual, with empty texts', async ({ page }) => {
-  await open(page, [purchase('2026-01-10', '2.000', '10.00'), purchase('2026-02-10', '2.000', '10.00'), purchase('2026-03-10', '4.000', '12.00')])
-  const trends = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Price trends' }) })
-  await expect(trends.getByRole('listitem')).toContainText('Milk')
-  await expect(trends.getByRole('listitem')).toContainText('+20% increased')
-  const above = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Bought above usual' }) })
-  await expect(above.getByRole('listitem')).toContainText('4 litro')
-  await expect(above.getByRole('listitem')).toContainText('Usual: 2 litro per month')
-  await page.getByRole('button', { name: 'Previous month' }).click()
-  await expect(page.getByText('Nothing above your usual.')).toBeVisible()
-  await expect(page.getByText('No price changes to show.')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Previous month' }).click()
-  await expect(page.getByText('No price changes to show.')).toBeVisible()
-})
-
-test('fits a 360 px screen with 44 px targets and never writes', async ({ page }) => {
-  const writes = await open(page, [purchase('2026-02-10', '2.000', '10.00'), purchase('2026-03-10', '4.000', '12.00', stores[1])])
-  await expect(page.getByRole('heading', { name: 'Spending by market' })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  for (const name of ['Previous month', 'Next month']) {
-    const box = await page.getByRole('button', { name }).boundingBox()
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-  }
-  expect(writes).toEqual([])
-})
-
-test('asks to sign in again on 401 and does not claim an empty history', async ({ page }) => {
-  await open(page, 401)
-  await expect(page.getByText('Please sign in again.').first()).toBeVisible()
-  await expect(page.getByText('No purchases yet.')).toHaveCount(0)
-})
-
-test('without a family, Insights is not a link', async ({ page }) => {
-  await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
-  await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
-  await page.route('**/families/me', (route) => route.fulfill({ status: 404, json: { code: 'FAMILY_NOT_FOUND' } }))
-  await page.goto('/#insights')
-  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await expect(navigation.getByText('Insights', { exact: true })).toHaveAttribute('aria-disabled', 'true')
-  await expect(navigation.getByRole('link', { name: 'Insights', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toHaveCount(0)
 })

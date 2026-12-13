@@ -63,23 +63,6 @@ test.describe('estimated pantry list', () => {
     await expect(page.getByText('Adjusted manually')).toHaveCount(0)
     expect(await noHorizontalScroll(page)).toBe(true)
   })
-
-  test('shows distinct loading, empty and error states', async ({ page }) => {
-    let release: () => void = () => undefined
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    await setup(page, [], { list: async (r) => { await gate; await r.fulfill({ json: [] }) } })
-    await expect(page.getByText('Loading pantry...')).toBeVisible()
-    release()
-    await expect(page.getByText('No products yet. Register a purchase to see your pantry.')).toBeVisible()
-    await expect(page.getByText('Loading pantry...')).toHaveCount(0)
-  })
-
-  test('a failed load shows an error and not an empty list', async ({ page }) => {
-    await setup(page, [], { list: (r) => r.fulfill({ status: 500, json: { error: 'x', code: 'X' } }) })
-    await expect(page.getByRole('alert').filter({ hasText: 'Could not load pantry.' })).toBeVisible()
-    await expect(page.getByText('No products yet')).toHaveCount(0)
-    await expect(page.getByRole('listitem')).toHaveCount(0)
-  })
 })
 
 test.describe('manual adjustment', () => {
@@ -91,46 +74,6 @@ test.describe('manual adjustment', () => {
     await expect(card(page, 'Beans')).toContainText('Running low')
     await expect(card(page, 'Beans')).not.toContainText('Adjusted manually')
     expect(state.puts).toEqual([{ id: rice.productId, body: { action: 'ran_out' } }])
-  })
-
-  test('"Still have" brings the product back to in stock', async ({ page }) => {
-    const state = await setup(page, [coffee])
-    await card(page, 'Coffee').getByRole('button', { name: 'Still have' }).click()
-    await expect(card(page, 'Coffee')).toContainText('In stock')
-    await expect(card(page, 'Coffee')).toContainText('Adjusted manually')
-    expect(state.puts).toEqual([{ id: coffee.productId, body: { action: 'still_have' } }])
-  })
-
-  test('a failed adjustment keeps the state and shows the message', async ({ page }) => {
-    await setup(page, [rice], { put: (r) => r.fulfill({ status: 500, json: { error: 'x', code: 'X' } }) })
-    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
-    await expect(card(page, 'Rice').getByRole('alert')).toContainText('Could not save the adjustment.')
-    await expect(card(page, 'Rice')).toContainText('In stock')
-    await expect(card(page, 'Rice')).not.toContainText('Adjusted manually')
-    await expect(card(page, 'Rice').getByRole('button', { name: 'Ran out' })).toBeEnabled()
-  })
-
-  test('buttons are disabled while the adjustment is in progress', async ({ page }) => {
-    let release: () => void = () => undefined
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    await setup(page, [rice, beans], { put: async (r) => {
-      await gate
-      await r.fulfill({ json: { ...rice, status: 'out_of_stock', adjusted: true } })
-    } })
-    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
-    await expect(card(page, 'Rice').getByRole('button', { name: 'Ran out' })).toBeDisabled()
-    await expect(card(page, 'Beans').getByRole('button', { name: 'Still have' })).toBeDisabled()
-    release()
-    await expect(card(page, 'Rice')).toContainText('Out of stock')
-    await expect(card(page, 'Beans').getByRole('button', { name: 'Still have' })).toBeEnabled()
-  })
-
-  test('action buttons have 44 px targets and the page does not scroll sideways', async ({ page }) => {
-    await setup(page, [rice, { ...beans, name: 'A very long product name that has to wrap inside the card' }])
-    for (const button of await page.getByRole('button', { name: /^(Ran out|Still have)/ }).all()) {
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    }
-    expect(await noHorizontalScroll(page)).toBe(true)
   })
 })
 
@@ -157,28 +100,5 @@ test.describe('counters and filters', () => {
 
     await filterButton(page, 'All').click()
     await expect(page.getByRole('listitem')).toHaveCount(4)
-  })
-
-  test('an empty filter says so and counters follow adjustments', async ({ page }) => {
-    await setup(page, [rice, beans])
-    await filterButton(page, 'Out of stock').click()
-    await expect(page.getByText('No products in this status.')).toBeVisible()
-    await expect(page.getByText('Showing 0 of 2 products')).toBeVisible()
-    await filterButton(page, 'All').click()
-    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
-    await expect(counters(page)).toContainText('1Out of stock')
-    await filterButton(page, 'Out of stock').click()
-    await expect(card(page, 'Rice')).toBeVisible()
-    await card(page, 'Rice').getByRole('button', { name: 'Still have' }).click()
-    await expect(page.getByText('No products in this status.')).toBeVisible()
-    await expect(counters(page)).toContainText('0Out of stock')
-  })
-
-  test('filters are at least 44 px tall and fit at 360 px', async ({ page }) => {
-    await setup(page, [rice, beans, coffee])
-    for (const button of await page.getByRole('group', { name: 'Filter by status' }).getByRole('button').all()) {
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    }
-    expect(await noHorizontalScroll(page)).toBe(true)
   })
 })

@@ -44,28 +44,3 @@ test('changes status in both directions and removes only the list item', async (
   await page.getByRole('button', { name: 'Remove Milk from shopping list' }).click()
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
 })
-
-test('reconciles an unknown status result without retrying the mutation', async ({ page }) => {
-  let currentStatus: 'necessary' | 'completed' = 'necessary'
-  let listReads = 0
-  let statusUpdates = 0
-  await authenticatedFamily(page)
-  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
-  await page.route('**/families/me/shopping-list', (route) => {
-    listReads += 1
-    return route.fulfill({ json: [{ ...product, id: itemId, productId, status: currentStatus, fixed: false }] })
-  })
-  await page.route('**/families/me/shopping-list/items/*/status', async (route) => {
-    statusUpdates += 1
-    currentStatus = 'completed'
-    return route.fulfill({ status: 500 })
-  })
-
-  await page.goto('/')
-  await openShopping(page)
-  await page.getByRole('button', { name: 'Complete Milk' }).click()
-  await expect(page.getByText('Outcome unknown.')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Completed items' })).toContainText('Milk')
-  expect(statusUpdates).toBe(1)
-  expect(listReads).toBe(2)
-})

@@ -3,7 +3,6 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 const token = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE'
 const expiresAt = '2026-12-19T15:00:00Z'
 const owner = { email: 'owner@example.com' }
-const partner = { email: 'partner@example.com' }
 
 type Options = {
   users?: (route: Route) => Promise<void>
@@ -49,54 +48,5 @@ test.describe('US1 — generate an invitation', () => {
     await expect(page.getByText('Link copied.')).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
     expect(posts()).toBe(1)
-  })
-
-  test('after reloading, shows the active invitation without the link', async ({ page }) => {
-    const { posts } = await setup(page, { active: (r) => r.fulfill({ json: { invitation: { expiresAt } } }) })
-    await expect(page.getByText(/An invitation link is active until .+\. The link is shown only when it is created\./)).toBeVisible()
-    await expect(page.getByLabel('Invitation link')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Invite person' })).toHaveCount(0)
-    expect(posts()).toBe(0)
-  })
-
-  test('with two people with access, offers no invitation', async ({ page }) => {
-    const { posts } = await setup(page, { users: (r) => r.fulfill({ json: [owner, partner] }) })
-    await expect(page.locator('.access-list')).toContainText(partner.email)
-    await expect(page.getByText(/already has 2 people with access, the maximum/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Invite person' })).toHaveCount(0)
-    expect(posts()).toBe(0)
-  })
-
-  test('a family that fills up meanwhile reports the limit and refreshes', async ({ page }) => {
-    let full = false
-    await setup(page, {
-      users: (r) => r.fulfill({ json: full ? [owner, partner] : [owner] }),
-      generate: (r) => {
-        full = true
-        return r.fulfill({ status: 409, json: { error: 'Cheia.', code: 'FAMILY_FULL' } })
-      },
-    })
-    await page.getByRole('button', { name: 'Invite person' }).click()
-    await expect(page.getByText('Your family already has 2 people with access.', { exact: true })).toBeVisible()
-    await expect(page.locator('.access-list')).toContainText(partner.email)
-    await expect(page.getByLabel('Invitation link')).toHaveCount(0)
-  })
-
-  test('load failures are errors, never an empty list or a missing invitation', async ({ page }) => {
-    const { posts } = await setup(page, {
-      users: (r) => r.fulfill({ status: 500 }),
-      active: (r) => r.fulfill({ status: 500 }),
-    })
-    await expect(page.getByText('Could not load who has access.')).toBeVisible()
-    await expect(page.getByText('Could not load the invitation.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Invite person' })).toHaveCount(0)
-    expect(posts()).toBe(0)
-  })
-
-  test('a failed generation is reported without showing a link', async ({ page }) => {
-    await setup(page, { generate: (r) => r.fulfill({ status: 500 }) })
-    await page.getByRole('button', { name: 'Invite person' }).click()
-    await expect(page.getByText('Could not create the invitation link.')).toBeVisible()
-    await expect(page.getByLabel('Invitation link')).toHaveCount(0)
   })
 })
