@@ -5,6 +5,7 @@
 //   node scripts/agents/modo.mjs desliga            para depois do passo atual e gera o relatório
 //   node scripts/agents/modo.mjs desliga --agora    interrompe na hora e gera o relatório
 //   node scripts/agents/modo.mjs status             mostra se está ligado e em qual feature
+//   node scripts/agents/modo.mjs retomar 022        faz o próximo liga retomar a 022 da branch que ela deixou no GitHub
 //
 // No Claude Code, os comandos /autonomo-liga e /autonomo-desliga (ou "liga/desliga o modo autônomo") rodam este script.
 // Os agentes trabalham num worktree separado (../oraculum-autonomo), nunca na sua cópia do repo.
@@ -21,12 +22,18 @@ const windows = process.platform === 'win32'
 const stateDir = join(root, '.agents')
 const stateFile = join(stateDir, 'modo.json')
 const work = join(worktree, '.agents')
+const resumeFile = join(stateDir, 'retomar.json')
 const featureTimeoutMs = 12 * 60 * 60 * 1000
 
 const readJson = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback)
 const writeJson = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2))
 const now = () => new Date().toISOString()
 const localTime = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR') : '-')
+// Hora local do PC, para o modo.log e o nome do relatório baterem com o corpo do relatório: "2026-12-13 08:10:05".
+const localStamp = (date = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
 
 function git(args, cwd = root) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
@@ -52,7 +59,7 @@ function alive(pid) {
 
 function log(message) {
   mkdirSync(stateDir, { recursive: true })
-  appendFileSync(join(stateDir, 'modo.log'), `${now()} ${message}\n`)
+  appendFileSync(join(stateDir, 'modo.log'), `${localStamp()} ${message}\n`)
 }
 
 // ---------- escolha da próxima feature ----------
@@ -81,22 +88,51 @@ function nextFeature(attempted) {
   const text = readFileSync(join(worktree, 'docs', 'product-vision.md'), 'utf8')
   const features = roadmap(text)
   const { done } = features
-  const heads = git(['ls-remote', '--heads', 'origin'], worktree)
+  // "<sha>\trefs/heads/<branch>" e "<sha>\trefs/pull/<n>/head", de uma vez só.
+  const remote = new Map(git(['ls-remote', 'origin', 'refs/heads/*', 'refs/pull/*/head'], worktree).split('\n').filter(Boolean).map((line) => line.split('\t').reverse()))
+  const prHeads = new Set([...remote].filter(([ref]) => ref.startsWith('refs/pull/')).map(([, sha]) => sha))
+  const toResume = readJson(resumeFile, {})
+  deleteMergedSpecBranches(features, remote)
   const skipped = []
   for (const feature of features) {
     if (!feature.status.startsWith('⬜') || attempted.includes(feature.id)) continue
-    if (new RegExp(`refs/heads/(spec|feat)/${feature.id}-`).test(heads)) {
-      skipped.push({ id: feature.id, motivo: `já existe branch spec/feat da ${feature.id} no GitHub` })
-      continue
-    }
     const missing = feature.depends.filter((id) => !done.has(id))
     if (missing.length > 0) {
       skipped.push({ id: feature.id, motivo: `aguarda merge de ${missing.join(', ')}` })
       continue
     }
+    // Branch no GitHub: ou é de uma execução que caiu ou foi interrompida (retoma), ou já tem PR/está com o Rafael (pula).
+    const branches = ['feat', 'spec'].map((kind) => `${kind}/${feature.slug}`).filter((b) => remote.has(`refs/heads/${b}`))
+    if (branches.length > 0) {
+      const withPr = branches.find((b) => prHeads.has(remote.get(`refs/heads/${b}`)))
+      if (toResume[feature.id] && !withPr) return { feature: { ...feature, resume: branches[0] }, skipped }
+      if (withPr) markResume(feature.id, false)
+      skipped.push({ id: feature.id, motivo: withPr ? `a ${withPr} já tem PR` : `já existe a branch ${branches[0]} no GitHub, sem marca de retomada` })
+      continue
+    }
     return { feature, skipped }
   }
   return { feature: null, skipped }
+}
+
+// No modo autônomo a spec/* nunca tem PR própria: ela entra na develop pelo PR único da feat/*. Depois que a feature
+// chega a ✅ na develop (merge do Rafael), a spec/* que sobrou no GitHub é apagada. Nunca main nem develop.
+function deleteMergedSpecBranches(features, remote) {
+  for (const feature of features) {
+    const branch = `spec/${feature.slug}`
+    if (!features.done.has(feature.id) || !remote.has(`refs/heads/${branch}`)) continue
+    const result = spawnSync('git', ['push', '--quiet', 'origin', '--delete', branch], { cwd: worktree, encoding: 'utf8' })
+    log(result.status === 0 ? `apaguei a ${branch}, já entregue na develop` : `não consegui apagar a ${branch}: ${result.stderr.trim()}`)
+  }
+}
+
+// Features que pararam no meio (PARAR, desliga --agora, queda sem resultado) e devem ser retomadas da branch no próximo liga.
+function markResume(id, resume) {
+  mkdirSync(stateDir, { recursive: true })
+  const list = readJson(resumeFile, {})
+  if (resume) list[id] = localStamp()
+  else delete list[id]
+  writeJson(resumeFile, list)
 }
 
 // ---------- status no Product Vision ----------
@@ -193,16 +229,21 @@ function unsavedWork() {
   if (!existsSync(worktree)) return null
   const dirty = git(['status', '--porcelain'], worktree).split('\n').filter(Boolean).length
   const branch = git(['branch', '--show-current'], worktree)
-  let ahead = 0
-  if (branch) {
-    git(['fetch', '--quiet', 'origin'], worktree)
-    const upstream = spawnSync('git', ['rev-parse', '--verify', '--quiet', `origin/${branch}`], { cwd: worktree }).status === 0
-    ahead = Number(git(['rev-list', '--count', `${upstream ? `origin/${branch}` : 'origin/develop'}..HEAD`], worktree))
-  }
+  // Commits que não estão em nenhuma ref do GitHub. As refs dos PRs entram na conta: depois de um merge squash com a
+  // branch apagada, os commits da feature continuam na ref do PR, e não contam como "sem push".
+  // As refs dos PRs ficam fora de refs/remotes para não aparecerem como branches na sua cópia (o worktree divide as refs).
+  git(['fetch', '--quiet', 'origin', '+refs/heads/*:refs/remotes/origin/*', '+refs/pull/*/head:refs/agentes/pr/*'], worktree)
+  const ahead = Number(git(['rev-list', '--count', 'HEAD', '--not', '--remotes=origin', '--glob=refs/agentes/pr/*'], worktree))
   if (dirty === 0 && ahead === 0) return null
   const parts = [ahead ? `${ahead} commit(s) sem push` : '', dirty ? `${dirty} arquivo(s) sem commit` : ''].filter(Boolean).join(' e ')
   return `Trabalho não enviado no worktree \`${worktree}\`${branch ? `, branch \`${branch}\`` : ''}: ${parts}. `
     + 'O modo parou sem apagar nada; retome a feature a partir dali (ou descarte o trabalho) antes de ligar de novo.'
+}
+
+// O test.mjs derruba o banco de teste ao terminar, mas não quando é morto (taskkill /F, queda do claude -p).
+function stopTestDatabase() {
+  if (!existsSync(worktree)) return
+  spawnSync('docker', ['compose', '--profile', 'test', 'rm', '--stop', '--force', 'postgresql-test'], { cwd: worktree, stdio: 'ignore', windowsHide: true })
 }
 
 function resetWorktree() {
@@ -221,6 +262,10 @@ function runFeature(feature, state) {
     .replaceAll('{{NOME}}', feature.name)
     .replaceAll('{{SLUG}}', feature.slug)
     .replaceAll('{{DATA}}', today)
+    .replaceAll('{{RETOMADA}}', feature.resume
+      ? `Retomada: uma execução anterior desta feature parou no meio. Você já está na branch \`${feature.resume}\`, com o que ela enviou. `
+        + 'Antes do passo 1, veja o que já está pronto (`git log origin/develop..HEAD`, os arquivos em `specs/' + feature.slug + '/`, o `review-notes.md` e as tasks marcadas no `tasks.md`) e continue do primeiro passo que falta, sem refazer nem apagar o que já existe. Não crie de novo uma branch que já existe.'
+      : 'Você está num worktree separado, em `origin/develop` limpo.')
   mkdirSync(join(work, 'logs'), { recursive: true })
   // stream-json grava cada passo enquanto a sessão roda (json só gravaria no fim).
   const out = openSync(join(work, 'logs', `${today}-${feature.id}.jsonl`), 'a')
@@ -256,6 +301,22 @@ function runFeature(feature, state) {
   })
 }
 
+// Causa do fim da sessão, lida do último evento "result" do log stream-json da feature.
+function sessionEnd(feature) {
+  const logs = join(work, 'logs')
+  const files = existsSync(logs) ? readdirSync(logs).filter((f) => f.endsWith(`-${feature.id}.jsonl`)).sort() : []
+  const lines = files.length ? readFileSync(join(logs, files.at(-1)), 'utf8').trim().split('\n') : []
+  const last = lines.reverse().find((line) => line.includes('"type":"result"'))
+  if (!last) return 'A sessão do claude não chegou ao fim normal: foi encerrada à força (timeout de 12 h, desliga --agora, queda do processo ou do PC).'
+  try {
+    const event = JSON.parse(last)
+    const detail = String(event.result ?? '').replace(/\s+/g, ' ').slice(0, 300)
+    return `A sessão do claude terminou com \`${event.subtype ?? '?'}\`${event.is_error ? ' (erro)' : ''}${detail ? `: "${detail}"` : ''}.`
+  } catch {
+    return 'Não consegui ler o último evento do log.'
+  }
+}
+
 function kill(pid) {
   if (!alive(pid)) return
   if (windows) spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'])
@@ -282,6 +343,7 @@ async function loop() {
       }
       resetWorktree()
       const { feature, skipped } = nextFeature(state.tentadas)
+      if (feature?.resume) git(['checkout', '--quiet', '-B', feature.resume, `origin/${feature.resume}`], worktree)
       for (const item of skipped) {
         if (!state.puladas.some((p) => p.id === item.id)) state.puladas.push(item)
       }
@@ -289,18 +351,23 @@ async function loop() {
         state.fim = 'Fila vazia: nenhuma feature planejada com dependências já mergeadas.'
         break
       }
-      state.atual = { id: feature.id, nome: feature.name, inicio: now() }
+      state.atual = { id: feature.id, nome: feature.name, inicio: now(), retomada: feature.resume ?? null }
       state.tentadas.push(feature.id)
       writeJson(stateFile, state)
-      log(`início da ${feature.id}`)
+      log(`início da ${feature.id}${feature.resume ? ` (retomada da ${feature.resume})` : ''}`)
+      rmSync(join(work, 'resultados', `${feature.id}.md`), { force: true })
       const code = await runFeature(feature, state)
-      const hasResult = existsSync(join(work, 'resultados', `${feature.id}.md`))
+      stopTestDatabase()
+      const resultFile = join(work, 'resultados', `${feature.id}.md`)
+      const hasResult = existsSync(resultFile)
       log(`fim da ${feature.id} (saída ${code}, resultado ${hasResult ? 'gravado' : 'ausente'})`)
       if (hasResult) markDelivered(feature)
       if (!hasResult) {
-        writeFileSync(join(work, 'resultados', `${feature.id}.md`), `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do Rafael\n\n- A execução terminou sem resultado (código ${code}). Pode ter sido limite de uso, erro de ambiente ou interrupção. Log em \`${join(work, 'logs')}\`.\n`)
+        writeFileSync(resultFile, `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do Rafael\n\n- A execução terminou sem resultado (código ${code}). ${sessionEnd(feature)} O que já tinha sido enviado é retomado da branch no próximo liga. Log em \`${join(work, 'logs')}\`.\n`)
         failures += 1
       } else failures = 0
+      const status = hasResult ? (sections(readFileSync(resultFile, 'utf8')).status ?? '') : ''
+      markResume(feature.id, !hasResult || /^interrompida/i.test(status))
       state.atual = null
       writeJson(stateFile, state)
       if (failures >= 2) {
@@ -365,7 +432,7 @@ function writeReport(state) {
   ]
   const reports = join(stateDir, 'relatorios')
   mkdirSync(reports, { recursive: true })
-  const file = join(reports, `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.md`)
+  const file = join(reports, `${localStamp().slice(0, 16).replace(/[: ]/g, '-')}.md`)
   writeFileSync(file, lines.join('\n'))
   state.relatorio = file
   writeJson(stateFile, state)
@@ -418,10 +485,12 @@ function desliga(immediately) {
     if (immediately) {
       kill(state.claudePid)
       kill(state.pid)
+      stopTestDatabase()
+      if (state.atual) markResume(state.atual.id, true)
       state.ativo = false
       state.parado = new Date().toISOString()
       state.fim = 'Interrompido na hora pelo desliga --agora.'
-      if (state.atual) state.puladas.push({ id: state.atual.id, motivo: 'interrompida no meio; a branch pode ter trabalho parcial' })
+      if (state.atual) state.puladas.push({ id: state.atual.id, motivo: 'interrompida no meio; o próximo liga retoma da branch' })
       state.atual = null
     } else {
       state.fim = 'Desligado: os agentes param depois do passo atual.'
@@ -449,10 +518,15 @@ if (command === 'liga') liga()
 else if (command === 'desliga') desliga(process.argv.includes('--agora'))
 else if (command === 'status' || command === undefined) status()
 else if (command === '_loop') await loop()
+else if (command === 'retomar' && /^\d{3}$/.test(process.argv[3] ?? '')) {
+  // Marca à mão uma feature para o próximo liga retomar da branch (por exemplo, uma interrompida antes desta versão).
+  markResume(process.argv[3], true)
+  console.log(`A ${process.argv[3]} será retomada da branch spec/feat no próximo liga, se ainda não tiver PR.`)
+}
 else if (command === '_fila') {
   // Diagnóstico: mostra a fila que o modo autônomo seguiria, lendo o Product Vision desta cópia.
   for (const f of roadmap(readFileSync(join(root, 'docs', 'product-vision.md'), 'utf8'))) console.log(`${f.id} | ${f.status} | depende de ${f.depends.join(', ') || '-'} | ${f.slug}`)
 } else {
-  console.error('Use: node scripts/agents/modo.mjs liga | desliga [--agora] | status')
+  console.error('Use: node scripts/agents/modo.mjs liga | desliga [--agora] | status | retomar <id>')
   process.exit(2)
 }
