@@ -57,6 +57,13 @@ public class ShoppingListService {
     }
 
     @Transactional
+    public List<ShoppingListItem> finish(UUID userId) {
+        UUID familyId = requireFamily(userId).id();
+        items.finishCycle(familyId);
+        return items.findByFamilyId(familyId);
+    }
+
+    @Transactional
     public void remove(UUID userId, UUID itemId) {
         UUID familyId = requireFamily(userId).id();
         if (!items.delete(familyId, itemId)) {

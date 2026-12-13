@@ -173,3 +173,85 @@ test('reloads the shopping list after importing a receipt', async ({ page }) => 
 test('reloads the shopping list after an unknown receipt result', async ({ page }) => {
   await receiptFlow(page, (route) => route.abort('failed'))
 })
+
+const breadId = 'c4044342-d9f1-4291-b839-5aa9a476d103'
+const bread = { id: breadId, productId: 'd4044342-d9f1-4291-b839-5aa9a476d103', name: 'Bread', category: 'bakery',
+  unit: 'unidade', status: 'completed', fixed: false }
+
+test('finishes shopping without a purchase after confirming, keeping only fixed items', async ({ page }) => {
+  let finishes = 0
+  await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list', (route) =>
+    route.fulfill({ json: finishes > 0 ? [listItem(true)] : [{ ...listItem(true), status: 'completed' }, bread] }))
+  await page.route('**/families/me/shopping-list/finish', (route) => {
+    finishes += 1
+    return route.fulfill({ json: [listItem(true)] })
+  })
+  await page.goto('/')
+  await openShopping(page)
+  await expect(page.getByText('Bread')).toBeVisible()
+  const finish = page.getByRole('button', { name: 'Finish shopping' })
+  expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+
+  await finish.click()
+  await expect(page.getByText('Finish shopping? Items not marked as fixed leave the list')).toBeVisible()
+  await page.getByRole('button', { name: 'Keep shopping' }).click()
+  expect(finishes).toBe(0)
+  await expect(page.getByText('Bread')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Finish shopping' }).click()
+  const confirm = page.getByRole('button', { name: 'Finish', exact: true })
+  expect((await confirm.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await noHorizontalScroll(page)
+  await confirm.click()
+  await expect(page.getByText('Shopping finished. Fixed items are needed again.')).toBeVisible()
+  await expect(page.getByText('Bread')).toHaveCount(0)
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByText('Milk')).toBeVisible()
+  await expect(needed.getByText('Fixed', { exact: true })).toBeVisible()
+  expect(finishes).toBe(1)
+})
+
+test('reconciles an unknown finish result without retrying', async ({ page }) => {
+  let finished = false
+  let calls = 0
+  let reads = 0
+  await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list', (route) => {
+    reads += 1
+    return route.fulfill({ json: finished ? [listItem(true)] : [listItem(true), bread] })
+  })
+  await page.route('**/families/me/shopping-list/finish', (route) => {
+    calls += 1
+    finished = true
+    return route.fulfill({ status: 500 })
+  })
+  await page.goto('/')
+  await openShopping(page)
+  await page.getByRole('button', { name: 'Finish shopping' }).click()
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await expect(page.getByText('Outcome unknown.')).toBeVisible()
+  await expect(page.getByText('Bread')).toHaveCount(0)
+  expect(calls).toBe(1)
+  expect(reads).toBe(2)
+})
+
+test('keeps the list when finishing is rejected and hides the button on an empty list', async ({ page }) => {
+  let empty = false
+  await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: empty ? [] : [listItem(false)] }))
+  await page.route('**/families/me/shopping-list/finish', (route) =>
+    route.fulfill({ status: 409, json: { error: 'Família não encontrada.', code: 'MUTATION_REJECTED' } }))
+  await page.goto('/')
+  await openShopping(page)
+  await page.getByRole('button', { name: 'Finish shopping' }).click()
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await expect(page.getByText('Família não encontrada.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Milk')).toBeVisible()
+
+  empty = true
+  await page.reload()
+  await openShopping(page)
+  await expect(page.getByText('No shopping list items yet.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Finish shopping' })).toHaveCount(0)
+})

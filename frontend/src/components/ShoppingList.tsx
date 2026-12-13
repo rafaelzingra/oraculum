@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
-import { addShoppingListItem, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
+import { addShoppingListItem, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
 import type { ShoppingListItem, ShoppingListStatus } from '../types/shoppingList'
 
@@ -16,6 +16,8 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const [busy, setBusy] = useState(false)
   /** Menu do item aberto no celular (Feature 021): um por vez. */
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  /** Confirmação de "Finish shopping" aberta: o ciclo tira da lista tudo o que não é fixo. */
+  const [confirmingFinish, setConfirmingFinish] = useState(false)
   const pending = useRef(false)
   const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
 
@@ -106,6 +108,20 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
   }
 
+  async function finish() {
+    setConfirmingFinish(false)
+    await runMutation(async () => {
+      const result = await finishShopping()
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setItems(result.value)
+      } else if (result.outcome === 'unknown') {
+        await recoverList()
+      }
+    })
+    document.getElementById('finish-shopping')?.focus()
+  }
+
   function closeMenu(item: ShoppingListItem) {
     setOpenMenuId(null)
     document.getElementById(`item-more-${item.id}`)?.focus()
@@ -182,6 +198,23 @@ export function ShoppingList({ products }: ShoppingListProps) {
           {!loadError && items.length === 0 ? <EmptyState>No shopping list items yet.</EmptyState> : (
             !loadError && <>{renderItems('necessary', 'Needed')}{renderItems('completed', 'Completed')}</>
           )}
+          {!loadError && items.length > 0 && (confirmingFinish ? (
+            <div className="delete-confirmation finish-shopping">
+              <span>Finish shopping? Items not marked as fixed leave the list; fixed items are needed again.</span>
+              <div className="item-actions">
+                <Button type="button" variant="danger" disabled={busy} onClick={() => void finish()}>Finish</Button>
+                <Button type="button" variant="secondary" disabled={busy}
+                  onClick={() => { setConfirmingFinish(false); document.getElementById('finish-shopping')?.focus() }}>
+                  Keep shopping
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="item-actions finish-shopping">
+              <Button type="button" id="finish-shopping" disabled={busy}
+                onClick={() => { setConfirmingFinish(true); setNotice(null) }}>Finish shopping</Button>
+            </div>
+          ))}
         </>
       )}
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}

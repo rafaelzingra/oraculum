@@ -52,3 +52,11 @@ export function removeShoppingListItem(itemId: string) {
     && 'id' in value && value.id === itemId && 'deleted' in value && value.deleted === true,
   'Item removed from the shopping list.')
 }
+
+/** Finaliza a compra sem registrá-la (Feature 025, Grill Q1): devolve a lista depois do ciclo. */
+export function finishShopping() {
+  return mutate('/families/me/shopping-list/finish', { method: 'POST' },
+    (value): value is ShoppingListItem[] => Array.isArray(value) && value.every(isShoppingListItem)
+      && value.every((item) => item.fixed && item.status === 'necessary'),
+    'Shopping finished. Fixed items are needed again.')
+}

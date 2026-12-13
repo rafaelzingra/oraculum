@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Tag("integration")
 class ShoppingListCycleIntegrationTest {
     private static final String ITEMS = "/families/me/shopping-list/items/";
+    private static final String FINISH = "/families/me/shopping-list/finish";
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtService jwtService;
@@ -186,6 +187,47 @@ class ShoppingListCycleIntegrationTest {
         mockMvc.perform(delete("/families/me/purchases/" + id).cookie(cookie())).andExpect(status().isNoContent());
         assertEquals(2, count(family));
         assertEquals("necessary", statusOf(fixedItem));
+    }
+
+    @Test
+    void finishWithoutPurchaseKeepsOnlyFixedItemsAndReturnsTheList() throws Exception {
+        mockMvc.perform(post(FINISH).cookie(cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(fixedItem.toString()))
+                .andExpect(jsonPath("$[0].status").value("necessary"))
+                .andExpect(jsonPath("$[0].fixed").value(true));
+        assertEquals(1, count(family));
+        assertEquals(0, countById(plainItem) + countById(doneItem));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM purchase WHERE family_id = ?", Integer.class, family));
+        assertEquals(1, count(otherFamily));
+        assertEquals("completed", statusOf(otherItem));
+        mockMvc.perform(post(FINISH).cookie(cookie()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void finishWithEmptyListReturnsAnEmptyList() throws Exception {
+        jdbc.update("DELETE FROM shopping_list_item WHERE family_id = ?", family);
+        mockMvc.perform(post(FINISH).cookie(cookie()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void finishRejectsDataUnauthenticatedAndUsersWithoutFamily() throws Exception {
+        mockMvc.perform(post(FINISH).cookie(cookie()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        mockMvc.perform(post(FINISH + "?x=1").cookie(cookie())).andExpect(status().isBadRequest());
+        mockMvc.perform(post(FINISH)).andExpect(status().isForbidden());
+        UUID lonely = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email) VALUES (?, ?)", lonely, lonely + "@example.test");
+        try {
+            mockMvc.perform(post(FINISH).cookie(new Cookie("jwt", jwtService.generateToken(lonely))))
+                    .andExpect(status().isConflict());
+        } finally {
+            jdbc.update("DELETE FROM app_user WHERE id = ?", lonely);
+        }
+        assertEquals(3, count(family));
     }
 
     private org.springframework.test.web.servlet.ResultActions purchase(String body) throws Exception {

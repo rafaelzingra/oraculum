@@ -6,7 +6,7 @@
 
 ## Summary
 
-Item fixo na lista e ciclo automático ao criar compra: sai o que não é fixo, fica o fixo como necessário.
+Item fixo na lista e ciclo ao criar compra ou pelo botão "Finish shopping": sai o que não é fixo, fica o fixo como necessário.
 
 ## Technical Context
 
@@ -14,7 +14,7 @@ Item fixo na lista e ciclo automático ao criar compra: sai o que não é fixo, 
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: PostgreSQL, uma coluna nova em `shopping_list_item` (`schema.sql` idempotente).
+**Storage**: PostgreSQL, uma coluna nova em `shopping_list_item` (migration Flyway `V2__shopping_list_item_fixed.sql`, Feature 022).
 
 **Testing**: JUnit de integração no backend; Playwright com mocks e com backend real.
 
@@ -24,7 +24,7 @@ Item fixo na lista e ciclo automático ao criar compra: sai o que não é fixo, 
 
 ## Constitution Check
 
-- **Simplicidade e reutilização — PASS**: reaproveita padrões da 012 (mutações, estados de resultado) e a transação de `PurchaseService.create`; um endpoint e uma coluna.
+- **Simplicidade e reutilização — PASS**: reaproveita padrões da 012 (mutações, estados de resultado) e a transação de `PurchaseService.create`; dois endpoints e uma coluna.
 - **Segurança — PASS**: isolamento por família em toda consulta; sem dado sensível novo.
 - **Produto e escopo — PASS**: segue a Spec e o Grill; nada de várias listas, quantidades ou sugestões.
 - **Custo — PASS**: sem serviço novo.
@@ -34,11 +34,11 @@ Item fixo na lista e ciclo automático ao criar compra: sai o que não é fixo, 
 
 ### Etapa 1 — Backend (US1, US2)
 
-Coluna e marcação, depois o ciclo em `create` ([Solutions](solutions.md#decisões-técnicas)), com testes de integração.
+Coluna e marcação, depois o ciclo em `create` e no endpoint de finalização ([Solutions](solutions.md#decisões-técnicas)), com testes de integração.
 
 ### Etapa 2 — Frontend (US1, US3)
 
-Tipo, serviço e UI de fixo; atualização dos mocks.
+Tipo, serviço e UI de fixo; botão "Finish shopping" com confirmação; atualização dos mocks.
 
 ### Etapa 3 — Validação e entrega
 

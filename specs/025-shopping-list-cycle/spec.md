@@ -4,18 +4,18 @@
 
 **Created**: 2026-12-13
 
-**Status**: Approved (decisões do Grill incorporadas no modo autônomo, a revisar pelo Rafael)
+**Status**: Approved (decisões do Grill do modo autônomo; Q1 revisto pelo Rafael em 2026-12-13: botão "Finish shopping")
 
 **Input**: Feature 025 do Product Vision: ao finalizar a compra, a lista é zerada mantendo só os itens fixos; itens podem ser adicionados à mão a qualquer momento.
 
 ## Contexto e Limites
 
-A lista da 012 é única por família, mas não conversa com a compra: depois de comprar, a pessoa remove item a item e remonta o que se repete (arroz, óleo, papel higiênico). Esta feature fecha o ciclo: itens podem ser marcados como **fixos** e, quando uma compra é registrada, a lista é zerada, ficando só os fixos, de volta ao status necessário.
+A lista da 012 é única por família, mas não conversa com a compra: depois de comprar, a pessoa remove item a item e remonta o que se repete (arroz, óleo, papel higiênico). Esta feature fecha o ciclo: itens podem ser marcados como **fixos** e, quando uma compra é registrada ou a pessoa finaliza a compra pelo botão, a lista é zerada, ficando só os fixos, de volta ao status necessário.
 
 ### Decisões de Escopo
 
 - **Lista única da família, usada sempre** (Product Vision). Nada de seletor "Lista da Semana" nem "Nova lista" do mock.
-- **Finalizar a compra = registrar uma compra** (Grill Q1): a criação de compra da 014/017 dispara o ciclo, na mesma transação. Editar ou excluir compra (020) não mexe na lista.
+- **Finalizar a compra** (Grill Q1): a criação de compra da 014/017 dispara o ciclo, na mesma transação; o botão "Finish shopping" da lista dispara o mesmo ciclo sem registrar compra (cupom perdido ou não pedido). Editar ou excluir compra (020) não mexe na lista.
 - **Zerar** (Grill Q2): todo item não fixo sai da lista, necessário ou concluído; os fixos permanecem e voltam a "necessário".
 - **Fixo** (Grill Q3): marca por item, ligada e desligada a qualquer momento, por ação própria; item novo nasce não fixo.
 - **Adição manual**: continua como na 012 (produto do catálogo, sem duplicar), a qualquer momento. Criar produto novo pela lista segue fora.
@@ -52,6 +52,20 @@ Como usuário, quero que a lista se prepare sozinha depois da compra, para só t
 5. **Given** a edição ou exclusão de uma compra, **Then** a lista não muda.
 6. **Given** duas famílias, **When** uma registra compra, **Then** a lista da outra não muda.
 
+### User Story 4 - Finalizar a compra sem registrá-la (Priority: P1)
+
+Como usuário, quero finalizar a compra pela lista quando não tenho o cupom nem vou lançar a compra, para a lista não ficar presa.
+
+**Independent Test**: com itens fixos e não fixos, acionar "Finish shopping", confirmar e consultar a lista e as compras.
+
+**Acceptance Scenarios**:
+
+1. **Given** itens não fixos e fixos, **When** a pessoa aciona "Finish shopping" e confirma, **Then** os não fixos saem, os fixos ficam como "necessário" e nenhuma compra é criada.
+2. **Given** a confirmação aberta, **When** a pessoa escolhe "Keep shopping", **Then** nada muda.
+3. **Given** a lista vazia, **Then** o botão não aparece.
+4. **Given** resultado desconhecido, **Then** a interface informa e reconsulta a lista, sem repetir (padrão da 012).
+5. **Given** duas famílias, **When** uma finaliza, **Then** a lista da outra não muda.
+
 ### User Story 3 - Adicionar itens à mão a qualquer momento (Priority: P2)
 
 Como usuário, quero adicionar itens na lista antes, durante ou depois do ciclo.
@@ -71,7 +85,7 @@ Como usuário, quero adicionar itens na lista antes, durante ou depois do ciclo.
 ## Interface
 
 - **Tela de referência**: `docs/ui/mocks/shopping_list.png`, só a lista única (sem seletor "Lista da Semana", "Nova lista", barra de progresso nem arrastar). Segue `docs/ui-guidelines.md`.
-- **Ações principais**: adicionar item, marcar ou desmarcar fixo, concluir, remover (existentes).
+- **Ações principais**: adicionar item, marcar ou desmarcar fixo, concluir, remover (existentes) e "Finish shopping", com confirmação na própria lista ("Finish" / "Keep shopping").
 - **Estados**: selo "Fixed" no item; ação "Mark as fixed" / "Remove fixed mark" com `aria-pressed`; textos em inglês; resultados no padrão da 012 (sucesso, rejeição, desconhecido).
 - **Celular**: a partir de 360 px, a ação cabe no menu "More" já existente da 021 ou ao lado do status, alvos de 44 px, sem rolagem horizontal.
 
@@ -86,16 +100,17 @@ Como usuário, quero adicionar itens na lista antes, durante ou depois do ciclo.
 - **FR-005**: Editar ou excluir compra NÃO DEVE alterar a lista.
 - **FR-006**: A adição manual DEVE seguir a 012 e funcionar a qualquer momento, sem duplicar; item adicionado nasce não fixo.
 - **FR-007**: O ciclo NÃO DEVE afetar a lista de outra família, o catálogo nem as compras.
+- **FR-009**: A lista DEVE oferecer "Finish shopping", com confirmação, que executa o mesmo ciclo da FR-003 sem criar compra, com autenticação, família e isolamento como a 012.
 - **FR-008**: Esta feature NÃO DEVE criar várias listas, listas por mercado, quantidades, sugestões automáticas ou histórico da lista.
 
 ### Key Entities
 
 - **Item da lista** (012): ganha o indicador fixo.
-- **Ciclo da lista**: efeito de uma compra criada sobre a lista da família, sem entidade própria.
+- **Ciclo da lista**: efeito de uma compra criada, ou do "Finish shopping", sobre a lista da família, sem entidade própria.
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: Em 100% dos cenários avaliados, após uma compra criada a lista contém exatamente os itens fixos, todos necessários.
+- **SC-001**: Em 100% dos cenários avaliados, após uma compra criada ou um "Finish shopping" a lista contém exatamente os itens fixos, todos necessários.
 - **SC-002**: Em 100% das compras rejeitadas, a lista fica igual.
 - **SC-003**: O estado fixo persiste após reconsulta e nunca vaza entre famílias.
 - **SC-004**: O fluxo roda a 360 px, sem rolagem horizontal.

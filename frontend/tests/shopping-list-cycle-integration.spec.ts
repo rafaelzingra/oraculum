@@ -46,3 +46,30 @@ test('keeps only the fixed item after a purchase and readds without duplicating'
   expect(milkAdd.status()).toBe(201)
   expect((await milkAdd.json()).fixed).toBe(false)
 })
+
+test('finishes shopping from the button without registering a purchase', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const email = `finish-${crypto.randomUUID()}@example.test`
+  expect((await page.request.post('/auth/register', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.post('/auth/login', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.post('/families', { data: { name: 'Finish family' } })).ok()).toBe(true)
+  const rice = await created(page, '/families/me/products', { name: 'Rice', category: 'pantry_staples', unit: 'quilograma' })
+  const milk = await created(page, '/families/me/products', { name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' })
+  const riceItem = await created(page, '/families/me/shopping-list/items', { productId: rice })
+  await created(page, '/families/me/shopping-list/items', { productId: milk })
+  expect((await page.request.patch(`/families/me/shopping-list/items/${riceItem}/fixed`, { data: { fixed: true } })).status()).toBe(200)
+  expect((await page.request.patch(`/families/me/shopping-list/items/${riceItem}/status`, { data: { status: 'completed' } })).status()).toBe(200)
+
+  await page.goto('/')
+  await openShopping(page)
+  await page.getByRole('button', { name: 'Finish shopping' }).click()
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await expect(page.getByText('Shopping finished. Fixed items are needed again.')).toBeVisible()
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByText('Rice')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Completed items' }).getByText('No completed items.')).toBeVisible()
+
+  const list = await (await page.request.get('/families/me/shopping-list')).json()
+  expect(list).toEqual([expect.objectContaining({ id: riceItem, status: 'necessary', fixed: true })])
+  expect(await (await page.request.get('/families/me/purchases')).json()).toEqual([])
+})

@@ -94,6 +94,22 @@ public class ShoppingListController {
         }
     }
 
+    /** Finaliza a compra sem registrá-la (Grill Q1): mesmo ciclo da criação de compra; devolve a lista resultante. */
+    @PostMapping("/finish")
+    public ResponseEntity<?> finish(Authentication authentication, HttpServletRequest request,
+                                    @RequestBody(required = false) JsonNode body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!request.getParameterMap().isEmpty() || body != null) {
+            return rejected(HttpStatus.BAD_REQUEST, "A finalização não aceita dados.");
+        }
+        try {
+            return ResponseEntity.ok(shoppingList.finish(userId).stream().map(this::response).toList());
+        } catch (FamilyOperationException exception) {
+            return rejected(status(exception), exception.getMessage());
+        }
+    }
+
     @DeleteMapping("/items/{itemId}")
     public ResponseEntity<?> remove(Authentication authentication, HttpServletRequest request,
                                     @PathVariable String itemId) {
