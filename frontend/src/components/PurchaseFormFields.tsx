@@ -56,7 +56,7 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
         </select>
       </label>
       {draft.items.map((entry, index) => (
-        <div className="form" key={index}>
+        <div className="form purchase-item-card" key={index}>
           <label className="field"><span>{label(`Purchase product ${index + 1}`)}</span>
             <select value={entry.productId}
               onChange={(event) => changeItem(index, { productId: event.target.value, unitChangedTo: undefined })}>

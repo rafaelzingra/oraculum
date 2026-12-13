@@ -224,3 +224,12 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .application-content:has(.receipt-fab) { padding-bottom: calc(72px + 48px + 1.5rem + env(safe-area-inset-bottom)); }
 }
 
+/* Feature 021: registro de compra em uma coluna e "Purchases" em cartões (Grill Q5). */
+@media (max-width: 720px) {
+  .purchase-item-card { padding: .9rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-background); min-width: 0; }
+  .purchase-item-card .button, #register-purchase .button { min-height: 44px; }
+  #register-purchase .form-actions { flex-direction: column; }
+  .purchase-item { overflow-wrap: anywhere; }
+  .purchase-summary strong:first-child { flex-basis: 100%; font-size: 1.05rem; }
+  .purchase-item ul { padding-left: .9rem; }
+}
