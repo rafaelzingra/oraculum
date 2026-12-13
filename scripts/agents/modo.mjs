@@ -34,6 +34,12 @@ function git(args, cwd = root) {
   return result.stdout.trim()
 }
 
+// No Windows o "claude" pode ser um .cmd (instalação via npm), que só roda pelo shell. Com shell, o Node quer a linha
+// inteira numa string (DEP0190); os argumentos daqui não têm espaço nem aspas, então juntar com espaço basta.
+function claude(args, options, run = spawn) {
+  return windows ? run(['claude', ...args].join(' '), { ...options, shell: true }) : run('claude', args, options)
+}
+
 function alive(pid) {
   if (!pid) return false
   try {
@@ -145,8 +151,9 @@ function runFeature(feature, state) {
     .replaceAll('{{SLUG}}', feature.slug)
     .replaceAll('{{DATA}}', today)
   mkdirSync(join(work, 'logs'), { recursive: true })
-  const out = openSync(join(work, 'logs', `${today}-${feature.id}.json`), 'a')
-  const args = ['-p', '--model', 'sonnet', '--permission-mode', 'auto', '--max-turns', '200', '--output-format', 'json',
+  // stream-json grava cada passo enquanto a sessão roda (json só gravaria no fim).
+  const out = openSync(join(work, 'logs', `${today}-${feature.id}.jsonl`), 'a')
+  const args = ['-p', '--model', 'sonnet', '--permission-mode', 'auto', '--max-turns', '200', '--output-format', 'stream-json', '--verbose',
     '--settings', '.agents/settings.json', '--agents', '.agents/agentes.json']
   const env = {
     ...process.env,
@@ -156,7 +163,7 @@ function runFeature(feature, state) {
     CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS: String(6 * 60 * 60 * 1000),
   }
   return new Promise((resolvePromise) => {
-    const child = spawn('claude', args, { cwd: worktree, env, stdio: ['pipe', out, out], shell: windows, windowsHide: true })
+    const child = claude(args, { cwd: worktree, env, stdio: ['pipe', out, out], windowsHide: true })
     state.claudePid = child.pid
     writeJson(stateFile, state)
     const timer = setTimeout(() => kill(child.pid), featureTimeoutMs)
@@ -289,7 +296,7 @@ function liga() {
     console.log(`O modo autônomo já está ligado${state.atual ? `, trabalhando na ${state.atual.id}` : ''}.`)
     return
   }
-  const check = spawnSync('claude', ['--version'], { encoding: 'utf8', shell: windows })
+  const check = claude(['--version'], { encoding: 'utf8' }, spawnSync)
   if (check.status !== 0) {
     console.error('Não achei o comando "claude" no PATH. Instale o Claude Code CLI e tente de novo.')
     process.exit(1)

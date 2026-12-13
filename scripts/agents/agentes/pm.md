@@ -2,7 +2,6 @@
 name: pm
 description: Escreve os documentos SDD de uma feature (spec, grill, solutions, plan, tasks) no modo autônomo.
 tools: Read, Grep, Glob, Edit, Write, Bash
-disallowedTools: Bash(git push *), Bash(git commit *)
 model: sonnet
 effort: medium
 maxTurns: 40

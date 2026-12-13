@@ -16,6 +16,7 @@
       "Bash(git push * +*)",
       "Bash(git merge *)",
       "Bash(git rebase *)",
+      "Bash(git reset *)",
       "Bash(gh pr merge*)",
       "Bash(gh pr review*)",
       "Bash(gh pr close*)",
@@ -35,18 +36,7 @@
       "Edit(/docs/agents/**)",
       "Edit(/CLAUDE.md)",
       "Edit(/.claude/**)",
-      "Edit(/scripts/agents/**)",
-      "Write(/docs/ai-handbook.md)",
-      "Write(/docs/workflow.md)",
-      "Write(/docs/product-vision.md)",
-      "Write(/docs/project-constitution.md)",
-      "Write(/docs/architecture-vision.md)",
-      "Write(/docs/context-policy.md)",
-      "Write(/docs/adr/**)",
-      "Write(/docs/agents/**)",
-      "Write(/CLAUDE.md)",
-      "Write(/.claude/**)",
-      "Write(/scripts/agents/**)"
+      "Edit(/scripts/agents/**)"
     ]
   }
 }
