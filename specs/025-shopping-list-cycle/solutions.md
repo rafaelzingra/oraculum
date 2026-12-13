@@ -44,11 +44,12 @@ Base `/families/me/shopping-list`, autenticado, com família. Erros no formato d
 - `types/shoppingList.ts`: `fixed: boolean` e `isShoppingListItem` validando-o.
 - `services/shoppingList.ts`: `updateShoppingListItemFixed(id, fixed)`, mesmo tratamento de sucesso, rejeição e desconhecido de `updateShoppingListItemStatus`.
 - `ShoppingList.tsx`: em cada item, selo "Fixed" quando `fixed`; botão "Mark as fixed" / "Remove fixed mark" (`aria-pressed`, `aria-label` com o nome do item) com `runMutation` e `recoverList` como as demais. No celular, vive ao lado do status ou no menu "More" da 021; alvos de 44 px; `App.css` só se faltar estilo.
+- **Recarga após compra**: criar compra encerra o ciclo no servidor, então a lista em tela fica velha. `PurchaseRegistration.tsx` ganha `onListChanged`, chamado após criar compra manual com sucesso, após resultado desconhecido (depois da reconsulta das compras) e após importação de cupom (`ReceiptImport`). `ShoppingPage.tsx` mantém `listVersion` e usa-o na `key` de `ShoppingList`, que remonta e recarrega a lista do servidor.
 
 ## Validação
 
 - **Backend (integração)** `ShoppingListCycleIntegrationTest`: `fixed` padrão falso e persistência; PATCH fixed (200, idempotente, 400, 401, 409 de outra família); compra por POST remove não fixos (necessários e concluídos) e mantém fixos como necessários; compra rejeitada (validação) não altera a lista; lista vazia sem erro; compra com cupom (`accessKey` e `newProducts`) aciona o ciclo; `PUT` e `DELETE` de compra não alteram; isolamento entre famílias. Ajustar os testes existentes de `ShoppingList*` e de contrato que comparam o JSON do item.
-- **Playwright com mocks** `frontend/tests/shopping-list-cycle.spec.ts` (360 px): selo e alternância de fixo, resultado desconhecido com reconsulta sem repetir, rejeição, sem rolagem horizontal, alvos de 44 px. Atualizar os mocks de lista (`helpers.ts` e specs que montam itens) para incluir `fixed`.
+- **Playwright com mocks** `frontend/tests/shopping-list-cycle.spec.ts` (360 px): selo e alternância de fixo, resultado desconhecido com reconsulta sem repetir, rejeição, recarga da lista após registrar compra pela UI (sucesso e resultado desconhecido), sem rolagem horizontal, alvos de 44 px. Atualizar os mocks de lista (`helpers.ts` e specs que montam itens) para incluir `fixed`.
 - **Backend real** (Playwright de integração, padrão `purchase-management-integration.spec.ts`): adicionar itens, fixar um, registrar compra pela API, abrir a lista e ver só o fixo.
 
 ## Alternativas

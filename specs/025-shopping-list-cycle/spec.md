@@ -103,4 +103,4 @@ Como usuário, quero adicionar itens na lista antes, durante ou depois do ciclo.
 ## Assumptions
 
 - As Features 012, 014, 017, 020 e 021 estão em `develop`.
-- Reconsultar a lista ao abrir a tela basta para refletir o ciclo; a lista é carregada ao montar a tela da 012.
+- A tela de compras e a lista convivem na mesma página, então reconsultar ao abrir não basta: após criar compra (manual, cupom ou resultado desconhecido) a lista em tela é recarregada do servidor.

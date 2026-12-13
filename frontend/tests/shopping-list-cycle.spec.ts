@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { expect, test, type Page, type Route } from '@playwright/test'
+import { openShopping, withSummary } from './helpers'
 
 test.use({ viewport: { width: 360, height: 740 } })
 
@@ -85,4 +85,47 @@ test('keeps the item unfixed when the change is rejected', async ({ page }) => {
   await page.getByRole('button', { name: 'Mark as fixed Milk' }).click()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Fixed', { exact: true })).toHaveCount(0)
   await noHorizontalScroll(page)
+})
+
+const storeId = '00000000-0000-4000-8000-000000000001'
+const store = { id: storeId, name: 'Market' }
+
+async function registerFlow(page: Page, createResponse: (route: Route) => Promise<void>) {
+  let purchased = false
+  let listReads = 0
+  await authenticatedFamily(page)
+  await page.route('**/families/me/stores', (route) => route.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list', (route) => {
+    listReads += 1
+    return route.fulfill({ json: purchased ? [listItem(true)] : [listItem(true), { ...listItem(false), id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Bread' }] })
+  })
+  await page.route('**/families/me/purchases', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] })
+    purchased = true
+    return createResponse(route)
+  })
+  await page.goto('/')
+  await openShopping(page)
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByText('Bread')).toBeVisible()
+  await page.getByLabel('Purchase date').fill('2026-01-01')
+  await page.getByLabel('Purchase store').selectOption(storeId)
+  await page.getByLabel('Purchase product 1').selectOption(productId)
+  await page.getByLabel('Quantity 1').fill('1')
+  await page.getByLabel('Unit price 1').fill('2,50')
+  await page.getByRole('button', { name: 'Register purchase' }).click()
+  await expect(needed.getByText('Bread')).toHaveCount(0)
+  await expect(needed.getByText('Milk')).toBeVisible()
+  expect(listReads).toBeGreaterThanOrEqual(2)
+}
+
+test('reloads the shopping list after registering a purchase', async ({ page }) => {
+  await registerFlow(page, (route) => route.fulfill({ status: 201, json: withSummary({
+    id: '00000000-0000-4000-8000-000000000003', date: '2026-01-01', store,
+    items: [{ product, quantity: '1.000', unitPrice: '2.50' }],
+  }) }))
+})
+
+test('reloads the shopping list after an unknown purchase result', async ({ page }) => {
+  await registerFlow(page, (route) => route.abort('failed'))
 })
