@@ -28,7 +28,7 @@
 
 - [x] T006 **Documentação**: seção "Migrations" em `docs/local-development.md` (comando, variáveis, nomes, regra de não editar aplicadas, endpoint direto) e ajuste da frase dos testes locais (FR-008).
 - [x] T007 **Validação manual**: banco local antigo com dados (sem `flyway_schema_history`) migrado sem perda, `FLYWAY_URL` para a 5433 sobrepondo o padrão (FR-003) e `docker compose up` em volume novo na ordem esperada ([Solutions, Validação](solutions.md#validação)); gates (Checkstyle, Spotless, unitários, integração, Playwright).
-- [ ] T008 **Status**: marcar a 022 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
+- [x] T008 **Status**: marcar a 022 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
 
 ## Dependências
 
