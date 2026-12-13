@@ -1,4 +1,4 @@
-import { isShoppingListItem, type ShoppingListItem, type ShoppingListStatus } from '../types/shoppingList'
+import { isShoppingListItem, isShoppingSuggestion, type ShoppingListItem, type ShoppingListStatus, type ShoppingSuggestion } from '../types/shoppingList'
 import { mutate } from './mutation'
 
 export async function listShoppingList(): Promise<
@@ -59,4 +59,24 @@ export function finishShopping() {
     (value): value is ShoppingListItem[] => Array.isArray(value) && value.every(isShoppingListItem)
       && value.every((item) => item.fixed && item.status === 'necessary'),
     'Shopping finished. Fixed items are needed again.')
+}
+
+export async function fetchSuggestions(): Promise<
+  { ok: true; suggestions: ShoppingSuggestion[] } | { ok: false; message: string }
+> {
+  try {
+    const response = await fetch('/families/me/shopping-list/suggestions')
+    if (!response.ok) return { ok: false, message: 'Could not load suggestions.' }
+    const suggestions: unknown = await response.json()
+    if (Array.isArray(suggestions) && suggestions.every(isShoppingSuggestion)) return { ok: true, suggestions }
+    return { ok: false, message: 'Could not load suggestions.' }
+  } catch {
+    return { ok: false, message: 'Could not load suggestions.' }
+  }
+}
+
+/** "Remove" de uma sugestão (Feature 027): a dispensa vale até a próxima compra do produto. */
+export function dismissSuggestion(productId: string) {
+  return mutate(`/families/me/shopping-list/suggestions/${productId}/dismissal`, { method: 'PUT' },
+    (value): value is undefined => value === undefined, 'Suggestion removed.', 204)
 }

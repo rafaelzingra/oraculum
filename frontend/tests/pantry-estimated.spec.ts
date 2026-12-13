@@ -28,6 +28,7 @@ async function setup(page: Page, items: Item[], options: Options = {}): Promise<
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/pantry', (r) => (options.list ? options.list(r) : r.fulfill({ json: state.items })))
   await page.route('**/families/me/pantry/products/*/adjustment', (r) => {

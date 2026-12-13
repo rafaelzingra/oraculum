@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
-import { addShoppingListItem, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
+import { addShoppingListItem, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
-import type { ShoppingListItem, ShoppingListStatus } from '../types/shoppingList'
+import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion, SuggestionReason } from '../types/shoppingList'
 
 type Notice = { text: string; tone: MessageTone }
+const reasonLabels: Record<SuggestionReason, string> = { running_low: 'Running low', out_of_stock: 'Out of stock' }
 type ShoppingListProps = { products: Product[] }
 
 export function ShoppingList({ products }: ShoppingListProps) {
@@ -18,8 +19,12 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   /** Confirmação de "Finish shopping" aberta: o ciclo tira da lista tudo o que não é fixo. */
   const [confirmingFinish, setConfirmingFinish] = useState(false)
+  /** Sugestões da despensa (Feature 027): a falha da carga só afeta a seção. */
+  const [suggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
+  const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const pending = useRef(false)
   const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
+  const initialSuggestions = useRef<ReturnType<typeof fetchSuggestions> | null>(null)
 
   useEffect(() => {
     let active = true
@@ -29,6 +34,12 @@ export function ShoppingList({ products }: ShoppingListProps) {
       if (current.ok) setItems(current.items)
       else setLoadError(current.message)
       setLoading(false)
+    })
+    if (!initialSuggestions.current) initialSuggestions.current = fetchSuggestions()
+    void initialSuggestions.current.then((current) => {
+      if (!active) return
+      if (current.ok) setSuggestions(current.suggestions)
+      else setSuggestionError(current.message)
     })
     return () => { active = false }
   }, [])
@@ -127,6 +138,26 @@ export function ShoppingList({ products }: ShoppingListProps) {
     document.getElementById(`item-more-${item.id}`)?.focus()
   }
 
+  function renderSuggestions() {
+    if (suggestionError) return <Message tone="error">{suggestionError}</Message>
+    if (suggestions.length === 0) return null
+    return (
+      <section aria-label="Suggested items" className="suggestions">
+        <h3>Suggested</h3>
+        <p className="subtitle">Suggested from your pantry. It can be wrong.</p>
+        <List>
+          {suggestions.map((suggestion) => (
+            <ListItem key={suggestion.productId} className="suggestion-item">
+              <strong>{suggestion.name}</strong>
+              <span>{categoryLabel(suggestion.category)} — {suggestion.unit}</span>
+              <span className={`pantry-status pantry-status--${suggestion.reason}`}>{reasonLabels[suggestion.reason]}</span>
+            </ListItem>
+          ))}
+        </List>
+      </section>
+    )
+  }
+
   function renderItems(status: ShoppingListStatus, title: string) {
     const matchingItems = items.filter((item) => item.status === status)
     return (
@@ -194,6 +225,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
       </form>
       {loading ? <Message>Loading shopping list...</Message> : (
         <>
+          {renderSuggestions()}
           {loadError && <Message tone="error">{loadError}</Message>}
           {!loadError && items.length === 0 ? <EmptyState>No shopping list items yet.</EmptyState> : (
             !loadError && <>{renderItems('necessary', 'Needed')}{renderItems('completed', 'Completed')}</>

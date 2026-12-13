@@ -14,6 +14,7 @@ async function setup(page: Page) {
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [product] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
 }
 
