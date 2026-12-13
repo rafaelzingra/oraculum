@@ -255,6 +255,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
+| 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
 | 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
 
