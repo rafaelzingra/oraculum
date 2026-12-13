@@ -13,3 +13,9 @@ Rodada 1. Achados:
 ## 2026-12-13 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Arquiteto (feita pelo PM). Achado 1 aceito: a migration `V4` (tabela `shopping_suggestion_dismissal`) passou para a T001, que precisa dela no filtro de vigência do `GET`. A T003 ficou só com o `PUT .../dismissal` e a gravação da vigência. "Dependências" ajustada (T001 antes de T002 e T003).
+
+## 2026-12-13 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 91f7fae
+
+Rodada 2. O achado 1 da rodada 1 foi corrigido (V4 na T001, dependências ajustadas). Sem novos achados.
