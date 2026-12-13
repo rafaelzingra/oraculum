@@ -19,3 +19,12 @@ Resposta à rodada 1 do Arquiteto (feita pelo PM). Achado 1 aceito: a migration 
 Status: PASS · etapa: solutions-plan-tasks · commit: 91f7fae
 
 Rodada 2. O achado 1 da rodada 1 foi corrigido (V4 na T001, dependências ajustadas). Sem novos achados.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 62dfb3d
+
+Rodada 1. Achados:
+
+1. `frontend/src/components/ShoppingList.tsx` (`addItem`, `changeStatus`, `removeItem`): as sugestões só são reconsultadas depois de Keep, Remove e Finish shopping. Produto adicionado pelo formulário continua em "Suggested" (contradiz US1.4), e item removido da lista que ainda está acabando só volta a ser sugerido após recarregar. Pedido: chamar `refreshSuggestions()` após sucesso ou resultado desconhecido em `addItem` e `removeItem`, com teste Playwright com mocks.
+2. `tasks.md` T007: desmarcada; exige editar `docs/product-vision.md`, vedado ao modo autônomo. Fica para o Rafael.
