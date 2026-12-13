@@ -29,3 +29,9 @@ Rodada 1. A T010 (linha da 036 no `docs/product-vision.md`) ficou fora da revis�
 ## 2026-12-13 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor: achado 1 aceito pela terceira saída. O teste foi renomeado para "confirms a draft already matched by barcode without a new product and rejects a repeated name" (a738f84), com comentário de que o GTIN ponta a ponta fica no Java (`ReceiptImportIntegrationTest`, `PurchaseIntegrationTest`). O solutions.md e a T009 registram a divergência: o rascunho segue simulado no Playwright porque o CI não alcança a SEFAZ.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: a738f84
+
+Rodada 2. Achado 1 resolvido (teste renomeado, divergência registrada no solutions.md e na T009; GTIN ponta a ponta coberto no Java). Sem achados novos. A T010 (linha da 036 em `docs/product-vision.md`) segue pendente por ser doc de governança.
