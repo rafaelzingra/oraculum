@@ -138,6 +138,7 @@ Por baixo, os comandos rodam `node scripts/agents/modo.mjs liga|desliga|status`,
 - **Decisões pelo recomendado.** Toda pergunta do Grill é decidida pela opção recomendada e registrada como `Decidido no modo autônomo (<data>), revisar`, com as alternativas. A seção "Modo autônomo" do PR lista essas decisões.
 - **Revisão enxuta.** Uma revisão do pacote de docs e uma do código, com no máximo 2 rodadas cada e uma contestação por achado. Os vereditos ficam no `review-notes.md` da feature, assinados como agente, no formato de status descrito em "Paradas para revisão".
 - **Travou, segue.** Se uma revisão não fechar em 2 rodadas, um gate ficar vermelho depois de 3 tentativas ou a feature precisar de algo que só o Rafael dá (conta, credencial, dado real, decisão que muda o objetivo), o PR sai em draft, a trava vai para o relatório e os agentes seguem para a próxima feature.
+- **Caiu, para.** Agentes e comandos rodam em primeiro plano, porque a sessão do orquestrador mata o que estiver em segundo plano quando termina. Se ainda assim uma execução cair e deixar no worktree arquivos sem commit ou commits sem push, o modo para sem apagar nada, e o relatório diz a branch e o que falta enviar, para o Rafael retomar a feature.
 
 ## O que os agentes nunca fazem
 

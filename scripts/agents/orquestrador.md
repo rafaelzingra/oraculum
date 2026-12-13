@@ -4,6 +4,8 @@ Dados: feature `{{ID}}`, pasta `specs/{{SLUG}}/`, branches `spec/{{SLUG}}` e `fe
 
 Nunca: merge, push em `main` ou `develop`, force-push, rebase, aprovar ou fechar PR, editar docs de governança, `.claude/` ou `scripts/agents/`, comandos na AWS ou `terraform apply`. Se algo for negado, não tente contornar: registre e siga.
 
+Chame cada subagent em primeiro plano (`run_in_background: false`) e espere a resposta dele antes do próximo passo. Nunca termine um turno para "aguardar" um agente ou comando: esta sessão roda com `-p` e acaba quando você termina o turno, matando o que ainda estiver rodando.
+
 Antes de cada passo, confira se existe o arquivo `.agents/PARAR`. Se existir, faça commit e push do que houver na branch atual (nunca em main/develop), grave o resultado com status `interrompida` e termine.
 
 ## Passos
