@@ -11,7 +11,7 @@ const coffee = { id: '00000000-0000-4000-8000-000000000013', name: 'Coffee', cat
 const brownRice = { id: '00000000-0000-4000-8000-000000000014', name: 'Brown rice', category: 'pantry_staples', unit: 'unidade' }
 const products = [rice, banana, coffee, brownRice]
 
-type Item = { description: string; quantity: string; unit: string; unitPrice: string; suggestedProduct: typeof rice | null }
+type Item = { description: string; quantity: string; unit: string; unitPrice: string; suggestedProduct: typeof rice | null; matchSource?: 'description' | 'gtin' | 'similarity' }
 
 const items: Item[] = [
   { description: 'ARROZ TIPO 1 5KG', quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: null },

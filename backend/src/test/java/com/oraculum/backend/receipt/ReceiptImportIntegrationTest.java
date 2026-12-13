@@ -97,7 +97,13 @@ class ReceiptImportIntegrationTest {
                 .andExpect(jsonPath("$.items[1].quantity").value("1.2345"))
                 .andExpect(jsonPath("$.items[1].unit").value("KG"))
                 .andExpect(jsonPath("$.items[1].unitPrice").value("5.99"))
-                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].gtin").value("07890000000017"))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[1].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[1].matchSource").isEmpty())
+                .andExpect(jsonPath("$.items[1].gtin").isEmpty())
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
         assertEquals(0, count("purchase"));
         assertEquals(0, count("receipt_description_mapping"));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM store WHERE family_id = ? AND id <> ?",
@@ -129,6 +135,43 @@ class ReceiptImportIntegrationTest {
                 + item(beans, "1", "24.90", "ARROZ TIPO 1 5KG") + "]}").andExpect(status().isCreated());
         assertEquals(2, count("purchase"));
         assertEquals(beans, mapping("ARROZ TIPO 1 5KG"));
+    }
+
+    @Test
+    void linksByGtinWhenTheDescriptionIsUnknownAndKeepsFamiliesApart() throws Exception {
+        jdbc.update("INSERT INTO receipt_gtin_mapping (family_id, gtin, product_id) VALUES (?, ?, ?)",
+                family, "07890000000031", beans);
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), otherFamily, "Other", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct.id").value(beans.toString()))
+                .andExpect(jsonPath("$.items[2].matchSource").value("gtin"))
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
+        // A descrição vence o GTIN, e o GTIN continua devolvido para a confirmação associá-lo.
+        jdbc.update("INSERT INTO receipt_description_mapping (family_id, normalized_description, product_id) VALUES (?, ?, ?)",
+                family, "CAFE TORRADO 500G", rice);
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[2].matchSource").value("description"))
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[2].matchSource").isEmpty());
+    }
+
+    @Test
+    void linksBySimilarityOnlyWithASingleCandidateInTheSameFamily() throws Exception {
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty());
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), family, "Arroz tipo", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").isEmpty());
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
     }
 
     @Test

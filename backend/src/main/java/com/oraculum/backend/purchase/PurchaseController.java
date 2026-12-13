@@ -67,15 +67,16 @@ public class PurchaseController {
             }
             List<PurchaseService.ItemRequest> items = new ArrayList<>();
             for (JsonNode item : request.get("items")) {
-                if (!hasOnly(item, Set.of("quantity", "unitPrice"), Set.of("productId", "newProductKey", "receiptDescription"))
+                if (!hasOnly(item, Set.of("quantity", "unitPrice"), Set.of("productId", "newProductKey", "receiptDescription", "receiptGtin"))
                         || !allText(item, "quantity", "unitPrice") || !optionalText(item, "productId")
-                        || !optionalText(item, "newProductKey") || !optionalText(item, "receiptDescription")) {
+                        || !optionalText(item, "newProductKey") || !optionalText(item, "receiptDescription")
+                        || !optionalText(item, "receiptGtin")) {
                     return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
                 }
                 items.add(new PurchaseService.ItemRequest(
                         item.has("productId") ? parseId(item.get("productId").textValue()) : null,
                         text(item, "newProductKey"), item.get("quantity").textValue(), item.get("unitPrice").textValue(),
-                        text(item, "receiptDescription")));
+                        text(item, "receiptDescription"), text(item, "receiptGtin")));
             }
             var input = new PurchaseService.CreateRequest(request.get("date").textValue(),
                     request.has("storeId") ? parseId(request.get("storeId").textValue()) : null, newStoreName,

@@ -21,10 +21,18 @@ class SefazSpReceiptParserTest {
         assertEquals("MERCADO EXEMPLO LTDA", receipt.issuerName());
         assertEquals(LocalDate.of(2026, 12, 12), receipt.issueDate());
         assertEquals(4, receipt.items().size());
-        assertEquals(new SefazSpReceiptParser.Item("ARROZ TIPO 1 5KG", "1", "UN", "24.90"), receipt.items().get(0));
-        assertEquals(new SefazSpReceiptParser.Item("BANANA PRATA KG", "1.2345", "KG", "5.99"), receipt.items().get(1));
-        assertEquals(new SefazSpReceiptParser.Item("CAFE TORRADO 500G", "2", "PCT", "18.4567"), receipt.items().get(2));
+        assertEquals(new SefazSpReceiptParser.Item("ARROZ TIPO 1 5KG", "1", "UN", "24.90", "7890000000017"), receipt.items().get(0));
+        assertEquals(new SefazSpReceiptParser.Item("BANANA PRATA KG", "1.2345", "KG", "5.99", "2000000000022"), receipt.items().get(1));
+        assertEquals(new SefazSpReceiptParser.Item("CAFE TORRADO 500G", "2", "PCT", "18.4567", "7890000000031"), receipt.items().get(2));
         assertEquals("1024.90", receipt.items().get(3).unitPrice());
+    }
+
+    @Test
+    void readsTheItemCodeAndNeverFailsThePageBecauseOfIt() {
+        assertEquals("", parse(fixture.replace("(Código: 7890000000017 )", "")).items().get(0).code());
+        assertEquals("", parse(fixture.replace("Código: 7890000000017", "Código: ABC")).items().get(0).code());
+        assertEquals("7890000000017", parse(fixture.replace("Código: 7890000000017 ", "Código:7890000000017"))
+                .items().get(0).code());
     }
 
     @Test

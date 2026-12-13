@@ -269,6 +269,17 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .insight-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Feature 033: sugestões de receitas */
+.recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.recipe-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.recipe-badge { font-size: .85rem; font-weight: 700; }
+.recipe-badge--ready { color: var(--color-success-ink); }
+.recipe-badge--missing { color: var(--color-warning-ink); }
+.recipe-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.recipe-tabs .button, .recipe-card .button { min-height: 44px; }
+.recipe-detail { display: grid; gap: .4rem; min-width: 0; }
+.recipe-detail h2 { margin: .4rem 0 0; font-size: 1rem; }
+.recipe-detail ul, .recipe-detail ol { margin: 0; padding-left: 1.2rem; }
 /* Feature 027: sugestões de compra derivadas da despensa. */
 .suggestions { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--color-primary-dark); border-radius: 10px; background: var(--color-primary-soft); }
 .suggestions h3, .suggestions .subtitle { margin: 0; }

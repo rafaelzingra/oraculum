@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
-  significantWords, similarProducts, suggestCategory, suggestProductName, type SimilarCandidate,
+  nameKey, significantWords, similarProducts, suggestCategory, suggestProductName, type SimilarCandidate,
 } from '../src/services/receiptSuggestions'
 
 // Unitários do módulo de sugestões da 034 (Solutions, Validação): sem `page`, não abrem navegador.
@@ -95,5 +95,15 @@ test.describe('suggestCategory', () => {
 
   test('returns null without any match', () => {
     expect(suggestCategory('PRODUTO DIVERSO', [])).toBeNull()
+  })
+})
+
+test.describe('nameKey', () => {
+  test('ignores accents, case and repeated spaces like the backend NameKey', () => {
+    expect(nameKey('  Café   TORRADO ')).toBe('cafe torrado')
+    expect(nameKey('Feijão')).toBe(nameKey('feijao'))
+    expect(nameKey('A\u00a0\tB')).toBe('a b')
+    expect(nameKey('Arroz')).not.toBe(nameKey('Arroz integral'))
+    expect(nameKey('Leite')).not.toBe(nameKey('Leites'))
   })
 })
