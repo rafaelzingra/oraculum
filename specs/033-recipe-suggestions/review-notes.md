@@ -36,3 +36,9 @@ Os três achados corrigidos no commit 395ca88: busca só por nome (ingredientes 
 Status: PASS · etapa: implementacao · commit: 395ca88
 
 Rodada 2. Os três achados da rodada 1 estão corrigidos (busca só por nome, textos exatos da spec, Solutions coerente). Sem achados novos.
+
+## 2026-12-13 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 408e9c5
+
+Rodada 3, só o que mudou desde 395ca88: merge do develop com a 027 (`RecipeService` segue usando `PantryService.list` com o mesmo contrato; App.css mantém os blocos da 033 e da 027), texto do estado vazio no teste com backend real alinhado à spec, e Q1 do Grill confirmada pelo Rafael sem ADR. Sem achados.
