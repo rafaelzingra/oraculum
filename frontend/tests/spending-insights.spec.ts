@@ -1,0 +1,70 @@
+import { expect, test, type Page } from '@playwright/test'
+import { withSummary } from './helpers'
+
+const stores = [
+  { id: '00000000-0000-4000-8000-000000000001', name: 'Market' },
+  { id: '00000000-0000-4000-8000-000000000002', name: 'Market' },
+]
+const milk = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy', unit: 'litro' }
+
+let counter = 100
+function purchase(date: string, quantity: string, unitPrice: string, store = stores[0], product = milk) {
+  counter++
+  return withSummary({ id: `00000000-0000-4000-8000-000000000${counter}`, date, store, items: [{ product, quantity, unitPrice }] })
+}
+
+async function open(page: Page, purchases: unknown[] | number = [], hash = '#insights') {
+  const writes: string[] = []
+  await page.clock.setFixedTime(new Date('2026-03-15T12:00:00'))
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
+  await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
+  await page.route('**/families/me', (route) => route.fulfill({ json: { id: 'family', name: 'Family' } }))
+  await page.route('**/families/me/members', (route) => route.fulfill({ json: [] }))
+  await page.route('**/families/me/purchases', (route) => {
+    if (route.request().method() !== 'GET') writes.push(route.request().method())
+    return typeof purchases === 'number' ? route.fulfill({ status: purchases, body: '' }) : route.fulfill({ json: purchases })
+  })
+  await page.goto(`/${hash}`)
+  if (hash) await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible()
+  return writes
+}
+
+test('shows the month total and variation, and switches months', async ({ page }) => {
+  const writes = await open(page, [purchase('2026-02-10', '1.000', '100.00'), purchase('2026-03-10', '1.000', '150.00')])
+  await page.getByRole('button', { name: 'Previous month' }).click()
+  const card = page.locator('.insight-card').filter({ hasText: 'Total spent' })
+  await expect(card).toContainText('R$ 100,00')
+  await expect(card).toContainText('No purchases in the previous month.')
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await expect(card).toContainText('R$ 150,00')
+  await expect(card).toContainText('+50% vs previous month')
+  expect(writes).toEqual([])
+})
+
+test('shows the empty state without a purchase history', async ({ page }) => {
+  await open(page, [])
+  await expect(page.getByText('No purchases yet.')).toBeVisible()
+  await expect(page.getByText('R$ 0,00')).toHaveCount(0)
+})
+
+test('does not claim an empty history when loading fails', async ({ page }) => {
+  await open(page, 500)
+  await expect(page.getByText('Could not load purchases.')).toBeVisible()
+  await expect(page.getByText('No purchases yet.')).toHaveCount(0)
+})
+
+test('shows zero for a month without purchases', async ({ page }) => {
+  await open(page, [purchase('2026-03-10', '1.000', '150.00')])
+  await page.getByRole('button', { name: 'Previous month' }).click()
+  await page.getByRole('button', { name: 'Previous month' }).click()
+  await expect(page.getByText('No purchases in this month.')).toBeVisible()
+  await expect(page.locator('.insight-card').filter({ hasText: 'Total spent' })).toContainText('R$ 0,00')
+})
+
+test('navigates from the menu link', async ({ page }) => {
+  await open(page, [purchase('2026-03-10', '1.000', '150.00')], '')
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
+  await expect(page).toHaveURL(/#insights$/)
+  await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible()
+})

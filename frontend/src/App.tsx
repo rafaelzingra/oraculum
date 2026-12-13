@@ -5,6 +5,7 @@ import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
 import { PantryPage } from './pages/PantryPage'
 import { ShoppingPage } from './pages/ShoppingPage'
+import { InsightsPage } from './pages/InsightsPage'
 import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
@@ -26,10 +27,11 @@ function App() {
   const [pendingInvite, setPendingInvite] = useState<string | null>(() => capturePendingInvite())
   const [loginError] = useState(() => new URLSearchParams(window.location.search).get('federatedError'))
   const [family, setFamily] = useState<Family | null>(null)
-  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets'>(() =>
+  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets' | 'insights'>(() =>
     window.location.hash === '#shopping-list' ? 'shopping'
       : window.location.hash === '#pantry' ? 'pantry'
-        : window.location.hash === '#markets' ? 'markets' : 'family')
+        : window.location.hash === '#markets' ? 'markets'
+          : window.location.hash === '#insights' ? 'insights' : 'family')
   const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
@@ -343,6 +345,8 @@ function App() {
         <PantryPage key={family.id} />
       ) : activeView === 'markets' && family ? (
         <StorePage key={family.id} />
+      ) : activeView === 'insights' && family ? (
+        <InsightsPage key={family.id} />
       ) : (
         <FamilyPage
           family={family}

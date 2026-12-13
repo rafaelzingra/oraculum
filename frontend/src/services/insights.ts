@@ -34,7 +34,7 @@ export function currentMonth(now: Date = new Date()): string {
 export function shiftMonth(month: string, delta: number): string {
   const [year, number] = month.split('-').map(Number)
   const index = year * 12 + (number - 1) + delta
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`.replace(/^(\d{1,3})-/, (_, y: string) => `${y.padStart(4, '0')}-`)
+  return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
 }
 
 export function formatCents(cents: number): string {
@@ -59,4 +59,11 @@ export function buildInsights(purchases: Purchase[], month: string): Insights {
   const variationPercent = hasPrevious && previousTotalCents > 0
     ? Math.round(((totalCents - previousTotalCents) * 100) / previousTotalCents) : null
   return { month, previousMonth, hasPurchases: inMonth.length > 0, totalCents, previousTotalCents, variationPercent }
+}
+
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export function monthLabel(month: string): string {
+  const [year, number] = month.split('-').map(Number)
+  return `${monthNames[number - 1]} ${year}`
 }

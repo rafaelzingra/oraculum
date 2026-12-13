@@ -48,7 +48,7 @@ type ApplicationLayoutProps = {
   children: ReactNode
   email: string
   hasFamily: boolean
-  onNavigate: (view: 'family' | 'shopping' | 'pantry' | 'markets') => void
+  onNavigate: (view: 'family' | 'shopping' | 'pantry' | 'markets' | 'insights') => void
   onExpire: () => void
 }
 
@@ -58,6 +58,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     if (window.location.hash === '#shopping-list') return 'shopping'
     if (window.location.hash === '#pantry') return 'pantry'
     if (window.location.hash === '#markets') return 'markets'
+    if (window.location.hash === '#insights') return 'insights'
     return 'family'
   })
 
@@ -66,6 +67,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
       if (window.location.hash === '#shopping-list') setActiveSection('shopping')
       else if (window.location.hash === '#pantry') setActiveSection('pantry')
       else if (window.location.hash === '#markets') setActiveSection('markets')
+      else if (window.location.hash === '#insights') setActiveSection('insights')
       else setActiveSection('family')
     }
 
@@ -73,7 +75,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     return () => window.removeEventListener('hashchange', updateActiveSection)
   }, [])
 
-  function navigateToView(view: 'family' | 'shopping' | 'pantry' | 'markets', hash: string) {
+  function navigateToView(view: 'family' | 'shopping' | 'pantry' | 'markets' | 'insights', hash: string) {
     if (window.location.hash !== hash) window.history.pushState(null, '', hash)
     window.scrollTo(0, 0)
     setActiveSection(view)
@@ -110,7 +112,10 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             event.preventDefault()
             navigateToView('markets', '#markets')
           }}><Icon name="market" />Markets</a>}
-          <span className="navigation-unavailable" aria-disabled="true"><Icon name="insights" />Insights</span>
+          {hasFamily ? <a href="#insights" aria-current={activeSection === 'insights' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('insights', '#insights')
+          }}><Icon name="insights" />Insights</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="insights" />Insights</span>}
           <span className="navigation-unavailable" aria-disabled="true"><Icon name="calendar" />Calendar</span>
           <span className="navigation-unavailable" aria-disabled="true"><Icon name="recipes" />Recipes</span>
         </nav>
