@@ -24,7 +24,7 @@
 
 ## Phase 3: User Story 3 - Filtrar e resumir (Priority: P2)
 
-- [ ] T007 [US3] **Contadores e filtros** com "Showing M of N products" e "No products in this status."; testes com mocks.
+- [x] T007 [US3] **Contadores e filtros** com "Showing M of N products" e "No products in this status."; testes com mocks.
 
 ## Phase 4: Fechamento
 

@@ -132,3 +132,52 @@ test.describe('manual adjustment', () => {
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 })
+
+test.describe('counters and filters', () => {
+  const filterButton = (page: Page, name: string) =>
+    page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name, exact: true })
+  const counters = (page: Page) => page.getByLabel('Pantry summary')
+
+  test('shows the counters and filters by status with the showing line', async ({ page }) => {
+    await setup(page, [rice, beans, coffee, item(4, 'Salt', 'out_of_stock')])
+    await expect(counters(page)).toContainText('4Products')
+    await expect(counters(page)).toContainText('1Running low')
+    await expect(counters(page)).toContainText('2Out of stock')
+    await expect(page.getByText('Showing 4 of 4 products')).toBeVisible()
+
+    await filterButton(page, 'Out of stock').click()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByText('Showing 2 of 4 products')).toBeVisible()
+    await expect(filterButton(page, 'Out of stock')).toHaveAttribute('aria-pressed', 'true')
+
+    await filterButton(page, 'Running low').click()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(card(page, 'Beans')).toBeVisible()
+
+    await filterButton(page, 'All').click()
+    await expect(page.getByRole('listitem')).toHaveCount(4)
+  })
+
+  test('an empty filter says so and counters follow adjustments', async ({ page }) => {
+    await setup(page, [rice, beans])
+    await filterButton(page, 'Out of stock').click()
+    await expect(page.getByText('No products in this status.')).toBeVisible()
+    await expect(page.getByText('Showing 0 of 2 products')).toBeVisible()
+    await filterButton(page, 'All').click()
+    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
+    await expect(counters(page)).toContainText('1Out of stock')
+    await filterButton(page, 'Out of stock').click()
+    await expect(card(page, 'Rice')).toBeVisible()
+    await card(page, 'Rice').getByRole('button', { name: 'Still have' }).click()
+    await expect(page.getByText('No products in this status.')).toBeVisible()
+    await expect(counters(page)).toContainText('0Out of stock')
+  })
+
+  test('filters are at least 44 px tall and fit at 360 px', async ({ page }) => {
+    await setup(page, [rice, beans, coffee])
+    for (const button of await page.getByRole('group', { name: 'Filter by status' }).getByRole('button').all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+    expect(await noHorizontalScroll(page)).toBe(true)
+  })
+})
