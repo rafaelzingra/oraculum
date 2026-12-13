@@ -249,3 +249,22 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .pantry-status--out_of_stock { color: var(--color-error-ink); }
 .pantry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .pantry-actions .button { min-height: 44px; }
+
+/* Feature 032: insights de gastos */
+.month-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.month-selector .button { min-height: 44px; }
+.month-selector strong { flex: 1 1 8rem; text-align: center; }
+.insight-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.insight-card { gap: .35rem; overflow-wrap: anywhere; }
+.insight-label { color: var(--color-muted); font-size: .85rem; font-weight: 600; }
+.insight-value { font-size: 1.5rem; }
+.insight-note { color: var(--color-muted); font-size: .85rem; }
+.insight-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.insight-row { display: grid; gap: .3rem; min-width: 0; padding: .6rem 0; overflow-wrap: anywhere; }
+.insight-row-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
+.insight-bar { height: .6rem; border-radius: 999px; background: var(--color-border); overflow: hidden; }
+.insight-bar > span { display: block; height: 100%; background: var(--color-primary); }
+@media (min-width: 720px) {
+  .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
