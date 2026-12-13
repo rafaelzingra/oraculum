@@ -13,6 +13,7 @@ test('displays stored identities and repeated items', async ({ page }) => {
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [withSummary({
     id: purchaseId, date: '2026-01-01', store: { id: storeId, name: 'Market' },
@@ -35,6 +36,7 @@ test('distinguishes an empty purchase list from a failed query', async ({ page }
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
   await page.goto('/')
@@ -53,6 +55,7 @@ test('rejects a purchase list using invalid decimal transport syntax', async ({ 
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [withSummary({
     id: purchaseId, date: '2026-01-01', store: { id: storeId, name: 'Market' },

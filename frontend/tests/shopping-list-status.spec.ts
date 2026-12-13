@@ -17,6 +17,7 @@ async function authenticatedFamily(page: Page) {
 test('changes status in both directions and removes only the list item', async ({ page }) => {
   let item: ListItem | null = { ...product, id: itemId, productId, status: 'necessary', fixed: false }
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: item ? [item] : [] }))
   await page.route('**/families/me/shopping-list/items/*/status', async (route) => {
     if (!item) throw new Error('Expected the list item to exist before changing status.')
@@ -49,6 +50,7 @@ test('reconciles an unknown status result without retrying the mutation', async 
   let listReads = 0
   let statusUpdates = 0
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => {
     listReads += 1
     return route.fulfill({ json: [{ ...product, id: itemId, productId, status: currentStatus, fixed: false }] })

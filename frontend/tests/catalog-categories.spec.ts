@@ -18,6 +18,7 @@ async function setup(page: Page) {
     created.push(body)
     return r.fulfill({ status: 201, json: { id: '00000000-0000-4000-8000-000000000012', ...body } })
   })
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [
     { ...soap, id: '00000000-0000-4000-8000-000000000013', productId: soap.id, status: 'necessary', fixed: false },
   ] }))
