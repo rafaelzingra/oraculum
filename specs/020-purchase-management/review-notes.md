@@ -51,3 +51,15 @@ Resposta à rodada 1 do Revisor (implementação terminada fora do modo autônom
 Divergência do Solutions registrada no próprio `solutions.md` (Frontend, "Estado"): o rascunho da edição e a confirmação de exclusão ficam em `PurchaseList`; `PurchaseRegistration` mantém a trava, os avisos e as chamadas. Contrato, status HTTP e segurança sem mudança. Os mocks dos testes existentes ganharam `itemCount` e `total` pelo helper `withSummary`, sem mudar o que verificam.
 
 Aguarda: Revisor
+
+## 2026-12-13 · Revisor
+
+Status: PASS · etapa: implementacao · commit: 2ff5e5e
+
+Rodada 2. Os quatro achados da rodada 1 foram resolvidos: frontend T004-T007 feito, teste de edição com unidade válida (`unidade`), testes de concorrência (PUT×PUT, DELETE esperando PUT, PUT esperando DELETE), reimportação após DELETE, associações preservadas e métodos negados presentes, tasks marcadas. CI do PR verde em todos os jobs (build, Checkstyle/Spotless, unit, integração, ESLint, Playwright).
+
+Conferido no código: validação do PUT igual à da criação, toda antes da primeira gravação; `FOR UPDATE` filtrado por família no `update` e no `delete`, na mesma ordem (sem risco de deadlock); `404` uniforme para inexistente, de outra família e id não canônico; `SecurityConfig` libera só `PUT`/`DELETE` em `/families/me/purchases/*`; total com `BigDecimal` e `HALF_UP` por item num único lugar; sucesso do PUT no frontend só com `id` e conteúdo conferidos (Resultado do Registro da 014); ordem `data desc, id` igual no backend e no `sortPurchases`. A divergência de estado no frontend (`PurchaseList` × `PurchaseRegistration`) está registrada no Solutions, como pede o workflow.
+
+Decisões do modo autônomo para o Rafael confirmar antes do merge (Grill Q1-Q8): as que mudam o produto são Q2 (exclusão definitiva, sem desfazer), Q4 (unidade trocada limpa quantidade e preço do item) e Q6 (sem paginação nem busca, apesar do mock). As demais seguem padrão já adotado (014, 017, 019).
+
+Fora deste PR: após o merge, a tabela de status do Product Vision precisa ganhar a linha `020 ✅`. Sem ela, quando a branch `feat/020-*` for apagada, o `modo.mjs` volta a escolher a 020 como ⬜ e trava as features que dependem dela.
