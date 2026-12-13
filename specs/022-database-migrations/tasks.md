@@ -18,11 +18,11 @@
 ## Phase 2: User Story 2 - Banco existente preservado (Priority: P1)
 
 - [x] T003 [US2] **Auxiliar e testes de schema** (Plan, etapa 3): `TestMigrations` e adaptação dos `*SchemaIntegrationTest` para migrar o schema aleatório em vez de subir o backend; o teste do cenário 5 sobe o backend sem migrar ([Solutions, Testes](solutions.md#testes-q5)).
-- [ ] T004 [US2] **`MigrationIntegrationTest`**: cenários 1 e 2 (banco vazio; schema não vazio sem histórico com dados, baseline 0 e segunda execução sem efeito) e cenário 5 (backend em schema vazio não cria tabelas, US1-2/SC-003).
+- [x] T004 [US2] **`MigrationIntegrationTest`**: cenários 1 e 2 (banco vazio; schema não vazio sem histórico com dados, baseline 0 e segunda execução sem efeito) e cenário 5 (backend em schema vazio não cria tabelas, US1-2/SC-003).
 
 ## Phase 3: User Story 3 - Evoluir o schema por migration (Priority: P1)
 
-- [ ] T005 [US3] **Cenários 3 e 4** no `MigrationIntegrationTest`: `V2` de teste sobre dados e falha por checksum alterado.
+- [x] T005 [US3] **Cenários 3 e 4** no `MigrationIntegrationTest`: `V2` de teste sobre dados e falha por checksum alterado.
 
 ## Phase 4: Fechamento
 
