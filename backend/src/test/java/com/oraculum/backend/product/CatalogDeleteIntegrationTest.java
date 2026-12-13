@@ -1,7 +1,6 @@
 package com.oraculum.backend.product;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.reset;
@@ -12,12 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
-import com.oraculum.backend.pantry.PantryService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +23,6 @@ import org.springframework.test.web.servlet.ResultActions;
 class CatalogDeleteIntegrationTest extends CatalogIntegrationSupport {
     @SpyBean ProductRepository productRepository;
     @Autowired ProductService productService;
-    @Autowired PantryService pantryService;
 
     @AfterEach
     void resetSpy() {
@@ -73,29 +66,22 @@ class CatalogDeleteIntegrationTest extends CatalogIntegrationSupport {
         deleteProduct(user, bought).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IN_USE"))
                 .andExpect(jsonPath("$.usage.purchases").value(2))
-                .andExpect(jsonPath("$.usage.pantry").value(false))
+                .andExpect(jsonPath("$.usage.pantry").doesNotExist())
                 .andExpect(jsonPath("$.usage.shoppingList").value(false));
-
-        String stocked = product(user, "Stocked", "other", "unidade");
-        pantry(stocked);
-        deleteProduct(user, stocked).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.usage.purchases").value(0)).andExpect(jsonPath("$.usage.pantry").value(true));
 
         String listed = product(user, "Listed", "other", "unidade");
         listItem(listed);
         deleteProduct(user, listed).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.usage.shoppingList").value(true)).andExpect(jsonPath("$.usage.pantry").value(false));
+                .andExpect(jsonPath("$.usage.shoppingList").value(true)).andExpect(jsonPath("$.usage.purchases").value(0));
 
         String everywhere = product(user, "Everywhere", "other", "unidade");
         purchase(market, everywhere);
-        pantry(everywhere);
         listItem(everywhere);
         deleteProduct(user, everywhere).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.usage.purchases").value(1))
-                .andExpect(jsonPath("$.usage.pantry").value(true))
                 .andExpect(jsonPath("$.usage.shoppingList").value(true));
 
-        assertEquals(4, count("SELECT count(*) FROM product WHERE family_id = ?", family));
+        assertEquals(3, count("SELECT count(*) FROM product WHERE family_id = ?", family));
     }
 
     @Test
@@ -144,49 +130,12 @@ class CatalogDeleteIntegrationTest extends CatalogIntegrationSupport {
     @Test
     void aUseCreatedAfterTheCheckIsCaughtByTheForeignKey() throws Exception {
         String milk = product(user, "Milk", "other", "litro");
-        pantry(milk);
+        listItem(milk);
         doReturn(Map.of()).doCallRealMethod().when(productRepository).usage(any(), any());
         deleteProduct(user, milk).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IN_USE"))
-                .andExpect(jsonPath("$.usage.pantry").value(true));
+                .andExpect(jsonPath("$.usage.shoppingList").value(true));
         assertEquals(1, count("SELECT count(*) FROM product WHERE id = ?::uuid", milk));
     }
 
-    @Test
-    void deletingWhileAddingToThePantryNeverLeavesADanglingEntry() throws Exception {
-        for (int round = 0; round < 10; round++) {
-            String product = product(user, "Racing " + round, "other", "unidade");
-            UUID productId = UUID.fromString(product);
-            CyclicBarrier start = new CyclicBarrier(2);
-            ExecutorService pool = Executors.newFixedThreadPool(2);
-            try {
-                Future<String> deletion = pool.submit(() -> {
-                    start.await();
-                    try {
-                        productService.delete(user, productId);
-                        return "DELETED";
-                    } catch (CatalogException exception) {
-                        return "REFUSED";
-                    }
-                });
-                Future<Boolean> entry = pool.submit(() -> {
-                    start.await();
-                    try {
-                        pantryService.create(user, new PantryService.CreateRequest(productId, "1"));
-                        return true;
-                    } catch (RuntimeException exception) {
-                        return false;
-                    }
-                });
-                String deleted = deletion.get();
-                boolean added = entry.get();
-                int products = count("SELECT count(*) FROM product WHERE id = ?", productId);
-                int entries = count("SELECT count(*) FROM pantry_entry WHERE product_id = ?", productId);
-                assertTrue(deleted.equals("DELETED") ? !added && products == 0 && entries == 0
-                        : added && products == 1 && entries == 1, deleted + " " + added);
-            } finally {
-                pool.shutdownNow();
-            }
-        }
-    }
 }

@@ -20,7 +20,6 @@ class CatalogEditIntegrationTest extends CatalogIntegrationSupport {
         String market = store(user, "Marked");
         purchase(market, milk);
         listItem(milk);
-        pantry(milk);
 
         putProduct(user, milk, "{\"name\":\"  Whole milk \",\"category\":\"dairy_eggs_deli\",\"unit\":\"litro\"}")
                 .andExpect(status().isOk())
@@ -37,8 +36,6 @@ class CatalogEditIntegrationTest extends CatalogIntegrationSupport {
                 .andExpect(jsonPath("$[0].name").value("Whole milk")).andExpect(jsonPath("$[0].category").value("dairy_eggs_deli"));
         mockMvc.perform(as(user, get("/families/me/stores"))).andExpect(jsonPath("$[0].name").value("Market"));
         mockMvc.perform(as(user, get("/families/me/shopping-list")))
-                .andExpect(jsonPath("$[0].name").value("Whole milk")).andExpect(jsonPath("$[0].category").value("dairy_eggs_deli"));
-        mockMvc.perform(as(user, get("/families/me/pantry")))
                 .andExpect(jsonPath("$[0].name").value("Whole milk")).andExpect(jsonPath("$[0].category").value("dairy_eggs_deli"));
         mockMvc.perform(as(user, get("/families/me/purchases")))
                 .andExpect(jsonPath("$[0].store.name").value("Market"))
@@ -70,7 +67,7 @@ class CatalogEditIntegrationTest extends CatalogIntegrationSupport {
     }
 
     @Test
-    void unitChangesOnlyWithoutPantryEntries() throws Exception {
+    void unitChangesEvenWhenTheProductHasPurchases() throws Exception {
         String market = store(user, "Market");
         String rice = product(user, "Rice", "pantry_staples", "unidade");
         purchase(market, rice);
@@ -79,16 +76,6 @@ class CatalogEditIntegrationTest extends CatalogIntegrationSupport {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.unit").value("quilograma"));
         assertEquals("unidade", jdbc.queryForObject("SELECT unit FROM purchase_item WHERE product_id = ?::uuid", String.class, rice));
         mockMvc.perform(as(user, get("/families/me/purchases"))).andExpect(jsonPath("$[0].items[0].product.unit").value("unidade"));
-
-        String milk = product(user, "Milk", "dairy_eggs_deli", "litro");
-        pantry(milk);
-        putProduct(user, milk, "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"mililitro\"}")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("UNIT_IN_USE"))
-                .andExpect(jsonPath("$.error").isString());
-        assertEquals("Milk|dairy_eggs_deli|litro", row(milk));
-        putProduct(user, milk, "{\"name\":\"Whole milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"litro\"}")
-                .andExpect(status().isOk());
     }
 
     @Test
