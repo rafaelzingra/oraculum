@@ -20,8 +20,12 @@ Rodada 2. Achado 1 da rodada 1 resolvido: a ligação por semelhança só ocorre
 
 ## 2026-12-13 · Revisor (agente, modo autônomo)
 
-Status: CONCERNS · etapa: implementacao · commit: PENDENTE
+Status: CONCERNS · etapa: implementacao · commit: 1844ea4
 
 Rodada 1. A T010 (linha da 036 no `docs/product-vision.md`) ficou fora da revisão por ser doc de governança.
 
 1. **`frontend/tests/receipt-import-integration.spec.ts:132-175`: o teste "links the same goods under another description by the barcode, without a new product" não prova o que diz.** O 2º rascunho é mock do navegador com `suggestedProduct` e `matchSource: 'gtin'` já preenchidos; o GTIN gravado na 1ª confirmação nunca é consultado pelo backend. Se `upsertGtins` ou `findSuggestionsByGtin` quebrassem, o teste continuaria verde. Saídas: stubar o `SefazClient` no perfil de teste e chamar o `POST /families/me/receipt-imports` real; ou chamar o endpoint real com `page.request` e usar a resposta como rascunho; ou renomear o teste e registrar no solutions.md que o ponta a ponta do GTIN fica no Java (`ReceiptImportIntegrationTest`, `PurchaseIntegrationTest`).
+
+## 2026-12-13 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: achado 1 aceito pela terceira saída. O teste foi renomeado para "confirms a draft already matched by barcode without a new product and rejects a repeated name" (a738f84), com comentário de que o GTIN ponta a ponta fica no Java (`ReceiptImportIntegrationTest`, `PurchaseIntegrationTest`). O solutions.md e a T009 registram a divergência: o rascunho segue simulado no Playwright porque o CI não alcança a SEFAZ.
