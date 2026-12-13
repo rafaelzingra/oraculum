@@ -110,6 +110,9 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .receipt-reference { color: var(--color-muted); font-size: .85rem; }
 .receipt-badge { justify-self: start; padding: .15rem .55rem; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: .75rem; font-weight: 700; }
 .receipt-inline-form { display: grid; gap: .6rem; padding: .75rem; border: 1px dashed var(--color-secondary); border-radius: 8px; }
+.receipt-bulk { grid-auto-flow: row; }
+.receipt-bulk .button, .receipt-bulk select { min-height: 44px; }
+.receipt-bulk .button { white-space: normal; overflow-wrap: anywhere; }
 .receipt-toggle { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 600; cursor: pointer; }
 .receipt-toggle input { width: 22px; height: 22px; margin: 0; }
 .receipt-summary { margin: 0; font-weight: 600; }

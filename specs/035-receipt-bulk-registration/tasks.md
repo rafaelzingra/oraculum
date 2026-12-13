@@ -18,12 +18,12 @@
 
 ## Phase 2: User Story 2 - Corrigir em lote (Priority: P1)
 
-- [ ] T004 [US2] **Seleção e barra de lote** (Plan, etapa 2) em `ReceiptImport.tsx` e `App.css`: `selected`, "Select item N", "Select all shown", "Clear selection", "Bulk category", "Bulk unit", "Apply to N selected items", contagem de linhas sem quantidade ([Solutions, Estado de lote e filtro](solutions.md#estado-de-lote-e-filtro-q4-a-q7)).
+- [x] T004 [US2] **Seleção e barra de lote** (Plan, etapa 2) em `ReceiptImport.tsx` e `App.css`: `selected`, "Select item N", "Select all shown", "Clear selection", "Bulk category", "Bulk unit", "Apply to N selected items", contagem de linhas sem quantidade ([Solutions, Estado de lote e filtro](solutions.md#estado-de-lote-e-filtro-q4-a-q7)).
 - [ ] T005 [US2] **Teste da US2** no mesmo arquivo: lote de categoria e de unidade, grupo único, "Apply" desabilitado, seleção total e limpa, destaque dos campos vazios ao confirmar depois do lote de unidade (validação da 017) e fluxo manual com código desconhecido sem aviso.
 
 ## Phase 3: User Story 3 - Filtrar "Other" (Priority: P2)
 
-- [ ] T006 [US3] **Filtro "Show only items in Other"** com "Showing M of N items", "No items in Other." e limpeza da seleção ([Solutions](solutions.md#estado-de-lote-e-filtro-q4-a-q7)).
+- [x] T006 [US3] **Filtro "Show only items in Other"** com "Showing M of N items", "No items in Other." e limpeza da seleção ([Solutions](solutions.md#estado-de-lote-e-filtro-q4-a-q7)).
 - [ ] T007 [US3] **Teste da US3**: filtro, itens corrigidos saindo da vista, escondidos mantidos na compra enviada.
 
 ## Phase 4: Fechamento
