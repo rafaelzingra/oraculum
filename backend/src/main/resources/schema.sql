@@ -166,6 +166,8 @@ CREATE TABLE IF NOT EXISTS shopping_list_item (
         REFERENCES product(family_id, id)
 );
 
+ALTER TABLE shopping_list_item ADD COLUMN IF NOT EXISTS fixed BOOLEAN NOT NULL DEFAULT FALSE;
+
 CREATE TABLE IF NOT EXISTS federated_identity (
     provider VARCHAR(32) NOT NULL,
     provider_subject VARCHAR(255) NOT NULL,

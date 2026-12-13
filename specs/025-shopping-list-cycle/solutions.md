@@ -17,7 +17,7 @@ Base `/families/me/shopping-list`, autenticado, com família. Erros no formato d
   { "id": "uuid", "productId": "uuid", "name": "Rice", "category": "pantry_staples",
     "unit": "unit", "status": "necessary", "fixed": false }
   ```
-- **`PATCH /items/{itemId}/fixed`** (novo). Corpo `{"fixed": true}`: objeto com exatamente esse campo booleano, sem query string. Respostas: `200` com o item atualizado (idempotente: repetir o mesmo valor também dá 200); `400` corpo ou id inválido (`MUTATION_REJECTED`); `401` sem autenticação; `409` item inexistente ou de outra família ("Item da lista não encontrado."), como nas outras mutações da 012.
+- **`PATCH /items/{itemId}/fixed`** (novo). Corpo `{"fixed": true}`: objeto com exatamente esse campo booleano, sem query string. Respostas: `200` com o item atualizado (idempotente: repetir o mesmo valor também dá 200); `400` corpo ou id inválido (`MUTATION_REJECTED`); `403` sem autenticação (padrão da 012: o filtro de segurança nega sem cookie); `409` item inexistente ou de outra família ("Item da lista não encontrado."), como nas outras mutações da 012.
 - **`POST /families/me/purchases`** (014/017): contrato inalterado. Efeito colateral dentro da transação: o ciclo abaixo. `PUT` e `DELETE` de compra não mudam a lista.
 
 ## Decisões Técnicas

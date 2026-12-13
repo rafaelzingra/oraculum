@@ -74,6 +74,26 @@ public class ShoppingListController {
         }
     }
 
+    @PatchMapping("/items/{itemId}/fixed")
+    public ResponseEntity<?> updateFixed(Authentication authentication, HttpServletRequest request,
+                                         @PathVariable String itemId,
+                                         @RequestBody(required = false) JsonNode body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        UUID parsedItemId = parseUuid(itemId);
+        boolean valid = request.getParameterMap().isEmpty() && body != null && body.isObject()
+                && body.size() == 1 && body.has("fixed") && body.get("fixed").isBoolean();
+        if (parsedItemId == null || !valid) {
+            return rejected(HttpStatus.BAD_REQUEST, "Dados do item fixo inválidos.");
+        }
+        try {
+            return ResponseEntity.ok(response(
+                    shoppingList.updateFixed(userId, parsedItemId, body.get("fixed").booleanValue())));
+        } catch (FamilyOperationException exception) {
+            return rejected(status(exception), exception.getMessage());
+        }
+    }
+
     @DeleteMapping("/items/{itemId}")
     public ResponseEntity<?> remove(Authentication authentication, HttpServletRequest request,
                                     @PathVariable String itemId) {
@@ -135,6 +155,6 @@ public class ShoppingListController {
 
     private ShoppingListDtos.ItemResponse response(ShoppingListItem item) {
         return new ShoppingListDtos.ItemResponse(item.id().toString(), item.productId().toString(),
-                item.name(), item.category(), item.unit(), item.status().value());
+                item.name(), item.category(), item.unit(), item.status().value(), item.fixed());
     }
 }
