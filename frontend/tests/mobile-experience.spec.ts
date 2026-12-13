@@ -108,7 +108,7 @@ test.describe('US1: bottom navigation', () => {
       await expectTouchTarget(navLink(page, name))
     }
     await expect(navigation(page).getByText('Dashboard')).toBeHidden()
-    await expect(navigation(page).getByRole('link', { name: 'Family members' })).toBeHidden()
+    await expect(navigation(page).getByRole('link', { name: 'Family members' })).toHaveCount(0)
     await expect(navLink(page, 'Family')).toHaveAttribute('aria-current', 'page')
 
     const barTop = await topOf(bottomBar(page))

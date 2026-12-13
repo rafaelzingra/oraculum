@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InvitationScreen } from './components/InvitationScreen'
-import { Button, Field, Message, Panel, type MessageTone } from './components/Visual'
+import { Button, Field, Message, Panel } from './components/Visual'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
 import { PantryPage } from './pages/PantryPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
-import { getHealthStatus, type HealthStatus } from './services/health'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberName, updateMemberResponsible } from './services/member'
 import { startFederatedLogin } from './services/federatedAuth'
@@ -19,7 +18,6 @@ import type { Product } from './types/product'
 import './App.css'
 
 function App() {
-  const [health, setHealth] = useState<HealthStatus>('checking')
   const [checkingSession, setCheckingSession] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -86,9 +84,8 @@ function App() {
       const federatedError = new URLSearchParams(window.location.search).get('federatedError')
       if (federatedError) setMessage({ text: federatedError, tone: 'error' })
 
-      const [nextHealth, authStatus] = await Promise.all([getHealthStatus(), getCurrentUser()])
+      const authStatus = await getCurrentUser()
       if (cancelled) return
-      setHealth(nextHealth)
       setUser(authStatus.user ?? null)
       setCheckingSession(false)
       if (authStatus.user) await loadFamily(() => cancelled)
@@ -283,14 +280,6 @@ function App() {
     else if (result.outcome === 'unknown') await refreshMembers()
   }
 
-  const healthLabels: Record<HealthStatus, string> = {
-    checking: 'Checking local services',
-    healthy: 'Local environment healthy',
-    unhealthy: 'Backend or database unavailable',
-    unreachable: 'API unreachable',
-  }
-  const healthTone: MessageTone = health === 'healthy' ? 'success' : health === 'checking' ? 'info' : 'warning'
-  const healthStatus = <Message tone={healthTone}>{healthLabels[health]}</Message>
   const primary = members.find((member) => member.primary)
   const familyId = family?.id
   const updateProducts = useCallback((products: Product[]) => {
@@ -315,7 +304,6 @@ function App() {
           }}
           onDismiss={dismissInvite}
         />
-        {healthStatus}
       </PublicLayout>
     )
   }
@@ -342,7 +330,6 @@ function App() {
           )}
           {message && <Message tone={message.tone}>{message.text}</Message>}
         </Panel>
-        {healthStatus}
       </PublicLayout>
     )
   }
@@ -400,7 +387,6 @@ function App() {
           onRemoveMember={(member) => void runMemberMutation(() => handleRemoveMember(member))}
         />
       )}
-      <div className="health-status">{healthStatus}</div>
     </ApplicationLayout>
   )
 }
