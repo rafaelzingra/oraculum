@@ -59,7 +59,7 @@ Se a conta não puder entrar no plano flat-rate, o CloudFront pay-as-you-go cont
 
 Total esperado: perto de US$ 0. O que pode gerar centavos é storage do S3 acima do crédito e logs acima do grátis do CloudWatch. Um domínio próprio é opcional e cabe no teto (o domínio `*.cloudfront.net` já tem HTTPS).
 
-O Neon fica fora da AWS, mas continua sendo PostgreSQL: o código JDBC, o `schema.sql` e os testes com Postgres não mudam.
+O Neon fica fora da AWS, mas continua sendo PostgreSQL: o código JDBC, as migrations Flyway (`backend/src/main/resources/db/migration/`) e os testes com Postgres não mudam.
 
 ## Consequences
 
@@ -79,7 +79,7 @@ Negativas e riscos aceitos:
 | Pausa do Neon | O banco suspende após 5 minutos sem uso (não dá para desligar no Free) e leva algumas centenas de ms para acordar | `connectTimeout` de 10 s no JDBC; aceitar a soma com o cold start |
 | Cota de CU-hora do Neon | Se acabar, o banco fica suspenso até o mês seguinte | Compute fixo em 0,25 CU; nada de ping que mantenha o banco acordado; `/actuator/health` sem checagem do banco em produção |
 | Conexões a partir da Lambda | Cada instância abre seu próprio pool; conexões criadas antes do snapshot morrem no restore | Endpoint `-pooler`; Hikari com no máximo 2 conexões e `minimumIdle=0`; nenhuma consulta durante a inicialização; concorrência reservada baixa na Lambda |
-| `schema.sql` na inicialização | Rodaria no momento do snapshot e a cada instância | A Feature 022 tira o schema da inicialização; migrations rodam no pipeline antes do deploy |
+| Schema na inicialização | Rodaria no momento do snapshot e a cada instância | Resolvido na Feature 022: o backend não aplica schema ao subir (`spring.sql.init.mode=never`); as migrations Flyway rodam por comando separado (`./mvnw flyway:migrate`), no pipeline antes do deploy |
 | Estado em memória | O login Google guarda o `state` em memória (`FederatedIdentityController`); o callback pode cair em outra instância e falhar | Guardar o `state` em cookie assinado ou no banco antes de ir para produção (Feature 024) |
 | Uniqueness no snapshot | Valores aleatórios gerados na inicialização seriam iguais em todas as instâncias | Gerar IDs, nonces e segredos só durante a requisição |
 | Function URL pública | Chamadas diretas pulariam o CloudFront e o WAF | Header secreto colocado pelo CloudFront e conferido pela aplicação |

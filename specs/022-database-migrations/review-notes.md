@@ -47,3 +47,13 @@ Pendente para o Rafael: T008 (marcar a 022 em `docs/product-vision.md`) não foi
 Status: PASS · etapa: implementacao · commit: 1859d31
 
 Rodada 2. O achado da rodada 1 está resolvido (`solutions.md` descreve `TestMigrations`). Código inalterado desde a rodada 1. Pendências do Rafael, não de código: T008 (`docs/product-vision.md`) e `docker compose up` em volume novo (T007).
+
+## 2026-12-13 · Dev (Claude, sessão com o Rafael)
+
+Validação manual da T007, pendente desde o modo autônomo. Feita em projetos Docker isolados (`oraculum-t007` e `oraculum-t007b`, sem portas no host), apagados no fim, com o `compose.yaml` e o serviço `migrate` desta branch (41937ae):
+
+1. **Banco local antigo com dados:** banco criado com o `schema.sql` da `develop` e com um usuário, uma família e um mercado, sem `flyway_schema_history`. `docker compose run --rm migrate`: baseline na versão 0 e V1 aplicada (só avisos "already exists, skipping"); histórico `0 BASELINE` e `1 SQL`; os três registros intactos. Segunda execução: "Schema is up to date. No migration necessary."
+2. **`FLYWAY_URL` sobrepõe o padrão (FR-003):** com `FLYWAY_URL=jdbc:postgresql://postgresql:5432/oraculum_alt`, o `migrate` aplicou a V1 nesse banco, que estava vazio (V1 direto, sem baseline). O próprio cenário 1 já mostra a sobreposição: o `pom.xml` fixa `localhost`, e o comando achou o banco pelo host `postgresql` do compose.
+3. **`docker compose up` em volume novo:** `postgresql` healthy, depois `migrate` com `Exited (0)`, e só então o `backend`. O backend respondeu `{"status":"UP"}` em `/actuator/health`; o banco tem 14 tabelas (13 do schema mais o histórico do Flyway).
+
+Também corrigido o ADR-002, que ainda citava o `schema.sql` (os agentes não editam ADRs).
