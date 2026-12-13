@@ -14,6 +14,8 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  /** Menu do item aberto no celular (Feature 021): um por vez. */
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const pending = useRef(false)
   const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
 
@@ -92,6 +94,11 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
   }
 
+  function closeMenu(item: ShoppingListItem) {
+    setOpenMenuId(null)
+    document.getElementById(`item-more-${item.id}`)?.focus()
+  }
+
   function renderItems(status: ShoppingListStatus, title: string) {
     const matchingItems = items.filter((item) => item.status === status)
     return (
@@ -100,18 +107,26 @@ export function ShoppingList({ products }: ShoppingListProps) {
         {matchingItems.length === 0 ? <EmptyState>No {title.toLowerCase()} items.</EmptyState> : (
           <List>
             {matchingItems.map((item) => (
-              <ListItem key={item.id}>
+              <ListItem key={item.id} className={`shopping-item${status === 'completed' ? ' shopping-item--completed' : ''}`}>
                 <strong>{item.name}</strong>
                 <span>{categoryLabel(item.category)} — {item.unit}</span>
                 <span>{title}</span>
-                <Button type="button" variant="secondary" disabled={busy}
+                <Button type="button" variant="secondary" className="item-status" disabled={busy}
                   aria-label={`${status === 'necessary' ? 'Complete' : 'Mark necessary'} ${item.name}`}
                   onClick={() => void changeStatus(item, status === 'necessary' ? 'completed' : 'necessary')}>
                   {status === 'necessary' ? 'Mark completed' : 'Mark necessary'}
                 </Button>
-                <Button type="button" variant="danger" disabled={busy}
-                  aria-label={`Remove ${item.name} from shopping list`}
-                  onClick={() => void removeItem(item)}>Remove</Button>
+                <Button type="button" variant="secondary" className="item-more" id={`item-more-${item.id}`}
+                  aria-label={`More actions for ${item.name}`} aria-expanded={openMenuId === item.id}
+                  aria-controls={`item-menu-${item.id}`}
+                  onClick={() => setOpenMenuId((open) => open === item.id ? null : item.id)}
+                  onKeyDown={(event) => { if (event.key === 'Escape' && openMenuId === item.id) closeMenu(item) }}>More</Button>
+                <div id={`item-menu-${item.id}`} className={`item-menu${openMenuId === item.id ? ' item-menu--open' : ''}`}
+                  onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(item) }}>
+                  <Button type="button" variant="danger" disabled={busy}
+                    aria-label={`Remove ${item.name} from shopping list`}
+                    onClick={() => { setOpenMenuId(null); void removeItem(item) }}>Remove</Button>
+                </div>
               </ListItem>
             ))}
           </List>

@@ -119,7 +119,7 @@ test('presents the reference shell while keeping future destinations unavailable
   await expect(page.locator('#products, #shopping-list')).toHaveCount(0)
 })
 
-test('mobile navigation opens and closes with the keyboard without horizontal overflow', async ({ page }) => {
+test('mobile bottom navigation works with the keyboard without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockSession(page, true)
   await page.route('**/families/me', (route) =>
@@ -128,15 +128,20 @@ test('mobile navigation opens and closes with the keyboard without horizontal ov
     route.fulfill({ json: [{ id: 'member-1', name: 'A very long member name that remains readable on a small screen', responsible: false, primary: false }] }))
   await page.goto('/')
 
-  const menu = page.getByRole('button', { name: 'Navigation menu' })
-  await expect(menu).toBeVisible()
-  await menu.focus()
+  await expect(page.getByRole('button', { name: 'Navigation menu' })).toBeHidden()
+  const familyLink = page.getByRole('link', { name: 'Family', exact: true })
+  const shoppingLink = page.getByRole('link', { name: 'Shopping', exact: true })
+  await expect(familyLink).toBeVisible()
+  await expect(familyLink).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: 'Family members' })).toHaveCount(0)
+  await shoppingLink.focus()
+  await expect(shoppingLink).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(menu).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByRole('link', { name: 'Shopping', exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(menu).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByRole('link', { name: 'Shopping', exact: true })).toBeHidden()
+  await expect(shoppingLink).toHaveAttribute('aria-current', 'page')
+  await familyLink.focus()
+  await page.keyboard.press('Enter')
+  await expect(familyLink).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('#members')).toBeVisible()
   await expect(page.getByRole('button', { name: /Remove A very long member/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
