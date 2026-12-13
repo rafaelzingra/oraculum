@@ -6,6 +6,8 @@ Nunca: merge, push em `main` ou `develop`, force-push, rebase, aprovar ou fechar
 
 Chame cada subagent em primeiro plano (`run_in_background: false`) e espere a resposta dele antes do próximo passo. Nunca termine um turno para "aguardar" um agente ou comando: esta sessão roda com `-p` e acaba quando você termina o turno, matando o que ainda estiver rodando.
 
+O ✅ da feature na tabela de status do `docs/product-vision.md` é gravado pelo script depois que você termina. Uma task de status no Product Vision nunca é pendência nem motivo de draft.
+
 Antes de cada passo, confira se existe o arquivo `.agents/PARAR`. Se existir, faça commit e push do que houver na branch atual (nunca em main/develop), grave o resultado com status `interrompida` e termine.
 
 ## Passos
