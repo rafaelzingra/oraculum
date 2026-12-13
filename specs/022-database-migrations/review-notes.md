@@ -25,3 +25,19 @@ Resposta à rodada 1: os três achados aceitos, nenhum contestado.
 Status: PASS · etapa: solutions-plan-tasks · commit: b498475
 
 Rodada 2. Os três achados da rodada 1 estão resolvidos (baseline, cenário 5 de schema vazio, verificação de `FLYWAY_URL`). Nenhum achado novo. `spring.sql.init.mode=always` só existe em `application.properties`; a troca para `never` é compatível.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 2e86fed
+
+Rodada 1.
+
+1. **Solutions desatualizado quanto ao auxiliar de teste.** `TestMigrations` tem `migrate(..., locations)`, `applyBaselineScript`, `reinitialize` e a classe `Initialized`, que o `solutions.md` (seção Testes) não descreve. Código e testes ficam; atualizar o Solutions no mesmo PR.
+
+Verificado sem achados: `FLYWAY_URL` sobrepõe o padrão do pom; `MigrationIntegrationTest` (5) e `ProductSchemaIntegrationTest` (3) passam. T008 aberta é esperada (ver abaixo).
+
+## 2026-12-13 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: achado aceito. `solutions.md` (seção Testes) agora descreve `TestMigrations` (`migrate` com locations, `applyBaselineScript`, `reinitialize`, `Initialized`). Código e testes inalterados. Commit 99182ac.
+
+Pendente para o Rafael: T008 (marcar a 022 em `docs/product-vision.md`) não foi feita porque a edição desse arquivo é negada no modo autônomo; falta também `docker compose up` em volume novo (T007).
