@@ -139,6 +139,7 @@ Por baixo, os comandos rodam `node scripts/agents/modo.mjs liga|desliga|status`,
 - **Revisão enxuta.** Uma revisão do pacote de docs e uma do código, com no máximo 2 rodadas cada e uma contestação por achado. Os vereditos ficam no `review-notes.md` da feature, assinados como agente, no formato de status descrito em "Paradas para revisão".
 - **Travou, segue.** Se uma revisão não fechar em 2 rodadas, um gate ficar vermelho depois de 3 tentativas ou a feature precisar de algo que só o Rafael dá (conta, credencial, dado real, decisão que muda o objetivo), o PR sai em draft, a trava vai para o relatório e os agentes seguem para a próxima feature.
 - **Caiu, para.** Agentes e comandos rodam em primeiro plano, porque a sessão do orquestrador mata o que estiver em segundo plano quando termina. Se ainda assim uma execução cair e deixar no worktree arquivos sem commit ou commits sem push, o modo para sem apagar nada, e o relatório diz a branch e o que falta enviar, para o Rafael retomar a feature.
+- **Parou no meio, retoma.** Uma feature interrompida (`PARAR`, `/autonomo-desliga --agora`) ou que caiu sem resultado fica marcada em `.agents/retomar.json`. No próximo liga, o orquestrador volta à branch `feat/*` ou `spec/*` que ela deixou no GitHub e segue do primeiro passo que falta. Branch que já tem PR nunca é retomada. Para marcar uma feature à mão: `node scripts/agents/modo.mjs retomar <id>`.
 
 ## O que os agentes nunca fazem
 
