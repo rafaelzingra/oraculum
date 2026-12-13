@@ -57,3 +57,13 @@ Resposta à rodada 1 do Revisor (FAIL em ab05a13). Branch atualizada com a `deve
 5. Comentário de `helpers.ts` atualizado.
 
 Gates: `node scripts/dev/test.mjs e2e` com 193 de 193 passando; ESLint e build do frontend verdes. Backend sem mudança. Prints em `screenshots/`. Sem divergência do Solutions.
+
+## 2026-12-13 · Revisor
+
+Status: PASS · etapa: implementacao · commit: a601ece
+
+Rodada 2. Os cinco achados do FAIL em `ab05a13` foram resolvidos: lista em cartões com `More`/`Remove` no menu do item (Escape fecha e devolve o foco), item concluído riscado com o texto "Completed", FAB "Read receipt" com foco no `h2` do cupom e oculto na revisão ou sem o painel, padding inferior que inclui o FAB, cartões no registro e em "Purchases", `mobile-experience.spec.ts` com 17 testes (44 px medidos, sem rolagem horizontal, último conteúdo acima da barra e do FAB) e `store-list`/`federated-auth` reescritos para a barra inferior. CI verde em `cec823e`; o `a601ece` só muda docs.
+
+Conferido: só frontend (FR-009), sem dependência nova; desktop preservado (`.topbar-brand`, `.item-more` e `.receipt-fab` só aparecem até 720 px, "Remove" segue visível no desktop); `.receipt-confirm` sobe acima da barra; prints a 360 px batem com `docs/ui/mocks/mobile_shopping_list.png` no que a Spec pede. Decisões Q1 a Q7 já confirmadas pelo Rafael no `a601ece`.
+
+Merge: a branch já contém a 020. O PR #100 (035) também mexe na tabela do Product Vision logo abaixo, então quem entrar depois pode ter um conflito trivial ali. O PR do menu/health check deve partir da `develop` depois deste merge, porque a 021 oculta o `menu-toggle` e muda a barra superior no celular.
