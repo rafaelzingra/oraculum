@@ -253,6 +253,25 @@ test.describe('US3 — filter items in Other', () => {
     ])
   })
 
+  test('a failed confirmation turns the filter off to show the highlighted fields', async ({ page }) => {
+    const { writes } = await setup(page, mixedReceipt)
+    // Item 5 (leite) não está em "Other": o filtro o esconde.
+    await page.getByLabel('Receipt item 5 quantity').fill('')
+    await page.getByLabel('Select item 1').check()
+    await page.getByLabel('Show only items in Other').check()
+    await expect(page.getByTestId('receipt-line')).toHaveCount(4)
+    await expect(page.getByLabel('Receipt item 5 quantity')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
+    expect(writes).toHaveLength(0)
+    await expect(page.getByLabel('Show only items in Other')).not.toBeChecked()
+    await expect(page.getByText(/^Showing /)).toHaveCount(0)
+    await expect(page.getByTestId('receipt-line')).toHaveCount(5)
+    await expect(page.getByText('0 selected', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Receipt item 5 quantity')).toHaveAttribute('aria-invalid', 'true')
+  })
+
   test('turning the filter off shows every item again', async ({ page }) => {
     await setup(page, mixedReceipt)
     await page.getByLabel('Show only items in Other').check()

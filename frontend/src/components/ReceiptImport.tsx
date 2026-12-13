@@ -385,6 +385,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     if (lines.length === 0 || !validPurchaseDate(date) || !storeValid || usedAutos.some((product) => !validAuto(product))
       || parsed.some((entry) => unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null)) {
       setNotice({ text: 'Review the highlighted fields before confirming.', tone: 'error' })
+      // Feature 035: o filtro "Other" esconderia os campos destacados.
+      changeFilter(false)
       return
     }
     // Produtos novos na ordem em que aparecem nas linhas; os automáticos já foram validados acima (FR-004).
