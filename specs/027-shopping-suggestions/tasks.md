@@ -22,7 +22,7 @@
 
 ## Phase 3: User Story 2 - Manter a sugestão (Priority: P1)
 
-- [ ] T005 [US2] **"Keep" na tela**: usa a adição da 012, reconsulta lista e sugestões, e recarrega após o ciclo da 025; testes com mocks.
+- [x] T005 [US2] **"Keep" na tela**: usa a adição da 012, reconsulta lista e sugestões, e recarrega após o ciclo da 025; testes com mocks.
 
 ## Phase 4: Fechamento
 

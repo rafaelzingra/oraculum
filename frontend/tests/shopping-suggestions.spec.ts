@@ -123,3 +123,51 @@ test('Remove with an unknown outcome reloads the real state without retrying', a
   expect(state.puts).toHaveLength(1)
   await expect(section(page).getByRole('listitem')).toHaveCount(1)
 })
+
+test('Keep adds the item to the list and reloads list and suggestions', async ({ page }) => {
+  const state = await setup(page, [rice, beans])
+  const keep = page.getByRole('button', { name: 'Keep Rice on the list' })
+  expect((await keep.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await keep.click()
+  await expect(page.getByText('Item is on the shopping list.')).toBeVisible()
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByText('Rice')).toBeVisible()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(section(page)).not.toContainText('Rice')
+  expect(state.posts).toEqual([{ productId: id(1) }])
+  expect(state.reads).toBeGreaterThanOrEqual(2)
+  expect(await noHorizontalScroll(page)).toBe(true)
+})
+
+test('Keep rejected leaves the suggestion and the list as they were', async ({ page }) => {
+  await setup(page, [rice], {
+    post: (route) => route.fulfill({ status: 400, json: { error: 'Dados do item inválidos.', code: 'MUTATION_REJECTED' } }),
+  })
+  await page.getByRole('button', { name: 'Keep Rice on the list' }).click()
+  await expect(page.getByText('Dados do item inválidos.')).toBeVisible()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByText('No shopping list items yet.')).toBeVisible()
+})
+
+test('Keep with an unknown outcome shows the real state without retrying', async ({ page }) => {
+  const state = await setup(page, [rice], { post: (route) => route.abort() })
+  await page.getByRole('button', { name: 'Keep Rice on the list' }).click()
+  await expect(page.getByText('Outcome unknown.')).toBeVisible()
+  expect(state.posts).toHaveLength(1)
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+})
+
+test('suggestions are reloaded after finishing shopping', async ({ page }) => {
+  const state = await setup(page, [rice], { suggestionsRoute: (route, current) => route.fulfill({ json: current.suggestions }) })
+  await page.getByRole('button', { name: 'Keep Rice on the list' }).click()
+  await expect(section(page)).toHaveCount(0)
+  await page.route('**/families/me/shopping-list/finish', (route) => {
+    state.suggestions = [rice]
+    state.listItems = []
+    return route.fulfill({ json: [] })
+  })
+  await page.getByRole('button', { name: 'Finish shopping' }).click()
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(section(page)).toContainText('Rice')
+})

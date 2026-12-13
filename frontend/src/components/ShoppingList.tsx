@@ -64,6 +64,16 @@ export function ShoppingList({ products }: ShoppingListProps) {
     }
   }
 
+  async function keepSuggestion(suggestion: ShoppingSuggestion) {
+    await runMutation(async () => {
+      const result = await addShoppingListItem(suggestion.productId)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome !== 'rejected') {
+        await Promise.all([recoverList(), refreshSuggestions()])
+      }
+    })
+  }
+
   async function removeSuggestion(suggestion: ShoppingSuggestion) {
     await runMutation(async () => {
       const result = await dismissSuggestion(suggestion.productId)
@@ -148,8 +158,9 @@ export function ShoppingList({ products }: ShoppingListProps) {
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
         setItems(result.value)
+        await refreshSuggestions()
       } else if (result.outcome === 'unknown') {
-        await recoverList()
+        await Promise.all([recoverList(), refreshSuggestions()])
       }
     })
     document.getElementById('finish-shopping')?.focus()
@@ -174,6 +185,8 @@ export function ShoppingList({ products }: ShoppingListProps) {
               <span>{categoryLabel(suggestion.category)} — {suggestion.unit}</span>
               <span className={`pantry-status pantry-status--${suggestion.reason}`}>{reasonLabels[suggestion.reason]}</span>
               <div className="suggestion-actions">
+                <Button type="button" disabled={busy} aria-label={`Keep ${suggestion.name} on the list`}
+                  onClick={() => void keepSuggestion(suggestion)}>Keep</Button>
                 <Button type="button" variant="secondary" disabled={busy}
                   aria-label={`Remove ${suggestion.name} from suggestions`}
                   onClick={() => void removeSuggestion(suggestion)}>Remove</Button>
