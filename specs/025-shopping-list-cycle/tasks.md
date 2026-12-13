@@ -26,7 +26,7 @@
 ## Phase 4: Fechamento
 
 - [x] T005 **Backend real e celular**: teste de integração em Playwright (fixar, registrar compra, ver só o fixo) e conferência a 360 px; screenshots no PR ([Solutions, Validação](solutions.md#validação)).
-- [ ] T006 **Status**: marcar a 025 como concluída na tabela de status de `docs/product-vision.md` ao final do PR.
+- [x] T006 **Status**: marcar a 025 como concluída na tabela de status de `docs/product-vision.md` ao final do PR.
 
 ## Dependências
 
