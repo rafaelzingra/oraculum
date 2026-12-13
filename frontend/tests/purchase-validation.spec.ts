@@ -18,6 +18,8 @@ const purchase = {
     { product, quantity: '1.500', unitPrice: '2.00' },
     { product, quantity: '1.500', unitPrice: '0.00' },
   ],
+  itemCount: 2,
+  total: '3.00',
 }
 
 test('validates comma input without rounding or accepting other formats', () => {

@@ -1,7 +1,9 @@
 package com.oraculum.backend.receipt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -127,6 +129,34 @@ class ReceiptImportIntegrationTest {
                 + item(beans, "1", "24.90", "ARROZ TIPO 1 5KG") + "]}").andExpect(status().isCreated());
         assertEquals(2, count("purchase"));
         assertEquals(beans, mapping("ARROZ TIPO 1 5KG"));
+    }
+
+    @Test
+    void editingKeepsTheReceiptAndDeletingFreesItForANewImport() throws Exception {
+        String response = confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY
+                + "\",\"items\":[" + item(rice, "1", "24.90", "ARROZ TIPO 1 5KG") + "," + item(beans, "2", "18.45", "FEIJAO")
+                + "]}").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = com.jayway.jsonpath.JsonPath.read(response, "$.id");
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie(user)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-12-11\",\"storeId\":\"" + store + "\",\"items\":[{\"productId\":\""
+                                + beans + "\",\"quantity\":\"1\",\"unitPrice\":\"9.99\"}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value("9.99"));
+        assertEquals(KEY, jdbc.queryForObject("SELECT access_key FROM purchase WHERE family_id = ?", String.class, family));
+        assertEquals(rice, mapping("ARROZ TIPO 1 5KG"));
+        assertEquals(beans, mapping("FEIJAO"));
+        draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.alreadyImported").value(true));
+
+        mockMvc.perform(delete("/families/me/purchases/" + id).cookie(cookie(user))).andExpect(status().isNoContent());
+        assertEquals(0, count("purchase"));
+        assertEquals(2, count("receipt_description_mapping"));
+        assertEquals(2, count("product"));
+        assertEquals(1, count("store"));
+        assertEquals(1, count("shopping_list_item"));
+        draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.alreadyImported").value(false))
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()));
+        confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY + "\",\"items\":["
+                + item(rice, "1", "24.90", "ARROZ TIPO 1 5KG") + "]}").andExpect(status().isCreated());
+        assertEquals(1, count("purchase"));
     }
 
     @Test

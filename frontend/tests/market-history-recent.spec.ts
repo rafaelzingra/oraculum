@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { withSummary } from './helpers'
 
 const stores = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Market' },
@@ -9,12 +10,12 @@ const stores = [
 const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'pantry_staples', unit: 'litro' }
 
 function purchase(id: string, date: string, store: typeof stores[number]) {
-  return {
+  return withSummary({
     id,
     date,
     store,
     items: [{ product, quantity: '1.000', unitPrice: '2.50' }],
-  }
+  })
 }
 
 async function openMarkets(page: Page, purchases: ReturnType<typeof purchase>[], storesData = stores) {

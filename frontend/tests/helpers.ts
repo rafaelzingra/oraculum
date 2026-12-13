@@ -28,3 +28,24 @@ export async function openPantry(page: Page) {
 export async function openMarkets(page: Page) {
   await openSection(page, 'Markets')
 }
+
+type MockItem = { quantity: string; unitPrice: string }
+
+/**
+ * Acrescenta a uma compra simulada o {@code itemCount} e o {@code total} que o backend deriva dos itens
+ * (Feature 020): cada item arredondado a centavos (meio para cima) antes da soma. Valores fora do formato de
+ * transporte não entram na soma: o teste que os usa verifica a rejeição da resposta.
+ */
+export function withSummary<T extends { items: MockItem[] }>(purchase: T): T & { itemCount: number; total: string } {
+  const scaled = (value: string, scale: number) => {
+    const [whole, fraction = ''] = value.split('.')
+    return BigInt(whole + fraction.padEnd(scale, '0'))
+  }
+  let cents = 0n
+  for (const item of purchase.items) {
+    if (!/^[0-9]+(\.[0-9]{1,3})?$/.test(item.quantity) || !/^[0-9]+(\.[0-9]{1,2})?$/.test(item.unitPrice)) continue
+    cents += (scaled(item.quantity, 3) * scaled(item.unitPrice, 2) + 500n) / 1000n
+  }
+  const total = `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`
+  return { ...purchase, itemCount: purchase.items.length, total }
+}

@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
+import com.oraculum.backend.product.CatalogException;
 import com.oraculum.backend.product.Product;
 import com.oraculum.backend.product.ProductService;
 import com.oraculum.backend.receipt.AccessKey;
@@ -22,6 +23,7 @@ import com.oraculum.backend.receipt.ReceiptDescription;
 import com.oraculum.backend.receipt.ReceiptMappingRepository;
 import com.oraculum.backend.store.Store;
 import com.oraculum.backend.store.StoreService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +48,7 @@ public class PurchaseService {
         }
     }
 
+    static final String NOT_FOUND = "Compra não encontrada.";
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
     private static final int MAX_NEW_PRODUCT_KEY = 64;
     private final FamilyRepository families;
@@ -185,6 +188,59 @@ public class PurchaseService {
         String normalized = ReceiptDescription.normalize(value);
         if (!ReceiptDescription.isValidNormalized(normalized)) throw invalid();
         return normalized;
+    }
+
+    /** Corpo do PUT: substitui data, mercado e itens; não cria cadastros nem toca em chave de acesso ou associações. */
+    public record UpdateRequest(String date, UUID storeId, List<ItemRequest> items) {}
+
+    /**
+     * Edita a compra por inteiro numa transação (Feature 020). A compra fica bloqueada até o fim, serializando
+     * edições e exclusões concorrentes. Toda a validação acontece antes da primeira gravação.
+     */
+    @Transactional
+    public PurchaseDtos.PurchaseResponse update(UUID user, UUID id, UpdateRequest request) {
+        UUID family = family(user);
+        if (!purchases.lockPurchase(family, id)) throw CatalogException.notFound(NOT_FOUND);
+        LocalDate date = date(request.date());
+        if (request.storeId() == null || request.items() == null || request.items().isEmpty()) throw invalid();
+        String storeName = purchases.findStore(family, request.storeId()).orElseThrow(PurchaseService::unavailable);
+        List<PurchaseRepository.Product> found = new ArrayList<>();
+        List<BigDecimal[]> values = new ArrayList<>();
+        for (ItemRequest item : request.items()) {
+            if (item.productId() == null || item.newProductKey() != null) throw invalid();
+            values.add(new BigDecimal[] {quantity(item.quantity()), unitPrice(item.unitPrice())});
+            found.add(purchases.findProduct(family, item.productId()).orElseThrow(PurchaseService::unavailable));
+        }
+        List<PurchaseDtos.ItemResponse> response = new ArrayList<>();
+        try {
+            purchases.deleteItems(family, id);
+            for (int i = 0; i < found.size(); i++) {
+                var product = found.get(i);
+                purchases.insertItem(new PurchaseRepository.Item(UUID.randomUUID(), family, id, product.id(), i,
+                        product.unit(), values.get(i)[0], values.get(i)[1]));
+                response.add(new PurchaseDtos.ItemResponse(new PurchaseDtos.ProductResponse(product.id().toString(),
+                        product.name(), product.category(), product.unit()), values.get(i)[0].toPlainString(),
+                        values.get(i)[1].toPlainString()));
+            }
+            purchases.updatePurchase(family, id, date, request.storeId());
+        } catch (DataIntegrityViolationException exception) {
+            throw unavailable();
+        }
+        return new PurchaseDtos.PurchaseResponse(id.toString(), date.toString(),
+                new PurchaseDtos.StoreResponse(request.storeId().toString(), storeName), response);
+    }
+
+    /** Exclui a compra e seus itens; a chave de acesso some com a linha, liberando a reimportação. */
+    @Transactional
+    public void delete(UUID user, UUID id) {
+        UUID family = family(user);
+        if (!purchases.lockPurchase(family, id)) throw CatalogException.notFound(NOT_FOUND);
+        purchases.deleteItems(family, id);
+        purchases.deletePurchase(family, id);
+    }
+
+    private static FamilyOperationException unavailable() {
+        return new FamilyOperationException("Referências indisponíveis.", false);
     }
 
     public List<PurchaseDtos.PurchaseResponse> list(UUID user) {

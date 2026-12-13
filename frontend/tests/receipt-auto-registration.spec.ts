@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openShopping, withSummary } from './helpers'
 
 // Feature 034: cadastro automático de produtos na revisão do cupom, com mocks e viewport de celular.
 
@@ -27,7 +27,7 @@ function created(body: Body, products: Product[]) {
     id: `00000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
     name: product.name, category: product.category, unit: product.unit,
   }]))
-  return {
+  return withSummary({
     id: '00000000-0000-4000-8000-000000000099',
     date: body.date,
     store,
@@ -36,7 +36,7 @@ function created(body: Body, products: Product[]) {
       quantity: entry.quantity,
       unitPrice: entry.unitPrice,
     })),
-  }
+  })
 }
 
 async function setup(page: Page, items: Item[], options: { products?: Product[]; purchase?: (route: Route) => Promise<void> } = {}) {

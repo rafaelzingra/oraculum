@@ -20,4 +20,5 @@ export type ImportedPurchaseInput = {
   items: ImportedPurchaseItemInput[]
 }
 export type PurchaseItem = { product: Product; quantity: string; unitPrice: string }
-export type Purchase = { id: string; date: string; store: Store; items: PurchaseItem[] }
+/** {@code itemCount} e {@code total} vêm do backend, derivados dos itens (Feature 020). */
+export type Purchase = { id: string; date: string; store: Store; items: PurchaseItem[]; itemCount: number; total: string }
