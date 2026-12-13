@@ -260,3 +260,24 @@ test.describe('US3 — filter items in Other', () => {
     await expect(page.getByTestId('receipt-line')).toHaveCount(5)
   })
 })
+
+test.describe('Mobile', () => {
+  test('the bulk bar has no horizontal scroll and 44 px targets at 360 px', async ({ page }) => {
+    await setup(page, mixedReceipt)
+    await page.locator('.receipt-bulk').scrollIntoViewIfNeeded()
+    await expectNoHorizontalScroll(page)
+    // Caixas de seleção: a área de toque é o rótulo inteiro.
+    const touchTargets = [
+      page.getByRole('button', { name: 'Select all shown' }), page.getByRole('button', { name: 'Clear selection' }),
+      page.getByRole('button', { name: /^Apply to/ }), page.getByLabel('Bulk category'), page.getByLabel('Bulk unit'),
+      page.locator('label', { has: page.getByLabel('Show only items in Other') }),
+      page.locator('label', { has: page.getByLabel('Select item 1') }),
+    ]
+    for (const control of touchTargets) {
+      const box = await control.boundingBox()
+      expect(box, 'control is rendered').not.toBeNull()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+      expect(box!.width).toBeGreaterThanOrEqual(44)
+    }
+  })
+})
