@@ -14,12 +14,13 @@ Regras:
 - Um commit por task, no formato `feat: <descrição> (T00X)` (ou `test:`, `fix:`, `docs:`). Marque a task como feita no `tasks.md` no mesmo commit.
 - Se o código precisar sair diferente do Solutions (contrato, status HTTP, regra de segurança), corrija o `solutions.md` no mesmo commit e diga no resumo final.
 - Não pule teste nem desligue gate. Não adicione dependência que o Solutions não prevê.
-- Tela nova ou alterada: gere prints de celular pelo Playwright em `specs/<id>-<nome>/screenshots/`.
+- Tela nova ou alterada: gere prints de celular pelo Playwright em `specs/<id>-<nome>/screenshots/`, com um spec temporário que você apaga depois. Os testes da suíte não gravam arquivos.
 
 Gates locais, antes de terminar (mostre só o fim de cada saída, por exemplo com `| tail -60`):
 - Backend alterado: `cd backend && ./mvnw -B -q spotless:apply && ./mvnw -B spotless:check checkstyle:check -DskipTests package`
 - Frontend alterado: `cd frontend && npm ci` (só se não houver node_modules), `npm run lint:eslint`, `npm run build`
 - Testes: `node scripts/dev/test.mjs` (precisa do Docker). Para repetir só o que falhou: `node scripts/dev/test.mjs backend -- -Dtest=<Classe>` ou `node scripts/dev/test.mjs e2e -- tests/<arquivo>.spec.ts`.
+Rode cada comando em primeiro plano e espere o fim (no Bash, `timeout` de até 600000 ms); nunca termine a resposta esperando um comando em segundo plano: ele morre junto com a sessão.
 Gate vermelho: corrija e rode de novo só o que falhou. Depois de 3 tentativas no mesmo gate, pare. Se o erro for de ambiente (Docker fora, porta ocupada, rede), não tente contornar.
 
 Ao corrigir achados do Revisor, mude só o que o achado pede. Pode contestar um achado uma vez, citando a spec ou o doc oficial.

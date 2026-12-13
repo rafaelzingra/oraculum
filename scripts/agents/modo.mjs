@@ -137,6 +137,8 @@ function markDelivered(feature) {
     log(`${feature.id} marcada como concluída no Product Vision, na ${branch}`)
   } catch (error) {
     log(`não consegui marcar a ${feature.id} como concluída: ${error.message}`)
+    // O aviso vai para o resultado; o commit local não fica para trás, senão a próxima volta pararia por trabalho não enviado.
+    spawnSync('git', ['reset', '--quiet', '--hard', `origin/${branch}`], { cwd: worktree })
     appendFileSync(resultFile, `\n- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status do Product Vision (o script não conseguiu: ${error.message}).\n`)
   }
 }
@@ -176,6 +178,26 @@ function prepareWorktree() {
   writeJson(join(work, 'settings.json'), settings)
 }
 
+/**
+ * Trabalho que o reset do worktree apagaria: arquivos sem commit e commits sem push na branch atual.
+ * Devolve a descrição para o relatório, ou null se não há nada a perder.
+ */
+function unsavedWork() {
+  if (!existsSync(worktree)) return null
+  const dirty = git(['status', '--porcelain'], worktree).split('\n').filter(Boolean).length
+  const branch = git(['branch', '--show-current'], worktree)
+  let ahead = 0
+  if (branch) {
+    git(['fetch', '--quiet', 'origin'], worktree)
+    const upstream = spawnSync('git', ['rev-parse', '--verify', '--quiet', `origin/${branch}`], { cwd: worktree }).status === 0
+    ahead = Number(git(['rev-list', '--count', `${upstream ? `origin/${branch}` : 'origin/develop'}..HEAD`], worktree))
+  }
+  if (dirty === 0 && ahead === 0) return null
+  const parts = [ahead ? `${ahead} commit(s) sem push` : '', dirty ? `${dirty} arquivo(s) sem commit` : ''].filter(Boolean).join(' e ')
+  return `Trabalho não enviado no worktree \`${worktree}\`${branch ? `, branch \`${branch}\`` : ''}: ${parts}. `
+    + 'O modo parou sem apagar nada; retome a feature a partir dali (ou descarte o trabalho) antes de ligar de novo.'
+}
+
 function resetWorktree() {
   git(['fetch', '--quiet', 'origin'], worktree)
   git(['checkout', '--quiet', '--detach', 'origin/develop'], worktree)
@@ -200,6 +222,9 @@ function runFeature(feature, state) {
   const env = {
     ...process.env,
     CLAUDE_CODE_RETRY_WATCHDOG: '1',
+    // Com -p, a sessão termina quando o orquestrador encerra o turno, e mata o que estiver em segundo plano
+    // (foi assim que a 035 perdeu o dev no meio dos gates). Agentes e comandos rodam sempre em primeiro plano.
+    CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
     CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS: '900000',
     // Espera a janela de 5 horas liberar; o limite semanal passa disso e encerra a feature.
     CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS: String(6 * 60 * 60 * 1000),
@@ -240,6 +265,12 @@ async function loop() {
   let failures = 0
   try {
     while (!existsSync(join(work, 'PARAR'))) {
+      const unsaved = unsavedWork()
+      if (unsaved) {
+        state.pendente = unsaved
+        state.fim = 'Parado para não apagar trabalho não enviado.'
+        break
+      }
       resetWorktree()
       const { feature, skipped } = nextFeature(state.tentadas)
       for (const item of skipped) {
@@ -305,7 +336,8 @@ function writeReport(state) {
     '',
     '## Precisa de você',
     '',
-    pick('precisa do rafael') || 'Nada além de revisar e mergear os PRs abaixo.',
+    [state.pendente ? `- ${state.pendente}` : '', pick('precisa do rafael')].filter(Boolean).join('\n\n')
+      || 'Nada além de revisar e mergear os PRs abaixo.',
     '',
     '## Entregue',
     '',
