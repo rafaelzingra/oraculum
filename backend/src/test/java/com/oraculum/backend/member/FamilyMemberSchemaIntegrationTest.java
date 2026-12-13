@@ -10,11 +10,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
 
-import com.oraculum.backend.BackendApplication;
+import com.oraculum.backend.TestMigrations;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
 
 @Tag("integration")
 class FamilyMemberSchemaIntegrationTest {
@@ -31,7 +29,7 @@ class FamilyMemberSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 UUID familyId = UUID.randomUUID();
@@ -81,7 +79,7 @@ class FamilyMemberSchemaIntegrationTest {
                         + "('" + secondId + "', '" + familyId + "', 'Second', TRUE)");
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 var rows = sql.executeQuery("SELECT count(*) FROM family_member WHERE responsible AND NOT primary_responsible");
@@ -94,7 +92,7 @@ class FamilyMemberSchemaIntegrationTest {
                         "UPDATE family_member SET responsible = FALSE WHERE id = '" + firstId + "'"));
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var rows = connection.createStatement().executeQuery(
                         "SELECT id, responsible, primary_responsible FROM family_member ORDER BY name");
@@ -115,9 +113,7 @@ class FamilyMemberSchemaIntegrationTest {
         }
     }
 
-    private ConfigurableApplicationContext startApplication(String url, String username, String password) {
-        return new SpringApplicationBuilder(BackendApplication.class)
-                .run("--server.port=0", "--spring.datasource.url=" + url,
-                        "--spring.datasource.username=" + username, "--spring.datasource.password=" + password);
+    private TestMigrations.Initialized startApplication(String url, String username, String password) {
+        return TestMigrations.reinitialize(url, username, password);
     }
 }

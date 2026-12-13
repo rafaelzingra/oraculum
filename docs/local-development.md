@@ -43,7 +43,7 @@ Na raiz do repositório, execute:
 docker compose up --build
 ```
 
-Esse comando inicia frontend, backend e PostgreSQL. Mantenha o processo ativo durante o desenvolvimento.
+Esse comando inicia PostgreSQL, aplica as migrations (serviço `migrate`, que termina sozinho), e só então sobe backend e frontend. Mantenha o processo ativo durante o desenvolvimento.
 
 Acessos locais:
 
@@ -79,7 +79,28 @@ node scripts/dev/test.mjs e2e        # só Playwright, com o backend real
 node scripts/dev/test.mjs e2e -- tests/receipt-import.spec.ts
 ```
 
-O script sobe o banco descartável `postgresql-test` (porta 5433, perfil `test` do Compose), roda os testes e derruba o banco e o backend ao sair, inclusive com Ctrl+C. Ele não usa o banco de desenvolvimento, porque os testes de schema apagam tabelas, e pode rodar com o `docker compose up` ativo (backend de teste na 8081, Vite na 5174).
+O script sobe o banco descartável `postgresql-test` (porta 5433, perfil `test` do Compose), roda os testes e derruba o banco e o backend ao sair, inclusive com Ctrl+C. Ele aplica as migrations (`flyway:migrate`) no banco descartável antes dos testes, não usa o banco de desenvolvimento, porque os testes de schema apagam tabelas, e pode rodar com o `docker compose up` ativo (backend de teste na 8081, Vite na 5174).
+
+## Migrations
+
+O schema do banco é criado e evoluído por migrations Flyway em `backend/src/main/resources/db/migration`. O backend não cria tabelas ao subir; o Compose roda o serviço `migrate` antes dele. Para aplicar à mão (por exemplo, depois de criar uma migration), em `backend/`:
+
+```powershell
+./mvnw -B flyway:migrate
+./mvnw -B flyway:info      # situação das migrations
+```
+
+Variáveis de ambiente, com o padrão local entre parênteses:
+
+- `FLYWAY_URL` (`jdbc:postgresql://localhost:5432/oraculum`): em produção, o endpoint direto do banco, nunca o pooler.
+- `FLYWAY_USER` (`oraculum`) e `FLYWAY_PASSWORD` (`oraculum`).
+
+Regras:
+
+- Cada migration é um arquivo `V<n>__<descricao_em_ingles>.sql` (por exemplo `V2__add_store_notes.sql`), com a próxima versão em sequência.
+- Nunca edite uma migration já aplicada: o Flyway valida o checksum e o `migrate` falha. Para corrigir, crie uma nova versão.
+- Um banco existente sem histórico do Flyway é registrado na versão 0 e a `V1` (idempotente) roda sobre ele, sem perda de dados.
+- Os testes locais e a CI aplicam as migrations no banco descartável antes de rodar.
 
 ## Dados locais e parada
 

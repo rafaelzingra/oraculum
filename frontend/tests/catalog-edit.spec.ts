@@ -82,18 +82,6 @@ test.describe('US1 — fix a product', () => {
     expect(state.productPuts).toHaveLength(0)
   })
 
-  test('explains why the unit cannot change', async ({ page }) => {
-    await setup(page, {
-      putProduct: (r) => r.fulfill({ status: 409, json: { error: 'Unidade em uso.', code: 'UNIT_IN_USE' } }),
-    })
-    await openShopping(page)
-    await page.getByRole('button', { name: `Edit Milk ${milk.id}` }).click()
-    await page.getByLabel('Edit product unit').selectOption('mililitro')
-    await page.getByRole('button', { name: 'Save product changes' }).click()
-    await expect(page.getByText('The unit cannot change while the product has pantry entries.')).toBeVisible()
-    await expect(page.getByLabel('Edit product unit')).toHaveValue('mililitro')
-  })
-
   test('a product deleted meanwhile is reported and the list reloads', async ({ page }) => {
     const state = await setup(page, {
       putProduct: (r) => {

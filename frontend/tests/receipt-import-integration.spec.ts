@@ -15,16 +15,14 @@ async function createFamily(page: Page) {
  * A consulta à SEFAZ não é alcançável no CI: o rascunho é simulado no navegador e a confirmação usa o backend real.
  * A leitura do QR, o parser e a proteção de rede são cobertos pelos testes do backend com o stub local.
  */
-test('confirms an imported purchase and leaves shopping list and pantry unchanged', async ({ page }) => {
+test('confirms an imported purchase and ends the list cycle', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await createFamily(page)
   const product = await page.request.post('/families/me/products', { data: { name: 'Rice', category: 'pantry_staples', unit: 'unidade' } })
   expect(product.status()).toBe(201)
   const productId = (await product.json()).id as string
   expect((await page.request.post('/families/me/shopping-list/items', { data: { productId } })).status()).toBe(201)
-  expect((await page.request.post('/families/me/pantry/entries', { data: { productId, quantity: '3' } })).ok()).toBe(true)
   const shoppingBefore = await (await page.request.get('/families/me/shopping-list')).json()
-  const pantryBefore = await (await page.request.get('/families/me/pantry')).json()
 
   await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: {
     accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false,
@@ -57,8 +55,8 @@ test('confirms an imported purchase and leaves shopping list and pantry unchange
   expect(purchases[0].store.name).toBe('Mercado Exemplo')
   const names = (await (await page.request.get('/families/me/products')).json() as { name: string }[]).map((entry) => entry.name)
   expect(names.sort()).toEqual(['Banana', 'Rice'])
-  expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual(shoppingBefore)
-  expect(await (await page.request.get('/families/me/pantry')).json()).toEqual(pantryBefore)
+  expect(shoppingBefore).toHaveLength(1)
+  expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual([])
 })
 
 // Feature 034: cadastro automático com backend real (T007).

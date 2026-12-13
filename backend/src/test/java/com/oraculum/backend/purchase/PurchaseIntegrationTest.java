@@ -103,7 +103,7 @@ class PurchaseIntegrationTest {
                 .andExpect(jsonPath("$[0].items[0].product.id").value(product.toString()));
         assertEquals(2, count("purchase"));
         assertEquals(4, count("purchase_item"));
-        assertEquals(1, count("shopping_list_item"));
+        assertEquals(0, count("shopping_list_item"));
     }
 
     @Test

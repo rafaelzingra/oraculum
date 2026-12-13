@@ -9,11 +9,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
 
-import com.oraculum.backend.BackendApplication;
+import com.oraculum.backend.TestMigrations;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
 
 @Tag("integration")
 class ProductSchemaIntegrationTest {
@@ -30,7 +28,7 @@ class ProductSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 UUID family = UUID.randomUUID();
                 connection.createStatement().execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -80,7 +78,7 @@ class ProductSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -89,17 +87,17 @@ class ProductSchemaIntegrationTest {
                 sql.execute("DROP TABLE IF EXISTS purchase_item");
                 sql.execute("DROP TABLE IF EXISTS purchase");
                 sql.execute("DROP TABLE IF EXISTS shopping_list_item");
-                sql.execute("DROP TABLE IF EXISTS pantry_entry");
+                sql.execute("DROP TABLE IF EXISTS pantry_adjustment");
                 sql.execute("DROP TABLE IF EXISTS receipt_description_mapping");
                 sql.execute("DROP TABLE IF EXISTS product");
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 insertProduct(connection, family, "Name", "other", "litro");
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 var rows = sql.executeQuery("SELECT count(*) FROM family_member WHERE id = '" + member
@@ -141,7 +139,7 @@ class ProductSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -151,7 +149,7 @@ class ProductSchemaIntegrationTest {
                 }
             }
             for (int start = 0; start < 2; start++) {
-                try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+                try (var ignored = startApplication(url, username, password);
                         Connection connection = DriverManager.getConnection(url, username, password)) {
                     var rows = connection.createStatement().executeQuery("SELECT category FROM product ORDER BY name");
                     for (String[] item : cases) {
@@ -181,9 +179,7 @@ class ProductSchemaIntegrationTest {
         }
     }
 
-    private ConfigurableApplicationContext startApplication(String url, String username, String password) {
-        return new SpringApplicationBuilder(BackendApplication.class)
-                .run("--server.port=0", "--spring.datasource.url=" + url,
-                        "--spring.datasource.username=" + username, "--spring.datasource.password=" + password);
+    private TestMigrations.Initialized startApplication(String url, String username, String password) {
+        return TestMigrations.reinitialize(url, username, password);
     }
 }

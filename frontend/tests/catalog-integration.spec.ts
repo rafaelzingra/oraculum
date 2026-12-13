@@ -14,7 +14,6 @@ async function setupFamily(page: Page) {
     date: '2026-12-12', storeId: store.id, items: [{ productId: product.id, quantity: '1', unitPrice: '5.00' }],
   } })).status()).toBe(201)
   expect((await page.request.post('/families/me/shopping-list/items', { data: { productId: product.id } })).status()).toBe(201)
-  expect((await page.request.post('/families/me/pantry/entries', { data: { productId: product.id, quantity: '2' } })).ok()).toBe(true)
   return { product, store }
 }
 
@@ -27,23 +26,19 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await page.getByRole('button', { name: `Edit Milk ${product.id}` }).click()
   await page.getByLabel('Edit product name').fill('Whole milk')
   await page.getByLabel('Edit product category').selectOption({ label: 'Dairy, Eggs & Deli' })
-  await page.getByLabel('Edit product unit').selectOption('mililitro')
-  await page.getByRole('button', { name: 'Save product changes' }).click()
-  await expect(page.getByText('The unit cannot change while the product has pantry entries.')).toBeVisible()
-  await page.getByLabel('Edit product unit').selectOption('litro')
   await page.getByRole('button', { name: 'Save product changes' }).click()
   await expect(page.getByText('Product updated.')).toBeVisible()
 
   await page.getByRole('button', { name: `Delete Whole milk ${product.id}` }).click()
   await page.getByRole('button', { name: `Confirm delete Whole milk ${product.id}` }).click()
-  await expect(page.getByText('Used in 1 purchase, the pantry and the shopping list. It cannot be deleted.')).toBeVisible()
+  await expect(page.getByText('Used in 1 purchase and the shopping list. It cannot be deleted.')).toBeVisible()
 
   await page.reload()
   await openShopping(page)
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Whole milk')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Dairy, Eggs & Deli — litro')).toBeVisible()
   await openPantry(page)
-  await expect(page.getByRole('listitem').filter({ hasText: 'Total received registered' }).getByText('Whole milk')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Last purchase' }).getByText('Whole milk')).toBeVisible()
 
   await openMarkets(page)
   await page.getByRole('button', { name: `Edit Marked ${store.id}` }).click()

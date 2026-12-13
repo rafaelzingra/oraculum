@@ -77,7 +77,7 @@ class ReceiptImportIntegrationTest {
         jdbc.update("DELETE FROM purchase WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM receipt_description_mapping WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM shopping_list_item WHERE family_id IN (?, ?)", family, otherFamily);
-        jdbc.update("DELETE FROM pantry_entry WHERE family_id IN (?, ?)", family, otherFamily);
+        jdbc.update("DELETE FROM pantry_adjustment WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM product WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM store WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM user_family WHERE user_id IN (?, ?)", user, otherUser);
@@ -111,8 +111,8 @@ class ReceiptImportIntegrationTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.items.length()").value(2));
         assertEquals(KEY, jdbc.queryForObject("SELECT access_key FROM purchase WHERE family_id = ?", String.class, family));
         assertEquals(2, count("receipt_description_mapping"));
-        assertEquals(1, count("shopping_list_item"));
-        assertEquals(0, count("pantry_entry"));
+        assertEquals(0, count("shopping_list_item"));
+        assertEquals(0, count("pantry_adjustment"));
 
         draft(user, STUB.qr()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.alreadyImported").value(true))
@@ -151,7 +151,7 @@ class ReceiptImportIntegrationTest {
         assertEquals(2, count("receipt_description_mapping"));
         assertEquals(2, count("product"));
         assertEquals(1, count("store"));
-        assertEquals(1, count("shopping_list_item"));
+        assertEquals(0, count("shopping_list_item"));
         draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.alreadyImported").value(false))
                 .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()));
         confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY + "\",\"items\":["

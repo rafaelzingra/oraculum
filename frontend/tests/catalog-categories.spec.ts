@@ -19,12 +19,10 @@ async function setup(page: Page) {
     return r.fulfill({ status: 201, json: { id: '00000000-0000-4000-8000-000000000012', ...body } })
   })
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [
-    { ...soap, id: '00000000-0000-4000-8000-000000000013', productId: soap.id, status: 'necessary' },
+    { ...soap, id: '00000000-0000-4000-8000-000000000013', productId: soap.id, status: 'necessary', fixed: false },
   ] }))
   await page.route('**/families/me/pantry', (r) => r.fulfill({ json: [
-    { ...soap, registeredTotal: '2.000', entries: [
-      { id: '00000000-0000-4000-8000-000000000014', quantity: '2.000', recordedAt: '2026-12-01T10:00:00Z' },
-    ] },
+    { productId: soap.id, name: soap.name, category: soap.category, unit: soap.unit, status: 'in_stock', adjusted: false, lastPurchaseDate: '2026-12-01' },
   ] }))
   await page.goto('/')
   return created
@@ -52,5 +50,5 @@ test('shows the category label in the catalog, the shopping list and the pantry'
   await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Soap — Cleaning — unidade' })).toHaveCount(1)
   await expect(page.getByText('cleaning', { exact: true })).toHaveCount(0)
   await openPantry(page)
-  await expect(page.getByRole('listitem').filter({ hasText: 'Total received registered' }).getByText('Cleaning — unidade')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Last purchase' }).getByText('Cleaning — unidade')).toBeVisible()
 })

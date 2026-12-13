@@ -26,6 +26,8 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
   const [catalogState, setCatalogState] = useState<{ loading: boolean; error: string | null }>({ loading: true, error: null })
   // Produtos criados na importação de cupom: remonta o catálogo para recarregá-lo do servidor.
   const [catalogVersion, setCatalogVersion] = useState(0)
+  // Criar compra zera a lista (Feature 025): remonta a lista para recarregá-la do servidor.
+  const [listVersion, setListVersion] = useState(0)
   return (
     <>
       <div className="page-heading">
@@ -35,9 +37,10 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
         </div>
       </div>
       <ProductCatalog key={`${familyId}-${catalogVersion}`} onProductsChange={onProductsChange} onLoadStateChange={setCatalogState} />
-      <ShoppingList key={`shopping-list-${familyId}`} products={products} />
+      <ShoppingList key={`shopping-list-${familyId}-${listVersion}`} products={products} />
       <PurchaseRegistration key={`purchases-${familyId}`} catalogProducts={products} catalogState={catalogState}
-        onCatalogChanged={() => setCatalogVersion((version) => version + 1)} />
+        onCatalogChanged={() => setCatalogVersion((version) => version + 1)}
+        onListChanged={() => setListVersion((version) => version + 1)} />
       <a className="button button--primary receipt-fab" href="#receipt-import" onClick={openReceiptImport}>
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
           strokeLinecap="round" strokeLinejoin="round">

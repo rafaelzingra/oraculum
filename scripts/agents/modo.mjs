@@ -155,12 +155,14 @@ export function markDone(text, id, name, note) {
   return lines.join(eol)
 }
 
-// Feature entregue (PR normal, não draft): o script, e não os agentes, acrescenta o ✅ na branch do PR.
+// Feature com código (entregue ou draft): o script, e não os agentes, acrescenta o ✅ na branch do PR. A linha só vale
+// com o merge do Rafael, então marcar também o draft não tem risco. PR só de docs (sem feat/*) fica sem ✅.
 function markDelivered(feature) {
   const resultFile = join(work, 'resultados', `${feature.id}.md`)
   const result = sections(readFileSync(resultFile, 'utf8'))
-  if (!/^entregue/i.test(result.status ?? '')) return
+  if (!/^(entregue|draft)/i.test(result.status ?? '')) return
   const branch = `feat/${feature.slug}`
+  if (!git(['ls-remote', '--heads', 'origin', branch], worktree)) return
   let wrote = false
   let committed = false
   try {

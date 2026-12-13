@@ -11,7 +11,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,31 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/pantry")
 public class PantryController {
+    private static final String INVALID = "Dados de despensa inválidos.";
     private final PantryService pantry;
 
     public PantryController(PantryService pantry) {
         this.pantry = pantry;
-    }
-
-    @PostMapping("/entries")
-    public ResponseEntity<?> create(Authentication authentication, HttpServletRequest httpRequest,
-                                    @RequestBody(required = false) JsonNode request) {
-        UUID user = authenticatedUserId(authentication);
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        try {
-            if (!httpRequest.getParameterMap().isEmpty() || !hasFields(request, "productId", "quantity")
-                    || !request.get("productId").isTextual() || !request.get("quantity").isTextual()) {
-                return rejected(HttpStatus.BAD_REQUEST, "Dados de despensa inválidos.");
-            }
-            PantryService.CreateRequest input = new PantryService.CreateRequest(
-                    parseId(request.get("productId").textValue()), request.get("quantity").textValue());
-            return ResponseEntity.status(HttpStatus.CREATED).body(pantry.create(user, input));
-        } catch (FamilyOperationException exception) {
-            HttpStatus status = exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
-            return rejected(status, exception.getMessage());
-        }
     }
 
     @GetMapping
@@ -53,41 +34,48 @@ public class PantryController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         if (!httpRequest.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Parâmetros inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, INVALID, "MUTATION_REJECTED");
         }
         try {
             return ResponseEntity.ok(pantry.list(user));
         } catch (FamilyOperationException exception) {
-            return rejected(HttpStatus.CONFLICT, exception.getMessage());
+            return rejected(HttpStatus.CONFLICT, exception.getMessage(), "MUTATION_REJECTED");
+        }
+    }
+
+    @PutMapping("/products/{productId}/adjustment")
+    public ResponseEntity<?> adjust(Authentication authentication, HttpServletRequest httpRequest,
+                                    @PathVariable String productId, @RequestBody(required = false) JsonNode request) {
+        UUID user = authenticatedUserId(authentication);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UUID product = parseId(productId);
+        if (product == null || !httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
+                || request.size() != 1 || !request.hasNonNull("action") || !request.get("action").isTextual()) {
+            return rejected(HttpStatus.BAD_REQUEST, INVALID, "MUTATION_REJECTED");
+        }
+        try {
+            return ResponseEntity.ok(pantry.adjust(user, product, request.get("action").textValue()));
+        } catch (PantryService.PantryNotFoundException exception) {
+            return rejected(HttpStatus.NOT_FOUND, exception.getMessage(), "NOT_FOUND");
+        } catch (FamilyOperationException exception) {
+            HttpStatus status = exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+            return rejected(status, exception.getMessage(), "MUTATION_REJECTED");
         }
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<PantryDtos.ErrorResponse> malformed() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados de despensa inválidos.");
-    }
-
-    private boolean hasFields(JsonNode node, String... fields) {
-        if (node == null || !node.isObject() || node.size() != fields.length) {
-            return false;
-        }
-        for (String field : fields) {
-            if (!node.has(field)) {
-                return false;
-            }
-        }
-        return true;
+        return rejected(HttpStatus.BAD_REQUEST, INVALID, "MUTATION_REJECTED");
     }
 
     private UUID parseId(String value) {
         try {
             UUID id = UUID.fromString(value);
-            if (!id.toString().equalsIgnoreCase(value)) {
-                throw new IllegalArgumentException("Invalid UUID");
-            }
-            return id;
+            return id.toString().equalsIgnoreCase(value) ? id : null;
         } catch (IllegalArgumentException exception) {
-            throw new FamilyOperationException("Dados de despensa inválidos.", false);
+            return null;
         }
     }
 
@@ -102,7 +90,7 @@ public class PantryController {
         }
     }
 
-    private ResponseEntity<PantryDtos.ErrorResponse> rejected(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(new PantryDtos.ErrorResponse(message));
+    private ResponseEntity<PantryDtos.ErrorResponse> rejected(HttpStatus status, String message, String code) {
+        return ResponseEntity.status(status).body(new PantryDtos.ErrorResponse(message, code));
     }
 }

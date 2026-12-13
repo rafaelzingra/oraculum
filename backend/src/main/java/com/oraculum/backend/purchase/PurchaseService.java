@@ -21,6 +21,7 @@ import com.oraculum.backend.product.ProductService;
 import com.oraculum.backend.receipt.AccessKey;
 import com.oraculum.backend.receipt.ReceiptDescription;
 import com.oraculum.backend.receipt.ReceiptMappingRepository;
+import com.oraculum.backend.shoppinglist.ShoppingListRepository;
 import com.oraculum.backend.store.Store;
 import com.oraculum.backend.store.StoreService;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -56,14 +57,17 @@ public class PurchaseService {
     private final ProductService products;
     private final StoreService stores;
     private final ReceiptMappingRepository mappings;
+    private final ShoppingListRepository shoppingList;
 
     public PurchaseService(FamilyRepository families, PurchaseRepository purchases, ProductService products,
-                           StoreService stores, ReceiptMappingRepository mappings) {
+                           StoreService stores, ReceiptMappingRepository mappings,
+                           ShoppingListRepository shoppingList) {
         this.families = families;
         this.purchases = purchases;
         this.products = products;
         this.stores = stores;
         this.mappings = mappings;
+        this.shoppingList = shoppingList;
     }
 
     static LocalDate date(String value) {
@@ -167,6 +171,7 @@ public class PurchaseService {
         purchases.insertPurchase(id, family, date, storeId, request.accessKey());
         for (var item : items) purchases.insertItem(item);
         mappings.upsert(family, productByDescription);
+        shoppingList.finishCycle(family);
         return new PurchaseDtos.PurchaseResponse(id.toString(), date.toString(),
                 new PurchaseDtos.StoreResponse(storeId.toString(), storeName), response);
     }

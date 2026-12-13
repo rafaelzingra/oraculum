@@ -39,17 +39,12 @@ public class ProductService {
         return products.create(family.id(), normalizedName, category, unit);
     }
 
-    /** Edição com as regras da criação; a unidade não muda enquanto houver despensa (Grill Q4). */
+    /** Edição com as regras da criação. */
     @Transactional
     public Product update(UUID userId, UUID productId, String name, String category, String unit) {
         Family family = requireFamily(userId);
         String normalizedName = validated(name, category, unit);
-        Product current = products.findForUpdate(family.id(), productId)
-                .orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
-        if (!current.unit().equals(unit) && products.hasPantryEntries(family.id(), productId)) {
-            throw new CatalogException(HttpStatus.CONFLICT, "UNIT_IN_USE",
-                    "A unidade não pode mudar enquanto o produto tem entradas na despensa.", null);
-        }
+        products.findForUpdate(family.id(), productId).orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
         products.update(family.id(), productId, normalizedName, category, unit);
         return new Product(productId, family.id(), normalizedName, category, unit);
     }

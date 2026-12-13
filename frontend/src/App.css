@@ -232,6 +232,24 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .purchase-item ul { padding-left: .9rem; }
 }
 
+.pantry-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.pantry-counter { display: grid; gap: .1rem; min-width: 0; padding: .7rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.pantry-counter strong { font-size: 1.35rem; }
+.pantry-counter span { color: var(--color-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.pantry-filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pantry-filters .button { min-height: 44px; }
+.pantry-showing { margin: 0; color: var(--color-muted); font-size: .875rem; }
+.pantry-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.pantry-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.pantry-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem; }
+.pantry-status { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 700; }
+.pantry-status::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: currentcolor; }
+.pantry-status--in_stock { color: var(--color-success-ink); }
+.pantry-status--running_low { color: var(--color-warning-ink); }
+.pantry-status--out_of_stock { color: var(--color-error-ink); }
+.pantry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.pantry-actions .button { min-height: 44px; }
+
 /* Feature 032: insights de gastos */
 .month-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .month-selector .button { min-height: 44px; }
