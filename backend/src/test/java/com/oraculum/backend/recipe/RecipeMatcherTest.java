@@ -9,8 +9,10 @@ import java.util.List;
 import com.oraculum.backend.recipe.RecipeCatalog.Ingredient;
 import com.oraculum.backend.recipe.RecipeCatalog.Recipe;
 import com.oraculum.backend.recipe.RecipeMatcher.PantryItem;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 class RecipeMatcherTest {
     private static Ingredient ing(String name, String... aliases) {
         return new Ingredient(name, "1", List.of(aliases), false);

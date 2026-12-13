@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 class RecipeCatalogTest {
     private static final String ING = "{\"name\":\"Arroz\",\"quantity\":\"1 xícara\",\"aliases\":[\"arroz\"],\"basic\":false}";
 
