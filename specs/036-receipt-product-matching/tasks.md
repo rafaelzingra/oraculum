@@ -18,7 +18,7 @@
 
 ## Phase 2: User Story 2 - Semelhança alta (Priority: P1)
 
-- [ ] T004 [US2] **ProductMatcher** e sua entrada no rascunho como terceira origem ([Solutions, ProductMatcher](solutions.md#productmatcher-q4-q5)). `ProductMatcherTest` com os cenários da US2; integração do rascunho.
+- [x] T004 [US2] **ProductMatcher** e sua entrada no rascunho como terceira origem ([Solutions, ProductMatcher](solutions.md#productmatcher-q4-q5)). `ProductMatcherTest` com os cenários da US2; integração do rascunho.
 
 ## Phase 3: User Story 4 - Nomes únicos (Priority: P1)
 

@@ -97,9 +97,11 @@ class ReceiptImportIntegrationTest {
                 .andExpect(jsonPath("$.items[1].quantity").value("1.2345"))
                 .andExpect(jsonPath("$.items[1].unit").value("KG"))
                 .andExpect(jsonPath("$.items[1].unitPrice").value("5.99"))
-                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
                 .andExpect(jsonPath("$.items[0].gtin").value("07890000000017"))
-                .andExpect(jsonPath("$.items[0].matchSource").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[1].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[1].matchSource").isEmpty())
                 .andExpect(jsonPath("$.items[1].gtin").isEmpty())
                 .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
         assertEquals(0, count("purchase"));
@@ -155,6 +157,21 @@ class ReceiptImportIntegrationTest {
         draft(otherUser, STUB.qr()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty())
                 .andExpect(jsonPath("$.items[2].matchSource").isEmpty());
+    }
+
+    @Test
+    void linksBySimilarityOnlyWithASingleCandidateInTheSameFamily() throws Exception {
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty());
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), family, "Arroz tipo", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").isEmpty());
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
     }
 
     @Test

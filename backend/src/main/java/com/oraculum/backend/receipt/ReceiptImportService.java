@@ -9,6 +9,8 @@ import java.util.UUID;
 
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
+import com.oraculum.backend.product.Product;
+import com.oraculum.backend.product.ProductRepository;
 import com.oraculum.backend.purchase.PurchaseRepository;
 import org.springframework.stereotype.Service;
 
@@ -29,14 +31,17 @@ public class ReceiptImportService {
     private final SefazSpReceiptParser parser;
     private final ReceiptMappingRepository mappings;
     private final PurchaseRepository purchases;
+    private final ProductRepository products;
 
     public ReceiptImportService(FamilyRepository families, SefazClient sefaz, SefazSpReceiptParser parser,
-                                ReceiptMappingRepository mappings, PurchaseRepository purchases) {
+                                ReceiptMappingRepository mappings, PurchaseRepository purchases,
+                                ProductRepository products) {
         this.families = families;
         this.sefaz = sefaz;
         this.parser = parser;
         this.mappings = mappings;
         this.purchases = purchases;
+        this.products = products;
     }
 
     public Draft draft(UUID user, String qrText) {
@@ -56,6 +61,7 @@ public class ReceiptImportService {
             gtin.ifPresent(gtinSet::add);
         }
         var byGtin = mappings.findSuggestionsByGtin(family, gtinSet);
+        List<Product> familyProducts = products.findByFamilyId(family);
         List<ItemDraft> items = new ArrayList<>();
         for (int i = 0; i < receipt.items().size(); i++) {
             var item = receipt.items().get(i);
@@ -65,6 +71,15 @@ public class ReceiptImportService {
             if (suggestion == null && gtin != null) {
                 suggestion = byGtin.get(gtin);
                 if (suggestion != null) source = "gtin";
+            }
+            if (suggestion == null) {
+                var similar = ProductMatcher.match(item.description(), familyProducts);
+                if (similar.isPresent()) {
+                    var found = similar.get();
+                    suggestion = new ReceiptMappingRepository.SuggestedProduct(found.id(), found.name(),
+                            found.category(), found.unit());
+                    source = "similarity";
+                }
             }
             items.add(new ItemDraft(item.description(), item.quantity(), item.unit(), item.unitPrice(),
                     suggestion == null ? null : new ProductDraft(suggestion.id().toString(), suggestion.name(),
