@@ -57,3 +57,13 @@ Validação manual da T007, pendente desde o modo autônomo. Feita em projetos D
 3. **`docker compose up` em volume novo:** `postgresql` healthy, depois `migrate` com `Exited (0)`, e só então o `backend`. O backend respondeu `{"status":"UP"}` em `/actuator/health`; o banco tem 14 tabelas (13 do schema mais o histórico do Flyway).
 
 Também corrigido o ADR-002, que ainda citava o `schema.sql` (os agentes não editam ADRs).
+
+## 2026-12-13 · Revisor (Claude, sessão com o Rafael)
+
+Status: PASS · etapa: implementacao · commit: 430fb08
+
+Rodada 3, só sobre o que mudou desde 1859d31 (80296bc, 41937ae, 430fb08), todos de docs. Sem achados.
+
+- ADR-002 confere com o código: `spring.sql.init.mode=never`, `flyway-maven-plugin` no pom, serviço `migrate` no compose rodando `flyway:migrate`, migrations em `backend/src/main/resources/db/migration/`.
+- Validação da T007 coerente com a configuração: baseline 0 explica o histórico `0 BASELINE`/`1 SQL`; `FLYWAY_URL` do compose sobrepõe o `localhost` do pom (FR-003); ordem `postgresql` healthy → `migrate` concluído → `backend`; 13 tabelas da V1 mais o histórico.
+- T007 e T008 atendidas. Observação sem exigência: a T007 fala em `FLYWAY_URL` para a 5433, mas a validação usou o banco `oraculum_alt`; o critério da FR-003 foi atendido do mesmo jeito.
