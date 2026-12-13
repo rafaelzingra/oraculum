@@ -80,3 +80,55 @@ test.describe('estimated pantry list', () => {
     await expect(page.getByRole('listitem')).toHaveCount(0)
   })
 })
+
+test.describe('manual adjustment', () => {
+  test('"Ran out" marks the product as out of stock with one tap', async ({ page }) => {
+    const state = await setup(page, [rice, beans])
+    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
+    await expect(card(page, 'Rice')).toContainText('Out of stock')
+    await expect(card(page, 'Rice')).toContainText('Adjusted manually')
+    await expect(card(page, 'Beans')).toContainText('Running low')
+    await expect(card(page, 'Beans')).not.toContainText('Adjusted manually')
+    expect(state.puts).toEqual([{ id: rice.productId, body: { action: 'ran_out' } }])
+  })
+
+  test('"Still have" brings the product back to in stock', async ({ page }) => {
+    const state = await setup(page, [coffee])
+    await card(page, 'Coffee').getByRole('button', { name: 'Still have' }).click()
+    await expect(card(page, 'Coffee')).toContainText('In stock')
+    await expect(card(page, 'Coffee')).toContainText('Adjusted manually')
+    expect(state.puts).toEqual([{ id: coffee.productId, body: { action: 'still_have' } }])
+  })
+
+  test('a failed adjustment keeps the state and shows the message', async ({ page }) => {
+    await setup(page, [rice], { put: (r) => r.fulfill({ status: 500, json: { error: 'x', code: 'X' } }) })
+    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
+    await expect(card(page, 'Rice').getByRole('alert')).toContainText('Could not save the adjustment.')
+    await expect(card(page, 'Rice')).toContainText('In stock')
+    await expect(card(page, 'Rice')).not.toContainText('Adjusted manually')
+    await expect(card(page, 'Rice').getByRole('button', { name: 'Ran out' })).toBeEnabled()
+  })
+
+  test('buttons are disabled while the adjustment is in progress', async ({ page }) => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    await setup(page, [rice, beans], { put: async (r) => {
+      await gate
+      await r.fulfill({ json: { ...rice, status: 'out_of_stock', adjusted: true } })
+    } })
+    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
+    await expect(card(page, 'Rice').getByRole('button', { name: 'Ran out' })).toBeDisabled()
+    await expect(card(page, 'Beans').getByRole('button', { name: 'Still have' })).toBeDisabled()
+    release()
+    await expect(card(page, 'Rice')).toContainText('Out of stock')
+    await expect(card(page, 'Beans').getByRole('button', { name: 'Still have' })).toBeEnabled()
+  })
+
+  test('action buttons have 44 px targets and the page does not scroll sideways', async ({ page }) => {
+    await setup(page, [rice, { ...beans, name: 'A very long product name that has to wrap inside the card' }])
+    for (const button of await page.getByRole('button', { name: /^(Ran out|Still have)/ }).all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+    expect(await noHorizontalScroll(page)).toBe(true)
+  })
+})
