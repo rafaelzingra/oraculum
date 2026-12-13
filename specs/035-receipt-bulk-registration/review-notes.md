@@ -43,3 +43,7 @@ Código segue o Solutions (Q1 a Q7), testes cobrem US1 a US3 e o cupom de 200 it
 1. **Confirmar com o filtro "Other" ligado esconde o erro** (`ReceiptImport.tsx`, `confirm` e `visible`). O filtro esconde linhas que não são produto novo em "Other", inclusive linha sem produto ou com quantidade/preço vazios (unidade diferente na 017, lote de unidade). Se a pessoa tocar "Confirm purchase" com o filtro ligado, aparece "Review the highlighted fields before confirming." mas os campos destacados estão escondidos. Correção: quando a validação do `confirm` falhar, desligar o filtro (`setOnlyOther(false)` e limpar `selected`). Um teste em `receipt-bulk-registration.spec.ts`: filtro ligado, linha escondida inválida, confirmar, filtro desligado e campo `aria-invalid` visível.
 
 Sem outros achados. Depois da correção, PASS sem nova rodada se o teste passar.
+
+## 2026-12-13 · Revisor (Claude, decisões do Rafael)
+
+O Rafael confirmou as decisões do modo autônomo: Grill Q1 a Q7 como estão (inclusive o fallback "unidade" valendo para a 017 manual) e a barra de lote no topo, não fixa. Segue aberto só o achado 1 da revisão da implementação (filtro "Other" escondendo o erro ao confirmar).
