@@ -18,7 +18,7 @@
 
 ## Phase 2: User Story 2 - Filtros, busca e detalhe (Priority: P2)
 
-- [ ] T004 [US2] **Abas, busca e detalhe expansível** na `RecipesPage` ([Solutions, Frontend](solutions.md#frontend)). Testes Playwright.
+- [x] T004 [US2] **Abas, busca e detalhe expansível** na `RecipesPage` ([Solutions, Frontend](solutions.md#frontend)). Testes Playwright.
 
 ## Phase 3: Fechamento
 

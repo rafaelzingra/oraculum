@@ -101,3 +101,59 @@ test.describe('recipe suggestions list', () => {
     await expect(page.getByRole('alert')).toHaveText('Please sign in again.')
   })
 })
+
+test.describe('recipe filters, search and detail', () => {
+  const all = [ready, quickMissing, slowMissing]
+
+  test('tabs show client-side counts and filter the list', async ({ page }) => {
+    const state = await setup(page, all)
+    await expect(page.getByRole('button', { name: 'All (3)' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'With what I have (1)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Missing ingredients (2)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Quick (2)' })).toBeVisible()
+    await page.getByRole('button', { name: 'Missing ingredients (2)' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByText('Showing 2 of 3 recipes')).toBeVisible()
+    await page.getByRole('button', { name: 'Quick (2)' }).click()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Feijoada' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'With what I have (1)' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    expect(state.requests).toEqual(['recipes'])
+  })
+
+  test('search ignores accents and case, and an empty result is explained', async ({ page }) => {
+    await setup(page, all)
+    const search = page.getByRole('searchbox', { name: 'Search recipes' })
+    await search.fill('FEIJÃO')
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('listitem')).toContainText('Arroz com feijão')
+    await search.fill('cheese')
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('listitem')).toContainText('Omelete')
+    await search.fill('xyz')
+    await expect(page.getByText('No recipes match this filter.')).toBeVisible()
+  })
+
+  test('expands and collapses the detail with ingredients and steps', async ({ page }) => {
+    await setup(page, [quickMissing])
+    const toggle = page.getByRole('button', { name: 'Show details of Omelete' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    const hide = page.getByRole('button', { name: 'Hide details of Omelete' })
+    await expect(hide).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByText('Serves 4')).toBeVisible()
+    await expect(page.getByText('Eggs — 3')).toContainText('Have')
+    await expect(page.getByText('Cheese — 2 slices')).toContainText('Missing')
+    await expect(page.getByText('Cook the rice.')).toBeVisible()
+    expect(await noHorizontalScroll(page)).toBe(true)
+    await hide.click()
+    await expect(page.getByText('Cook the rice.')).toHaveCount(0)
+  })
+
+  test('sends no write request', async ({ page }) => {
+    const state = await setup(page, all)
+    await page.getByRole('button', { name: 'Show details of Omelete' }).click()
+    await page.getByRole('searchbox', { name: 'Search recipes' }).fill('a')
+    expect(state.writes).toEqual([])
+  })
+})
