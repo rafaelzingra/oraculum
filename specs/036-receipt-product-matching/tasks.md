@@ -32,7 +32,7 @@
 
 ## Phase 5: Fechamento
 
-- [x] T009 **Backend real e celular**: teste em `receipt-import-integration.spec.ts` (mesma mercadoria em outra descrição, mesmo GTIN, sem produto novo); sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
+- [x] T009 **Backend real e celular**: teste em `receipt-import-integration.spec.ts` (rascunho ligado por GTIN confirmado sem produto novo, nome repetido recusado; GTIN ponta a ponta no Java); sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
 - [ ] T010 **Status**: marcar a 036 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
 
 ## Dependências

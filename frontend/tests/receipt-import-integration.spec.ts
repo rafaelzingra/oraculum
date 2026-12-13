@@ -129,8 +129,9 @@ test('confirms unknown unit and unidentified description without editing', async
   expect(products[0]).toMatchObject({ category: 'other', unit: 'unidade' })
 })
 
-// Feature 036: GTIN e nome único com backend real (T009). O rascunho é simulado no navegador, como nos testes acima.
-test('links the same goods under another description by the barcode, without a new product', async ({ page }) => {
+// Feature 036: revisão com ligação por GTIN simulada no rascunho e nome único com backend real (T009).
+// O GTIN ponta a ponta (gravar e consultar) fica no Java: ReceiptImportIntegrationTest e PurchaseIntegrationTest.
+test('confirms a draft already matched by barcode without a new product and rejects a repeated name', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await createFamily(page)
   const store = await page.request.post('/families/me/stores', { data: { name: 'Mercado Exemplo' } })

@@ -102,7 +102,7 @@ Textos em inglês. O selo é o `receipt-badge` já usado. Mensagem de nome repet
 - **Fixture:** `sefaz-sp-nfce.html` passa a ter GTINs válidos e um código de prefixo 2 (K3); testes da 017 ajustados sem mudar o que verificam.
 - **Unitários frontend** (`receipt-suggestions.spec.ts`): `nameKey`.
 - **Playwright com mocks** (360 px), `frontend/tests/receipt-product-matching.spec.ts`: selos das quatro origens; troca de produto e de ligação para "Create new product..."; `receiptGtin` no corpo; grupo com nome igual ao de produto existente ligado a ele; dois grupos de mesmo nome com um único `newProducts`; nome editado repetido destacado e envio bloqueado; cupom de 200 itens com ligações automáticas confirmado sem ação por item; sem rolagem horizontal.
-- **Playwright com backend real** (`receipt-import-integration.spec.ts`): importar, confirmar com um produto novo, importar outro cupom com a mesma mercadoria em descrição diferente e o mesmo GTIN e ver o item ligado, sem produto novo no catálogo.
+- **Playwright com backend real** (`receipt-import-integration.spec.ts`): o rascunho continua simulado no navegador (sem stub do `SefazClient`); o teste confirma um rascunho já ligado por GTIN sem criar produto novo e o backend recusa nome repetido. O GTIN ponta a ponta (gravar na confirmação e consultar no rascunho) fica no Java: `ReceiptImportIntegrationTest` e `PurchaseIntegrationTest`.
 
 ## Alternativas
 
