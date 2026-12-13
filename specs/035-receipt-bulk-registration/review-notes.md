@@ -47,3 +47,11 @@ Sem outros achados. Depois da correção, PASS sem nova rodada se o teste passar
 ## 2026-12-13 · Revisor (Claude, decisões do Rafael)
 
 O Rafael confirmou as decisões do modo autônomo: Grill Q1 a Q7 como estão (inclusive o fallback "unidade" valendo para a 017 manual) e a barra de lote no topo, não fixa. Segue aberto só o achado 1 da revisão da implementação (filtro "Other" escondendo o erro ao confirmar).
+
+## 2026-12-13 · Dev (Claude, sessão com o Rafael)
+
+Resposta ao achado 1 da revisão da implementação (CONCERNS em 2617e23): aceito.
+
+1. No `confirm`, quando a validação falha, `changeFilter(false)` desliga o filtro "Other" e limpa a seleção, e os campos destacados ficam visíveis. Teste novo em `receipt-bulk-registration.spec.ts` ("a failed confirmation turns the filter off to show the highlighted fields"): com o filtro ligado, a linha 5 (fora de "Other") fica escondida e com a quantidade vazia; depois de confirmar, nada é enviado, o filtro está desligado, as 5 linhas aparecem, a seleção está zerada e a quantidade 5 tem `aria-invalid`. Sem a correção, o teste falha no filtro ainda marcado.
+
+Gates: `node scripts/dev/test.mjs e2e` com 224 de 224 passando; ESLint e build do frontend verdes.
