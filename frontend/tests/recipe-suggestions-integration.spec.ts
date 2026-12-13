@@ -13,7 +13,7 @@ test('suggests recipes from real purchases and shows the missing ingredients', a
 
   await page.goto('/')
   await openRecipes(page)
-  await expect(page.getByText('No products yet. Register a purchase to get recipe ideas.')).toBeVisible()
+  await expect(page.getByText('Register purchases to get recipe suggestions.')).toBeVisible()
 
   for (const name of ['Ovos', 'Queijo mussarela']) {
     const product = await (await page.request.post('/families/me/products',
