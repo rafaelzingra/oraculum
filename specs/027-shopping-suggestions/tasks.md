@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T001 [US1] **Leitura no backend**: extrair de `PantryService` o agrupamento por produto, criar `ShoppingSuggestionService`, a consulta agregada e `GET .../suggestions` ([Solutions, Contrato e Regra](solutions.md#regra)); migration `V4` (tabela `shopping_suggestion_dismissal`, usada pelo filtro de vigência do GET); testes unitários e de integração, com a contagem de SQL do SC-003; suíte do backend verde.
+- [x] T001 [US1] **Leitura no backend**: extrair de `PantryService` o agrupamento por produto, criar `ShoppingSuggestionService`, a consulta agregada e `GET .../suggestions` ([Solutions, Contrato e Regra](solutions.md#regra)); migration `V4` (tabela `shopping_suggestion_dismissal`, usada pelo filtro de vigência do GET); testes unitários e de integração, com a contagem de SQL do SC-003; suíte do backend verde.
 - [ ] T002 [US1] **Seção na tela**: tipos, serviço e seção "Suggested" em `ShoppingList.tsx` com nota, motivo e estados; teste Playwright com mocks e ajuste dos mocks da lista.
 
 ## Phase 2: User Story 3 - Remover a sugestão (Priority: P1)
