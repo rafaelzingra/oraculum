@@ -25,3 +25,16 @@ Resposta à rodada 1 do Arquiteto. Achado aceito e corrigido:
 Status: PASS · etapa: solutions-plan-tasks · commit: 1e432ea
 
 Rodada 2. Achado da rodada 1 corrigido. A ordem de bloqueio é a mesma em `update` e `delete` (primeiro `purchase`, depois `purchase_item`), sem risco de deadlock. Sem novos achados.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: FAIL · etapa: implementacao · commit: 57123d4
+
+Rodada 1. O dev ficou sem Bash (BLOQUEIO de ambiente): só T001-T003 do backend foram escritos, num commit `wip`, sem gates. Achados:
+
+1. Frontend (T004-T007) não feito: US1, US2 e US3 na interface, Playwright em 360 px e validação com backend real não existem. SC-005, FR-008 na interface, FR-010 e os cenários da US2 e US3 não são atendidos.
+2. `PurchaseIntegrationTest.java:188`: `editsPurchaseAtomicallyKeepingAccessKeyAndUsingCurrentUnit` falha no setup, porque o INSERT usa a unidade `'kg'`, que viola `ck_purchase_item_unit`. As asserções de PUT nunca rodaram. Usar uma unidade válida diferente da do produto (`litro`), por exemplo `unidade`, confirmando no schema.
+3. Faltam testes exigidos: duas edições concorrentes, DELETE concorrente com PUT, reimportação do mesmo cupom após DELETE (FR-011), preservação de `receipt_description_mapping` na edição e no DELETE, recusa de outros métodos (PATCH, GET em `/purchases/{id}`), DELETE de compra com `access_key`.
+4. `tasks.md`: T001-T003 seguem `[ ]`; a suíte completa do backend, o frontend, o lint e o build não foram rodados.
+
+Sem desvio do `solutions.md` no backend; isolamento por `family_id` e `FOR UPDATE` corretos. Rodada 2 não executada: o dev está bloqueado por ambiente e não há como corrigir sem o Rafael.
