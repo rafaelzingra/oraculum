@@ -32,3 +32,9 @@ Rodada 1. Achados:
 ## 2026-12-13 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor. Achado 1 corrigido: `addItem` e `removeItem` reconsultam as sugestões após sucesso ou resultado desconhecido, com dois testes Playwright com mocks. Achado 2 (T007, `docs/product-vision.md`) fica para o Rafael, vedado ao modo autônomo.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 8950d6d
+
+Rodada 2. O achado 1 foi corrigido sem novos problemas (13 testes de `shopping-suggestions.spec.ts` verdes). O achado 2 (T007, `docs/product-vision.md`) segue com o Rafael.
