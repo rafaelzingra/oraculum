@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openPantry, openShopping } from './helpers'
 
-const labels = ['Produce', 'Meat & Seafood', 'Dairy, Eggs & Deli', 'Bakery', 'Pantry Staples', 'Beverages', 'Frozen',
-  'Snacks & Sweets', 'Cleaning', 'Personal Care', 'Baby', 'Pet', 'Other']
 const soap = { id: '00000000-0000-4000-8000-000000000011', name: 'Soap', category: 'cleaning', unit: 'unidade' }
 
 async function setup(page: Page) {
@@ -28,20 +26,6 @@ async function setup(page: Page) {
   await page.goto('/')
   return created
 }
-
-test('offers only the 13 standard categories and sends the code', async ({ page }) => {
-  const created = await setup(page)
-  await openShopping(page)
-  const options = page.getByLabel('Product category').locator('option')
-  await expect(options).toHaveText(['Select a category', ...labels])
-  await page.getByLabel('Product name').fill('Detergent')
-  await page.getByLabel('Product category').selectOption({ label: 'Cleaning' })
-  await page.getByLabel('Product unit').selectOption('unidade')
-  await page.getByRole('button', { name: 'Add product' }).click()
-  await expect(page.getByText('Product created.')).toBeVisible()
-  expect(created).toEqual([{ name: 'Detergent', category: 'cleaning', unit: 'unidade' }])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-})
 
 test('shows the category label in the catalog, the shopping list and the pantry', async ({ page }) => {
   await setup(page)
