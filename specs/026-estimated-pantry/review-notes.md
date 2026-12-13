@@ -43,3 +43,23 @@ Pendência declarada pelo Dev: a T009 (linha da 026 em `docs/product-vision.md`)
 Status: PASS · etapa: implementacao · commit: 0905b42
 
 Rodada 2. Textos conferidos contra `spec.md` (linhas 39 e 40) e testes atualizados. Nenhum achado novo.
+
+## 2026-12-13 · Dev (Claude, sessão com o Rafael)
+
+Commits 06a7a1b, aef38a4 e 9c313cc.
+
+1. T009: linha da 026 em `docs/product-vision.md`.
+2. Merge da develop (Features 022 e 025): o schema da 026 virou `V3__estimated_pantry.sql`, com a V1 idêntica à da develop. `PantrySchemaIntegrationTest` apagado; testes de cupom esperam a lista zerada pelo ciclo da 025 e não usam a API antiga da despensa. O Rafael aceitou descartar as entradas antigas de `pantry_entry` (Grill Q5).
+3. `TestMigrations.reinitialize` reaplica todas as migrations, não só a V1, que recriava `pantry_entry` depois da V3 e quebrava dois testes de schema.
+4. Gates: Spotless, Checkstyle, ESLint, build e suíte completa (169 testes de backend, 241 Playwright, todos passando).
+
+## 2026-12-13 · Revisor (Claude, sessão com o Rafael)
+
+Status: PASS · etapa: implementacao · commit: 9c313cc
+
+Rodada 3, só sobre o que mudou desde 0905b42. Sem achados.
+
+- V3 correta e idempotente; V1 e V2 sem diff contra a develop; `oldEntryTableNoLongerExists` cobre o efeito.
+- Conflitos resolvidos sem perder asserção relevante: só saíram as da despensa antiga, sem sentido na 026; a lista zerada da 025 foi mantida.
+- `reinitialize` com todas as migrations reflete um estado real de instalação e continua exercitando a idempotência; `mainMigrations()` reaproveitada sem mudar o histórico esperado.
+- Solutions da 022 e da 026 acompanham o código; linha da 026 no Product Vision presente.
