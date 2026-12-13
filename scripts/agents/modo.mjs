@@ -99,6 +99,48 @@ function nextFeature(attempted) {
   return { feature: null, skipped }
 }
 
+// ---------- status no Product Vision ----------
+
+// Grava a feature como "✅ Concluída" na tabela de status, na ordem do número. A linha vai no PR da feature, então só
+// chega à develop com o merge do Rafael; sem ela, a feature voltaria à fila quando a branch fosse apagada.
+export function markDone(text, id, name, note) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const row = `| ${id} | ${name} | ✅ Concluída | ${note} |`
+  const lines = text.split(/\r?\n/)
+  const existing = lines.findIndex((line) => new RegExp(`^\\|\\s*${id}\\s*\\|`).test(line))
+  if (existing >= 0) lines[existing] = row
+  else {
+    const header = lines.findIndex((line) => /^\|\s*Feature\s*\|/.test(line))
+    if (header < 0) throw new Error('tabela de status não encontrada no Product Vision')
+    let at = header + 2
+    while (at < lines.length && (lines[at].match(/^\|\s*(\d{3})\s*\|/)?.[1] ?? '999') < id) at++
+    lines.splice(at, 0, row)
+  }
+  return lines.join(eol)
+}
+
+// Feature entregue (PR normal, não draft): o script, e não os agentes, acrescenta o ✅ na branch do PR.
+function markDelivered(feature) {
+  const resultFile = join(work, 'resultados', `${feature.id}.md`)
+  const result = sections(readFileSync(resultFile, 'utf8'))
+  if (!/^entregue/i.test(result.status ?? '')) return
+  const branch = `feat/${feature.slug}`
+  try {
+    git(['fetch', '--quiet', 'origin', branch], worktree)
+    git(['checkout', '--quiet', '-B', branch, `origin/${branch}`], worktree)
+    const file = join(worktree, 'docs', 'product-vision.md')
+    const pr = (result.pr ?? '').match(/\/pull\/(\d+)/)
+    writeFileSync(file, markDone(readFileSync(file, 'utf8'), feature.id, feature.name, pr ? `PR #${pr[1]}.` : 'Modo autônomo.'))
+    git(['add', 'docs/product-vision.md'], worktree)
+    git(['commit', '--quiet', '-m', `docs: feature ${feature.id} concluída no Product Vision`], worktree)
+    git(['push', '--quiet', 'origin', branch], worktree)
+    log(`${feature.id} marcada como concluída no Product Vision, na ${branch}`)
+  } catch (error) {
+    log(`não consegui marcar a ${feature.id} como concluída: ${error.message}`)
+    appendFileSync(resultFile, `\n- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status do Product Vision (o script não conseguiu: ${error.message}).\n`)
+  }
+}
+
 // ---------- preparação do worktree ----------
 
 function frontmatter(text) {
@@ -214,6 +256,7 @@ async function loop() {
       const code = await runFeature(feature, state)
       const hasResult = existsSync(join(work, 'resultados', `${feature.id}.md`))
       log(`fim da ${feature.id} (saída ${code}, resultado ${hasResult ? 'gravado' : 'ausente'})`)
+      if (hasResult) markDelivered(feature)
       if (!hasResult) {
         writeFileSync(join(work, 'resultados', `${feature.id}.md`), `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do Rafael\n\n- A execução terminou sem resultado (código ${code}). Pode ter sido limite de uso, erro de ambiente ou interrupção. Log em \`${join(work, 'logs')}\`.\n`)
         failures += 1
