@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
-import { addShoppingListItem, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
+import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion, SuggestionReason } from '../types/shoppingList'
 
@@ -52,6 +52,28 @@ export function ShoppingList({ products }: ShoppingListProps) {
     } else {
       setLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
     }
+  }
+
+  async function refreshSuggestions() {
+    const current = await fetchSuggestions()
+    if (current.ok) {
+      setSuggestions(current.suggestions)
+      setSuggestionError(null)
+    } else {
+      setSuggestionError(current.message)
+    }
+  }
+
+  async function removeSuggestion(suggestion: ShoppingSuggestion) {
+    await runMutation(async () => {
+      const result = await dismissSuggestion(suggestion.productId)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setSuggestions((current) => current.filter((entry) => entry.productId !== suggestion.productId))
+      } else if (result.outcome === 'unknown') {
+        await refreshSuggestions()
+      }
+    })
   }
 
   async function runMutation(action: () => Promise<void>) {
@@ -151,6 +173,11 @@ export function ShoppingList({ products }: ShoppingListProps) {
               <strong>{suggestion.name}</strong>
               <span>{categoryLabel(suggestion.category)} — {suggestion.unit}</span>
               <span className={`pantry-status pantry-status--${suggestion.reason}`}>{reasonLabels[suggestion.reason]}</span>
+              <div className="suggestion-actions">
+                <Button type="button" variant="secondary" disabled={busy}
+                  aria-label={`Remove ${suggestion.name} from suggestions`}
+                  onClick={() => void removeSuggestion(suggestion)}>Remove</Button>
+              </div>
             </ListItem>
           ))}
         </List>

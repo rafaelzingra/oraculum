@@ -18,7 +18,7 @@
 ## Phase 2: User Story 3 - Remover a sugestão (Priority: P1)
 
 - [x] T003 [US3] **Dispensa no backend**: `PUT .../dismissal` e gravação da vigência (tabela criada na T001); testes unitários e de integração.
-- [ ] T004 [US3] **"Remove" na tela**: falha mantém a sugestão; testes com mocks.
+- [x] T004 [US3] **"Remove" na tela**: falha mantém a sugestão; testes com mocks.
 
 ## Phase 3: User Story 2 - Manter a sugestão (Priority: P1)
 

@@ -92,3 +92,34 @@ test('an unknown reason is rejected and only the section reports it', async ({ p
   await expect(page.getByText('Could not load suggestions.')).toBeVisible()
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
 })
+
+test('Remove dismisses the suggestion, with 44 px targets and no horizontal scroll', async ({ page }) => {
+  const state = await setup(page, [rice, beans])
+  const remove = page.getByRole('button', { name: 'Remove Rice from suggestions' })
+  expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await remove.click()
+  await expect(page.getByText('Suggestion removed.')).toBeVisible()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(section(page)).not.toContainText('Rice')
+  expect(state.puts).toEqual([id(1)])
+  expect(await noHorizontalScroll(page)).toBe(true)
+})
+
+test('Remove keeps the suggestion when the request is rejected', async ({ page }) => {
+  await setup(page, [rice], {
+    put: (route) => route.fulfill({ status: 400, json: { error: 'Dados de sugestão inválidos.', code: 'MUTATION_REJECTED' } }),
+  })
+  await page.getByRole('button', { name: 'Remove Rice from suggestions' }).click()
+  await expect(page.getByText('Dados de sugestão inválidos.')).toBeVisible()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+})
+
+test('Remove with an unknown outcome reloads the real state without retrying', async ({ page }) => {
+  const state = await setup(page, [rice], { put: (route) => route.abort() })
+  const readsBefore = state.reads
+  await page.getByRole('button', { name: 'Remove Rice from suggestions' }).click()
+  await expect(page.getByText('Outcome unknown.')).toBeVisible()
+  await expect.poll(() => state.reads).toBe(readsBefore + 1)
+  expect(state.puts).toHaveLength(1)
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+})
