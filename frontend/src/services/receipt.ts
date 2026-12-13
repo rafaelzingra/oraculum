@@ -90,10 +90,21 @@ function isSuggestedProduct(value: unknown): value is Product | null {
     && typeof value.unit === 'string' && isProductUnit(value.unit))
 }
 
+const matchSources: readonly string[] = ['description', 'gtin', 'similarity']
+
+/** Campos da 036 ausentes valem nulo; valores fora do contrato invalidam o rascunho. */
 function isDraftItem(value: unknown): value is ReceiptDraftItem {
-  return record(value) && typeof value.description === 'string' && value.description.trim() !== ''
-    && isDecimal(value.quantity) && typeof value.unit === 'string' && isDecimal(value.unitPrice)
-    && isSuggestedProduct(value.suggestedProduct)
+  if (!record(value) || typeof value.description !== 'string' || value.description.trim() === ''
+    || !isDecimal(value.quantity) || typeof value.unit !== 'string' || !isDecimal(value.unitPrice)
+    || !isSuggestedProduct(value.suggestedProduct)) return false
+  const gtin = value.gtin ?? null
+  const source = value.matchSource ?? null
+  if (gtin !== null && (typeof gtin !== 'string' || !/^[0-9]{14}$/.test(gtin))) return false
+  if (source !== null && (typeof source !== 'string' || !matchSources.includes(source))) return false
+  if (source !== null && value.suggestedProduct === null) return false
+  value.gtin = gtin
+  value.matchSource = source
+  return true
 }
 
 function isDraft(value: unknown): value is ReceiptDraft {

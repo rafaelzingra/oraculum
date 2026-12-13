@@ -19,6 +19,8 @@ import com.oraculum.backend.product.CatalogException;
 import com.oraculum.backend.product.Product;
 import com.oraculum.backend.product.ProductService;
 import com.oraculum.backend.receipt.AccessKey;
+import com.oraculum.backend.receipt.Gtin;
+import com.oraculum.backend.receipt.NameKey;
 import com.oraculum.backend.receipt.ReceiptDescription;
 import com.oraculum.backend.receipt.ReceiptMappingRepository;
 import com.oraculum.backend.shoppinglist.ShoppingListRepository;
@@ -32,9 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class PurchaseService {
     /** Item da compra: produto existente ({@code productId}) ou novo ({@code newProductKey}), nunca os dois. */
     public record ItemRequest(UUID productId, String newProductKey, String quantity, String unitPrice,
-                              String receiptDescription) {
+                              String receiptDescription, String receiptGtin) {
         public ItemRequest(UUID productId, String quantity, String unitPrice) {
-            this(productId, null, quantity, unitPrice, null);
+            this(productId, null, quantity, unitPrice, null, null);
         }
     }
 
@@ -117,14 +119,17 @@ public class PurchaseService {
         String storeName = newStore ? null : purchases.findStore(family, request.storeId())
                 .orElseThrow(() -> new FamilyOperationException("Referências indisponíveis.", false));
         Map<String, NewProduct> newProducts = newProducts(request.newProducts());
+        refuseRepeatedNames(user, newProducts.values());
         Set<String> usedKeys = new HashSet<>();
         List<PurchaseRepository.Product> existing = new ArrayList<>();
         List<BigDecimal[]> values = new ArrayList<>();
         List<String> descriptions = new ArrayList<>();
+        List<String> gtins = new ArrayList<>();
         for (ItemRequest requestItem : request.items()) {
             if ((requestItem.productId() == null) == (requestItem.newProductKey() == null)) throw invalid();
             values.add(new BigDecimal[] {quantity(requestItem.quantity()), unitPrice(requestItem.unitPrice())});
             descriptions.add(description(requestItem.receiptDescription()));
+            gtins.add(gtin(requestItem.receiptGtin()));
             if (requestItem.newProductKey() != null) {
                 if (!newProducts.containsKey(requestItem.newProductKey())) throw invalid();
                 usedKeys.add(requestItem.newProductKey());
@@ -153,6 +158,7 @@ public class PurchaseService {
         List<PurchaseRepository.Item> items = new ArrayList<>();
         List<PurchaseDtos.ItemResponse> response = new ArrayList<>();
         Map<String, UUID> productByDescription = new LinkedHashMap<>();
+        Map<String, UUID> productByGtin = new LinkedHashMap<>();
         for (int i = 0; i < request.items().size(); i++) {
             var product = existing.get(i) != null ? existing.get(i)
                     : createdProducts.get(request.items().get(i).newProductKey());
@@ -167,10 +173,15 @@ public class PurchaseService {
                 productByDescription.remove(descriptions.get(i));
                 productByDescription.put(descriptions.get(i), product.id());
             }
+            if (gtins.get(i) != null) {
+                productByGtin.remove(gtins.get(i));
+                productByGtin.put(gtins.get(i), product.id());
+            }
         }
         purchases.insertPurchase(id, family, date, storeId, request.accessKey());
         for (var item : items) purchases.insertItem(item);
         mappings.upsert(family, productByDescription);
+        mappings.upsertGtins(family, productByGtin);
         shoppingList.finishCycle(family);
         return new PurchaseDtos.PurchaseResponse(id.toString(), date.toString(),
                 new PurchaseDtos.StoreResponse(storeId.toString(), storeName), response);
@@ -193,6 +204,29 @@ public class PurchaseService {
         String normalized = ReceiptDescription.normalize(value);
         if (!ReceiptDescription.isValidNormalized(normalized)) throw invalid();
         return normalized;
+    }
+
+    /** Nome único na confirmação (Feature 036, Q6): recusa tudo antes de gravar; o cadastro manual não é afetado. */
+    private void refuseRepeatedNames(UUID user, Iterable<NewProduct> newProducts) {
+        Set<String> keys = new HashSet<>();
+        boolean any = false;
+        for (NewProduct product : newProducts) {
+            any = true;
+            if (!keys.add(NameKey.of(product.name()))) throw repeatedName();
+        }
+        if (!any) return;
+        for (Product existing : products.list(user)) {
+            if (keys.contains(NameKey.of(existing.name()))) throw repeatedName();
+        }
+    }
+
+    private static FamilyOperationException repeatedName() {
+        return new FamilyOperationException("Já existe um produto com este nome.", false);
+    }
+
+    private static String gtin(String value) {
+        if (value == null) return null;
+        return Gtin.normalize(value).orElseThrow(PurchaseService::invalid);
     }
 
     /** Corpo do PUT: substitui data, mercado e itens; não cria cadastros nem toca em chave de acesso ou associações. */

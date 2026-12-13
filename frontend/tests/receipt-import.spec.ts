@@ -12,7 +12,7 @@ const coffee = { id: '00000000-0000-4000-8000-000000000013', name: 'Coffee', cat
 const brownRice = { id: '00000000-0000-4000-8000-000000000014', name: 'Brown rice', category: 'pantry_staples', unit: 'unidade' }
 const products = [rice, banana, coffee, brownRice]
 
-type Item = { description: string; quantity: string; unit: string; unitPrice: string; suggestedProduct: typeof rice | null }
+type Item = { description: string; quantity: string; unit: string; unitPrice: string; suggestedProduct: typeof rice | null; matchSource?: 'description' | 'gtin' | 'similarity' }
 
 const items: Item[] = [
   { description: 'ARROZ TIPO 1 5KG', quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: null },
@@ -214,7 +214,7 @@ test.describe('US2 — receipts that cannot be imported', () => {
 
 test.describe('US3 — products suggested from previous imports', () => {
   test('prefills the suggested product and sends the product the person chose', async ({ page }) => {
-    const suggested = items.map((item, index) => index === 0 ? { ...item, suggestedProduct: rice } : item)
+    const suggested = items.map((item, index) => index === 0 ? { ...item, suggestedProduct: rice, matchSource: 'description' as const } : item)
     const { writes } = await setup(page, { draft: (route) => route.fulfill({ json: draft({ items: suggested }) }) })
     await page.getByLabel('Choose from gallery').setInputFiles(qrImage)
     await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${rice.id}`)

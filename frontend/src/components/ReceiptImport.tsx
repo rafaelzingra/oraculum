@@ -3,14 +3,16 @@ import { createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } f
 import {
   equivalentUnit, normalizeReceiptDescription, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
 } from '../services/receipt'
-import { similarProducts, suggestCategory, suggestProductName, type SimilarCandidate } from '../services/receiptSuggestions'
+import {
+  nameKey, similarProducts, suggestCategory, suggestProductName, type SimilarCandidate,
+} from '../services/receiptSuggestions'
 import { normalizeStoreName, validStoreName } from '../services/store'
 import {
   categoryLabel, isProductCategory, isProductUnit, productUnits, type Product, type ProductCategory, type ProductUnit,
 } from '../types/product'
 import { CategorySelect } from './CategorySelect'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
-import type { ReceiptDraft } from '../types/receipt'
+import type { MatchSource, ReceiptDraft } from '../types/receipt'
 import type { Store } from '../types/store'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 
@@ -28,7 +30,9 @@ type Line = {
   unit: string
   unitPrice: string
   productRef: string
-  suggested: boolean
+  /** Origem da ligação automática (Feature 036); nula quando a pessoa escolheu ou não há ligação. */
+  source: MatchSource | 'name' | null
+  gtin: string | null
   quantityInput: string
   priceInput: string
 }
@@ -39,6 +43,13 @@ type StoreForm = { name: string; error: string | null }
 /** Produto novo automático de um grupo de linhas com a mesma descrição (Feature 034, Solutions: Estado da revisão). */
 type AutoProduct = { key: string; group: string; name: string; category: string; unit: string; suggestedCategory: ProductCategory | null }
 
+const sourceBadge: Record<MatchSource | 'name', string> = {
+  description: 'Product from a previous import',
+  gtin: 'Matched by barcode',
+  similarity: 'Matched by similar name',
+  name: 'Same name as existing product',
+}
+const NAME_TAKEN = 'A product named this already exists.'
 const CREATE = '__create'
 const MAX_DESCRIPTION = 120
 
@@ -66,7 +77,7 @@ function productUnit(value: string): ProductUnit | null {
 }
 
 function cleared(line: Line): Line {
-  return { ...line, productRef: '', suggested: false, quantityInput: '', priceInput: '' }
+  return { ...line, productRef: '', source: null, quantityInput: '', priceInput: '' }
 }
 
 function validAuto(product: AutoProduct): boolean {
@@ -115,6 +126,15 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       return productUnit(autoProducts.find((product) => product.key === key)?.unit ?? '')
     }
     return null
+  }
+
+  /** Feature 036, Q6: o nome repete o de um produto da família ou de outro produto novo usado na compra. */
+  function nameTaken(ownKey: string, name: string): boolean {
+    const key = nameKey(name)
+    if (products.some((product) => nameKey(product.name) === key)) return true
+    const usedKeys = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef.slice(2)))
+    return [...autoProducts, ...localProducts].some((product) => product.key !== ownKey && usedKeys.has(product.key)
+      && nameKey(product.name) === key)
   }
 
   function existingCandidates(): SimilarCandidate[] {
@@ -225,7 +245,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   function withProduct(line: Line, ref: string, unit: ProductUnit | null): Line {
     const same = unit !== null && equivalentUnit(line.unit) === unit
     return {
-      ...line, productRef: ref, suggested: false,
+      ...line, productRef: ref, source: null,
       quantityInput: same ? receiptDecimalToInput(line.quantity) : '',
       priceInput: same ? receiptDecimalToInput(line.unitPrice) : '',
     }
@@ -253,26 +273,39 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   /** FR-001 e FR-012: itens sem associação vêm marcados, com um produto novo por descrição. */
   function startReview(draft: ReceiptDraft) {
     const autos: AutoProduct[] = []
-    // A associação da 017 é por descrição: uma sugestão vale para todas as linhas do mesmo grupo.
-    const suggestionByGroup = new Map<string, Product>()
+    // A associação é por descrição: a primeira sugestão do servidor vale para todas as linhas do mesmo grupo.
+    const suggestionByGroup = new Map<string, { product: Product; source: MatchSource }>()
     for (const item of draft.items) {
       const product = item.suggestedProduct && products.find((entry) => entry.id === item.suggestedProduct?.id)
       const group = normalizeReceiptDescription(item.description)
-      if (product && !suggestionByGroup.has(group)) suggestionByGroup.set(group, product)
+      if (product && item.matchSource && !suggestionByGroup.has(group)) suggestionByGroup.set(group, { product, source: item.matchSource })
     }
+    // Feature 036, Q6: nome sugerido igual ao de produto existente liga a ele; entre existentes vale o primeiro por nome.
+    const byName = [...products].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+    const nameLinks = new Map<string, { product: Product } | { auto: AutoProduct }>()
     setLines(draft.items.map((item, index) => {
       const line: Line = {
         id: index, description: item.description, quantity: item.quantity, unit: item.unit, unitPrice: item.unitPrice,
-        productRef: '', suggested: false, quantityInput: '', priceInput: '',
+        productRef: '', source: null, gtin: item.gtin, quantityInput: '', priceInput: '',
       }
-      const suggestion = suggestionByGroup.get(groupOf(line))
-      if (suggestion) return { ...withProduct(line, `p:${suggestion.id}`, suggestion.unit), suggested: true }
-      let auto = autos.find((product) => product.group === groupOf(line))
-      if (!auto) {
-        auto = newAuto(line)
-        autos.push(auto)
+      const group = groupOf(line)
+      const suggestion = suggestionByGroup.get(group)
+      if (suggestion) return { ...withProduct(line, `p:${suggestion.product.id}`, suggestion.product.unit), source: suggestion.source }
+      let link = nameLinks.get(group)
+      if (!link) {
+        const key = nameKey(suggestProductName(line.description))
+        const existing = byName.find((product) => nameKey(product.name) === key)
+        const sameName = autos.find((product) => nameKey(product.name) === key)
+        if (existing) link = { product: existing }
+        else if (sameName) link = { auto: sameName }
+        else {
+          link = { auto: newAuto(line) }
+          autos.push(link.auto)
+        }
+        nameLinks.set(group, link)
       }
-      return withProduct(line, `n:${auto.key}`, productUnit(auto.unit))
+      if ('product' in link) return { ...withProduct(line, `p:${link.product.id}`, link.product.unit), source: 'name' as const }
+      return withProduct(line, `n:${link.auto.key}`, productUnit(link.auto.unit))
     }))
     setAutoProducts(autos)
     setDate(draft.issueDate)
@@ -343,6 +376,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       setProductForm({ ...productForm, error: 'Select a product unit.' })
       return
     }
+    if (nameTaken('', productForm.name)) {
+      setProductForm({ ...productForm, error: NAME_TAKEN })
+      return
+    }
     const product: NewProductInput = {
       key: `new-${nextKey.current++}`, name: productForm.name.trim(), category: productForm.category, unit: productForm.unit,
     }
@@ -382,7 +419,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const storeValid = storeRef === 'new' ? newStoreName !== null : stores.some((store) => `s:${store.id}` === storeRef)
     const usedKeys = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef.slice(2)))
     const usedAutos = autoProducts.filter((product) => usedKeys.has(product.key))
-    if (lines.length === 0 || !validPurchaseDate(date) || !storeValid || usedAutos.some((product) => !validAuto(product))
+    if (lines.length === 0 || !validPurchaseDate(date) || !storeValid || usedAutos.some((product) => !validAuto(product) || nameTaken(product.key, product.name))
       || parsed.some((entry) => unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null)) {
       setNotice({ text: 'Review the highlighted fields before confirming.', tone: 'error' })
       // Feature 035: o filtro "Other" esconderia os campos destacados.
@@ -406,6 +443,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
           ...(line.productRef.startsWith('p:') ? { productId: line.productRef.slice(2) } : { newProductKey: line.productRef.slice(2) }),
           quantity: quantity!,
           unitPrice: unitPrice!,
+          ...(line.gtin !== null ? { receiptGtin: line.gtin } : {}),
           ...(description && [...description].length <= MAX_DESCRIPTION ? { receiptDescription: line.description } : {}),
         }
       }),
@@ -546,7 +584,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 <span className="receipt-reference">
                   Receipt: {receiptDecimalToInput(line.quantity)} {line.unit} × R$ {receiptDecimalToInput(line.unitPrice)}
                 </span>
-                {line.suggested && <span className="receipt-badge">Product from a previous import</span>}
+                {line.source !== null && <span className="receipt-badge">{sourceBadge[line.source]}</span>}
                 {first === index && (
                   <label className="receipt-toggle">
                     <input type="checkbox" checked={auto !== undefined} disabled={busy}
@@ -562,9 +600,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                         onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
                       Select item {index + 1}
                     </label>
-                    <Field label={`${label} name for new product`} value={auto.name} aria-invalid={attempted && !validLength(auto.name)}
+                    <Field label={`${label} name for new product`} value={auto.name} aria-invalid={attempted && (!validLength(auto.name) || nameTaken(auto.key, auto.name))}
                       onChange={(event) => updateAuto(auto.key, { name: event.target.value })} />
                     {attempted && !validLength(auto.name) && <span className="field-error">Product name must contain 2 to 50 characters.</span>}
+                    {attempted && validLength(auto.name) && nameTaken(auto.key, auto.name) && <span className="field-error">{NAME_TAKEN}</span>}
                     <CategorySelect label={`${label} category for new product`} value={auto.category}
                       invalid={attempted && !isProductCategory(auto.category)}
                       onChange={(category) => updateAuto(auto.key, { category })} />
