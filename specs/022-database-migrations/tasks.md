@@ -13,7 +13,7 @@
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
 - [x] T001 [US1] **Migrations e comando** (Plan, etapa 1): `V1__baseline.sql` com o conteúdo do `schema.sql`, dependências e plugin no `backend/pom.xml`, `spring.sql.init.mode=never` e `spring.flyway.enabled=false`; remover o `schema.sql` ([Solutions](solutions.md#dependências-e-configuração)). Conferir que `flyway:migrate` em banco vazio gera o mesmo schema (comparar com um banco criado pelo `schema.sql` antigo). Configurar `baselineOnMigrate=true`, `baselineVersion=0` e `cleanDisabled=true`. Critério FR-003: `FLYWAY_URL` apontando para o `postgresql-test` (5433) sobrepõe o padrão (5432), conferido com `flyway:info` (Solutions, teste 6); se o plugin não ler a variável, mapear `FLYWAY_*` para `flyway.*` e registrar o mecanismo no Solutions.
-- [ ] T002 [US1] **Ambientes** (Plan, etapa 2): serviço `migrate` no `compose.yaml`, passo no `scripts/dev/test.mjs` e passos no `.github/workflows/ci.yml` (integração e Playwright) ([Solutions](solutions.md#uso-nos-ambientes)). Suítes de backend e Playwright completas verdes.
+- [x] T002 [US1] **Ambientes** (Plan, etapa 2): serviço `migrate` no `compose.yaml`, passo no `scripts/dev/test.mjs` e passos no `.github/workflows/ci.yml` (integração e Playwright) ([Solutions](solutions.md#uso-nos-ambientes)). Suítes de backend e Playwright completas verdes.
 
 ## Phase 2: User Story 2 - Banco existente preservado (Priority: P1)
 

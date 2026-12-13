@@ -41,6 +41,10 @@ const env = {
   DB_PASSWORD: 'oraculum_test',
   JWT_SECRET: 'local-test-secret-at-least-thirty-two-characters',
   SPRING_SECURITY_USER_PASSWORD: 'local-test-security-password',
+  // Banco descartável também para o comando de migrations.
+  FLYWAY_URL: 'jdbc:postgresql://localhost:5433/oraculum_test',
+  FLYWAY_USER: 'oraculum_test',
+  FLYWAY_PASSWORD: 'oraculum_test',
 }
 const compose = ['compose', '--profile', 'test']
 let server
@@ -98,6 +102,7 @@ async function e2e() {
 let status = 1
 try {
   status = run('docker', [...compose, 'up', '-d', '--wait', 'postgresql-test'], root)
+  if (status === 0) status = mvnw(['-q', 'flyway:migrate'])
   if (status === 0 && mode !== 'e2e') status = mvnw(['test', ...extra])
   if (status === 0 && mode !== 'backend') status = await e2e()
 } catch (error) {
