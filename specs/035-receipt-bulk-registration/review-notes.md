@@ -33,3 +33,13 @@ Retomada da implementação. A sessão do modo autônomo encerrou às 23:43 de 1
 3. Gates: `node scripts/dev/test.mjs e2e` com 223 de 223 passando; ESLint e build do frontend verdes. Backend sem mudança.
 
 Falta a revisão da implementação.
+
+## 2026-12-13 · Revisor (Claude, revisão da implementação)
+
+Status: CONCERNS · etapa: implementação · commit: 2617e23
+
+Código segue o Solutions (Q1 a Q7), testes cobrem US1 a US3 e o cupom de 200 itens. Um problema real:
+
+1. **Confirmar com o filtro "Other" ligado esconde o erro** (`ReceiptImport.tsx`, `confirm` e `visible`). O filtro esconde linhas que não são produto novo em "Other", inclusive linha sem produto ou com quantidade/preço vazios (unidade diferente na 017, lote de unidade). Se a pessoa tocar "Confirm purchase" com o filtro ligado, aparece "Review the highlighted fields before confirming." mas os campos destacados estão escondidos. Correção: quando a validação do `confirm` falhar, desligar o filtro (`setOnlyOther(false)` e limpar `selected`). Um teste em `receipt-bulk-registration.spec.ts`: filtro ligado, linha escondida inválida, confirmar, filtro desligado e campo `aria-invalid` visível.
+
+Sem outros achados. Depois da correção, PASS sem nova rodada se o teste passar.
