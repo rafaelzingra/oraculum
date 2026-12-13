@@ -8,7 +8,7 @@ const accessKey = '35261212345678000195650010000001231123456784'
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
 const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'pantry_staples', unit: 'unidade' }
 const banana = { id: '00000000-0000-4000-8000-000000000012', name: 'Banana', category: 'produce', unit: 'quilograma' }
-const coffee = { id: '00000000-0000-4000-8000-000000000013', name: 'Coffee', category: 'pantry_staples', unit: 'unidade' }
+const coffee = { id: '00000000-0000-4000-8000-000000000013', name: 'Coffee', category: 'pantry_staples', unit: 'grama' }
 const brownRice = { id: '00000000-0000-4000-8000-000000000014', name: 'Brown rice', category: 'pantry_staples', unit: 'unidade' }
 const products = [rice, banana, coffee, brownRice]
 
