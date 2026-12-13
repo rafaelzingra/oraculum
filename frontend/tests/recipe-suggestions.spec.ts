@@ -157,3 +157,15 @@ test.describe('recipe filters, search and detail', () => {
     expect(state.writes).toEqual([])
   })
 })
+
+test.describe('recipes on mobile', () => {
+  test('has no horizontal scroll and 44 px targets at 360 px', async ({ page }) => {
+    await setup(page, [ready, quickMissing, slowMissing])
+    await page.getByRole('button', { name: 'Show details of Omelete' }).click()
+    expect(await noHorizontalScroll(page)).toBe(true)
+    const controls = page.locator('main').getByRole('button').or(page.getByRole('searchbox', { name: 'Search recipes' }))
+    const boxes = await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))
+    expect(boxes.length).toBeGreaterThan(5)
+    for (const height of boxes) expect(height).toBeGreaterThanOrEqual(44)
+  })
+})

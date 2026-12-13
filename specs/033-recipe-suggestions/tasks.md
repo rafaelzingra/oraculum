@@ -22,7 +22,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Celular e backend real**: sem rolagem horizontal e alvos de 44 px a 360 px; `recipe-suggestions-integration.spec.ts`; ausência de escrita; screenshots no PR.
+- [x] T005 **Celular e backend real**: sem rolagem horizontal e alvos de 44 px a 360 px; `recipe-suggestions-integration.spec.ts`; ausência de escrita; screenshots no PR.
 
 ## Dependências
 
