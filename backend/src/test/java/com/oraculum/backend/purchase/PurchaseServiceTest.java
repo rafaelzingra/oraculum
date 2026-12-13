@@ -72,6 +72,25 @@ class PurchaseServiceTest {
     }
 
     @Test
+    void derivesCountAndTotalRoundingEachItemHalfUp() {
+        var milk = new PurchaseDtos.ProductResponse(UUID.randomUUID().toString(), "Milk", "dairy_eggs_deli", "litro");
+        var store = new PurchaseDtos.StoreResponse(UUID.randomUUID().toString(), "Market");
+        var repeated = new PurchaseDtos.PurchaseResponse("id", "2026-01-01", store, List.of(
+                new PurchaseDtos.ItemResponse(milk, "0.333", "1.01"),
+                new PurchaseDtos.ItemResponse(milk, "0.333", "1.01"),
+                new PurchaseDtos.ItemResponse(milk, "1.500", "0.00")));
+        assertEquals(3, repeated.itemCount());
+        assertEquals("0.68", repeated.total());
+        var rounding = new PurchaseDtos.PurchaseResponse("id", "2026-01-01", store, List.of(
+                new PurchaseDtos.ItemResponse(milk, "0.500", "0.01"),
+                new PurchaseDtos.ItemResponse(milk, "2", "3.40")));
+        assertEquals("6.81", rounding.total());
+        var limit = new PurchaseDtos.PurchaseResponse("id", "2026-01-01", store,
+                List.of(new PurchaseDtos.ItemResponse(milk, "999999.999", "999999.99")));
+        assertEquals("999999989000.00", limit.total());
+    }
+
+    @Test
     void acceptsExactDecimalLimitsAndRejectsInvalidInput() {
         assertEquals(new BigDecimal("999999.999"), PurchaseService.quantity("999999.999"));
         assertEquals(new BigDecimal("0.001"), PurchaseService.quantity("0.001"));
