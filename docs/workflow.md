@@ -134,7 +134,7 @@ Por baixo, os comandos rodam `node scripts/agents/modo.mjs liga|desliga|status`,
 
 ## Regras que mudam com o modo ligado
 
-- **Branch feat sem esperar merge.** A `feat/*` é criada a partir da `spec/*` da mesma feature, sem esperar o merge dos docs (exceção à regra de Implementation Branch acima). Sai **um PR único para `develop`, com docs e código**. O merge do Rafael é a aprovação de tudo.
+- **Branch feat sem esperar merge.** A `feat/*` é criada a partir da `spec/*` da mesma feature, sem esperar o merge dos docs (exceção à regra de Implementation Branch acima). Sai **um PR único para `develop`, com docs e código**. O merge do Rafael é a aprovação de tudo. Depois do merge, quando a feature já aparece como ✅ na `develop`, o script apaga a `spec/*` que sobrou no GitHub.
 - **Decisões pelo recomendado.** Toda pergunta do Grill é decidida pela opção recomendada e registrada como `Decidido no modo autônomo (<data>), revisar`, com as alternativas. A seção "Modo autônomo" do PR lista essas decisões.
 - **Revisão enxuta.** Uma revisão do pacote de docs e uma do código, com no máximo 2 rodadas cada e uma contestação por achado. Os vereditos ficam no `review-notes.md` da feature, assinados como agente, no formato de status descrito em "Paradas para revisão".
 - **Travou, segue.** Se uma revisão não fechar em 2 rodadas, um gate ficar vermelho depois de 3 tentativas ou a feature precisar de algo que só o Rafael dá (conta, credencial, dado real, decisão que muda o objetivo), o PR sai em draft, a trava vai para o relatório e os agentes seguem para a próxima feature.

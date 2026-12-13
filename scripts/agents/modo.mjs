@@ -92,6 +92,7 @@ function nextFeature(attempted) {
   const remote = new Map(git(['ls-remote', 'origin', 'refs/heads/*', 'refs/pull/*/head'], worktree).split('\n').filter(Boolean).map((line) => line.split('\t').reverse()))
   const prHeads = new Set([...remote].filter(([ref]) => ref.startsWith('refs/pull/')).map(([, sha]) => sha))
   const toResume = readJson(resumeFile, {})
+  deleteMergedSpecBranches(features, remote)
   const skipped = []
   for (const feature of features) {
     if (!feature.status.startsWith('⬜') || attempted.includes(feature.id)) continue
@@ -112,6 +113,17 @@ function nextFeature(attempted) {
     return { feature, skipped }
   }
   return { feature: null, skipped }
+}
+
+// No modo autônomo a spec/* nunca tem PR própria: ela entra na develop pelo PR único da feat/*. Depois que a feature
+// chega a ✅ na develop (merge do Rafael), a spec/* que sobrou no GitHub é apagada. Nunca main nem develop.
+function deleteMergedSpecBranches(features, remote) {
+  for (const feature of features) {
+    const branch = `spec/${feature.slug}`
+    if (!features.done.has(feature.id) || !remote.has(`refs/heads/${branch}`)) continue
+    const result = spawnSync('git', ['push', '--quiet', 'origin', '--delete', branch], { cwd: worktree, encoding: 'utf8' })
+    log(result.status === 0 ? `apaguei a ${branch}, já entregue na develop` : `não consegui apagar a ${branch}: ${result.stderr.trim()}`)
+  }
 }
 
 // Features que pararam no meio (PARAR, desliga --agora, queda sem resultado) e devem ser retomadas da branch no próximo liga.
