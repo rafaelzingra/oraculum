@@ -198,3 +198,19 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .application-content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .receipt-confirm { bottom: calc(56px + env(safe-area-inset-bottom)); }
 }
+
+/* Feature 021: lista de compras em cartões, com remoção no menu do item (Grill Q3). */
+.item-more { display: none; }
+
+@media (max-width: 720px) {
+  .shopping-item { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; overflow-wrap: anywhere; }
+  .shopping-item > strong, .shopping-item > span, .shopping-item > .item-menu { grid-column: 1 / -1; }
+  .shopping-item--completed > strong { text-decoration: line-through; }
+  #shopping-list .button { min-height: 44px; }
+  .list-item .item-status { justify-self: stretch; }
+  .item-more { display: inline-flex; min-width: 44px; }
+  .item-menu { display: none; }
+  .item-menu--open { display: grid; }
+  .item-menu .button { justify-self: stretch; }
+}
+
