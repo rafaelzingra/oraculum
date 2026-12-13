@@ -4,6 +4,7 @@ async function mockSession(page: Page, authenticated: boolean) {
   await page.route('**/actuator/health', (route) =>
     route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/families/me/products', (route) => route.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [] }))
   await page.route('**/auth/me', (route) =>
     authenticated
@@ -68,7 +69,7 @@ test('presents the reference shell while keeping future destinations unavailable
 
   await expect(page.getByRole('main')).toHaveAttribute('data-layout', 'application')
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await expect(navigation.getByRole('link')).toHaveCount(5)
+  await expect(navigation.getByRole('link')).toHaveCount(6)
   const familyLink = navigation.getByRole('link', { name: 'Family', exact: true })
   await expect(familyLink).toBeVisible()
   await expect(familyLink).toHaveAttribute('aria-current', 'page')
@@ -78,7 +79,8 @@ test('presents the reference shell while keeping future destinations unavailable
   await expect(navigation.getByRole('link', { name: 'Pantry', exact: true })).toHaveAttribute('href', '#pantry')
   await expect(navigation.getByRole('link', { name: 'Markets', exact: true })).toHaveAttribute('href', '#markets')
   await expect(navigation.getByRole('link', { name: 'Insights', exact: true })).toHaveAttribute('href', '#insights')
-  for (const label of ['Dashboard', 'Calendar', 'Recipes']) {
+  await expect(navigation.getByRole('link', { name: 'Recipes', exact: true })).toHaveAttribute('href', '#recipes')
+  for (const label of ['Dashboard', 'Calendar']) {
     const unavailableItem = navigation.getByText(label, { exact: true })
     await expect(unavailableItem).toHaveAttribute('aria-disabled', 'true')
     expect(await unavailableItem.evaluate((element) => element.tabIndex)).toBe(-1)

@@ -60,6 +60,7 @@ async function setup(page: Page, options: { draft?: (route: Route) => Promise<vo
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: products }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   const drafts: string[] = []
   const writes: Body[] = []

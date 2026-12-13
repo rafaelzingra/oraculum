@@ -45,6 +45,7 @@ async function setup(page: Page, { family = true, list = 'items' }: Options = {}
   await page.route('**/families/me/purchases', (r) => r.request().method() === 'GET'
     ? r.fulfill({ json: [purchase] })
     : r.fulfill({ status: 201, json: withSummary({ ...purchase, id: '00000000-0000-4000-8000-000000000032' }) }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', async (r) => {
     if (list === 'error') return r.fulfill({ status: 500 })
     if (list === 'slow') await new Promise((resolve) => setTimeout(resolve, 1000))

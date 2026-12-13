@@ -26,6 +26,7 @@ async function noHorizontalScroll(page: Page) {
 test('marks and unmarks an item as fixed with a badge and 44 px targets', async ({ page }) => {
   let fixed = false
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [listItem(fixed)] }))
   await page.route('**/families/me/shopping-list/items/*/fixed', (route) => {
     fixed = route.request().postDataJSON().fixed
@@ -55,6 +56,7 @@ test('reconciles an unknown fixed result without retrying', async ({ page }) => 
   let calls = 0
   let reads = 0
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => {
     reads += 1
     return route.fulfill({ json: [listItem(fixed)] })
@@ -76,6 +78,7 @@ test('reconciles an unknown fixed result without retrying', async ({ page }) => 
 
 test('keeps the item unfixed when the change is rejected', async ({ page }) => {
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: [listItem(false)] }))
   await page.route('**/families/me/shopping-list/items/*/fixed', (route) =>
     route.fulfill({ status: 409, json: { error: 'Item da lista não encontrado.', code: 'MUTATION_REJECTED' } }))
@@ -95,6 +98,7 @@ async function registerFlow(page: Page, createResponse: (route: Route) => Promis
   let listReads = 0
   await authenticatedFamily(page)
   await page.route('**/families/me/stores', (route) => route.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => {
     listReads += 1
     return route.fulfill({ json: purchased ? [listItem(true)] : [listItem(true), { ...listItem(false), id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Bread' }] })
@@ -135,6 +139,7 @@ async function receiptFlow(page: Page, createResponse: (route: Route) => Promise
   let listReads = 0
   await authenticatedFamily(page)
   await page.route('**/families/me/stores', (route) => route.fulfill({ json: [store] }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => {
     listReads += 1
     return route.fulfill({ json: purchased ? [listItem(true)] : [listItem(true), { ...listItem(false), id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Bread' }] })
@@ -181,6 +186,7 @@ const bread = { id: breadId, productId: 'd4044342-d9f1-4291-b839-5aa9a476d103', 
 test('finishes shopping without a purchase after confirming, keeping only fixed items', async ({ page }) => {
   let finishes = 0
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) =>
     route.fulfill({ json: finishes > 0 ? [listItem(true)] : [{ ...listItem(true), status: 'completed' }, bread] }))
   await page.route('**/families/me/shopping-list/finish', (route) => {
@@ -217,6 +223,7 @@ test('reconciles an unknown finish result without retrying', async ({ page }) =>
   let calls = 0
   let reads = 0
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => {
     reads += 1
     return route.fulfill({ json: finished ? [listItem(true)] : [listItem(true), bread] })
@@ -239,6 +246,7 @@ test('reconciles an unknown finish result without retrying', async ({ page }) =>
 test('keeps the list when finishing is rejected and hides the button on an empty list', async ({ page }) => {
   let empty = false
   await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: empty ? [] : [listItem(false)] }))
   await page.route('**/families/me/shopping-list/finish', (route) =>
     route.fulfill({ status: 409, json: { error: 'Família não encontrada.', code: 'MUTATION_REJECTED' } }))

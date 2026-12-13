@@ -53,22 +53,13 @@ public class PantryService {
     }
 
     private List<PantryDtos.ItemResponse> items(List<PantryRepository.Row> rows) {
+        LocalDate today = LocalDate.now(clock);
         List<PantryDtos.ItemResponse> result = new ArrayList<>();
-        int start = 0;
-        while (start < rows.size()) {
-            PantryRepository.Row first = rows.get(start);
-            int end = start;
-            List<LocalDate> dates = new ArrayList<>();
-            while (end < rows.size() && rows.get(end).productId().equals(first.productId())) {
-                dates.add(rows.get(end).purchaseDate());
-                end++;
-            }
-            PantryEstimator.Adjustment adjustment = first.action() == null ? null
-                    : new PantryEstimator.Adjustment(first.action(), first.adjustedOn());
-            PantryEstimator.Estimate estimate = PantryEstimator.estimate(dates, adjustment, LocalDate.now(clock));
+        for (PantryGroups.Group<PantryRepository.Row> group : PantryGroups.group(rows, row -> row)) {
+            PantryRepository.Row first = group.row();
+            PantryEstimator.Estimate estimate = group.estimate(today);
             result.add(new PantryDtos.ItemResponse(first.productId().toString(), first.name(), first.category(),
-                    first.unit(), estimate.status(), estimate.adjusted(), dates.get(dates.size() - 1).toString()));
-            start = end;
+                    first.unit(), estimate.status(), estimate.adjusted(), group.lastPurchase().toString()));
         }
         return result;
     }

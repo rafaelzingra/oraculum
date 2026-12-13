@@ -126,6 +126,7 @@ class ProductSchemaIntegrationTest {
                 sql.execute("DROP TABLE IF EXISTS purchase");
                 sql.execute("DROP TABLE IF EXISTS shopping_list_item");
                 sql.execute("DROP TABLE IF EXISTS pantry_adjustment");
+                sql.execute("DROP TABLE IF EXISTS shopping_suggestion_dismissal");
                 sql.execute("DROP TABLE IF EXISTS receipt_description_mapping");
                 sql.execute("DROP TABLE IF EXISTS receipt_gtin_mapping");
                 sql.execute("DROP TABLE IF EXISTS product");
