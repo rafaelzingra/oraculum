@@ -5,7 +5,7 @@ const stores = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Market' },
   { id: '00000000-0000-4000-8000-000000000002', name: 'Market' },
 ]
-const milk = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy', unit: 'litro' }
+const milk = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
 
 let counter = 100
 function purchase(date: string, quantity: string, unitPrice: string, store = stores[0], product = milk) {
@@ -67,4 +67,18 @@ test('navigates from the menu link', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
   await expect(page).toHaveURL(/#insights$/)
   await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible()
+})
+
+test('lists categories, markets and cards with proportions', async ({ page }) => {
+  const bread = { id: '00000000-0000-4000-8000-000000000011', name: 'Bread', category: 'bakery', unit: 'unidade' }
+  await open(page, [purchase('2026-03-02', '1.000', '30.00'), purchase('2026-03-03', '1.000', '60.00', stores[1], bread),
+    purchase('2026-03-04', '1.000', '10.00', stores[1], bread)])
+  const categories = page.locator('section, .panel').filter({ has: page.getByRole('heading', { name: 'Spending by category' }) }).last()
+  await expect(categories.getByRole('listitem')).toHaveText([/Bakery.*R\$ 70,00 \(70%\)/, /Dairy, Eggs & Deli.*R\$ 30,00 \(30%\)/])
+  const markets = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Spending by market' }) })
+  await expect(markets.getByRole('listitem')).toHaveCount(2)
+  await expect(markets.getByRole('listitem').first()).toContainText('R$ 70,00 (70%)')
+  await expect(page.locator('.insight-card').filter({ hasText: 'Top category' })).toContainText('Bakery')
+  await expect(page.locator('.insight-card').filter({ hasText: 'Most bought product' })).toContainText('Bread')
+  await expect(page.locator('.insight-card').filter({ hasText: 'Most used market' })).toContainText('2 purchases')
 })

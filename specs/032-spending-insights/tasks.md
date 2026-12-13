@@ -17,7 +17,7 @@
 
 ## Phase 2: User Story 2 - Categoria e mercado (Priority: P1)
 
-- [ ] T003 [US2] **Agrupamentos** no `insights.ts` (categoria, mercado por `store.id`, percentuais) e listas com barras na tela. Testes unitários e Playwright.
+- [x] T003 [US2] **Agrupamentos** no `insights.ts` (categoria, mercado por `store.id`, percentuais) e listas com barras na tela. Testes unitários e Playwright.
 
 ## Phase 3: User Story 3 - Tendência e acima do histórico (Priority: P2)
 

@@ -4,9 +4,9 @@ import { buildInsights, formatCents, itemCents, shiftMonth } from '../src/servic
 import type { Purchase } from '../src/types/purchase'
 
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
-const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy', unit: 'litro' }
+const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
 
-export function purchase(date: string, items: { quantity: string; unitPrice: string }[], extra: Partial<Purchase> = {}): Purchase {
+export function purchase(date: string, items: { quantity: string; unitPrice: string; product?: typeof product }[], extra: Partial<Purchase> = {}): Purchase {
   return withSummary({ id: crypto.randomUUID(), date, store, items: items.map((item) => ({ product, ...item })), ...extra }) as Purchase
 }
 
@@ -44,4 +44,36 @@ test('puts future dates in their own month', () => {
   const all = [purchase('2027-01-02', [{ quantity: '1.000', unitPrice: '10.00' }])]
   expect(buildInsights(all, '2027-01').totalCents).toBe(1000)
   expect(buildInsights(all, '2026-12').totalCents).toBe(0)
+})
+
+const bread = { id: '00000000-0000-4000-8000-000000000011', name: 'Bread', category: 'bakery', unit: 'unidade' }
+const other = { id: '00000000-0000-4000-8000-000000000002', name: 'Market' }
+
+test('groups by category and market with percentages and order', () => {
+  const all = [
+    purchase('2026-03-02', [{ quantity: '1.000', unitPrice: '30.00' }, { quantity: '1.000', unitPrice: '10.00', product: bread }]),
+    purchase('2026-03-03', [{ quantity: '1.000', unitPrice: '60.00', product: bread }], { store: other }),
+  ]
+  const result = buildInsights(all, '2026-03')
+  expect(result.categories.map((c) => [c.label, c.cents, c.percent])).toEqual([['Bakery', 7000, 70], ['Dairy, Eggs & Deli', 3000, 30]])
+  expect(result.markets.map((m) => [m.key, m.cents, m.percent])).toEqual([[other.id, 6000, 60], [store.id, 4000, 40]])
+})
+
+test('keeps markets with the same name separate and breaks ties by name', () => {
+  const all = [purchase('2026-03-02', [{ quantity: '1.000', unitPrice: '10.00' }]), purchase('2026-03-03', [{ quantity: '1.000', unitPrice: '10.00', product: bread }], { store: other })]
+  const result = buildInsights(all, '2026-03')
+  expect(result.markets).toHaveLength(2)
+  expect(result.categories.map((c) => c.label)).toEqual(['Bakery', 'Dairy, Eggs & Deli'])
+})
+
+test('picks the most bought product by distinct purchases and the most used market', () => {
+  const all = [
+    purchase('2026-03-02', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00', product: bread }]),
+    purchase('2026-03-03', [{ quantity: '1.000', unitPrice: '1.00', product: bread }]),
+    purchase('2026-03-04', [{ quantity: '1.000', unitPrice: '1.00', product: bread }], { store: other }),
+  ]
+  const result = buildInsights(all, '2026-03')
+  expect(result.topProduct).toEqual({ name: 'Bread', purchases: 3 })
+  expect(result.topMarket).toEqual({ name: 'Market', purchases: 2 })
+  expect(buildInsights(all, '2026-05')).toMatchObject({ categories: [], markets: [], topProduct: null, topMarket: null })
 })

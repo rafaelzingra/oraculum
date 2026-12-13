@@ -1,8 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, EmptyState, Message, Panel } from '../components/Visual'
-import { buildInsights, currentMonth, formatCents, monthLabel, monthOf, shiftMonth } from '../services/insights'
+import { buildInsights, type Share, currentMonth, formatCents, monthLabel, monthOf, shiftMonth } from '../services/insights'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
+
+function ShareList({ title, shares }: { title: string; shares: Share[] }) {
+  return (
+    <Panel>
+      <div className="panel-heading"><h2>{title}</h2></div>
+      {shares.length === 0 ? <EmptyState>Nothing to show for this month.</EmptyState> : (
+        <ul className="list">
+          {shares.map((share) => (
+            <li key={share.key} className="insight-row">
+              <div className="insight-row-head"><span>{share.label}</span><strong>{formatCents(share.cents)} ({share.percent}%)</strong></div>
+              <div className="insight-bar" aria-hidden="true"><span style={{ width: `${share.percent}%` }} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  )
+}
 
 /** Só leitura: tudo é derivado de `GET /families/me/purchases` (Feature 032). */
 export function InsightsPage() {
@@ -54,8 +72,26 @@ export function InsightsPage() {
                     : `${variation > 0 ? '+' : ''}${variation}% vs previous month`}
               </span>
             </Panel>
+            <Panel className="insight-card">
+              <span className="insight-label">Top category</span>
+              <strong className="insight-value">{insights.categories[0]?.label ?? '-'}</strong>
+            </Panel>
+            <Panel className="insight-card">
+              <span className="insight-label">Most bought product</span>
+              <strong className="insight-value">{insights.topProduct?.name ?? '-'}</strong>
+              {insights.topProduct && <span className="insight-note">{insights.topProduct.purchases} purchases</span>}
+            </Panel>
+            <Panel className="insight-card">
+              <span className="insight-label">Most used market</span>
+              <strong className="insight-value">{insights.topMarket?.name ?? '-'}</strong>
+              {insights.topMarket && <span className="insight-note">{insights.topMarket.purchases} purchases</span>}
+            </Panel>
           </div>
           {!insights.hasPurchases && <EmptyState>No purchases in this month.</EmptyState>}
+          <div className="insight-sections">
+            <ShareList title="Spending by category" shares={insights.categories} />
+            <ShareList title="Spending by market" shares={insights.markets} />
+          </div>
         </>
       )}
     </>
