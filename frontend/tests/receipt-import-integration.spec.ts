@@ -128,3 +128,51 @@ test('confirms unknown unit and unidentified description without editing', async
   expect(products).toHaveLength(1)
   expect(products[0]).toMatchObject({ category: 'other', unit: 'unidade' })
 })
+
+// Feature 036: GTIN e nome único com backend real (T009). O rascunho é simulado no navegador, como nos testes acima.
+test('links the same goods under another description by the barcode, without a new product', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await createFamily(page)
+  const store = await page.request.post('/families/me/stores', { data: { name: 'Mercado Exemplo' } })
+  expect(store.status()).toBe(201)
+  const storeId = (await store.json()).id as string
+  const gtin = '07890000000017'
+  let draft: unknown
+  await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: draft }))
+  const importReceipt = async () => {
+    await page.goto('/')
+    await openShopping(page)
+    await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+    await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
+  }
+
+  draft = { accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false, items: [
+    { description: 'ARROZ TIPO 1 5KG', quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: null, gtin, matchSource: null },
+  ] }
+  await importReceipt()
+  await page.getByLabel('Receipt item 1 name for new product').fill('Arroz')
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  const first = await (await page.request.get('/families/me/products')).json() as { id: string; name: string; category: string; unit: string }[]
+  expect(first.map((entry) => entry.name)).toEqual(['Arroz'])
+
+  draft = { accessKey, issueDate: '2026-12-13', issuerName: 'OUTRO MERCADO', alreadyImported: false, items: [
+    { description: 'ARROZ BRANCO TIO JOAO', quantity: '1', unit: 'UN', unitPrice: '22.90', suggestedProduct: first[0], gtin, matchSource: 'gtin' },
+  ] }
+  await importReceipt()
+  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${first[0].id}`)
+  await expect(page.getByText('Matched by barcode')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  expect(await (await page.request.get('/families/me/products')).json()).toHaveLength(1)
+  expect(await (await page.request.get('/families/me/purchases')).json()).toHaveLength(2)
+
+  // Nome repetido na confirmação é recusado pelo backend sem gravar nada.
+  const repeated = await page.request.post('/families/me/purchases', { data: {
+    date: '2026-12-13', storeId, newProducts: [{ key: 'n1', name: ' ARROZ ', category: 'other', unit: 'unidade' }],
+    items: [{ newProductKey: 'n1', quantity: '1', unitPrice: '1' }],
+  } })
+  expect(repeated.status()).toBe(400)
+  expect(await repeated.json()).toMatchObject({ error: 'Já existe um produto com este nome.' })
+  expect(await (await page.request.get('/families/me/purchases')).json()).toHaveLength(2)
+})
