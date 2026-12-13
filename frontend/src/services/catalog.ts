@@ -12,7 +12,6 @@ export function usageMessage(usage: Record<string, unknown>): string {
   const places: string[] = []
   const purchases = typeof usage.purchases === 'number' ? usage.purchases : 0
   if (purchases > 0) places.push(purchases === 1 ? '1 purchase' : `${purchases} purchases`)
-  if (usage.pantry === true) places.push('the pantry')
   if (usage.shoppingList === true) places.push('the shopping list')
   const where = places.length > 1 ? `${places.slice(0, -1).join(', ')} and ${places[places.length - 1]}` : places[0] ?? 'other records'
   return `Used in ${where}. It cannot be deleted.`
@@ -33,9 +32,6 @@ export async function catalogMutation<T>(
     }
     if (!record(body)) return { outcome: 'unknown', authExpired: false }
     if (response.status === 404 && body.code === 'NOT_FOUND') return { outcome: 'missing' }
-    if (response.status === 409 && body.code === 'UNIT_IN_USE') {
-      return { outcome: 'rejected', message: 'The unit cannot change while the product has pantry entries.' }
-    }
     if (response.status === 409 && body.code === 'IN_USE' && record(body.usage)) {
       return { outcome: 'rejected', message: usageMessage(body.usage) }
     }
