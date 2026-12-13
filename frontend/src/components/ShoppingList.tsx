@@ -109,8 +109,9 @@ export function ShoppingList({ products }: ShoppingListProps) {
           ? current.map((item) => item.id === result.value.id ? result.value : item)
           : [...current, result.value])
         setSelectedProductId('')
+        await refreshSuggestions()
       } else if (result.outcome === 'unknown') {
-        await recoverList()
+        await Promise.all([recoverList(), refreshSuggestions()])
       }
     })
   }
@@ -145,8 +146,9 @@ export function ShoppingList({ products }: ShoppingListProps) {
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
         setItems((current) => current.filter((entry) => entry.id !== item.id))
+        await refreshSuggestions()
       } else if (result.outcome === 'unknown') {
-        await recoverList()
+        await Promise.all([recoverList(), refreshSuggestions()])
       }
     })
   }

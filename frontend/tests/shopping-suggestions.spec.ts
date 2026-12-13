@@ -171,3 +171,30 @@ test('suggestions are reloaded after finishing shopping', async ({ page }) => {
   await expect(section(page).getByRole('listitem')).toHaveCount(1)
   await expect(section(page)).toContainText('Rice')
 })
+
+test('adding a product from the form drops it from Suggested', async ({ page }) => {
+  const state = await setup(page, [rice, beans])
+  const readsBefore = state.reads
+  await page.locator('#shopping-list').getByLabel('Product').selectOption(id(1))
+  await page.getByRole('button', { name: 'Add to list' }).click()
+  await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Rice')).toBeVisible()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(section(page)).not.toContainText('Rice')
+  expect(state.reads).toBeGreaterThan(readsBefore)
+})
+
+test('removing a list item that is running out brings it back to Suggested', async ({ page }) => {
+  const state = await setup(page, [rice])
+  await page.route('**/families/me/shopping-list/items/*', (route) => {
+    const itemId = route.request().url().split('/items/')[1]
+    state.listItems = []
+    state.suggestions = [rice]
+    return route.fulfill({ json: { id: itemId, deleted: true } })
+  })
+  await page.getByRole('button', { name: 'Keep Rice on the list' }).click()
+  await expect(section(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'More actions for Rice' }).click()
+  await page.getByRole('button', { name: 'Remove Rice from shopping list' }).click()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(section(page)).toContainText('Rice')
+})

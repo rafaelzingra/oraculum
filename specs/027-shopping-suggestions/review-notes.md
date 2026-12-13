@@ -28,3 +28,7 @@ Rodada 1. Achados:
 
 1. `frontend/src/components/ShoppingList.tsx` (`addItem`, `changeStatus`, `removeItem`): as sugestões só são reconsultadas depois de Keep, Remove e Finish shopping. Produto adicionado pelo formulário continua em "Suggested" (contradiz US1.4), e item removido da lista que ainda está acabando só volta a ser sugerido após recarregar. Pedido: chamar `refreshSuggestions()` após sucesso ou resultado desconhecido em `addItem` e `removeItem`, com teste Playwright com mocks.
 2. `tasks.md` T007: desmarcada; exige editar `docs/product-vision.md`, vedado ao modo autônomo. Fica para o Rafael.
+
+## 2026-12-13 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor. Achado 1 corrigido: `addItem` e `removeItem` reconsultam as sugestões após sucesso ou resultado desconhecido, com dois testes Playwright com mocks. Achado 2 (T007, `docs/product-vision.md`) fica para o Rafael, vedado ao modo autônomo.
