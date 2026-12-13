@@ -20,6 +20,24 @@ services:
       backend:
         condition: service_started
 
+  # Aplica as migrations Flyway no banco de desenvolvimento e termina; o backend só sobe depois.
+  migrate:
+    build:
+      context: ./backend
+    command: ["./mvnw", "-B", "flyway:migrate"]
+    environment:
+      FLYWAY_URL: "${FLYWAY_URL:-jdbc:postgresql://postgresql:5432/oraculum}"
+      FLYWAY_USER: "${FLYWAY_USER:-oraculum}"
+      FLYWAY_PASSWORD: "${FLYWAY_PASSWORD:-oraculum}"
+    volumes:
+      - ./backend:/workspace
+      - backend-maven-cache:/root/.m2
+      - backend-target:/workspace/target
+    restart: "no"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
   backend:
     build:
       context: ./backend
@@ -41,8 +59,8 @@ services:
       - backend-maven-cache:/root/.m2
       - backend-target:/workspace/target
     depends_on:
-      postgresql:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   postgresql:
     image: postgres:17-alpine
