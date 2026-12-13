@@ -97,3 +97,14 @@ test('lists price trends and products above usual, with empty texts', async ({ p
   await page.getByRole('button', { name: 'Previous month' }).click()
   await expect(page.getByText('No price changes to show.')).toBeVisible()
 })
+
+test('fits a 360 px screen with 44 px targets and never writes', async ({ page }) => {
+  const writes = await open(page, [purchase('2026-02-10', '2.000', '10.00'), purchase('2026-03-10', '4.000', '12.00', stores[1])])
+  await expect(page.getByRole('heading', { name: 'Spending by market' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  for (const name of ['Previous month', 'Next month']) {
+    const box = await page.getByRole('button', { name }).boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  }
+  expect(writes).toEqual([])
+})

@@ -68,7 +68,7 @@ test('presents the reference shell while keeping future destinations unavailable
 
   await expect(page.getByRole('main')).toHaveAttribute('data-layout', 'application')
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await expect(navigation.getByRole('link')).toHaveCount(4)
+  await expect(navigation.getByRole('link')).toHaveCount(5)
   const familyLink = navigation.getByRole('link', { name: 'Family', exact: true })
   await expect(familyLink).toBeVisible()
   await expect(familyLink).toHaveAttribute('aria-current', 'page')
@@ -77,7 +77,8 @@ test('presents the reference shell while keeping future destinations unavailable
   await expect(shoppingLink).toHaveAttribute('href', '#shopping-list')
   await expect(navigation.getByRole('link', { name: 'Pantry', exact: true })).toHaveAttribute('href', '#pantry')
   await expect(navigation.getByRole('link', { name: 'Markets', exact: true })).toHaveAttribute('href', '#markets')
-  for (const label of ['Dashboard', 'Insights', 'Calendar', 'Recipes']) {
+  await expect(navigation.getByRole('link', { name: 'Insights', exact: true })).toHaveAttribute('href', '#insights')
+  for (const label of ['Dashboard', 'Calendar', 'Recipes']) {
     const unavailableItem = navigation.getByText(label, { exact: true })
     await expect(unavailableItem).toHaveAttribute('aria-disabled', 'true')
     expect(await unavailableItem.evaluate((element) => element.tabIndex)).toBe(-1)

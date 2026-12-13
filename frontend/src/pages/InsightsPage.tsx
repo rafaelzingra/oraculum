@@ -79,12 +79,12 @@ export function InsightsPage() {
             <Panel className="insight-card">
               <span className="insight-label">Most bought product</span>
               <strong className="insight-value">{insights.topProduct?.name ?? '-'}</strong>
-              {insights.topProduct && <span className="insight-note">{insights.topProduct.purchases} purchases</span>}
+              {insights.topProduct && <span className="insight-note">{insights.topProduct.purchases} {insights.topProduct.purchases === 1 ? 'purchase' : 'purchases'}</span>}
             </Panel>
             <Panel className="insight-card">
               <span className="insight-label">Most used market</span>
               <strong className="insight-value">{insights.topMarket?.name ?? '-'}</strong>
-              {insights.topMarket && <span className="insight-note">{insights.topMarket.purchases} purchases</span>}
+              {insights.topMarket && <span className="insight-note">{insights.topMarket.purchases} {insights.topMarket.purchases === 1 ? 'purchase' : 'purchases'}</span>}
             </Panel>
           </div>
           {!insights.hasPurchases && <EmptyState>No purchases in this month.</EmptyState>}

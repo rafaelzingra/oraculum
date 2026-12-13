@@ -25,7 +25,7 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T005 **Celular e backend real**: sem rolagem horizontal e alvos de 44 px a 360 px; `spending-insights-integration.spec.ts`; ausência de escrita; screenshots no PR.
+- [x] T005 **Celular e backend real**: sem rolagem horizontal e alvos de 44 px a 360 px; `spending-insights-integration.spec.ts`; ausência de escrita; screenshots no PR.
 - [ ] T006 **Status**: acrescentar a 032 como concluída na tabela de status de `docs/product-vision.md` ao final do PR.
 
 ## Dependências
