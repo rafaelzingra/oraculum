@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { withSummary } from './helpers'
 
 const stores = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Market' },
@@ -8,7 +9,7 @@ const stores = [
 
 const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'pantry_staples', unit: 'litro' }
 const repeatedItem = { product, quantity: '1.500', unitPrice: '2.50' }
-const purchases = [
+const purchases = ([
   {
     id: '00000000-0000-4000-8000-000000000101',
     date: '2026-03-01',
@@ -33,7 +34,7 @@ const purchases = [
     store: stores[1],
     items: [{ product, quantity: '1.000', unitPrice: '4.00' }],
   },
-]
+]).map(withSummary)
 
 async function stubAuthenticatedFamily(page: Page) {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))

@@ -22,7 +22,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T004 [US1] **Lista com resumo** (Plan, etapa 2): `isPurchase` com os campos novos, `sortPurchases`, linha de resumo (data, mercado, "N items", total em R$) no `PurchaseList`, celular a partir de 360 px ([Solutions, Frontend](solutions.md#frontend)). Playwright com mocks para resumo, singular e plural, e ordem. Ajustar testes existentes sem mudar o que verificam.
+- [x] T004 [US1] **Lista com resumo** (Plan, etapa 2): `isPurchase` com os campos novos, `sortPurchases`, linha de resumo (data, mercado, "N items", total em R$) no `PurchaseList`, celular a partir de 360 px ([Solutions, Frontend](solutions.md#frontend)). Playwright com mocks para resumo, singular e plural, e ordem. Ajustar testes existentes sem mudar o que verificam.
 
 ## Phase 3: User Story 2 - Editar uma compra (Priority: P1)
 
@@ -30,7 +30,7 @@
 
 **Independent Test**: conforme a US2 da [Spec](spec.md).
 
-- [ ] T005 [US2] **Edição na tela** (Plan, etapa 3): `PurchaseFormFields` compartilhado, `updatePurchase`, formulário no item com "Save" e "Cancel", regra de unidade trocada e resultados ([Solutions, Frontend](solutions.md#frontend)). Os `purchase-*.spec.ts` seguem verdes sem mudar o que verificam. Playwright com mocks e viewport 360 px: editar e salvar, cancelar, validação, unidade trocada, rejeição, `404`, resultado desconhecido.
+- [x] T005 [US2] **Edição na tela** (Plan, etapa 3): `PurchaseFormFields` compartilhado, `updatePurchase`, formulário no item com "Save" e "Cancel", regra de unidade trocada e resultados ([Solutions, Frontend](solutions.md#frontend)). Os `purchase-*.spec.ts` seguem verdes sem mudar o que verificam. Playwright com mocks e viewport 360 px: editar e salvar, cancelar, validação, unidade trocada, rejeição, `404`, resultado desconhecido.
 
 ## Phase 4: User Story 3 - Excluir uma compra (Priority: P2)
 
@@ -38,7 +38,7 @@
 
 **Independent Test**: conforme a US3 da [Spec](spec.md).
 
-- [ ] T006 [US3] **Exclusão na tela** (Plan, etapa 4): `deletePurchase` e "Delete this purchase?" com "Delete" e "Keep". Playwright com mocks: excluir, manter, `404`, resultado desconhecido.
+- [x] T006 [US3] **Exclusão na tela** (Plan, etapa 4): `deletePurchase` e "Delete this purchase?" com "Delete" e "Keep". Playwright com mocks: excluir, manter, `404`, resultado desconhecido.
 
 ## Phase 5: Validação e entrega
 
