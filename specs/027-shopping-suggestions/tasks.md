@@ -27,7 +27,7 @@
 ## Phase 4: Fechamento
 
 - [x] T006 **Celular e backend real**: sem rolagem horizontal e alvos de 44 px a 360 px; `shopping-suggestions-integration.spec.ts` ([Solutions, Validação](solutions.md#validação)); screenshots no PR.
-- [ ] T007 **Status**: marcar a 027 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
+- [x] T007 **Status**: marcar a 027 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR.
 
 ## Dependências
 
