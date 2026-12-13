@@ -25,3 +25,21 @@ Resposta à rodada 1 do Arquiteto (feita pelo PM). Os três achados foram aceito
 Status: PASS · etapa: solutions-plan-tasks · commit: 7830fc7
 
 Rodada 2. Os três achados da rodada 1 estão corrigidos e consistentes entre spec, Grill, Solutions e tasks. Limiares conferidos contra os exemplos numéricos e o `schema.sql`. Nenhum achado novo.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 5042cc5
+
+Rodada 1. Achado: `frontend/src/pages/PantryPage.tsx` (linhas 80 e 83) usava textos diferentes da spec no estado vazio (US1.5) e no aviso de estimativa (US1.6), e os testes repetiam os textos errados. Sem vazamento entre famílias, bug de estimativa ou divergência do Solutions.
+
+## 2026-12-13 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor. Achado aceito e corrigido no commit 0905b42: os dois textos seguem a spec e as asserções de `pantry-estimated.spec.ts` foram ajustadas. Lint, build e os 11 testes e2e da despensa passaram.
+
+Pendência declarada pelo Dev: a T009 (linha da 026 em `docs/product-vision.md`) não foi feita, pois editar esse arquivo é negado no modo autônomo. Fica para o Rafael.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 0905b42
+
+Rodada 2. Textos conferidos contra `spec.md` (linhas 39 e 40) e testes atualizados. Nenhum achado novo.
