@@ -109,3 +109,40 @@ Uma especificação é considerada concluída quando:
 - tasks.md aprovado
 
 Somente após estes artefatos existirem é permitido criar uma branch feat/*.
+
+# Modo autônomo (opcional)
+
+Desligado por padrão. Desligado, nada desta seção vale e o fluxo é o descrito acima. Nenhuma regra deste workflow ou do handbook depende dele.
+
+## Como ligar e desligar
+
+No Claude Code, na pasta do repo, peça em texto ou use o comando:
+
+| Pedido | Comando | O que faz |
+|---|---|---|
+| "liga o modo autônomo" | `/autonomo-liga` | Os agentes começam a trabalhar sozinhos, em segundo plano, a partir da próxima feature do roadmap. |
+| "desliga o modo autônomo" | `/autonomo-desliga` | Param depois do passo atual e mostram o relatório. `/autonomo-desliga --agora` interrompe na hora. |
+| "status do modo autônomo" | `/autonomo-status` | Mostra se está ligado e em qual feature. |
+
+Por baixo, os comandos rodam `node scripts/agents/modo.mjs liga|desliga|status`, que também funciona direto no terminal. Requer o Claude Code CLI (`claude`) no PATH, o Docker aberto para os testes e o PC sem suspender. O `gh` é opcional: sem ele, os agentes dão push e o relatório traz o link para abrir o PR.
+
+## Como funciona
+
+- Os agentes (PM, Arquiteto, Dev e Revisor, em `scripts/agents/agentes/`) trabalham num worktree separado, `../oraculum-autonomo`, sem tocar na cópia do Rafael. Eles só existem durante a execução: nada é instalado em `.claude/agents/`.
+- Fila: a próxima feature ⬜ na ordem do roadmap do Product Vision cujas dependências já estão ✅ e que ainda não tem branch `spec/*` ou `feat/*` no GitHub. Feature que depende de outra ainda não mergeada é pulada e aparece no relatório como "aguarda merge".
+- Cada feature roda numa sessão nova do Claude Code: PM escreve os cinco docs, Arquiteto revisa o pacote, Dev implementa e roda os gates locais, Revisor revisa o código.
+
+## Regras que mudam com o modo ligado
+
+- **Branch feat sem esperar merge.** A `feat/*` é criada a partir da `spec/*` da mesma feature, sem esperar o merge dos docs (exceção à regra de Implementation Branch acima). Sai **um PR único para `develop`, com docs e código**. O merge do Rafael é a aprovação de tudo.
+- **Decisões pelo recomendado.** Toda pergunta do Grill é decidida pela opção recomendada e registrada como `Decidido no modo autônomo (<data>), revisar`, com as alternativas. A seção "Modo autônomo" do PR lista essas decisões.
+- **Revisão enxuta.** Uma revisão do pacote de docs e uma do código, com no máximo 2 rodadas cada e uma contestação por achado. Os vereditos ficam no `review-notes.md` da feature, assinados como agente, no formato de status descrito em "Paradas para revisão".
+- **Travou, segue.** Se uma revisão não fechar em 2 rodadas, um gate ficar vermelho depois de 3 tentativas ou a feature precisar de algo que só o Rafael dá (conta, credencial, dado real, decisão que muda o objetivo), o PR sai em draft, a trava vai para o relatório e os agentes seguem para a próxima feature.
+
+## O que os agentes nunca fazem
+
+Merge, aprovar ou fechar PR, push em `main` ou `develop`, force-push, apagar `main` ou `develop`, editar os docs de governança (handbook, workflow, constitution, Product Vision, architecture vision, context policy, ADRs, `docs/agents/`), `CLAUDE.md`, `.claude/` ou `scripts/agents/`, comandos na AWS e `terraform apply`. Essas travas estão em `scripts/agents/settings.json` e só valem para a execução do modo.
+
+## Relatório
+
+Ao desligar, o relatório sai em `.agents/relatorios/` (fora do git) com: o que precisa do Rafael, o que foi entregue (PRs, normais ou draft), as decisões tomadas pelos agentes e as features puladas, com o motivo. Se uma feature ainda estiver em andamento, o relatório é refeito quando ela terminar.
