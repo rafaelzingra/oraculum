@@ -58,7 +58,7 @@ const noHorizontalScroll = (page: Page) =>
 test.describe('recipe suggestions list', () => {
   test('shows the notice, one card per recipe and the badges', async ({ page }) => {
     const state = await setup(page, [ready, quickMissing])
-    await expect(page.getByText('Based on your estimated pantry. It can be wrong.')).toBeVisible()
+    await expect(page.getByText('Suggestions are estimated from your pantry and product names.')).toBeVisible()
     await expect(page.getByRole('listitem')).toHaveCount(2)
     const first = page.getByRole('listitem').filter({ hasText: 'Arroz com feijão' })
     await expect(first).toContainText('30 min')
@@ -71,7 +71,7 @@ test.describe('recipe suggestions list', () => {
 
   test('explains an empty list with no products', async ({ page }) => {
     const state = await setup(page, [])
-    await expect(page.getByText('No products yet. Register a purchase to get recipe ideas.')).toBeVisible()
+    await expect(page.getByText('Register purchases to get recipe suggestions.')).toBeVisible()
     expect(state.requests).toEqual(['recipes', 'pantry'])
   })
 
@@ -79,7 +79,7 @@ test.describe('recipe suggestions list', () => {
     await setup(page, [], { pantry: [{
       productId: '00000000-0000-4000-8000-000000000101', name: 'Soap', category: 'cleaning', unit: 'unidade',
       status: 'in_stock', adjusted: false, lastPurchaseDate: '2026-12-01' }] })
-    await expect(page.getByText('No recipes match your pantry right now.')).toBeVisible()
+    await expect(page.getByText('No recipes match your pantry yet.')).toBeVisible()
   })
 
   test('shows loading and failure states', async ({ page }) => {
@@ -127,11 +127,13 @@ test.describe('recipe filters, search and detail', () => {
     await search.fill('FEIJÃO')
     await expect(page.getByRole('listitem')).toHaveCount(1)
     await expect(page.getByRole('listitem')).toContainText('Arroz com feijão')
-    await search.fill('cheese')
+    await search.fill('omel')
     await expect(page.getByRole('listitem')).toHaveCount(1)
     await expect(page.getByRole('listitem')).toContainText('Omelete')
+    await search.fill('cheese')
+    await expect(page.getByText('No recipes match.')).toBeVisible()
     await search.fill('xyz')
-    await expect(page.getByText('No recipes match this filter.')).toBeVisible()
+    await expect(page.getByText('No recipes match.')).toBeVisible()
   })
 
   test('expands and collapses the detail with ingredients and steps', async ({ page }) => {

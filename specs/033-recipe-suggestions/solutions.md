@@ -40,7 +40,7 @@ Entrada: catálogo e lista de itens da despensa (`name`, `status`) da 026. Norma
 
 ### Frontend
 
-`services/recipes.ts` e `types/recipes.ts`. `RecipesPage`: carrega o endpoint (e o `GET /pantry` só quando a lista vem vazia, para a mensagem), mostra o aviso, busca, abas com contagens calculadas no cliente (All = total; With what I have = `missingCount=0`; Missing ingredients = `missingCount>0`; Quick = `prepMinutes<=30`), cartões (nome, tempo, dificuldade, selo "N missing"/"You have everything") e detalhe expansível (`aria-expanded`). Busca normaliza como o backend. Em `Layouts.tsx`, "Recipes" vira `<a href="#recipes">`; `App.tsx` renderiza a página (`key={family.id}`). Componentes de `Visual.tsx`; estilos em `App.css`.
+`services/recipes.ts` e `types/recipes.ts`. `RecipesPage`: carrega o endpoint (e o `GET /pantry` só quando a lista vem vazia, para a mensagem), mostra o aviso, busca, abas com contagens calculadas no cliente (All = total; With what I have = `missingCount=0`; Missing ingredients = `missingCount>0`; Quick = `prepMinutes<=30`), cartões (nome, tempo, dificuldade, selo "N missing"/"You have everything") e detalhe expansível (`aria-expanded`). Busca só por nome (`normalize(recipe.name).includes(needle)`, sem acento nem maiúsculas, como o backend); ingredientes não entram. Em `Layouts.tsx`, "Recipes" vira `<a href="#recipes">`; `App.tsx` renderiza a página (`key={family.id}`). Componentes de `Visual.tsx`; estilos em `App.css`.
 
 ## Validação
 

@@ -53,8 +53,7 @@ export function RecipesPage() {
 
   const needle = normalize(query)
   const visible = recipes.filter((recipe) => tabs.find((entry) => entry.value === tab)!.matches(recipe)
-    && (needle === '' || ` ${normalize(recipe.name)} `.includes(` ${needle}`)
-      || recipe.ingredients.some((ingredient) => ` ${normalize(ingredient.name)} `.includes(` ${needle}`))))
+    && (needle === '' || normalize(recipe.name).includes(needle)))
 
   return (
     <>
@@ -64,13 +63,13 @@ export function RecipesPage() {
           <p className="subtitle">Ideas based on what you probably have at home.</p>
         </div>
       </div>
-      <Message>Based on your estimated pantry. It can be wrong.</Message>
+      <Message>Suggestions are estimated from your pantry and product names.</Message>
       {loading && <Message>Loading recipes...</Message>}
       {!loading && error && <Message tone="error">{error}</Message>}
       {!loading && !error && recipes.length === 0 && (
         <EmptyState>{emptiness === 'no-products'
-          ? 'No products yet. Register a purchase to get recipe ideas.'
-          : 'No recipes match your pantry right now.'}</EmptyState>
+          ? 'Register purchases to get recipe suggestions.'
+          : 'No recipes match your pantry yet.'}</EmptyState>
       )}
       {!loading && !error && recipes.length > 0 && (
         <>
@@ -84,7 +83,7 @@ export function RecipesPage() {
             ))}
           </div>
           <p className="pantry-showing" role="status">Showing {visible.length} of {recipes.length} recipes</p>
-          {visible.length === 0 ? <EmptyState>No recipes match this filter.</EmptyState> : (
+          {visible.length === 0 ? <EmptyState>No recipes match.</EmptyState> : (
             <ul className="recipe-list">
               {visible.map((recipe) => {
                 const expanded = open === recipe.id
