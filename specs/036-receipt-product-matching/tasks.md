@@ -28,7 +28,7 @@
 
 - [x] T006 [US3] **Contrato e selos no frontend**: `types/receipt.ts`, `services/receipt.ts`, `ImportedPurchaseInput` com `receiptGtin`, `Line` com origem, selos e troca de produto no `ReceiptImport` ([Solutions, Frontend](solutions.md#frontend)).
 - [x] T007 [US4] **Nome igual no navegador**: `nameKey` em `receiptSuggestions.ts`, ligação por nome igual em `startReview`, validação e mensagem do nome editado repetido. Unitários em `receipt-suggestions.spec.ts`.
-- [ ] T008 [US3] [US4] **Testes da revisão** em `frontend/tests/receipt-product-matching.spec.ts` (360 px, mocks): selos das origens, troca, `receiptGtin` enviado, nome igual, dois grupos de mesmo nome, nome editado repetido e cupom de 200 itens sem ação por item. Ajustar testes da 017, 034 e 035 afetados, sem mudar o que verificam.
+- [x] T008 [US3] [US4] **Testes da revisão** em `frontend/tests/receipt-product-matching.spec.ts` (360 px, mocks): selos das origens, troca, `receiptGtin` enviado, nome igual, dois grupos de mesmo nome, nome editado repetido e cupom de 200 itens sem ação por item. Ajustar testes da 017, 034 e 035 afetados, sem mudar o que verificam.
 
 ## Phase 5: Fechamento
 
