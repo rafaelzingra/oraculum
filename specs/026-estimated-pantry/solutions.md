@@ -32,7 +32,7 @@ Corpo exato `{ "action": "ran_out" | "still_have" }` (campo extra, ausente ou in
 
 ### Dados
 
-`pantry_entry` e seu índice saem: `DROP TABLE IF EXISTS pantry_entry` na migration `backend/src/main/resources/db/migration/V3__estimated_pantry.sql` (Grill Q5; Flyway, Feature 022: o `schema.sql` deixou de existir). Nova tabela, na mesma migration:
+`pantry_entry` e seu índice saem: `DROP TABLE IF EXISTS pantry_entry` na migration `backend/src/main/resources/db/migration/V3__estimated_pantry.sql` (Grill Q5; Flyway, Feature 022: o `schema.sql` deixou de existir). Nos testes de schema, `TestMigrations.reinitialize` passou a reaplicar todas as migrations, e não só a V1, que recriaria `pantry_entry` (ver Solutions da 022). Nova tabela, na mesma migration:
 
 ```sql
 CREATE TABLE IF NOT EXISTS pantry_adjustment (
