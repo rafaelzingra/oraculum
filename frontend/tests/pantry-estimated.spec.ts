@@ -52,7 +52,7 @@ const noHorizontalScroll = (page: Page) =>
 test.describe('estimated pantry list', () => {
   test('shows the estimate notice and one card per product with text status', async ({ page }) => {
     await setup(page, [rice, beans, coffee])
-    await expect(page.getByText('This is an estimate based on your purchase history and can be wrong.')).toBeVisible()
+    await expect(page.getByText('Estimated from your purchases. It can be wrong.')).toBeVisible()
     await expect(page.getByRole('listitem')).toHaveCount(3)
     await expect(card(page, 'Rice')).toContainText('In stock')
     await expect(card(page, 'Rice')).toContainText('Pantry Staples — quilograma')
@@ -69,14 +69,14 @@ test.describe('estimated pantry list', () => {
     await setup(page, [], { list: async (r) => { await gate; await r.fulfill({ json: [] }) } })
     await expect(page.getByText('Loading pantry...')).toBeVisible()
     release()
-    await expect(page.getByText('No purchases yet, so there is nothing to estimate.')).toBeVisible()
+    await expect(page.getByText('No products yet. Register a purchase to see your pantry.')).toBeVisible()
     await expect(page.getByText('Loading pantry...')).toHaveCount(0)
   })
 
   test('a failed load shows an error and not an empty list', async ({ page }) => {
     await setup(page, [], { list: (r) => r.fulfill({ status: 500, json: { error: 'x', code: 'X' } }) })
     await expect(page.getByRole('alert').filter({ hasText: 'Could not load pantry.' })).toBeVisible()
-    await expect(page.getByText('No purchases yet')).toHaveCount(0)
+    await expect(page.getByText('No products yet')).toHaveCount(0)
     await expect(page.getByRole('listitem')).toHaveCount(0)
   })
 })

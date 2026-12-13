@@ -77,10 +77,10 @@ export function PantryPage() {
           <p className="subtitle">What you probably have at home, estimated from your purchases.</p>
         </div>
       </div>
-      <Message>This is an estimate based on your purchase history and can be wrong. Correct a product when it differs.</Message>
+      <Message>Estimated from your purchases. It can be wrong.</Message>
       {loading && <Message>Loading pantry...</Message>}
       {!loading && error && <Message tone="error">{error}</Message>}
-      {!loading && !error && items.length === 0 && <EmptyState>No purchases yet, so there is nothing to estimate.</EmptyState>}
+      {!loading && !error && items.length === 0 && <EmptyState>No products yet. Register a purchase to see your pantry.</EmptyState>}
       {!loading && !error && items.length > 0 && (
         <>
           <div className="pantry-counters" aria-label="Pantry summary">
