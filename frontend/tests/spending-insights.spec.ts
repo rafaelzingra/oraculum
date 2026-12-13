@@ -108,3 +108,20 @@ test('fits a 360 px screen with 44 px targets and never writes', async ({ page }
   }
   expect(writes).toEqual([])
 })
+
+test('asks to sign in again on 401 and does not claim an empty history', async ({ page }) => {
+  await open(page, 401)
+  await expect(page.getByText('Please sign in again.').first()).toBeVisible()
+  await expect(page.getByText('No purchases yet.')).toHaveCount(0)
+})
+
+test('without a family, Insights is not a link', async ({ page }) => {
+  await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
+  await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
+  await page.route('**/families/me', (route) => route.fulfill({ status: 404, json: { code: 'FAMILY_NOT_FOUND' } }))
+  await page.goto('/#insights')
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(navigation.getByText('Insights', { exact: true })).toHaveAttribute('aria-disabled', 'true')
+  await expect(navigation.getByRole('link', { name: 'Insights', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toHaveCount(0)
+})
