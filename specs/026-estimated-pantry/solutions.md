@@ -10,7 +10,7 @@ Substituir o módulo `pantry` da 015 por um que estima o status por produto a pa
 
 ## Contrato de API
 
-Todos exigem autenticação e família (como as demais rotas `/families/me/**`; o `SecurityConfig` já cobre `/families/me/pantry/**`). Erros: `{ "error": string, "code": string }` no padrão da 015. Sem autenticação: 401; sem família: 409.
+Todos exigem autenticação e família (como as demais rotas `/families/me/**`; o `SecurityConfig` já cobre `/families/me/pantry/**`). Erros: `{ "error": string, "code": string }` no padrão da 015. Sem autenticação: 403 (padrão do `SecurityConfig`, como nas demais rotas); sem família: 409.
 
 ### `GET /families/me/pantry`
 
@@ -69,7 +69,7 @@ Backend: `PantryController` (rotas de entradas), `PantryDtos`, `PantryRepository
 ## Validação
 
 - **Backend unitário** (`PantryEstimatorTest`, sem Spring): cenários da US1 (0,9, 1,3, produto com uma compra aos 22, 23, 37 e 38 dias), mediana par e ímpar, mesmo dia, data futura, ajuste vigente e invalidado por compra posterior ou do mesmo dia do ajuste, "ainda tenho" reiniciando a contagem.
-- **Backend integração** (Testcontainers como nas demais): GET com compras reais; isolamento entre famílias; edição e exclusão de compra refletidas; PUT feliz, substituição, 400, 404 e 401; produto excluído sem erro de chave; `pantry_entry` inexistente no schema; consulta agregada (SC-003): com 500 produtos com compras, o GET conta as instruções SQL executadas (Hibernate `Statistics` ou `DataSource` com contador) e confirma que o número é constante, igual ao de 1 produto, e não cresce com os produtos.
+- **Backend integração** (Testcontainers como nas demais): GET com compras reais; isolamento entre famílias; edição e exclusão de compra refletidas; PUT feliz, substituição, 400, 404 e 403 sem sessão; produto excluído sem erro de chave; `pantry_entry` inexistente no schema; consulta agregada (SC-003): com 500 produtos com compras, o GET conta as instruções SQL executadas (Hibernate `Statistics` ou `DataSource` com contador) e confirma que o número é constante, igual ao de 1 produto, e não cresce com os produtos.
 - **Playwright com mocks** (360 px, `pantry-estimated.spec.ts`): lista, contadores, filtros e "Showing M of N products", vazio, falha, "Ran out" e "Still have", falha do ajuste, sem rolagem horizontal, alvos de 44 px.
 - **Playwright com backend real** (`pantry-estimated-integration.spec.ts`): criar produto e duas compras por API, conferir o status e ajustar.
 

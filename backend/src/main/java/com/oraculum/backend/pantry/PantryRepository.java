@@ -1,9 +1,7 @@
 package com.oraculum.backend.pantry;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -11,10 +9,16 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class PantryRepository {
-    public record Product(UUID id, String name, String category, String unit) {}
-    public record Entry(UUID id, UUID productId, BigDecimal quantity, OffsetDateTime recordedAt) {}
-    public record EntryRow(UUID id, UUID productId, String name, String category, String unit, BigDecimal quantity,
-                           OffsetDateTime recordedAt) {}
+    /** Uma linha por produto e data de compra distinta, com o ajuste (se houver) repetido em cada linha. */
+    public record Row(UUID productId, String name, String category, String unit, LocalDate purchaseDate,
+                      String action, LocalDate adjustedOn) {}
+
+    private static final String BASE = "SELECT p.id, p.name, p.category, p.unit, d.purchase_date, a.action, a.adjusted_on"
+            + " FROM product p JOIN (SELECT DISTINCT pi.product_id, pu.purchase_date FROM purchase_item pi"
+            + " JOIN purchase pu ON pu.family_id = pi.family_id AND pu.id = pi.purchase_id WHERE pi.family_id = ?) d"
+            + " ON d.product_id = p.id LEFT JOIN pantry_adjustment a ON a.family_id = p.family_id AND a.product_id = p.id"
+            + " WHERE p.family_id = ?";
+    private static final String ORDER = " ORDER BY p.name, p.id, d.purchase_date";
 
     private final JdbcTemplate jdbc;
 
@@ -22,27 +26,24 @@ public class PantryRepository {
         this.jdbc = jdbc;
     }
 
-    public Optional<Product> findProduct(UUID familyId, UUID productId) {
-        return jdbc.query("SELECT id, name, category, unit FROM product WHERE family_id = ? AND id = ?",
-                (rs, row) -> new Product(rs.getObject("id", UUID.class), rs.getString("name"),
-                        rs.getString("category"), rs.getString("unit")), familyId, productId).stream().findFirst();
+    public List<Row> findRows(UUID familyId) {
+        return jdbc.query(BASE + ORDER, (rs, n) -> row(rs), familyId, familyId);
     }
 
-    public Entry createEntry(UUID id, UUID familyId, UUID productId, BigDecimal quantity) {
-        return jdbc.queryForObject("INSERT INTO pantry_entry (id, family_id, product_id, quantity)"
-                        + " VALUES (?, ?, ?, ?) RETURNING id, product_id, quantity, created_at",
-                (rs, row) -> new Entry(rs.getObject("id", UUID.class), rs.getObject("product_id", UUID.class),
-                        rs.getBigDecimal("quantity"), rs.getObject("created_at", OffsetDateTime.class)),
-                id, familyId, productId, quantity);
+    public List<Row> findRows(UUID familyId, UUID productId) {
+        return jdbc.query(BASE + " AND p.id = ?" + ORDER, (rs, n) -> row(rs), familyId, familyId, productId);
     }
 
-    public List<EntryRow> findEntriesByFamilyId(UUID familyId) {
-        return jdbc.query("SELECT e.id, e.product_id, p.name, p.category, p.unit, e.quantity, e.created_at"
-                        + " FROM pantry_entry e JOIN product p ON p.id = e.product_id AND p.family_id = e.family_id"
-                        + " WHERE e.family_id = ? ORDER BY e.product_id, e.created_at, e.id",
-                (rs, row) -> new EntryRow(rs.getObject("id", UUID.class),
-                        rs.getObject("product_id", UUID.class), rs.getString("name"), rs.getString("category"),
-                        rs.getString("unit"), rs.getBigDecimal("quantity"),
-                        rs.getObject("created_at", OffsetDateTime.class)), familyId);
+    /** Cria ou substitui o ajuste do produto (um por produto). */
+    public void saveAdjustment(UUID familyId, UUID productId, String action, LocalDate adjustedOn) {
+        jdbc.update("INSERT INTO pantry_adjustment (family_id, product_id, action, adjusted_on) VALUES (?, ?, ?, ?)"
+                + " ON CONFLICT (family_id, product_id) DO UPDATE SET action = EXCLUDED.action,"
+                + " adjusted_on = EXCLUDED.adjusted_on", familyId, productId, action, adjustedOn);
+    }
+
+    private static Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("category"),
+                rs.getString("unit"), rs.getObject("purchase_date", LocalDate.class), rs.getString("action"),
+                rs.getObject("adjusted_on", LocalDate.class));
     }
 }
