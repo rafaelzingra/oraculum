@@ -1,11 +1,11 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openMarkets, openShopping } from './helpers'
+import { openMarkets, openShopping, withSummary } from './helpers'
 
 const milk = { id: '00000000-0000-4000-8000-000000000021', name: 'Milk', category: 'other', unit: 'litro' }
 const rice = { id: '00000000-0000-4000-8000-000000000022', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' }
 const market = { id: '00000000-0000-4000-8000-000000000031', name: 'Marked', }
-const purchase = { id: '00000000-0000-4000-8000-000000000041', date: '2026-12-10', store: market,
-  items: [{ product: rice, quantity: '1.000', unitPrice: '5.00' }] }
+const purchase = withSummary({ id: '00000000-0000-4000-8000-000000000041', date: '2026-12-10', store: market,
+  items: [{ product: rice, quantity: '1.000', unitPrice: '5.00' }] })
 
 type Options = { putProduct?: (route: Route) => Promise<void>; putStore?: (route: Route) => Promise<void> }
 

@@ -5,12 +5,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import com.oraculum.backend.auth.JwtService;
 import jakarta.servlet.ServletException;
@@ -26,6 +34,7 @@ import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -85,7 +94,8 @@ class PurchaseIntegrationTest {
                     .andExpect(jsonPath("$.store.id").value(store.toString()))
                     .andExpect(jsonPath("$.items.length()").value(2))
                     .andExpect(jsonPath("$.items[0].quantity").value("1.500"))
-                    .andExpect(jsonPath("$.items[0].unitPrice").value("0.00"));
+                    .andExpect(jsonPath("$.items[0].unitPrice").value("0.00"))
+                    .andExpect(jsonPath("$.itemCount").value(2)).andExpect(jsonPath("$.total").value("6.80"));
         }
         mockMvc.perform(get("/families/me/purchases").cookie(cookie()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
@@ -158,6 +168,248 @@ class PurchaseIntegrationTest {
                 UUID.randomUUID(), otherFamily, foreignPurchase, otherProduct);
         mockMvc.perform(get("/families/me/purchases").cookie(cookie()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void listsNewestDateFirstWithCountAndTotal() throws Exception {
+        for (String date : new String[] {"2026-01-05", "2026-03-01", "2026-02-01"}) {
+            mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                            .content(body(store, product).replace("2026-01-01", date)))
+                    .andExpect(status().isCreated());
+        }
+        mockMvc.perform(get("/families/me/purchases").cookie(cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].date").value("2026-03-01"))
+                .andExpect(jsonPath("$[1].date").value("2026-02-01"))
+                .andExpect(jsonPath("$[2].date").value("2026-01-05"))
+                .andExpect(jsonPath("$[0].itemCount").value(2))
+                .andExpect(jsonPath("$[0].total").value("6.80"));
+    }
+
+    @Test
+    void editsPurchaseAtomicallyKeepingAccessKeyAndUsingCurrentUnit() throws Exception {
+        UUID id = UUID.randomUUID();
+        String key = "35" + "0".repeat(42);
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                id, family, java.time.LocalDate.of(2026, 1, 1), store, key);
+        jdbc.update("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity, unit_price)"
+                + " VALUES (?, ?, ?, ?, 0, 'unidade', 1, 1)", UUID.randomUUID(), family, id, product);
+        String edited = "{\"date\":\"2026-02-02\",\"storeId\":\"" + store + "\",\"items\":["
+                + "{\"productId\":\"" + product + "\",\"quantity\":\"2\",\"unitPrice\":\"3.10\"}]}";
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(edited))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.date").value("2026-02-02")).andExpect(jsonPath("$.itemCount").value(1))
+                .andExpect(jsonPath("$.total").value("6.20")).andExpect(jsonPath("$.items[0].product.unit").value("litro"));
+        assertEquals("litro", jdbc.queryForObject("SELECT unit FROM purchase_item WHERE purchase_id = ?", String.class, id));
+        assertEquals(key, jdbc.queryForObject("SELECT access_key FROM purchase WHERE id = ?", String.class, id));
+        for (String invalid : new String[] {edited.replace("\"2\"", "\"0\""), edited.replace(store.toString(), otherStore.toString()),
+            edited.replace(product.toString(), otherProduct.toString()), edited.replace("\"items\"", "\"newStore\":{},\"items\"")}) {
+            mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                            .content(invalid)).andExpect(status().isBadRequest());
+        }
+        assertEquals("2026-02-02", jdbc.queryForObject("SELECT purchase_date::text FROM purchase WHERE id = ?", String.class, id));
+        assertEquals(1, count("purchase_item"));
+        mockMvc.perform(put("/families/me/purchases/" + UUID.randomUUID()).cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(edited))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mockMvc.perform(put("/families/me/purchases/not-a-uuid").cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(edited)).andExpect(status().isNotFound());
+        mockMvc.perform(put("/families/me/purchases/" + id).contentType(MediaType.APPLICATION_JSON).content(edited))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deletesPurchaseKeepingCatalogAndIsolatesFamilies() throws Exception {
+        UUID id = UUID.randomUUID();
+        UUID foreign = UUID.randomUUID();
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
+                id, family, java.time.LocalDate.of(2026, 1, 1), store, foreign, otherFamily, java.time.LocalDate.of(2026, 1, 1), otherStore);
+        jdbc.update("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity, unit_price)"
+                + " VALUES (?, ?, ?, ?, 0, 'litro', 1, 1)", UUID.randomUUID(), family, id, product);
+        mockMvc.perform(delete("/families/me/purchases/" + foreign).cookie(cookie())).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/families/me/purchases/" + id).cookie(cookie())).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/families/me/purchases/" + id).cookie(cookie())).andExpect(status().isNotFound());
+        assertEquals(0, count("purchase"));
+        assertEquals(0, count("purchase_item"));
+        assertEquals(1, count("product"));
+        assertEquals(1, count("store"));
+        assertEquals(1, count("shopping_list_item"));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM purchase WHERE id = ?", Integer.class, foreign));
+        mockMvc.perform(delete("/families/me/purchases/" + id)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void editReplacesItemsInBlockAndRefusesOtherMethods() throws Exception {
+        UUID rice = UUID.randomUUID();
+        UUID market = UUID.randomUUID();
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                rice, family, "Rice", "pantry_staples", "quilograma");
+        jdbc.update("INSERT INTO store (id, family_id, name) VALUES (?, ?, ?)", market, family, "Other market");
+        String id = created(body(store, product));
+        String edited = "{\"date\":\"2026-01-09\",\"storeId\":\"" + market + "\",\"items\":["
+                + "{\"productId\":\"" + rice + "\",\"quantity\":\"0.333\",\"unitPrice\":\"1.01\"},"
+                + "{\"productId\":\"" + product + "\",\"quantity\":\"1\",\"unitPrice\":\"2.00\"},"
+                + "{\"productId\":\"" + rice + "\",\"quantity\":\"1\",\"unitPrice\":\"0.10\"}]}";
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(edited))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.store.id").value(market.toString()))
+                .andExpect(jsonPath("$.store.name").value("Other market"))
+                .andExpect(jsonPath("$.items[0].product.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].product.unit").value("quilograma"))
+                .andExpect(jsonPath("$.items[0].quantity").value("0.333"))
+                .andExpect(jsonPath("$.itemCount").value(3)).andExpect(jsonPath("$.total").value("2.44"));
+        mockMvc.perform(get("/families/me/purchases").cookie(cookie()))
+                .andExpect(jsonPath("$[0].id").value(id)).andExpect(jsonPath("$[0].date").value("2026-01-09"))
+                .andExpect(jsonPath("$[0].items.length()").value(3)).andExpect(jsonPath("$[0].total").value("2.44"));
+        assertEquals(3, count("purchase_item"));
+
+        String single = edited.replace("{\"productId\":\"" + rice + "\",\"quantity\":\"0.333\",\"unitPrice\":\"1.01\"},", "")
+                .replace(",{\"productId\":\"" + rice + "\",\"quantity\":\"1\",\"unitPrice\":\"0.10\"}", "");
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                .content(single)).andExpect(status().isOk()).andExpect(jsonPath("$.itemCount").value(1));
+        assertEquals(1, count("purchase_item"));
+
+        for (String invalid : new String[] {
+            single.replace("2026-01-09", "2026-02-30"),
+            single.replace("\"2.00\"", "\"2.001\""),
+            single.replace("\"1\"", "\"0\""),
+            "{\"date\":\"2026-01-09\",\"storeId\":\"" + market + "\",\"items\":[]}",
+            single.replace("\"date\":", "\"accessKey\":\"" + "3".repeat(44) + "\",\"date\":"),
+            single.replace("\"quantity\":", "\"receiptDescription\":\"MILK\",\"quantity\":"),
+            single.replace("\"storeId\":\"" + market + "\"", "\"newStore\":{\"name\":\"New\"}")}) {
+            mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                    .content(invalid)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        }
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).param("familyId", otherFamily.toString())
+                .contentType(MediaType.APPLICATION_JSON).content(single)).andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/families/me/purchases/" + id).cookie(cookie()).param("familyId", otherFamily.toString()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/families/me/purchases/" + id).cookie(cookie())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                .content(single)).andExpect(status().isForbidden());
+        mockMvc.perform(post("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                .content(single)).andExpect(status().isForbidden());
+        assertEquals(1, count("purchase_item"));
+        assertEquals("2026-01-09", jdbc.queryForObject("SELECT purchase_date::text FROM purchase WHERE id = ?::uuid",
+                String.class, id));
+    }
+
+    @Test
+    void editAndDeleteOfAnotherFamiliesPurchaseLookLikeMissing() throws Exception {
+        UUID foreign = UUID.randomUUID();
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES (?, ?, ?, ?)",
+                foreign, otherFamily, java.time.LocalDate.of(2026, 1, 1), otherStore);
+        jdbc.update("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity, unit_price)"
+                + " VALUES (?, ?, ?, ?, 0, 'litro', 1, 1)", UUID.randomUUID(), otherFamily, foreign, otherProduct);
+        String edit = body(store, product);
+        String missing = mockMvc.perform(put("/families/me/purchases/" + UUID.randomUUID()).cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(edit))
+                .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        String other = mockMvc.perform(put("/families/me/purchases/" + foreign).cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(edit))
+                .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        String deleted = mockMvc.perform(delete("/families/me/purchases/" + foreign).cookie(cookie()))
+                .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        String invalidId = mockMvc.perform(delete("/families/me/purchases/not-a-uuid").cookie(cookie()))
+                .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        assertEquals(missing, other);
+        assertEquals(missing, deleted);
+        assertEquals(missing, invalidId);
+        assertEquals("2026-01-01", jdbc.queryForObject("SELECT purchase_date::text FROM purchase WHERE id = ?",
+                String.class, foreign));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM purchase_item WHERE purchase_id = ?", Integer.class, foreign));
+    }
+
+    @Test
+    void failedEditLeavesThePurchaseAsItWas() throws Exception {
+        String id = created(body(store, product));
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw new IllegalStateException("failure after item insert");
+        }).when(purchases).insertItem(any());
+        assertThrows(ServletException.class, () -> mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie())
+                .contentType(MediaType.APPLICATION_JSON).content(body(store, product).replace("2026-01-01", "2026-05-05"))));
+        assertEquals(2, count("purchase_item"));
+        assertEquals("2026-01-01", jdbc.queryForObject("SELECT purchase_date::text FROM purchase WHERE id = ?::uuid",
+                String.class, id));
+    }
+
+    @Test
+    void concurrentEditsDoNotMixItems() throws Exception {
+        String id = created(body(store, product));
+        String first = body(store, product).replace("\"1.500\"", "\"7\"");
+        String second = "{\"date\":\"2026-01-01\",\"storeId\":\"" + store + "\",\"items\":["
+                + "{\"productId\":\"" + product + "\",\"quantity\":\"9\",\"unitPrice\":\"1.00\"}]}";
+        int[] statuses = race(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                .content(first), put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                .content(second));
+        assertEquals(200, statuses[0]);
+        assertEquals(200, statuses[1]);
+        assertEquals(1, count("purchase_item"));
+        assertEquals("9.000", jdbc.queryForObject("SELECT quantity::text FROM purchase_item WHERE purchase_id = ?::uuid",
+                String.class, id));
+    }
+
+    @Test
+    void deleteWaitingForAnEditRemovesTheEditedPurchase() throws Exception {
+        String id = created(body(store, product));
+        int[] statuses = race(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                .content(body(store, product).replace("2026-01-01", "2026-04-04")),
+                delete("/families/me/purchases/" + id).cookie(cookie()));
+        assertEquals(200, statuses[0]);
+        assertEquals(204, statuses[1]);
+        assertEquals(0, count("purchase"));
+        assertEquals(0, count("purchase_item"));
+    }
+
+    @Test
+    void editWaitingForADeleteFindsThePurchaseMissing() throws Exception {
+        String id = created(body(store, product));
+        int[] statuses = race(delete("/families/me/purchases/" + id).cookie(cookie()),
+                put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body(store, product)));
+        assertEquals(204, statuses[0]);
+        assertEquals(404, statuses[1]);
+        assertEquals(0, count("purchase"));
+        assertEquals(0, count("purchase_item"));
+    }
+
+    /**
+     * Roda {@code first} e, enquanto ele segura o bloqueio da compra, dispara {@code second}, que espera o bloqueio.
+     * Devolve os status das duas respostas.
+     */
+    private int[] race(MockHttpServletRequestBuilder first, MockHttpServletRequestBuilder second) throws Exception {
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch secondStarted = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            Object result = invocation.callRealMethod();
+            // Só o primeiro pedido passa por aqui antes de o segundo ser disparado.
+            if (locked.getCount() == 1) {
+                locked.countDown();
+                secondStarted.await(5, TimeUnit.SECONDS);
+                // Dá tempo para o segundo pedido chegar ao SELECT ... FOR UPDATE e ficar esperando.
+                Thread.sleep(500);
+            }
+            return result;
+        }).when(purchases).lockPurchase(any(), any());
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> a = executor.submit(() -> mockMvc.perform(first).andReturn().getResponse().getStatus());
+            assertEquals(true, locked.await(10, TimeUnit.SECONDS));
+            Future<Integer> b = executor.submit(() -> mockMvc.perform(second).andReturn().getResponse().getStatus());
+            secondStarted.countDown();
+            return new int[] {a.get(20, TimeUnit.SECONDS), b.get(20, TimeUnit.SECONDS)};
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private String created(String body) throws Exception {
+        String response = mockMvc.perform(post("/families/me/purchases").cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(response, "$.id");
     }
 
     private String body(UUID storeId, UUID productId) {

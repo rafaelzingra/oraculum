@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openShopping, withSummary } from './helpers'
 
 const qrImage = 'tests/fixtures/receipt-qr.png'
 const noQrImage = 'tests/fixtures/receipt-no-qr.png'
@@ -40,7 +40,7 @@ function created(body: Body) {
     id: `00000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
     name: product.name, category: product.category, unit: product.unit,
   }]))
-  return {
+  return withSummary({
     id: '00000000-0000-4000-8000-000000000099',
     date: body.date,
     store: body.storeId ? store : { id: '00000000-0000-4000-8000-000000000098', name: body.newStore!.name },
@@ -49,7 +49,7 @@ function created(body: Body) {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
     })),
-  }
+  })
 }
 
 async function setup(page: Page, options: { draft?: (route: Route) => Promise<void> } = {}) {

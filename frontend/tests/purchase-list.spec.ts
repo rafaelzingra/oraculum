@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openShopping, withSummary } from './helpers'
 
 const productId = '00000000-0000-4000-8000-000000000001'
 const storeId = '00000000-0000-4000-8000-000000000002'
@@ -14,13 +14,13 @@ test('displays stored identities and repeated items', async ({ page }) => {
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [{
+  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [withSummary({
     id: purchaseId, date: '2026-01-01', store: { id: storeId, name: 'Market' },
     items: [1, 2].map(() => ({
       product: { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' },
       quantity: '1.500', unitPrice: '2.50',
     })),
-  }] }))
+  })] }))
   await page.goto('/')
   await openShopping(page)
   await expect(page.getByText(purchaseId)).toBeVisible()
@@ -54,11 +54,11 @@ test('rejects a purchase list using invalid decimal transport syntax', async ({ 
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [{
+  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [withSummary({
     id: purchaseId, date: '2026-01-01', store: { id: storeId, name: 'Market' },
     items: [{ product: { id: productId, name: 'Milk', category: 'pantry_staples', unit: 'litro' },
       quantity: '1,5', unitPrice: '2.50' }],
-  }] }))
+  })] }))
   await page.goto('/')
   await openShopping(page)
   await expect(page.getByText('Invalid purchase response.')).toBeVisible()

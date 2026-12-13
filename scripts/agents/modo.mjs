@@ -34,6 +34,12 @@ function git(args, cwd = root) {
   return result.stdout.trim()
 }
 
+// No Windows o "claude" pode ser um .cmd (instalação via npm), que só roda pelo shell. Com shell, o Node quer a linha
+// inteira numa string (DEP0190); os argumentos daqui não têm espaço nem aspas, então juntar com espaço basta.
+function claude(args, options, run = spawn) {
+  return windows ? run(['claude', ...args].join(' '), { ...options, shell: true }) : run('claude', args, options)
+}
+
 function alive(pid) {
   if (!pid) return false
   try {
@@ -93,6 +99,48 @@ function nextFeature(attempted) {
   return { feature: null, skipped }
 }
 
+// ---------- status no Product Vision ----------
+
+// Grava a feature como "✅ Concluída" na tabela de status, na ordem do número. A linha vai no PR da feature, então só
+// chega à develop com o merge do Rafael; sem ela, a feature voltaria à fila quando a branch fosse apagada.
+export function markDone(text, id, name, note) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const row = `| ${id} | ${name} | ✅ Concluída | ${note} |`
+  const lines = text.split(/\r?\n/)
+  const existing = lines.findIndex((line) => new RegExp(`^\\|\\s*${id}\\s*\\|`).test(line))
+  if (existing >= 0) lines[existing] = row
+  else {
+    const header = lines.findIndex((line) => /^\|\s*Feature\s*\|/.test(line))
+    if (header < 0) throw new Error('tabela de status não encontrada no Product Vision')
+    let at = header + 2
+    while (at < lines.length && (lines[at].match(/^\|\s*(\d{3})\s*\|/)?.[1] ?? '999') < id) at++
+    lines.splice(at, 0, row)
+  }
+  return lines.join(eol)
+}
+
+// Feature entregue (PR normal, não draft): o script, e não os agentes, acrescenta o ✅ na branch do PR.
+function markDelivered(feature) {
+  const resultFile = join(work, 'resultados', `${feature.id}.md`)
+  const result = sections(readFileSync(resultFile, 'utf8'))
+  if (!/^entregue/i.test(result.status ?? '')) return
+  const branch = `feat/${feature.slug}`
+  try {
+    git(['fetch', '--quiet', 'origin', branch], worktree)
+    git(['checkout', '--quiet', '-B', branch, `origin/${branch}`], worktree)
+    const file = join(worktree, 'docs', 'product-vision.md')
+    const pr = (result.pr ?? '').match(/\/pull\/(\d+)/)
+    writeFileSync(file, markDone(readFileSync(file, 'utf8'), feature.id, feature.name, pr ? `PR #${pr[1]}.` : 'Modo autônomo.'))
+    git(['add', 'docs/product-vision.md'], worktree)
+    git(['commit', '--quiet', '-m', `docs: feature ${feature.id} concluída no Product Vision`], worktree)
+    git(['push', '--quiet', 'origin', branch], worktree)
+    log(`${feature.id} marcada como concluída no Product Vision, na ${branch}`)
+  } catch (error) {
+    log(`não consegui marcar a ${feature.id} como concluída: ${error.message}`)
+    appendFileSync(resultFile, `\n- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status do Product Vision (o script não conseguiu: ${error.message}).\n`)
+  }
+}
+
 // ---------- preparação do worktree ----------
 
 function frontmatter(text) {
@@ -145,8 +193,9 @@ function runFeature(feature, state) {
     .replaceAll('{{SLUG}}', feature.slug)
     .replaceAll('{{DATA}}', today)
   mkdirSync(join(work, 'logs'), { recursive: true })
-  const out = openSync(join(work, 'logs', `${today}-${feature.id}.json`), 'a')
-  const args = ['-p', '--model', 'sonnet', '--permission-mode', 'auto', '--max-turns', '200', '--output-format', 'json',
+  // stream-json grava cada passo enquanto a sessão roda (json só gravaria no fim).
+  const out = openSync(join(work, 'logs', `${today}-${feature.id}.jsonl`), 'a')
+  const args = ['-p', '--model', 'sonnet', '--permission-mode', 'auto', '--max-turns', '200', '--output-format', 'stream-json', '--verbose',
     '--settings', '.agents/settings.json', '--agents', '.agents/agentes.json']
   const env = {
     ...process.env,
@@ -156,7 +205,7 @@ function runFeature(feature, state) {
     CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS: String(6 * 60 * 60 * 1000),
   }
   return new Promise((resolvePromise) => {
-    const child = spawn('claude', args, { cwd: worktree, env, stdio: ['pipe', out, out], shell: windows, windowsHide: true })
+    const child = claude(args, { cwd: worktree, env, stdio: ['pipe', out, out], windowsHide: true })
     state.claudePid = child.pid
     writeJson(stateFile, state)
     const timer = setTimeout(() => kill(child.pid), featureTimeoutMs)
@@ -207,6 +256,7 @@ async function loop() {
       const code = await runFeature(feature, state)
       const hasResult = existsSync(join(work, 'resultados', `${feature.id}.md`))
       log(`fim da ${feature.id} (saída ${code}, resultado ${hasResult ? 'gravado' : 'ausente'})`)
+      if (hasResult) markDelivered(feature)
       if (!hasResult) {
         writeFileSync(join(work, 'resultados', `${feature.id}.md`), `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do Rafael\n\n- A execução terminou sem resultado (código ${code}). Pode ter sido limite de uso, erro de ambiente ou interrupção. Log em \`${join(work, 'logs')}\`.\n`)
         failures += 1
@@ -289,7 +339,7 @@ function liga() {
     console.log(`O modo autônomo já está ligado${state.atual ? `, trabalhando na ${state.atual.id}` : ''}.`)
     return
   }
-  const check = spawnSync('claude', ['--version'], { encoding: 'utf8', shell: windows })
+  const check = claude(['--version'], { encoding: 'utf8' }, spawnSync)
   if (check.status !== 0) {
     console.error('Não achei o comando "claude" no PATH. Instale o Claude Code CLI e tente de novo.')
     process.exit(1)

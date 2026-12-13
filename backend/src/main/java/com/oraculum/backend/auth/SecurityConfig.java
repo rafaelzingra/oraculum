@@ -26,8 +26,10 @@ public class SecurityConfig {
                         .requestMatchers("/auth/register", "/auth/login", "/auth/expire-cookie", "/auth/federated/**", "/actuator/health", "/families/invitations/lookup").permitAll()
                         .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/primary-responsible", "/families/me/invitations", "/families/me/invitations/active", "/families/me/users", "/families/invitations/accept", "/families/me/members", "/families/me/members/**", "/families/me/products", "/families/me/stores", "/families/me/purchases", "/families/me/receipt-imports", "/families/me/pantry", "/families/me/pantry/**", "/families/me/shopping-list", "/families/me/shopping-list/**").authenticated()
                         // Feature 019: só PUT e DELETE em /{id}; outros métodos nesses caminhos continuam negados.
-                        .requestMatchers(HttpMethod.PUT, "/families/me/products/*", "/families/me/stores/*").authenticated()
-                        .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/families/me/products/*", "/families/me/stores/*",
+                                "/families/me/purchases/*").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*",
+                                "/families/me/purchases/*").authenticated()
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openShopping, withSummary } from './helpers'
 
 const storeId = '00000000-0000-4000-8000-000000000001'
 const productId = '00000000-0000-4000-8000-000000000002'
@@ -34,10 +34,10 @@ test('registers a purchase and cancels without sending', async ({ page }) => {
     expect(route.request().postDataJSON()).toEqual({
       date: '2026-01-01', storeId, items: [{ productId, quantity: '1.5', unitPrice: '2.50' }],
     })
-    return route.fulfill({ status: 201, json: {
+    return route.fulfill({ status: 201, json: withSummary({
       id: purchaseId, date: '2026-01-01', store,
       items: [{ product, quantity: '1.500', unitPrice: '2.50' }],
-    } })
+    }) })
   })
   await page.goto('/')
   await openShopping(page)
@@ -203,10 +203,10 @@ test('does not confirm a response using invalid decimal transport syntax', async
       reads++
       return route.fulfill({ json: [] })
     }
-    return route.fulfill({ status: 201, json: {
+    return route.fulfill({ status: 201, json: withSummary({
       id: purchaseId, date: '2026-01-01', store,
       items: [{ product, quantity: '1,5', unitPrice: '2.50' }],
-    } })
+    }) })
   })
   await page.goto('/')
   await openShopping(page)

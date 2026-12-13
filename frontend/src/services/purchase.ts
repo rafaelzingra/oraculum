@@ -2,6 +2,7 @@ import { isProductUnit, type Product } from '../types/product'
 import type { ImportedPurchaseInput, Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { sessionStatus } from './auth'
+import { catalogMutation } from './catalog'
 import { mutate, type MutationResult } from './mutation'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -35,7 +36,8 @@ function isPurchase(value: unknown): value is Purchase {
   if (!record(value) || typeof value.id !== 'string' || !uuid.test(value.id)
     || typeof value.date !== 'string' || !validDate(value.date)
     || !record(value.store) || typeof value.store.id !== 'string' || !uuid.test(value.store.id)
-    || typeof value.store.name !== 'string' || !Array.isArray(value.items) || value.items.length === 0) return false
+    || typeof value.store.name !== 'string' || !Array.isArray(value.items) || value.items.length === 0
+    || value.itemCount !== value.items.length || typeof value.total !== 'string' || !/^[0-9]+\.[0-9]{2}$/.test(value.total)) return false
   return value.items.every((item: unknown) => record(item) && record(item.product)
     && typeof item.product.id === 'string' && uuid.test(item.product.id)
     && typeof item.product.name === 'string' && typeof item.product.category === 'string'
@@ -142,6 +144,33 @@ function importedPurchaseMatches(purchase: Purchase, input: ImportedPurchaseInpu
     remaining.splice(index, 1)
   }
   return true
+}
+
+/** Mesma ordem do backend: data mais recente primeiro, depois identificação (Grill Q5). */
+export function sortPurchases(purchases: Purchase[]): Purchase[] {
+  return [...purchases].sort((a, b) => a.date === b.date ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.date < b.date ? 1 : -1)
+}
+
+/** Total do backend ("152.40") no formato da tela ("R$ 152,40"). */
+export function formatPurchaseTotal(total: string): string {
+  return `R$ ${total.replace('.', ',')}`
+}
+
+/** Sucesso só com resposta que corresponde ao envio, como no registro (Spec, US2 cenário 6). */
+export function updatePurchase(id: string, input: PurchaseInput, products: Product[], stores: Store[]) {
+  return catalogMutation(`/families/me/purchases/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }, (value): value is Purchase => isPurchase(value) && value.id === id && purchaseMatches(value, input)
+    && stores.some((store) => store.id === value.store.id && store.name === value.store.name)
+    && value.items.every((item) => products.some((product) => product.id === item.product.id
+      && product.name === item.product.name && product.category === item.product.category && product.unit === item.product.unit)))
+}
+
+export function deletePurchase(id: string) {
+  return catalogMutation(`/families/me/purchases/${id}`, { method: 'DELETE' },
+    (value): value is undefined => value === undefined)
 }
 
 export { validDate as validPurchaseDate }

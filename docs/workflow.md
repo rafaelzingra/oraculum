@@ -129,7 +129,7 @@ Por baixo, os comandos rodam `node scripts/agents/modo.mjs liga|desliga|status`,
 ## Como funciona
 
 - Os agentes (PM, Arquiteto, Dev e Revisor, em `scripts/agents/agentes/`) trabalham num worktree separado, `../oraculum-autonomo`, sem tocar na cópia do Rafael. Eles só existem durante a execução: nada é instalado em `.claude/agents/`.
-- Fila: a próxima feature ⬜ na ordem do roadmap do Product Vision cujas dependências já estão ✅ e que ainda não tem branch `spec/*` ou `feat/*` no GitHub. Feature que depende de outra ainda não mergeada é pulada e aparece no relatório como "aguarda merge".
+- Fila: a próxima feature ⬜ na ordem do roadmap do Product Vision cujas dependências já estão ✅ e que ainda não tem branch `spec/*` ou `feat/*` no GitHub. Feature que depende de outra ainda não mergeada é pulada e aparece no relatório como "aguarda merge". Quando a feature sai entregue (PR normal, não draft), o próprio script, e não os agentes, acrescenta na branch do PR a linha da feature como ✅ Concluída na tabela de status do Product Vision. Ela só chega à `develop` com o merge, e sem ela a feature voltaria à fila depois que a branch fosse apagada.
 - Cada feature roda numa sessão nova do Claude Code: PM escreve os cinco docs, Arquiteto revisa o pacote, Dev implementa e roda os gates locais, Revisor revisa o código.
 
 ## Regras que mudam com o modo ligado

@@ -249,10 +249,10 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 017 | Receipt Import | ✅ Concluída | Leitura do QR da NFC-e (PR #76). Cadastro automático de produtos a partir do cupom na 034. |
 | 018 | Family Invitation | ✅ Concluída | PR #85. |
 | 019 | Catalog & Store Management | ✅ Concluída | PR #87. |
-| 021 | Mobile Experience | ✅ Concluída | PR #97. |
+| 020 | Purchase Management | ✅ Concluída | PR #96. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
 
-Features 020 a 033: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap.
+Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
 Atualizado em 2026-12-13.
 
