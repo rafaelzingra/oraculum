@@ -251,8 +251,9 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 019 | Catalog & Store Management | ✅ Concluída | PR #87. |
 | 020 | Purchase Management | ✅ Concluída | PR #96. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
+| 035 | Receipt Bulk Registration | ⬜ Planejada | Evolução da 034, levantada no teste real do cupom. |
 
-Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
 Atualizado em 2026-12-13.
 
@@ -338,6 +339,15 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 006, 012, 014.
 - **Decisões tomadas:** uso pelo navegador do celular.
 - **Interface:** `shopping_list.png`, `purchases.png` adaptados ao celular.
+
+### Feature 035 - Receipt Bulk Registration
+
+- **Problema:** no teste real da 034, o cadastro automático ainda exige ação item a item: a unidade fica vazia sempre que o código do cupom não está na equivalência da 017 (UN, KG, G, L, ML), e a categoria fica vazia quando não é identificada, então cada linha precisa ser preenchida à mão antes de confirmar. Num cupom de 200 itens isso torna a importação inviável.
+- **Resultado esperado:** um cupom com qualquer número de itens pode ser confirmado sem preencher nada linha a linha. Todo produto novo já vem com unidade e categoria preenchidas: a unidade inferida do código de unidade do próprio item da NFC-e (incluindo variações comuns como PC, PCT, CX, LT, FD, DZ) e a categoria sugerida, ou "Other" quando não identificada. A pessoa corrige só o que estiver errado e pode fazer isso em lote: selecionar vários itens e aplicar a mesma categoria ou unidade de uma vez, ou filtrar os itens que ficaram em "Other".
+- **Fora de escopo:** conversão entre unidades (por exemplo, caixa com 12 unidades), base externa de produtos ou código de barras, aprendizado ou IA para categorizar, mudança na sugestão de produtos parecidos da 034, edição em lote fora da tela de revisão do cupom.
+- **Depende de:** 017, 019, 034.
+- **Decisões tomadas:** substitui a decisão da 034 de não ter categoria padrão: categoria não identificada vira "Other", sem bloquear a confirmação; código de unidade do cupom não reconhecido vira "unidade", sem bloquear a confirmação; nenhuma compra é criada sem a confirmação única da 034; a meta é confirmar um cupom de 200 itens sem ação obrigatória por item.
+- **Interface:** sem mock; tela de revisão do cupom da 017/034, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 022 - Database Migrations
 
