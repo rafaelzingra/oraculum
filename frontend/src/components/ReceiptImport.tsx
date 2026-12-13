@@ -135,7 +135,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const category = suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
     return {
       key: `auto-${nextAutoKey.current++}`, group: groupOf(line), name: suggestProductName(line.description),
-      category: category ?? '', unit: equivalentUnit(line.unit) ?? '', suggestedCategory: category,
+      category: category ?? 'other', unit: equivalentUnit(line.unit), suggestedCategory: category,
     }
   }
 
@@ -279,7 +279,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   function selectProduct(line: Line, ref: string) {
     if (ref === CREATE) {
       setProductForm({ line: line.id, name: suggestProductName(line.description), category: '',
-        unit: equivalentUnit(line.unit) ?? '', error: null })
+        unit: equivalentUnit(line.unit), error: null })
       return
     }
     setLines((current) => current.map((entry) => entry.id === line.id ? withProduct(entry, ref, unitOf(ref)) : entry))
@@ -476,6 +476,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                       onChange={(category) => updateAuto(auto.key, { category })} />
                     {auto.suggestedCategory !== null && auto.category === auto.suggestedCategory
                       && <span className="receipt-badge">Suggested category</span>}
+                    {auto.suggestedCategory === null && auto.category === 'other'
+                      && <span className="receipt-badge">Category not identified</span>}
                     <label className="field"><span>{label} unit for new product</span>
                       <select value={auto.unit} aria-invalid={attempted && !isProductUnit(auto.unit)}
                         onChange={(event) => updateAuto(auto.key, { unit: event.target.value })}>
