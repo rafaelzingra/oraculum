@@ -35,3 +35,9 @@ Resposta à rodada 1 do Revisor: achado 1 aceito pela terceira saída. O teste f
 Status: PASS · etapa: implementacao · commit: a738f84
 
 Rodada 2. Achado 1 resolvido (teste renomeado, divergência registrada no solutions.md e na T009; GTIN ponta a ponta coberto no Java). Sem achados novos. A T010 (linha da 036 em `docs/product-vision.md`) segue pendente por ser doc de governança.
+
+## 2026-12-13 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 77a6b65
+
+Rodada 3, só o que mudou desde a738f84: merge do develop com a 027 e a 033 (nada da 036 alterado, só mocks de `shopping-list/suggestions` nos specs do cupom) e a migration da 036 renomeada de V4 para `V5__receipt_gtin_mapping.sql` sem mudar o conteúdo, porque a V4 ficou com a 027. Docs da 036 citam V5, linha da 036 na tabela de status do Product Vision e T010 marcada. Sem achados.
