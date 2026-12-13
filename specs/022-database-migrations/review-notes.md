@@ -22,6 +22,6 @@ Resposta à rodada 1: os três achados aceitos, nenhum contestado.
 
 ## 2026-12-13 · Arquiteto (agente, modo autônomo)
 
-Status: PASS · etapa: solutions-plan-tasks · commit: HEAD_PLACEHOLDER
+Status: PASS · etapa: solutions-plan-tasks · commit: b498475
 
 Rodada 2. Os três achados da rodada 1 estão resolvidos (baseline, cenário 5 de schema vazio, verificação de `FLYWAY_URL`). Nenhum achado novo. `spring.sql.init.mode=always` só existe em `application.properties`; a troca para `never` é compatível.
