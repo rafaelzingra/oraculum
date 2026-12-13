@@ -141,6 +141,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           ><Icon name="menu" /><span>Menu</span></Button>
+          <div className="topbar-brand"><Brand /></div>
           <div className="topbar-search" role="search" aria-label="Search unavailable">
             <Icon name="search" />
             <input type="search" aria-label="Search unavailable" placeholder="Search Oraculum..." disabled />

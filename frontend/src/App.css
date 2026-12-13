@@ -181,3 +181,55 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .purchase-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; }
 .purchase-summary strong:last-child { margin-left: auto; }
 .purchase-item ul { margin: 0; padding-left: 1.1rem; }
+
+/* Feature 021: experiência mobile */
+.topbar-brand { display: none; }
+
+@media (max-width: 720px) {
+  html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .topbar-brand { display: block; grid-column: 1; }
+  .topbar-search, .topbar-icon, .button.menu-toggle { display: none; }
+  .topbar-actions { grid-column: 2; grid-row: 1; }
+  .sidebar { position: fixed; inset: auto 0 0 0; z-index: 10; display: block; height: auto; max-height: none; overflow: visible; padding: 0 0 env(safe-area-inset-bottom); border-top: 1px solid var(--color-border); border-bottom: 0; }
+  .sidebar > .brand, .sidebar-footer, .sidebar .sidebar-subitem, .navigation-unavailable { display: none; }
+  .sidebar nav { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
+  .sidebar nav a { flex-direction: column; justify-content: center; gap: .2rem; min-height: 56px; padding: .4rem .25rem; border-radius: 0; font-size: .75rem; text-align: center; }
+  .sidebar nav a[aria-current="page"] { background: var(--color-primary-dark); color: #fff; }
+  .application-content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .receipt-confirm { bottom: calc(56px + env(safe-area-inset-bottom)); }
+}
+
+/* Feature 021: lista de compras em cartões, com remoção no menu do item (Grill Q3). */
+.item-more { display: none; }
+
+@media (max-width: 720px) {
+  .shopping-item { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; overflow-wrap: anywhere; }
+  .shopping-item > strong, .shopping-item > span, .shopping-item > .item-menu { grid-column: 1 / -1; }
+  .shopping-item--completed > strong { text-decoration: line-through; }
+  #shopping-list .button { min-height: 44px; }
+  .list-item .item-status { justify-self: stretch; }
+  .item-more { display: inline-flex; min-width: 44px; }
+  .item-menu { display: none; }
+  .item-menu--open { display: grid; }
+  .item-menu .button { justify-self: stretch; }
+}
+
+/* Feature 021: botão flutuante "Read receipt" na tela Shopping (Grill Q4). */
+.receipt-fab { display: none; }
+
+@media (max-width: 720px) {
+  .receipt-fab { position: fixed; z-index: 9; right: 1rem; bottom: calc(72px + env(safe-area-inset-bottom) + .75rem); display: inline-flex; min-height: 48px; padding: .7rem 1.1rem; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
+  .receipt-fab svg { width: 1.2rem; height: 1.2rem; }
+  body:has(.receipt-review) .receipt-fab, body:not(:has(#receipt-import)) .receipt-fab { display: none; }
+  .application-content:has(.receipt-fab) { padding-bottom: calc(72px + 48px + 1.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Feature 021: registro de compra em uma coluna e "Purchases" em cartões (Grill Q5). */
+@media (max-width: 720px) {
+  .purchase-item-card { padding: .9rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-background); min-width: 0; }
+  .purchase-item-card .button, #register-purchase .button { min-height: 44px; }
+  #register-purchase .form-actions { flex-direction: column; }
+  .purchase-item { overflow-wrap: anywhere; }
+  .purchase-summary strong:first-child { flex-basis: 100%; font-size: 1.05rem; }
+  .purchase-item ul { padding-left: .9rem; }
+}

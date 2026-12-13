@@ -2,8 +2,8 @@ import { expect, type Page } from '@playwright/test'
 
 /**
  * Abre uma área pela navegação principal em qualquer viewport.
- * Em viewport estreita os links ficam atrás do botão "Navigation menu": o helper abre o menu
- * quando o link não está visível. Specs mobile não precisam clicar no menu antes.
+ * Até 720 px os links ficam na barra inferior (Feature 021); acima, na sidebar. O botão "Navigation menu"
+ * só é usado se o link não estiver visível, o que hoje não acontece em nenhuma largura.
  */
 async function openSection(page: Page, name: string) {
   const menu = page.getByRole('button', { name: 'Navigation menu' })

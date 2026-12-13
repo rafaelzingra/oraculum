@@ -390,8 +390,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const newProductCount = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef)).size
 
   return (
-    <Panel className="receipt-import">
-      <div className="panel-heading"><h2>Import receipt</h2></div>
+    <Panel className="receipt-import" id="receipt-import">
+      <div className="panel-heading"><h2 tabIndex={-1}>Import receipt</h2></div>
       {!reviewing && (
         <div className="receipt-actions">
           <label className={`button button--primary file-button${busy ? ' is-disabled' : ''}`}>
