@@ -52,11 +52,12 @@ Acessos locais:
 
 ## Validação
 
-1. Abra o frontend em http://localhost:5173.
-2. Confirme que o estado inicial muda para "Local environment healthy" quando o backend e o PostgreSQL estão disponíveis.
-3. Consulte http://localhost:8080/actuator/health e confirme que o estado geral é `UP`.
-4. Pare o serviço PostgreSQL ou o container `postgresql` e confirme que o frontend não continua indicando estado saudável.
-5. Reinicie o PostgreSQL e confirme que a aplicação volta ao estado saudável.
+1. Consulte http://localhost:8080/actuator/health e confirme que o estado geral é `UP`.
+2. Abra o frontend em http://localhost:5173 e confirme que a tela de login carrega.
+3. Pare o serviço PostgreSQL ou o container `postgresql` e confirme que o health check deixa de responder `UP`.
+4. Reinicie o PostgreSQL e confirme que o health check volta a `UP`.
+
+O frontend não mostra mais o estado do health check: ele é só para quem desenvolve.
 
 O frontend não participa do cálculo da saúde. Ele apenas consome a resposta da API.
 

@@ -55,7 +55,6 @@ type ApplicationLayoutProps = {
 export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState(() => {
-    if (window.location.hash === '#members') return 'members'
     if (window.location.hash === '#shopping-list') return 'shopping'
     if (window.location.hash === '#pantry') return 'pantry'
     if (window.location.hash === '#markets') return 'markets'
@@ -64,8 +63,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
 
   useEffect(() => {
     function updateActiveSection() {
-      if (window.location.hash === '#members') setActiveSection('members')
-      else if (window.location.hash === '#shopping-list') setActiveSection('shopping')
+      if (window.location.hash === '#shopping-list') setActiveSection('shopping')
       else if (window.location.hash === '#pantry') setActiveSection('pantry')
       else if (window.location.hash === '#markets') setActiveSection('markets')
       else setActiveSection('family')
@@ -100,15 +98,6 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             event.preventDefault()
             navigateToView('family', '#family')
           }}><Icon name="family" />Family</a>
-          {hasFamily && (
-            <a className="sidebar-subitem" href="#members" aria-current={activeSection === 'members' ? 'page' : undefined} onClick={() => {
-              onNavigate('family')
-              setMenuOpen(false)
-            }}>
-              <span className="sidebar-subitem-marker" aria-hidden="true" />
-              Family members
-            </a>
-          )}
           {hasFamily && <a href="#shopping-list" aria-current={activeSection === 'shopping' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('shopping', '#shopping-list')
