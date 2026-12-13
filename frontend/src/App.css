@@ -214,3 +214,13 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .item-menu .button { justify-self: stretch; }
 }
 
+/* Feature 021: botão flutuante "Read receipt" na tela Shopping (Grill Q4). */
+.receipt-fab { display: none; }
+
+@media (max-width: 720px) {
+  .receipt-fab { position: fixed; z-index: 9; right: 1rem; bottom: calc(72px + env(safe-area-inset-bottom) + .75rem); display: inline-flex; min-height: 48px; padding: .7rem 1.1rem; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
+  .receipt-fab svg { width: 1.2rem; height: 1.2rem; }
+  body:has(.receipt-review) .receipt-fab, body:not(:has(#receipt-import)) .receipt-fab { display: none; }
+  .application-content:has(.receipt-fab) { padding-bottom: calc(72px + 48px + 1.5rem + env(safe-area-inset-bottom)); }
+}
+
