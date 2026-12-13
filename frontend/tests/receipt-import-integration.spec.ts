@@ -15,7 +15,7 @@ async function createFamily(page: Page) {
  * A consulta à SEFAZ não é alcançável no CI: o rascunho é simulado no navegador e a confirmação usa o backend real.
  * A leitura do QR, o parser e a proteção de rede são cobertos pelos testes do backend com o stub local.
  */
-test('confirms an imported purchase and leaves the shopping list unchanged', async ({ page }) => {
+test('confirms an imported purchase and ends the list cycle', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await createFamily(page)
   const product = await page.request.post('/families/me/products', { data: { name: 'Rice', category: 'pantry_staples', unit: 'unidade' } })
@@ -55,7 +55,8 @@ test('confirms an imported purchase and leaves the shopping list unchanged', asy
   expect(purchases[0].store.name).toBe('Mercado Exemplo')
   const names = (await (await page.request.get('/families/me/products')).json() as { name: string }[]).map((entry) => entry.name)
   expect(names.sort()).toEqual(['Banana', 'Rice'])
-  expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual(shoppingBefore)
+  expect(shoppingBefore).toHaveLength(1)
+  expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual([])
 })
 
 // Feature 034: cadastro automático com backend real (T007).

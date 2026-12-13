@@ -78,7 +78,20 @@ ALTER TABLE product DROP CONSTRAINT IF EXISTS ck_product_category;
 
 ALTER TABLE product ADD CONSTRAINT ck_product_category CHECK (category IN ('produce', 'meat_seafood', 'dairy_eggs_deli', 'bakery', 'pantry_staples', 'beverages', 'frozen', 'snacks_sweets', 'cleaning', 'personal_care', 'baby', 'pet', 'other'));
 
-DROP TABLE IF EXISTS pantry_entry;
+CREATE TABLE IF NOT EXISTS pantry_entry (
+    id UUID PRIMARY KEY,
+    family_id UUID NOT NULL,
+    product_id UUID NOT NULL,
+    quantity NUMERIC(9,3) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_pantry_entry_quantity CHECK (quantity > 0 AND quantity <= 999999.999),
+    CONSTRAINT fk_pantry_entry_family FOREIGN KEY (family_id) REFERENCES family(id),
+    CONSTRAINT fk_pantry_entry_product_family FOREIGN KEY (family_id, product_id)
+        REFERENCES product(family_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pantry_entry_family_product_created_id
+    ON pantry_entry(family_id, product_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS store (
     id UUID PRIMARY KEY,
@@ -184,14 +197,3 @@ CREATE TABLE IF NOT EXISTS family_invitation (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_family_invitation_active
     ON family_invitation (family_id) WHERE status = 'ACTIVE';
-
-CREATE TABLE IF NOT EXISTS pantry_adjustment (
-    family_id UUID NOT NULL,
-    product_id UUID NOT NULL,
-    action VARCHAR(16) NOT NULL,
-    adjusted_on DATE NOT NULL,
-    CONSTRAINT pk_pantry_adjustment PRIMARY KEY (family_id, product_id),
-    CONSTRAINT ck_pantry_adjustment_action CHECK (action IN ('ran_out', 'still_have')),
-    CONSTRAINT fk_pantry_adjustment_product FOREIGN KEY (family_id, product_id)
-        REFERENCES product(family_id, id) ON DELETE CASCADE
-);

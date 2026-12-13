@@ -156,6 +156,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Migrate database
+        working-directory: backend
+        env:
+          FLYWAY_URL: jdbc:postgresql://localhost:5432/oraculum_ci
+          FLYWAY_USER: ci_user
+          FLYWAY_PASSWORD: ci_password
+        run: chmod +x mvnw && ./mvnw -B flyway:migrate
       - run: chmod +x mvnw && ./mvnw -B -Pintegration-tests clean test
         working-directory: backend
       - name: Summarize integration test reports
@@ -211,6 +218,13 @@ jobs:
       - name: Build backend jar
         working-directory: backend
         run: chmod +x mvnw && ./mvnw -B -q -DskipTests package
+      - name: Migrate database
+        working-directory: backend
+        env:
+          FLYWAY_URL: jdbc:postgresql://localhost:5432/oraculum_ci
+          FLYWAY_USER: ci_user
+          FLYWAY_PASSWORD: ci_password
+        run: chmod +x mvnw && ./mvnw -B flyway:migrate
       - name: Start backend
         working-directory: backend
         run: |

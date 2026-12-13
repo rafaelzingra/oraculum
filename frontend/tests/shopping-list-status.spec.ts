@@ -4,7 +4,7 @@ import { openShopping } from './helpers'
 const productId = 'a4044342-d9f1-4291-b839-5aa9a476d103'
 const itemId = 'b4044342-d9f1-4291-b839-5aa9a476d103'
 const product = { id: productId, name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
-type ListItem = typeof product & { id: string; productId: string; status: 'necessary' | 'completed' }
+type ListItem = typeof product & { id: string; productId: string; status: 'necessary' | 'completed'; fixed: boolean }
 
 async function authenticatedFamily(page: Page) {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
@@ -15,7 +15,7 @@ async function authenticatedFamily(page: Page) {
 }
 
 test('changes status in both directions and removes only the list item', async ({ page }) => {
-  let item: ListItem | null = { ...product, id: itemId, productId, status: 'necessary' }
+  let item: ListItem | null = { ...product, id: itemId, productId, status: 'necessary', fixed: false }
   await authenticatedFamily(page)
   await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: item ? [item] : [] }))
   await page.route('**/families/me/shopping-list/items/*/status', async (route) => {
@@ -51,7 +51,7 @@ test('reconciles an unknown status result without retrying the mutation', async 
   await authenticatedFamily(page)
   await page.route('**/families/me/shopping-list', (route) => {
     listReads += 1
-    return route.fulfill({ json: [{ ...product, id: itemId, productId, status: currentStatus }] })
+    return route.fulfill({ json: [{ ...product, id: itemId, productId, status: currentStatus, fixed: false }] })
   })
   await page.route('**/families/me/shopping-list/items/*/status', async (route) => {
     statusUpdates += 1

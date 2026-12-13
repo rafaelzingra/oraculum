@@ -10,8 +10,8 @@ const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Supermercado 
 const milk = { id: '00000000-0000-4000-8000-000000000011', name: 'Leite integral de uma marca com nome muito longo', category: 'dairy_eggs_deli', unit: 'litro' }
 const rice = { id: '00000000-0000-4000-8000-000000000012', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' }
 const products = [milk, rice]
-const necessaryItem = { ...milk, id: '00000000-0000-4000-8000-000000000021', productId: milk.id, status: 'necessary' }
-const completedItem = { ...rice, id: '00000000-0000-4000-8000-000000000022', productId: rice.id, status: 'completed' }
+const necessaryItem = { ...milk, id: '00000000-0000-4000-8000-000000000021', productId: milk.id, status: 'necessary', fixed: false }
+const completedItem = { ...rice, id: '00000000-0000-4000-8000-000000000022', productId: rice.id, status: 'completed', fixed: false }
 const purchase = withSummary({
   id: '00000000-0000-4000-8000-000000000031',
   date: '2026-12-10',

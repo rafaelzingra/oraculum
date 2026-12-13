@@ -391,7 +391,7 @@ class FamilyInvitationIntegrationTest {
         mockMvc.perform(as(owner, get("/families/me/products"))).andExpect(jsonPath("$[0].name").value("Milk"));
         mockMvc.perform(as(owner, get("/families/me/stores"))).andExpect(jsonPath("$[0].name").value("Market"));
         mockMvc.perform(as(owner, get("/families/me/members"))).andExpect(jsonPath("$[0].name").value("Helena"));
-        mockMvc.perform(as(owner, get("/families/me/shopping-list"))).andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(as(owner, get("/families/me/shopping-list"))).andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(as(owner, get("/families/me/pantry"))).andExpect(jsonPath("$.length()").value(1));
         mockMvc.perform(as(owner, get("/families/me/purchases"))).andExpect(jsonPath("$.length()").value(1));
     }

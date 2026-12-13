@@ -4,7 +4,7 @@
 
 **Status**: Ready for Solutions
 
-**Base da análise**: Product Vision (Feature 026, Guardrails), spec 015 e seu código (`pantry/`, `PantryPage.tsx`), `schema.sql` (`purchase`, `purchase_item`, `pantry_entry`), `ProductRepository`/`ProductService` (uso da despensa), 020 e `docs/ui/mocks/pantry.png`.
+**Base da análise**: Product Vision (Feature 026, Guardrails), spec 015 e seu código (`pantry/`, `PantryPage.tsx`), `schema.sql` (`purchase`, `purchase_item`, `pantry_entry`; hoje migrations Flyway, Feature 022), `ProductRepository`/`ProductService` (uso da despensa), 020 e `docs/ui/mocks/pantry.png`.
 
 ## Perguntas obrigatórias
 

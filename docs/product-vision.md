@@ -251,6 +251,8 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 019 | Catalog & Store Management | ✅ Concluída | PR #87. |
 | 020 | Purchase Management | ✅ Concluída | PR #96. |
 | 021 | Mobile Experience | ✅ Concluída | PR #97. |
+| 022 | Database Migrations | ✅ Concluída | PR #106. |
+| 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
 | 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |

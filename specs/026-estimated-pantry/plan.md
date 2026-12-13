@@ -14,7 +14,7 @@ Despensa estimada por produto (em estoque, acabando, sem estoque) a partir das c
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: PostgreSQL; nova tabela `pantry_adjustment`; remoção de `pantry_entry`.
+**Storage**: PostgreSQL; nova tabela `pantry_adjustment`; remoção de `pantry_entry` (migration Flyway `V3__estimated_pantry.sql`).
 
 **Testing**: JUnit (unitário e Testcontainers), Playwright com mocks e com backend real.
 

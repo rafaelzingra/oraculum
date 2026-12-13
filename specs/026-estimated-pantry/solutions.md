@@ -32,7 +32,7 @@ Corpo exato `{ "action": "ran_out" | "still_have" }` (campo extra, ausente ou in
 
 ### Dados
 
-`pantry_entry` e seu índice saem: `DROP TABLE IF EXISTS pantry_entry` no `schema.sql` (Grill Q5). Nova tabela:
+`pantry_entry` e seu índice saem: `DROP TABLE IF EXISTS pantry_entry` na migration `backend/src/main/resources/db/migration/V3__estimated_pantry.sql` (Grill Q5; Flyway, Feature 022: o `schema.sql` deixou de existir). Nova tabela, na mesma migration:
 
 ```sql
 CREATE TABLE IF NOT EXISTS pantry_adjustment (
