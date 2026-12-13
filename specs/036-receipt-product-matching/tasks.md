@@ -13,7 +13,7 @@
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
 - [x] T001 [US1] **Migration e GTIN** (Plan, etapa 1): `V4__receipt_gtin_mapping.sql`, classe `Gtin`, leitura de `span.RCod` no `SefazSpReceiptParser`, métodos de consulta e `upsert` em `ReceiptMappingRepository` ([Solutions, Banco, GTIN, Parser](solutions.md#banco-migration-v4)). Testes: `GtinTest`, `SefazSpReceiptParserTest`, esquema da V4. Fixture com GTINs válidos e um de prefixo 2.
-- [ ] T002 [US1] **Associar na confirmação**: `receiptGtin` no `PurchaseController` e `PurchaseService`, na mesma transação, sem recusar a 017 ([Solutions, Contrato](solutions.md#contrato-de-api)). Testes em `PurchaseIntegrationTest`.
+- [x] T002 [US1] **Associar na confirmação**: `receiptGtin` no `PurchaseController` e `PurchaseService`, na mesma transação, sem recusar a 017 ([Solutions, Contrato](solutions.md#contrato-de-api)). Testes em `PurchaseIntegrationTest`.
 - [ ] T003 [US1] **GTIN no rascunho**: `gtin` e `matchSource` no `ReceiptImportService`, ordem descrição e GTIN. Testes em `ReceiptImportIntegrationTest`, incluindo isolamento por família.
 
 ## Phase 2: User Story 2 - Semelhança alta (Priority: P1)
@@ -22,7 +22,7 @@
 
 ## Phase 3: User Story 4 - Nomes únicos (Priority: P1)
 
-- [ ] T005 [US4] **Regra no backend**: `NameKey` e a recusa de nome repetido em `PurchaseService.create`, sem afetar o cadastro manual ([Solutions, Nome único](solutions.md#nome-único)). `NameKeyTest` e testes de integração (recusa sem gravar, cadastro manual intacto).
+- [x] T005 [US4] **Regra no backend**: `NameKey` e a recusa de nome repetido em `PurchaseService.create`, sem afetar o cadastro manual ([Solutions, Nome único](solutions.md#nome-único)). `NameKeyTest` e testes de integração (recusa sem gravar, cadastro manual intacto).
 
 ## Phase 4: User Story 3 e 4 - Revisão (Priority: P1)
 
