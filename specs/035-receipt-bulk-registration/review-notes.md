@@ -23,3 +23,13 @@ Resposta à rodada 1 do Arquiteto, os 3 achados aceitos:
 Status: PASS · etapa: solutions-plan-tasks · commit: 1c4a813
 
 Rodada 2: os 3 achados da rodada 1 resolvidos (efeito do fallback total declarado na Spec, Solutions e Plan com teste; contadores definidos; destaque coberto pela validação `attempted` da 017, com teste). Sem achado novo.
+
+## 2026-12-13 · Dev (Claude, sessão com o Rafael)
+
+Retomada da implementação. A sessão do modo autônomo encerrou às 23:43 de 12/12 com o agente `dev` no meio dos gates: T001 a T007 estavam commitadas só no worktree, e a T008 estava sem commit e sem gates.
+
+1. T001 a T007 revisadas contra o Solutions (tabela total de `equivalentUnit`, "Other" com o selo "Category not identified", lote por produto novo, filtro que só esconde linhas). Sem divergência.
+2. T008: o teste de celular deixado pelo `dev` aceitava 22 px nas caixas de seleção e gravava o print do PR a cada execução. Reescrito: mede 44 px de altura e largura nos botões, nos selects e no rótulo de cada caixa de seleção (a área de toque), sem gravar arquivo. Os prints foram tirados à parte. Teste com backend real em `receipt-import-integration.spec.ts` mantido como estava.
+3. Gates: `node scripts/dev/test.mjs e2e` com 223 de 223 passando; ESLint e build do frontend verdes. Backend sem mudança.
+
+Falta a revisão da implementação.
