@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T001 [US1] **Unidade total** (Plan, etapa 1): `equivalentUnit` em `frontend/src/services/receipt.ts` com a tabela e o fallback "unidade" ([Solutions, Unidade](solutions.md#unidade-q1-q2)). Unitários em `frontend/tests/receipt-units.spec.ts`.
+- [x] T001 [US1] **Unidade total** (Plan, etapa 1): `equivalentUnit` em `frontend/src/services/receipt.ts` com a tabela e o fallback "unidade" ([Solutions, Unidade](solutions.md#unidade-q1-q2)). Unitários em `frontend/tests/receipt-units.spec.ts`.
 - [ ] T002 [US1] **Categoria "Other" e selo** no `ReceiptImport` ([Solutions, Categoria](solutions.md#categoria-q3)). Ajustar os testes da 017 e da 034 que esperam unidade ou categoria vazia, sem mudar o que verificam; suíte Playwright completa verde.
 - [ ] T003 [US1] **Teste da US1** em `frontend/tests/receipt-bulk-registration.spec.ts` (360 px, mocks): códigos PCT, CX, LT e desconhecido, "Other" com selo, sugestão da 034 mantida, cupom de 200 itens confirmado sem ação por item.
 
