@@ -21,6 +21,7 @@ import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
 import com.oraculum.backend.product.ProductService;
 import com.oraculum.backend.receipt.ReceiptMappingRepository;
+import com.oraculum.backend.shoppinglist.ShoppingListRepository;
 import com.oraculum.backend.store.StoreService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class PurchaseServiceTest {
         var families = mock(FamilyRepository.class);
         var purchases = mock(PurchaseRepository.class);
         var service = new PurchaseService(families, purchases, mock(ProductService.class),
-                mock(StoreService.class), mock(ReceiptMappingRepository.class));
+                mock(StoreService.class), mock(ReceiptMappingRepository.class), mock(ShoppingListRepository.class));
         UUID user = UUID.randomUUID();
         UUID family = UUID.randomUUID();
         UUID store = UUID.randomUUID();
@@ -55,7 +56,7 @@ class PurchaseServiceTest {
         var families = mock(FamilyRepository.class);
         var purchases = mock(PurchaseRepository.class);
         var service = new PurchaseService(families, purchases, mock(ProductService.class),
-                mock(StoreService.class), mock(ReceiptMappingRepository.class));
+                mock(StoreService.class), mock(ReceiptMappingRepository.class), mock(ShoppingListRepository.class));
         UUID user = UUID.randomUUID();
         UUID family = UUID.randomUUID();
         UUID store = UUID.randomUUID();

@@ -14,7 +14,7 @@ async function authenticatedFamily(page: Page) {
 }
 
 function shoppingItem(status: 'necessary' | 'completed' = 'necessary') {
-  return { ...product, id: itemId, productId, status }
+  return { ...product, id: itemId, productId, status, fixed: false }
 }
 
 test('adds a catalog product and avoids a duplicate list entry', async ({ page }) => {

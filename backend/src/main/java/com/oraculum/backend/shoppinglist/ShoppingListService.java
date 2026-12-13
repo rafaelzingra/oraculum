@@ -47,6 +47,23 @@ public class ShoppingListService {
     }
 
     @Transactional
+    public ShoppingListItem updateFixed(UUID userId, UUID itemId, boolean fixed) {
+        UUID familyId = requireFamily(userId).id();
+        if (!items.updateFixed(familyId, itemId, fixed)) {
+            throw new FamilyOperationException("Item da lista não encontrado.", true);
+        }
+        return items.findByFamilyAndId(familyId, itemId)
+                .orElseThrow(() -> new IllegalStateException("Updated shopping list item was not found."));
+    }
+
+    @Transactional
+    public List<ShoppingListItem> finish(UUID userId) {
+        UUID familyId = requireFamily(userId).id();
+        items.finishCycle(familyId);
+        return items.findByFamilyId(familyId);
+    }
+
+    @Transactional
     public void remove(UUID userId, UUID itemId) {
         UUID familyId = requireFamily(userId).id();
         if (!items.delete(familyId, itemId)) {

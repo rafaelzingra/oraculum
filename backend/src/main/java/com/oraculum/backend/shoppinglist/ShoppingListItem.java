@@ -9,5 +9,6 @@ public record ShoppingListItem(
         String name,
         String category,
         String unit,
-        ShoppingListStatus status) {
+        ShoppingListStatus status,
+        boolean fixed) {
 }

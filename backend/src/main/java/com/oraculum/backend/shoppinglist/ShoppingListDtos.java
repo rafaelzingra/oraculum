@@ -4,7 +4,8 @@ public final class ShoppingListDtos {
     private ShoppingListDtos() {
     }
 
-    public record ItemResponse(String id, String productId, String name, String category, String unit, String status) {
+    public record ItemResponse(String id, String productId, String name, String category, String unit, String status,
+                              boolean fixed) {
     }
 
     public record DeleteResponse(String id, boolean deleted) {

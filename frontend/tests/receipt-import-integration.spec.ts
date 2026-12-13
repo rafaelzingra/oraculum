@@ -15,7 +15,7 @@ async function createFamily(page: Page) {
  * A consulta à SEFAZ não é alcançável no CI: o rascunho é simulado no navegador e a confirmação usa o backend real.
  * A leitura do QR, o parser e a proteção de rede são cobertos pelos testes do backend com o stub local.
  */
-test('confirms an imported purchase and leaves shopping list and pantry unchanged', async ({ page }) => {
+test('confirms an imported purchase, ends the list cycle and leaves the pantry unchanged', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await createFamily(page)
   const product = await page.request.post('/families/me/products', { data: { name: 'Rice', category: 'pantry_staples', unit: 'unidade' } })
@@ -57,7 +57,8 @@ test('confirms an imported purchase and leaves shopping list and pantry unchange
   expect(purchases[0].store.name).toBe('Mercado Exemplo')
   const names = (await (await page.request.get('/families/me/products')).json() as { name: string }[]).map((entry) => entry.name)
   expect(names.sort()).toEqual(['Banana', 'Rice'])
-  expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual(shoppingBefore)
+  expect(shoppingBefore).toHaveLength(1)
+  expect(await (await page.request.get('/families/me/shopping-list')).json()).toEqual([])
   expect(await (await page.request.get('/families/me/pantry')).json()).toEqual(pantryBefore)
 })
 
