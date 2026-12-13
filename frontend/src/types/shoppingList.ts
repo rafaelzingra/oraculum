@@ -10,6 +10,7 @@ export type ShoppingListItem = {
   category: string
   unit: ProductUnit
   status: ShoppingListStatus
+  fixed: boolean
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -26,4 +27,5 @@ export function isShoppingListItem(value: unknown): value is ShoppingListItem {
     && 'category' in value && typeof value.category === 'string'
     && 'unit' in value && typeof value.unit === 'string' && isProductUnit(value.unit)
     && 'status' in value && isShoppingListStatus(value.status)
+    && 'fixed' in value && typeof value.fixed === 'boolean'
 }

@@ -13,7 +13,7 @@
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
 - [x] T001 [US1] **Backend do fixo**: coluna `fixed` em `schema.sql`, `ShoppingListItem`/`ItemResponse`/repositório/serviço e `PATCH /items/{id}/fixed` ([Solutions, Contrato e Dados](solutions.md#contrato-de-api)). Testes de integração (padrão, idempotência, 400, 401, 409, isolamento) e ajuste dos testes existentes da lista.
-- [ ] T002 [US1] **Frontend do fixo**: `types/shoppingList.ts`, `services/shoppingList.ts` e `ShoppingList.tsx` com selo e ação ([Solutions, Frontend](solutions.md#frontend)); mocks de lista com `fixed`. Teste Playwright em `frontend/tests/shopping-list-cycle.spec.ts` (alternância, desconhecido, rejeição, 360 px).
+- [x] T002 [US1] **Frontend do fixo**: `types/shoppingList.ts`, `services/shoppingList.ts` e `ShoppingList.tsx` com selo e ação ([Solutions, Frontend](solutions.md#frontend)); mocks de lista com `fixed`. Teste Playwright em `frontend/tests/shopping-list-cycle.spec.ts` (alternância, desconhecido, rejeição, 360 px).
 
 ## Phase 2: User Story 2 - Zerar a lista ao registrar a compra (Priority: P1)
 
@@ -21,11 +21,11 @@
 
 ## Phase 3: User Story 3 - Adicionar à mão (Priority: P2)
 
-- [ ] T004 [US3] **Adição após o ciclo**: teste de que o item adicionado nasce necessário e não fixo, e de que readicionar um fixo não duplica nem desfaz a marca (backend e Playwright).
+- [x] T004 [US3] **Adição após o ciclo**: teste de que o item adicionado nasce necessário e não fixo, e de que readicionar um fixo não duplica nem desfaz a marca (backend e Playwright).
 
 ## Phase 4: Fechamento
 
-- [ ] T005 **Backend real e celular**: teste de integração em Playwright (fixar, registrar compra, ver só o fixo) e conferência a 360 px; screenshots no PR ([Solutions, Validação](solutions.md#validação)).
+- [x] T005 **Backend real e celular**: teste de integração em Playwright (fixar, registrar compra, ver só o fixo) e conferência a 360 px; screenshots no PR ([Solutions, Validação](solutions.md#validação)).
 - [ ] T006 **Status**: marcar a 025 como concluída na tabela de status de `docs/product-vision.md` ao final do PR.
 
 ## Dependências

@@ -11,10 +11,12 @@ import { ReceiptImport } from './ReceiptImport'
 
 const blankDraft = (): PurchaseDraft => ({ date: '', storeId: '', items: [blankItem()] })
 
-export function PurchaseRegistration({ catalogProducts: products, catalogState, onCatalogChanged }: {
+export function PurchaseRegistration({ catalogProducts: products, catalogState, onCatalogChanged, onListChanged }: {
   catalogProducts: Product[]
   catalogState: { loading: boolean; error: string | null }
   onCatalogChanged?: () => void
+  /** Criar compra encerra o ciclo da lista de compras (Feature 025): quem exibe a lista deve recarregá-la. */
+  onListChanged?: () => void
 }) {
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
@@ -93,9 +95,11 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState, 
       if (result.outcome === 'success') {
         setPurchases((current) => sortPurchases([...current, result.value]))
         resetForm()
+        onListChanged?.()
       } else if (result.outcome === 'unknown') {
         setUncertain(true)
         await reload()
+        onListChanged?.()
       }
     }, undefined)
   }
@@ -159,6 +163,7 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState, 
             setPurchases((current) => sortPurchases([...current, purchase]))
             if (created.store) setStores((current) => [...current, purchase.store])
             if (created.products) onCatalogChanged?.()
+            onListChanged?.()
           }} />
       )}
       <Panel id="register-purchase">

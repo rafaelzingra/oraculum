@@ -36,6 +36,15 @@ export function updateShoppingListItemStatus(itemId: string, status: ShoppingLis
     && value.status === status, 'Shopping list status updated.')
 }
 
+export function updateShoppingListItemFixed(itemId: string, fixed: boolean) {
+  return mutate(`/families/me/shopping-list/items/${itemId}/fixed`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fixed }),
+  }, (value): value is ShoppingListItem => isShoppingListItem(value) && value.id === itemId
+    && value.fixed === fixed, fixed ? 'Item marked as fixed.' : 'Fixed mark removed.')
+}
+
 export function removeShoppingListItem(itemId: string) {
   return mutate(`/families/me/shopping-list/items/${itemId}`, {
     method: 'DELETE',

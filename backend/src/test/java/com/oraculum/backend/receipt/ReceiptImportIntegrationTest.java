@@ -111,7 +111,7 @@ class ReceiptImportIntegrationTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.items.length()").value(2));
         assertEquals(KEY, jdbc.queryForObject("SELECT access_key FROM purchase WHERE family_id = ?", String.class, family));
         assertEquals(2, count("receipt_description_mapping"));
-        assertEquals(1, count("shopping_list_item"));
+        assertEquals(0, count("shopping_list_item"));
         assertEquals(0, count("pantry_entry"));
 
         draft(user, STUB.qr()).andExpect(status().isOk())
@@ -151,7 +151,7 @@ class ReceiptImportIntegrationTest {
         assertEquals(2, count("receipt_description_mapping"));
         assertEquals(2, count("product"));
         assertEquals(1, count("store"));
-        assertEquals(1, count("shopping_list_item"));
+        assertEquals(0, count("shopping_list_item"));
         draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.alreadyImported").value(false))
                 .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()));
         confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY + "\",\"items\":["
