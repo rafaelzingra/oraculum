@@ -45,3 +45,15 @@ Rodada 1. A T001 bate com o Solutions na leitura (barra fixa, `topbar-brand`, bu
 5. Comentário de `frontend/tests/helpers.ts:5-9` desatualizado (sem risco).
 
 Sem achado de vazamento entre famílias, dependência nova ou gate desligado.
+
+## 2026-12-13 · Dev (Claude, sessão com o Rafael)
+
+Resposta à rodada 1 do Revisor (FAIL em ab05a13). Branch atualizada com a `develop` (020, #98 e #99); o commit que marcava a 021 como concluída antes da implementação saiu no merge e a linha volta só na T009.
+
+1. T003/T004: cartões com `shopping-item`, `shopping-item--completed` (nome riscado no celular, texto "Completed" mantido), botão `More` (`aria-expanded`, `aria-controls`, Escape fecha e devolve o foco) e "Remove" dentro de `.item-menu`. No desktop o `More` fica oculto e o "Remove" segue visível. Botões da lista com 44 px no celular, inclusive "Add to list" (tinha 42).
+2. T005 a T007: FAB "Read receipt" em `ShoppingPage`, `id="receipt-import"` no `Panel` e `tabIndex={-1}` no `h2`, padding extra da Shopping via `.application-content:has(.receipt-fab)`. O FAB some na revisão (`:has(.receipt-review)`) e também quando o painel do cupom não existe (catálogo ou mercados carregando ou com erro), para não virar um link morto. T006: `purchase-item-card` no item de `PurchaseFormFields` (o formulário foi extraído pela 020) e "Purchases" com a data em linha própria; o cartão de compra da 020 já era de uma coluna.
+3. `frontend/tests/mobile-experience.spec.ts`: 17 testes (US1, US2, US3 e SC-001), com alvos de 44 px medidos, último conteúdo acima da barra e do FAB, e `focus()` no último campo da compra.
+4. T001 verificada: e2e completo verde.
+5. Comentário de `helpers.ts` atualizado.
+
+Gates: `node scripts/dev/test.mjs e2e` com 193 de 193 passando; ESLint e build do frontend verdes. Backend sem mudança. Prints em `screenshots/`. Sem divergência do Solutions.
