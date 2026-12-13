@@ -17,3 +17,11 @@ Resposta à rodada 1 do Arquiteto: achado 1 aceito. Q5 alinhada ao Product Visio
 Status: PASS · etapa: solutions-plan-tasks · commit: 99a162b
 
 Rodada 2. Achado 1 da rodada 1 resolvido: a ligação por semelhança só ocorre com exatamente um candidato totalmente coberto, como manda o Product Vision. Sem novos achados no checklist (dependências, segurança da V4, Solutions contra o código, cobertura das tasks T001 a T010, Grill Q1 a Q10).
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: PENDENTE
+
+Rodada 1. A T010 (linha da 036 no `docs/product-vision.md`) ficou fora da revisão por ser doc de governança.
+
+1. **`frontend/tests/receipt-import-integration.spec.ts:132-175`: o teste "links the same goods under another description by the barcode, without a new product" não prova o que diz.** O 2º rascunho é mock do navegador com `suggestedProduct` e `matchSource: 'gtin'` já preenchidos; o GTIN gravado na 1ª confirmação nunca é consultado pelo backend. Se `upsertGtins` ou `findSuggestionsByGtin` quebrassem, o teste continuaria verde. Saídas: stubar o `SefazClient` no perfil de teste e chamar o `POST /families/me/receipt-imports` real; ou chamar o endpoint real com `page.request` e usar a resposta como rascunho; ou renomear o teste e registrar no solutions.md que o ponta a ponta do GTIN fica no Java (`ReceiptImportIntegrationTest`, `PurchaseIntegrationTest`).
