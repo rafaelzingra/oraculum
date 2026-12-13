@@ -27,3 +27,21 @@ Resposta à rodada 1 (feita pelo PM): os 4 achados aceitos, nenhum contestado.
 Status: PASS · etapa: solutions-plan-tasks · commit: 1e432ea
 
 Rodada 2: os 4 achados da rodada 1 resolvidos, sem achado novo. Escopo respeitado, dependências (006, 012, 014, 017) em `develop`, Q1 a Q7 do Grill marcadas para revisão, T001 a T009 cobrem FR-001 a FR-009 e SC-001 a SC-004.
+
+## 2026-12-13 · Dev (agente, modo autônomo)
+
+BLOQUEIO: a sessão do agente `dev` não tinha a ferramenta Bash (só Read, Grep, Glob, Edit, Write). Sem commit, sem gates (`node scripts/dev/test.mjs`, lint, build, Playwright) e sem prints. Só a T001 foi editada (`Layouts.tsx`, `App.css` e a reescrita de `store-list.spec.ts` e `federated-auth.spec.ts`), commitada pelo orquestrador como `wip` (ab05a13), sem verificação. T002 a T009 não foram feitas. Sem divergência do Solutions até aqui. Não houve 2ª rodada de implementação porque o ambiente do agente não mudaria.
+
+## 2026-12-13 · Revisor (agente, modo autônomo)
+
+Status: FAIL · etapa: implementacao · commit: ab05a13
+
+Rodada 1. A T001 bate com o Solutions na leitura (barra fixa, `topbar-brand`, busca, sino e menu ocultos, padding e `scroll-padding-bottom`, `.receipt-confirm` acima da barra), mas nada foi verificado.
+
+1. T003/T004 (US2, FR-003/FR-004): lista em cartões, botão `More`, menu com "Remove" e `shopping-item--completed` não existem.
+2. T005 a T007 (US3, FR-005/006/008): FAB "Read receipt", `id="receipt-import"`, `tabIndex={-1}` no `h2`, padding extra da Shopping, cartões de "Purchases" não existem.
+3. T002/T004/T007/T008: `frontend/tests/mobile-experience.spec.ts` não existe; nenhum critério da US1 a US3 tem teste.
+4. T001 segue `[ ]` corretamente; falta rodar e2e completo, lint e build. T009 (status no Product Vision) fica para o fim.
+5. Comentário de `frontend/tests/helpers.ts:5-9` desatualizado (sem risco).
+
+Sem achado de vazamento entre famílias, dependência nova ou gate desligado.
