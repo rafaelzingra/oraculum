@@ -14,7 +14,7 @@
 
 - [x] T001 [US1] **Catálogo e casamento**: `recipes/catalog.json` (cerca de 30 receitas), `RecipeCatalog` com validação na subida e `RecipeMatcher` ([Solutions, Decisões Técnicas](solutions.md#decisões-técnicas)). Testes unitários primeiro.
 - [x] T002 [US1] **Endpoint** `GET /families/me/recipes/suggestions`: `RecipeService` sobre o `PantryService`, `RecipeController`, matcher `/families/me/recipes/suggestions` (authenticated) no `SecurityConfig` (como `/families/me/pantry`) e testes de integração, incluindo 200 autenticado e 403 sem sessão ([Solutions, Contrato](solutions.md#contrato-de-api)).
-- [ ] T003 [US1] **Tela e navegação**: `services/recipes.ts`, `types/recipes.ts`, `RecipesPage` com lista, selos, aviso e estados; item "Recipes" em `Layouts.tsx` e view em `App.tsx`. Playwright com mocks em `frontend/tests/recipe-suggestions.spec.ts`.
+- [x] T003 [US1] **Tela e navegação**: `services/recipes.ts`, `types/recipes.ts`, `RecipesPage` com lista, selos, aviso e estados; item "Recipes" em `Layouts.tsx` e view em `App.tsx`. Playwright com mocks em `frontend/tests/recipe-suggestions.spec.ts`.
 
 ## Phase 2: User Story 2 - Filtros, busca e detalhe (Priority: P2)
 

@@ -49,3 +49,7 @@ export function withSummary<T extends { items: MockItem[] }>(purchase: T): T & {
   const total = `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`
   return { ...purchase, itemCount: purchase.items.length, total }
 }
+
+export async function openRecipes(page: Page) {
+  await openSection(page, 'Recipes')
+}

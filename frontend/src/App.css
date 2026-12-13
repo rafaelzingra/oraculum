@@ -268,3 +268,10 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .insight-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Feature 033: sugestões de receitas */
+.recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.recipe-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.recipe-badge { font-size: .85rem; font-weight: 700; }
+.recipe-badge--ready { color: var(--color-success-ink); }
+.recipe-badge--missing { color: var(--color-warning-ink); }
