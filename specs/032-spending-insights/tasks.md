@@ -21,7 +21,7 @@
 
 ## Phase 3: User Story 3 - Tendência e acima do histórico (Priority: P2)
 
-- [ ] T004 [US3] **Tendência de preço e acima do histórico** no `insights.ts` (regras do Grill Q5 e Q6) e listas na tela. Testes unitários e Playwright.
+- [x] T004 [US3] **Tendência de preço e acima do histórico** no `insights.ts` (regras do Grill Q5 e Q6) e listas na tela. Testes unitários e Playwright.
 
 ## Phase 4: Fechamento
 

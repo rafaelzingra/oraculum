@@ -77,3 +77,48 @@ test('picks the most bought product by distinct purchases and the most used mark
   expect(result.topMarket).toEqual({ name: 'Market', purchases: 2 })
   expect(buildInsights(all, '2026-05')).toMatchObject({ categories: [], markets: [], topProduct: null, topMarket: null })
 })
+
+const priced = (date: string, unitPrice: string, extra: Partial<Purchase> = {}) => purchase(date, [{ quantity: '1.000', unitPrice }], extra)
+
+test('classifies trends with a 2 percent threshold', () => {
+  const all = (previous: string, current: string) => [priced('2026-02-20', previous), priced('2026-03-05', current)]
+  expect(buildInsights(all('100.00', '102.00'), '2026-03').trends[0]).toMatchObject({ percent: 2, direction: 'stable' })
+  expect(buildInsights(all('100.00', '103.00'), '2026-03').trends[0]).toMatchObject({ percent: 3, direction: 'increased' })
+  expect(buildInsights(all('100.00', '98.00'), '2026-03').trends[0]).toMatchObject({ percent: -2, direction: 'stable' })
+  expect(buildInsights(all('100.00', '97.00'), '2026-03').trends[0]).toMatchObject({ percent: -3, direction: 'reduced' })
+})
+
+test('averages prices on the same date, skips single-date products and ignores later months', () => {
+  const trends = buildInsights([priced('2026-03-01', '10.00'), priced('2026-03-05', '10.00'), priced('2026-03-05', '20.00'), priced('2026-04-01', '99.00')], '2026-03').trends
+  expect(trends).toHaveLength(1)
+  expect(trends[0]).toMatchObject({ percent: 50, previousCents: 1000, currentCents: 1500 })
+  expect(buildInsights([priced('2026-03-05', '10.00')], '2026-03').trends).toEqual([])
+  expect(buildInsights([priced('2026-02-01', '10.00'), priced('2026-02-05', '20.00')], '2026-03').trends).toEqual([])
+})
+
+test('keeps the five largest movements', () => {
+  const items = Array.from({ length: 7 }, (_, index) => ({ ...product, id: `00000000-0000-4000-8000-0000000002${String(index).padStart(2, '0')}`, name: `P${index}` }))
+  const old = purchase('2026-02-01', items.map((p) => ({ quantity: '1.000', unitPrice: '100.00', product: p })))
+  const now = purchase('2026-03-01', items.map((p, index) => ({ quantity: '1.000', unitPrice: String(100 + (index + 1) * 5) + '.00', product: p })))
+  const trends = buildInsights([old, now], '2026-03').trends
+  expect(trends.map((t) => t.name)).toEqual(['P6', 'P5', 'P4', 'P3', 'P2'])
+})
+
+test('flags products bought 1.5 times above the average of at least two earlier months', () => {
+  const qty = (date: string, quantity: string) => purchase(date, [{ quantity, unitPrice: '1.00' }])
+  const base = [qty('2026-01-10', '2.000'), qty('2026-02-10', '4.000')]
+  expect(buildInsights([...base, qty('2026-03-10', '4.500')], '2026-03').aboveUsual).toEqual([
+    expect.objectContaining({ name: 'Milk', quantity: '4.5', average: '3', unit: 'litro' })])
+  expect(buildInsights([...base, qty('2026-03-10', '4.400')], '2026-03').aboveUsual).toEqual([])
+  expect(buildInsights([base[1], qty('2026-03-10', '9.000')], '2026-03').aboveUsual).toEqual([])
+})
+
+test('sums quantities inside a month and sorts by ratio', () => {
+  const all = [
+    purchase('2026-01-10', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00', product: bread }]),
+    purchase('2026-02-10', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00', product: bread }]),
+    purchase('2026-03-10', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '3.000', unitPrice: '1.00', product: bread }]),
+    purchase('2026-03-11', [{ quantity: '1.000', unitPrice: '1.00' }]),
+  ]
+  expect(buildInsights(all, '2026-03').aboveUsual.map((entry) => [entry.name, entry.ratio])).toEqual([['Bread', 3], ['Milk', 2]])
+})

@@ -82,3 +82,18 @@ test('lists categories, markets and cards with proportions', async ({ page }) =>
   await expect(page.locator('.insight-card').filter({ hasText: 'Most bought product' })).toContainText('Bread')
   await expect(page.locator('.insight-card').filter({ hasText: 'Most used market' })).toContainText('2 purchases')
 })
+
+test('lists price trends and products above usual, with empty texts', async ({ page }) => {
+  await open(page, [purchase('2026-01-10', '2.000', '10.00'), purchase('2026-02-10', '2.000', '10.00'), purchase('2026-03-10', '4.000', '12.00')])
+  const trends = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Price trends' }) })
+  await expect(trends.getByRole('listitem')).toContainText('Milk')
+  await expect(trends.getByRole('listitem')).toContainText('+20% increased')
+  const above = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Bought above usual' }) })
+  await expect(above.getByRole('listitem')).toContainText('4 litro')
+  await expect(above.getByRole('listitem')).toContainText('Usual: 2 litro per month')
+  await page.getByRole('button', { name: 'Previous month' }).click()
+  await expect(page.getByText('Nothing above your usual.')).toBeVisible()
+  await expect(page.getByText('No price changes to show.')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Previous month' }).click()
+  await expect(page.getByText('No price changes to show.')).toBeVisible()
+})

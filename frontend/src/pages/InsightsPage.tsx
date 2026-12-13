@@ -92,6 +92,34 @@ export function InsightsPage() {
             <ShareList title="Spending by category" shares={insights.categories} />
             <ShareList title="Spending by market" shares={insights.markets} />
           </div>
+          <div className="insight-sections">
+            <Panel>
+              <div className="panel-heading"><h2>Price trends</h2></div>
+              {insights.trends.length === 0 ? <EmptyState>No price changes to show.</EmptyState> : (
+                <ul className="list">
+                  {insights.trends.map((trend) => (
+                    <li key={trend.id} className="insight-row">
+                      <div className="insight-row-head"><span>{trend.name}</span><strong>{trend.percent > 0 ? '+' : ''}{trend.percent}% {trend.direction}</strong></div>
+                      <span className="insight-note">{formatCents(trend.previousCents)} to {formatCents(trend.currentCents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+            <Panel>
+              <div className="panel-heading"><h2>Bought above usual</h2></div>
+              {insights.aboveUsual.length === 0 ? <EmptyState>Nothing above your usual.</EmptyState> : (
+                <ul className="list">
+                  {insights.aboveUsual.map((entry) => (
+                    <li key={entry.id} className="insight-row">
+                      <div className="insight-row-head"><span>{entry.name}</span><strong>{entry.quantity} {entry.unit}</strong></div>
+                      <span className="insight-note">Usual: {entry.average} {entry.unit} per month</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          </div>
         </>
       )}
     </>
