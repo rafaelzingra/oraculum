@@ -19,7 +19,7 @@
 
 ## Phase 2: User Story 2 - Corrigir a estimativa (Priority: P1)
 
-- [ ] T005 [US2] **Ajuste no backend**: `PUT .../adjustment` com vigência e substituição; testes unitários e de integração.
+- [x] T005 [US2] **Ajuste no backend**: `PUT .../adjustment` com vigência e substituição; testes unitários e de integração.
 - [ ] T006 [US2] **Ajuste na tela**: "Ran out" e "Still have", selo "Adjusted manually" e falha sem mudar o estado; testes com mocks.
 
 ## Phase 3: User Story 3 - Filtrar e resumir (Priority: P2)
