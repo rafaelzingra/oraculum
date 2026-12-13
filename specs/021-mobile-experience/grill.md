@@ -20,15 +20,15 @@
 
 ## Questões Resolvidas
 
-Decididas no modo autônomo (2026-12-13), sem acesso ao Rafael. Cada uma segue a opção recomendada:
+Decididas no modo autônomo (2026-12-13), sem acesso ao Rafael, e confirmadas por ele na revisão do PR #97 (2026-12-13). Cada uma segue a opção recomendada:
 
-- **Q1 - Navegação no celular**: Decidido no modo autônomo (2026-12-13), revisar: opção A, barra inferior com Family, Shopping, Pantry e Markets. Alternativas: B) manter o menu colapsável atual (exige dois toques por troca, e o mock de celular mostra barra inferior); C) barra inferior com Dashboard e Calendar desabilitados (ocuparia espaço com destinos que não existem).
-- **Q2 - Barra superior**: Decidido no modo autônomo (2026-12-13), revisar: opção A, só marca e menu da conta; busca e sino (só visuais) ficam ocultos no celular. Alternativas: B) manter tudo em duas linhas como hoje (a barra ocupa muita altura).
-- **Q3 - Remover item da lista**: Decidido no modo autônomo (2026-12-13), revisar: opção A, menu do item com "Remove". Alternativas: B) deslizar (precisa de gesto e alternativa acessível, mais código e risco de tocar sem querer); C) manter o botão em cada linha (contraria a ui-guidelines).
-- **Q4 - Ação principal**: Decidido no modo autônomo (2026-12-13), revisar: opção A, botão flutuante "Read receipt" que leva à entrada do cupom, escondido durante a revisão. Alternativas: B) sem botão flutuante, só o painel do cupom onde está (a entrada fica abaixo de catálogo e lista, longe do polegar); C) botão que já abre a câmera (exigiria levar o `input` de arquivo para fora do `ReceiptImport`).
-- **Q5 - Registro de compra**: Decidido no modo autônomo (2026-12-13), revisar: opção A, mesmo formulário em uma coluna, itens em cartões, "Purchases" em cartões, sem mudar textos. Alternativas: B) assistente em passos (muda o fluxo da 014, fora do guardrail); C) rótulos mais curtos (quebra os testes e a 014).
-- **Q6 - Outras telas**: Decidido no modo autônomo (2026-12-13), revisar: opção A, só a nova navegação e a garantia de não rolar na horizontal. Alternativas: B) redesenhar Family, Pantry, Markets e catálogo (o guardrail cita só navegação, lista e registro; a Pantry será substituída na 026).
-- **Q7 - Breakpoint**: Decidido no modo autônomo (2026-12-13), revisar: opção A, reutilizar 720 px. Alternativas: B) 600 px ou 768 px (um segundo breakpoint sem ganho).
+- **Q1 - Navegação no celular**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, barra inferior com Family, Shopping, Pantry e Markets. Alternativas: B) manter o menu colapsável atual (exige dois toques por troca, e o mock de celular mostra barra inferior); C) barra inferior com Dashboard e Calendar desabilitados (ocuparia espaço com destinos que não existem).
+- **Q2 - Barra superior**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, só marca e menu da conta; busca e sino (só visuais) ficam ocultos no celular. Alternativas: B) manter tudo em duas linhas como hoje (a barra ocupa muita altura).
+- **Q3 - Remover item da lista**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, menu do item com "Remove". Alternativas: B) deslizar (precisa de gesto e alternativa acessível, mais código e risco de tocar sem querer); C) manter o botão em cada linha (contraria a ui-guidelines).
+- **Q4 - Ação principal**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, botão flutuante "Read receipt" que leva à entrada do cupom, escondido durante a revisão. Alternativas: B) sem botão flutuante, só o painel do cupom onde está (a entrada fica abaixo de catálogo e lista, longe do polegar); C) botão que já abre a câmera (exigiria levar o `input` de arquivo para fora do `ReceiptImport`).
+- **Q5 - Registro de compra**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, mesmo formulário em uma coluna, itens em cartões, "Purchases" em cartões, sem mudar textos. Alternativas: B) assistente em passos (muda o fluxo da 014, fora do guardrail); C) rótulos mais curtos (quebra os testes e a 014).
+- **Q6 - Outras telas**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, só a nova navegação e a garantia de não rolar na horizontal. Alternativas: B) redesenhar Family, Pantry, Markets e catálogo (o guardrail cita só navegação, lista e registro; a Pantry será substituída na 026).
+- **Q7 - Breakpoint**: Decidido no modo autônomo (2026-12-13), confirmado pelo Rafael (2026-12-13): opção A, reutilizar 720 px. Alternativas: B) 600 px ou 768 px (um segundo breakpoint sem ganho).
 
 ## Riscos
 
@@ -49,4 +49,4 @@ Decididas no modo autônomo (2026-12-13), sem acesso ao Rafael. Cada uma segue a
 
 **Ready for Solutions**
 
-Sem pontos em aberto nem bloqueio. As escolhas Q1 a Q7 estão registradas para o Rafael revisar.
+Sem pontos em aberto nem bloqueio. As escolhas Q1 a Q7 foram confirmadas pelo Rafael.

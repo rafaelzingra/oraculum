@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Approved (decisões do Grill incorporadas, modo autônomo)
+**Status**: Approved (decisões do Grill incorporadas no modo autônomo e confirmadas pelo Rafael)
 
 **Input**: Feature 021 do Product Vision: navegação, lista de compras e registro de compra usáveis no celular, conforme `docs/ui-guidelines.md`.
 
