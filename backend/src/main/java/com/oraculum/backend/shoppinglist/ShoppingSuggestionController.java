@@ -8,6 +8,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,6 +37,37 @@ public class ShoppingSuggestionController {
             return ResponseEntity.ok(suggestions.list(user));
         } catch (FamilyOperationException exception) {
             return rejected(HttpStatus.CONFLICT, exception.getMessage(), "MUTATION_REJECTED");
+        }
+    }
+
+    @PutMapping("/{productId}/dismissal")
+    public ResponseEntity<?> dismiss(Authentication authentication, HttpServletRequest request,
+                                     @PathVariable String productId, @RequestBody(required = false) String body) {
+        UUID user = authenticatedUserId(authentication);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UUID product = parseId(productId);
+        if (product == null || !request.getParameterMap().isEmpty() || (body != null && !body.isEmpty())
+                || request.getQueryString() != null) {
+            return rejected(HttpStatus.BAD_REQUEST, INVALID, "MUTATION_REJECTED");
+        }
+        try {
+            suggestions.dismiss(user, product);
+            return ResponseEntity.noContent().build();
+        } catch (ShoppingSuggestionService.SuggestionProductNotFoundException exception) {
+            return rejected(HttpStatus.NOT_FOUND, exception.getMessage(), "NOT_FOUND");
+        } catch (FamilyOperationException exception) {
+            return rejected(HttpStatus.CONFLICT, exception.getMessage(), "MUTATION_REJECTED");
+        }
+    }
+
+    private UUID parseId(String value) {
+        try {
+            UUID id = UUID.fromString(value);
+            return id.toString().equalsIgnoreCase(value) ? id : null;
+        } catch (IllegalArgumentException exception) {
+            return null;
         }
     }
 

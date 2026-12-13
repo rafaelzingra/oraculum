@@ -36,4 +36,17 @@ public class ShoppingSuggestionRepository {
                 rs.getObject("adjusted_on", LocalDate.class)), rs.getObject("dismissed_on", LocalDate.class),
                 rs.getBoolean("in_list")), familyId, familyId);
     }
+
+    public boolean productBelongsToFamily(UUID familyId, UUID productId) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM product WHERE family_id = ? AND id = ?",
+                Integer.class, familyId, productId);
+        return count != null && count > 0;
+    }
+
+    /** Cria ou substitui a dispensa do produto (uma por produto). */
+    public void saveDismissal(UUID familyId, UUID productId, LocalDate dismissedOn) {
+        jdbc.update("INSERT INTO shopping_suggestion_dismissal (family_id, product_id, dismissed_on) VALUES (?, ?, ?)"
+                + " ON CONFLICT (family_id, product_id) DO UPDATE SET dismissed_on = EXCLUDED.dismissed_on",
+                familyId, productId, dismissedOn);
+    }
 }

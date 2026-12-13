@@ -68,8 +68,24 @@ public class ShoppingSuggestionService {
         return result;
     }
 
+    /** Cria ou substitui a dispensa do produto com a data de hoje. */
+    public void dismiss(UUID userId, UUID productId) {
+        UUID familyId = requireFamily(userId).id();
+        if (!repository.productBelongsToFamily(familyId, productId)) {
+            throw new SuggestionProductNotFoundException();
+        }
+        repository.saveDismissal(familyId, productId, LocalDate.now(clock));
+    }
+
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
                 .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+    }
+
+    /** Produto de outra família ou inexistente. */
+    public static class SuggestionProductNotFoundException extends RuntimeException {
+        public SuggestionProductNotFoundException() {
+            super("Produto não encontrado.");
+        }
     }
 }

@@ -2,7 +2,10 @@ package com.oraculum.backend.shoppinglist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -108,5 +111,25 @@ class ShoppingSuggestionServiceTest {
         UUID loner = UUID.randomUUID();
         when(families.findByUserId(loner)).thenReturn(Optional.empty());
         assertThrows(FamilyOperationException.class, () -> service.list(loner));
+    }
+
+    @Test
+    void dismissalUsesTodayInSaoPauloAndOnlyForFamilyProducts() {
+        UUID product = UUID.randomUUID();
+        when(repository.productBelongsToFamily(family, product)).thenReturn(true);
+
+        service.dismiss(user, product);
+
+        verify(repository).saveDismissal(family, product, TODAY);
+    }
+
+    @Test
+    void dismissingUnknownProductWritesNothing() {
+        UUID product = UUID.randomUUID();
+        when(repository.productBelongsToFamily(family, product)).thenReturn(false);
+
+        assertThrows(ShoppingSuggestionService.SuggestionProductNotFoundException.class,
+                () -> service.dismiss(user, product));
+        verify(repository, never()).saveDismissal(any(), any(), any());
     }
 }

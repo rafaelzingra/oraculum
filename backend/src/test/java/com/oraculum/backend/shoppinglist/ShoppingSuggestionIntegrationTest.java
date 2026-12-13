@@ -3,6 +3,7 @@ package com.oraculum.backend.shoppinglist;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -196,6 +197,64 @@ class ShoppingSuggestionIntegrationTest {
         Mockito.clearInvocations(jdbc);
         mockMvc.perform(as(user, get(URL))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(500));
         assertEquals(single, Mockito.mockingDetails(jdbc).getInvocations().size());
+    }
+
+    @Test
+    void dismissalIsIdempotentRemovesTheSuggestionAnd() throws Exception {
+        UUID rice = product(family, "Rice");
+        purchase(family, store, rice, today.minusDays(90));
+        purchase(family, store, rice, today.minusDays(60));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1));
+
+        mockMvc.perform(as(user, put(dismissal(rice)))).andExpect(status().isNoContent());
+        mockMvc.perform(as(user, put(dismissal(rice)))).andExpect(status().isNoContent());
+        assertEquals(1, count("SELECT count(*) FROM shopping_suggestion_dismissal WHERE product_id = ?", rice));
+        assertEquals(today, jdbc.queryForObject("SELECT dismissed_on FROM shopping_suggestion_dismissal"
+                + " WHERE product_id = ?", LocalDate.class, rice));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void dismissalIsInvalidatedByALaterPurchaseThatIsStillLow() throws Exception {
+        UUID rice = product(family, "Rice");
+        purchase(family, store, rice, today.minusDays(100));
+        purchase(family, store, rice, today.minusDays(70));
+        mockMvc.perform(as(user, put(dismissal(rice)))).andExpect(status().isNoContent());
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
+        jdbc.update("UPDATE shopping_suggestion_dismissal SET dismissed_on = ?", today.minusDays(80));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void dismissalRejectsInvalidRequestsAndHidesOtherFamiliesProducts() throws Exception {
+        UUID rice = product(family, "Rice");
+        UUID foreign = product(otherFamily, "Foreign");
+        mockMvc.perform(as(user, put(URL + "/not-a-uuid/dismissal"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        mockMvc.perform(as(user, put(dismissal(rice))).param("x", "1")).andExpect(status().isBadRequest());
+        mockMvc.perform(as(user, put(dismissal(rice))).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        String expected = null;
+        for (UUID id : List.of(foreign, UUID.randomUUID())) {
+            String body = mockMvc.perform(as(user, put(dismissal(id)))).andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("NOT_FOUND")).andReturn().getResponse().getContentAsString();
+            expected = expected == null ? body : expected;
+            assertEquals(expected, body);
+        }
+        mockMvc.perform(put(dismissal(rice))).andExpect(status().isForbidden());
+        assertEquals(0, count("SELECT count(*) FROM shopping_suggestion_dismissal WHERE family_id IN (?, ?)", family,
+                otherFamily));
+        UUID loner = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email) VALUES (?, ?)", loner, loner + "@example.test");
+        try {
+            mockMvc.perform(as(loner, put(dismissal(rice)))).andExpect(status().isConflict());
+        } finally {
+            jdbc.update("DELETE FROM app_user WHERE id = ?", loner);
+        }
+    }
+
+    private String dismissal(UUID productId) {
+        return URL + "/" + productId + "/dismissal";
     }
 
     private MockHttpServletRequestBuilder as(UUID who, MockHttpServletRequestBuilder request) {
