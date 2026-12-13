@@ -9,11 +9,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
 
-import com.oraculum.backend.BackendApplication;
+import com.oraculum.backend.TestMigrations;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
 
 @Tag("integration")
 class StoreSchemaIntegrationTest {
@@ -29,7 +27,7 @@ class StoreSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = start(url, username, password);
+            try (var ignored = start(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 var encoding = sql.executeQuery("SHOW server_encoding");
@@ -46,12 +44,12 @@ class StoreSchemaIntegrationTest {
                 sql.execute("DROP TABLE purchase");
                 sql.execute("DROP TABLE store");
             }
-            try (ConfigurableApplicationContext ignored = start(url, username, password);
+            try (var ignored = start(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 insert(connection, family, "😀😀");
                 insert(connection, family, "😀😀");
             }
-            try (ConfigurableApplicationContext ignored = start(url, username, password);
+            try (var ignored = start(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var rows = connection.createStatement().executeQuery("SELECT count(*) FROM store WHERE family_id = '" + family + "'");
                 assertTrue(rows.next());
@@ -73,9 +71,7 @@ class StoreSchemaIntegrationTest {
         }
     }
 
-    private ConfigurableApplicationContext start(String url, String username, String password) {
-        return new SpringApplicationBuilder(BackendApplication.class)
-                .run("--server.port=0", "--spring.datasource.url=" + url,
-                        "--spring.datasource.username=" + username, "--spring.datasource.password=" + password);
+    private TestMigrations.Initialized start(String url, String username, String password) {
+        return TestMigrations.reinitialize(url, username, password);
     }
 }
