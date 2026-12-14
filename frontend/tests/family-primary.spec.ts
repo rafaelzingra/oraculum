@@ -18,7 +18,7 @@ test('selects, replaces and removes a primary while retaining other responsibles
     members = members.map((member) => ({ ...member, primary: false }))
     return route.fulfill({ json: members })
   })
-  await page.goto('/')
+  await page.goto('/#family')
   await expect(page.getByText('No primary responsible selected.')).toBeVisible()
   await page.getByRole('button', { name: 'Make Alex one primary' }).click()
   await expect(page.getByText('Primary responsible: Alex one')).toBeVisible()
@@ -34,7 +34,7 @@ test('persists family and primary member management through the real backend', a
   const health = await request.get('/actuator/health')
   expect(health.ok()).toBe(true)
   const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`
-  await page.goto('/')
+  await page.goto('/#family')
   await page.getByLabel('Email').fill(`primary-${unique}@example.com`)
   await page.getByLabel('Password').fill('Valid123!')
   await page.getByRole('button', { name: 'Register' }).click()

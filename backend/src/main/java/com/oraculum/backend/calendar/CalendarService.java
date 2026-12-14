@@ -2,7 +2,10 @@ package com.oraculum.backend.calendar;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.oraculum.backend.auth.JwtService;
@@ -15,6 +18,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class CalendarService {
     private static final Logger log = LoggerFactory.getLogger(CalendarService.class);
+    /** Falha gravada quando o token não tem {@code calendar.acls}: a tela pede para reconectar. */
+    static final String SCOPE_FAILURE = "scope";
+    private static final Set<String> SCOPE_REASONS = Set.of("insufficientPermissions",
+            "ACCESS_TOKEN_SCOPE_INSUFFICIENT");
 
     private final FamilyRepository families;
     private final CalendarRepository calendars;
@@ -35,18 +42,31 @@ public class CalendarService {
         Family family = requireFamily(userId);
         CalendarRepository.Link link = calendars.find(family.id()).orElse(null);
         if (link == null) {
-            return new CalendarDtos.Status(false, false, null, null, List.of());
+            return new CalendarDtos.Status(false, false, null, null, List.of(), false);
         }
         String name = calendarName(family);
         String tokenPlain = readToken(link);
         if (tokenPlain == null) {
-            return new CalendarDtos.Status(true, true, name, link.connectedByEmail(), List.of());
+            return new CalendarDtos.Status(true, true, name, link.connectedByEmail(), List.of(), false);
         }
-        List<String> notShared = shareMissing(family.id(), link, tokenPlain);
-        if (notShared == null) {
-            return new CalendarDtos.Status(true, true, name, link.connectedByEmail(), List.of());
+        List<String> emails = calendars.familyEmailsExcept(family.id(), link.connectedBy());
+        List<String> transientFailures = shareMissing(family.id(), link, tokenPlain, emails);
+        if (transientFailures == null) {
+            return new CalendarDtos.Status(true, true, name, link.connectedByEmail(), List.of(), false);
         }
-        return new CalendarDtos.Status(true, false, name, link.connectedByEmail(), notShared);
+        Map<String, String> shares = calendars.shares(family.id());
+        List<String> notShared = new ArrayList<>();
+        boolean permissionMissing = false;
+        for (String email : emails) {
+            String failure = shares.get(email);
+            if (failure != null) {
+                notShared.add(email);
+                permissionMissing |= SCOPE_FAILURE.equals(failure);
+            } else if (transientFailures.contains(email)) {
+                notShared.add(email);
+            }
+        }
+        return new CalendarDtos.Status(true, false, name, link.connectedByEmail(), notShared, permissionMissing);
     }
 
     public CalendarDtos.ConnectResponse connect(UUID userId) {
@@ -70,15 +90,15 @@ public class CalendarService {
                 return false;
             }
             GoogleCalendarClient.Tokens tokens = google.exchangeCode(code);
-            String calendarId = google.createCalendar(tokens.accessToken(), calendarName(family));
-            List<String> shared = new ArrayList<>();
-            for (String email : calendars.familyEmails(family.id())) {
-                if (share(tokens.accessToken(), calendarId, email)) {
-                    shared.add(email);
-                }
+            String calendarId = reusableCalendar(family.id(), tokens.accessToken());
+            if (calendarId == null) {
+                calendarId = google.createCalendar(tokens.accessToken(), calendarName(family));
             }
+            Map<String, String> resolved = new LinkedHashMap<>();
+            shareAll(tokens.accessToken(), calendarId, calendars.familyEmailsExcept(family.id(), parsed.userId()),
+                    resolved);
             calendars.replaceConnection(family.id(), calendarId, parsed.userId(),
-                    cipher.encrypt(tokens.refreshToken()), shared);
+                    cipher.encrypt(tokens.refreshToken()), resolved);
             return true;
         } catch (RuntimeException exception) {
             log.warn("Calendar callback failed: {}", exception.getClass().getSimpleName());
@@ -130,10 +150,31 @@ public class CalendarService {
     record Access(String calendarId, String accessToken) {
     }
 
-    /** Null se a família precisa reconectar; senão os e-mails que continuam sem compartilhamento. */
-    private List<String> shareMissing(UUID familyId, CalendarRepository.Link link, String refresh) {
-        List<String> missing = new ArrayList<>(calendars.familyEmails(familyId));
-        missing.removeAll(calendars.sharedEmails(familyId));
+    /**
+     * Calendário atual da família, se o novo token ainda o enxerga (reconexão da mesma conta Google, por exemplo para
+     * conceder a permissão de compartilhar): mantém os eventos. Outra conta ou calendário apagado cria um novo (K3).
+     */
+    private String reusableCalendar(UUID familyId, String accessToken) {
+        CalendarRepository.Link link = calendars.find(familyId).orElse(null);
+        if (link == null) {
+            return null;
+        }
+        try {
+            return google.calendarExists(accessToken, link.googleCalendarId()) ? link.googleCalendarId() : null;
+        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+            logFailure("Calendar lookup failed", exception);
+            return null;
+        }
+    }
+
+    /**
+     * Compartilha com quem ainda não tem tentativa resolvida. Null se a família precisa reconectar; senão os e-mails
+     * com falha temporária, que voltam na próxima abertura. Falhas definitivas ficam gravadas e não se repetem.
+     */
+    private List<String> shareMissing(UUID familyId, CalendarRepository.Link link, String refresh,
+                                      List<String> emails) {
+        List<String> missing = new ArrayList<>(emails);
+        missing.removeAll(calendars.shares(familyId).keySet());
         if (missing.isEmpty()) {
             return missing;
         }
@@ -146,25 +187,63 @@ public class CalendarService {
         if (accessToken == null) {
             return null;
         }
-        List<String> notShared = new ArrayList<>();
-        for (String email : missing) {
-            if (share(accessToken, link.googleCalendarId(), email)) {
-                calendars.addShare(familyId, email);
-            } else {
-                notShared.add(email);
-            }
-        }
-        return notShared;
+        Map<String, String> resolved = new LinkedHashMap<>();
+        List<String> transientFailures = shareAll(accessToken, link.googleCalendarId(), missing, resolved);
+        resolved.forEach((email, failure) -> calendars.recordShare(familyId, email, failure));
+        return transientFailures;
     }
 
-    private boolean share(String accessToken, String calendarId, String email) {
-        try {
-            google.shareCalendar(accessToken, calendarId, email);
-            return true;
-        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
-            log.warn("Calendar share failed for one address");
-            return false;
+    /**
+     * Uma {@code acl.insert} por e-mail. Grava em {@code resolved} o compartilhado ({@code null}) ou a falha
+     * definitiva; devolve as temporárias. Sem a permissão de compartilhar, para na primeira e marca o resto sem
+     * chamar o Google.
+     */
+    private List<String> shareAll(String accessToken, String calendarId, List<String> emails,
+                                  Map<String, String> resolved) {
+        List<String> transientFailures = new ArrayList<>();
+        boolean permissionMissing = false;
+        for (String email : emails) {
+            if (permissionMissing) {
+                resolved.put(email, SCOPE_FAILURE);
+                continue;
+            }
+            try {
+                google.shareCalendar(accessToken, calendarId, email);
+                resolved.put(email, null);
+            } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+                logFailure("Calendar share failed for one address", exception);
+                String failure = definitiveFailure(exception);
+                if (failure == null) {
+                    transientFailures.add(email);
+                } else {
+                    resolved.put(email, failure);
+                    permissionMissing = SCOPE_FAILURE.equals(failure);
+                }
+            }
         }
+        return transientFailures;
+    }
+
+    /**
+     * Motivo a gravar para uma falha definitiva, ou null se vale tentar de novo (sem resposta, 401, 429, 5xx ou
+     * limite de uso). Escopo insuficiente vira {@link #SCOPE_FAILURE}: só uma nova conexão resolve.
+     */
+    static String definitiveFailure(GoogleCalendarClient.GoogleCalendarException exception) {
+        int status = exception.status();
+        String reason = exception.reason();
+        if (status == 0 || status == 401 || status == 429 || status >= 500
+                || reason.toLowerCase(java.util.Locale.ROOT).contains("ratelimit")) {
+            return null;
+        }
+        if (status == 403 && SCOPE_REASONS.contains(reason)) {
+            return SCOPE_FAILURE;
+        }
+        return reason.isBlank() ? String.valueOf(status) : status + ":" + reason;
+    }
+
+    private static void logFailure(String message, GoogleCalendarClient.GoogleCalendarException exception) {
+        log.warn("{}: status={} reason={}", message, exception.status(),
+                exception.reason().isBlank() ? "-" : exception.reason());
     }
 
     /** Access token novo, ou null se o Google recusou o refresh token (e o estado virou "reconectar"). */

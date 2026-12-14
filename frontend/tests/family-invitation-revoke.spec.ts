@@ -26,7 +26,7 @@ async function setup(page: Page, options: { active?: boolean; revoke?: (route: R
     state.active = true
     return r.fulfill({ status: 201, json: { token: state.posts === 1 ? first : second, expiresAt } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
   await expect(page.getByRole('heading', { name: 'People with access' })).toBeVisible()
   return state
 }

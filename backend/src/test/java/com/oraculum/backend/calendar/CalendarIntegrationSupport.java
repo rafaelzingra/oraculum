@@ -55,11 +55,17 @@ abstract class CalendarIntegrationSupport {
         }
         jdbc.update("DELETE FROM user_family WHERE user_id IN (SELECT id FROM app_user WHERE email LIKE '%@example.test'"
                 + " AND id IN (?, ?, ?))", user, otherUser, extraUser());
+        for (UUID extra : extraUsers) {
+            jdbc.update("DELETE FROM user_family WHERE user_id = ?", extra);
+            jdbc.update("DELETE FROM app_user WHERE id = ?", extra);
+        }
+        extraUsers.clear();
         jdbc.update("DELETE FROM family WHERE id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM app_user WHERE id IN (?, ?, ?)", user, otherUser, extraUser());
     }
 
     private UUID extraUser;
+    private final List<UUID> extraUsers = new java.util.ArrayList<>();
 
     protected UUID extraUser() {
         return extraUser == null ? new UUID(0, 0) : extraUser;
@@ -67,6 +73,7 @@ abstract class CalendarIntegrationSupport {
 
     protected UUID addMember(UUID familyId, String email) {
         extraUser = UUID.randomUUID();
+        extraUsers.add(extraUser);
         jdbc.update("INSERT INTO app_user (id, email) VALUES (?, ?)", extraUser, email);
         jdbc.update("INSERT INTO user_family (user_id, family_id) VALUES (?, ?)", extraUser, familyId);
         return extraUser;

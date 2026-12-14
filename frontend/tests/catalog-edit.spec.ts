@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openMarkets, openShopping, withSummary } from './helpers'
+import { goToShoppingTile, openMarkets, openShopping, withSummary } from './helpers'
 
 const milk = { id: '00000000-0000-4000-8000-000000000021', name: 'Milk', category: 'other', unit: 'litro' }
 const rice = { id: '00000000-0000-4000-8000-000000000022', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' }
@@ -51,7 +51,7 @@ const noHorizontalScroll = (page: Page) => page.evaluate(() => document.document
 test.describe('US1 — fix a product', () => {
   test('edits name, category and unit, and cancel keeps the product', async ({ page }) => {
     const state = await setup(page)
-    await openShopping(page)
+    await openShopping(page, 'Products')
     await page.getByRole('button', { name: `Edit Milk ${milk.id}` }).click()
     await expect(page.getByLabel('Edit product name')).toHaveValue('Milk')
     await expect(page.getByLabel('Edit product category')).toHaveValue('other')
@@ -70,6 +70,7 @@ test.describe('US1 — fix a product', () => {
     await expect(page.getByText('Product updated.')).toBeVisible()
     await expect(productItem(page, 'Whole milk')).toContainText('Dairy, Eggs & Deli — mililitro')
     expect(state.productPuts).toEqual([{ name: 'Whole milk', category: 'dairy_eggs_deli', unit: 'mililitro' }])
+    await goToShoppingTile(page, 'Shopping list')
     await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Whole milk' })).toHaveCount(1)
   })
 })

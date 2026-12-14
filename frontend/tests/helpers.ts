@@ -17,8 +17,21 @@ async function openSection(page: Page, name: string) {
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 }
 
-export async function openShopping(page: Page) {
+export type ShoppingTile = 'Shopping list' | 'Read receipt' | 'Products' | 'Manual purchase' | 'Purchase history'
+
+/** Abre Shopping (menu em grade, Feature 038) e, se pedido, a seção escolhida pelo quadradinho. */
+export async function openShopping(page: Page, tile?: ShoppingTile) {
   await openSection(page, 'Shopping')
+  if (tile) await goToShoppingTile(page, tile)
+}
+
+/** Volta ao menu de Shopping e abre a seção pelo quadradinho. */
+export async function goToShoppingTile(page: Page, tile: ShoppingTile) {
+  const menu = page.getByRole('navigation', { name: 'Shopping sections' })
+  const back = page.getByRole('link', { name: 'Back to Shopping' })
+  await expect(menu.or(back)).toBeVisible()
+  if (await back.isVisible()) await back.click()
+  await menu.getByRole('link', { name: tile }).click()
 }
 
 export async function openPantry(page: Page) {
@@ -56,4 +69,10 @@ export async function openRecipes(page: Page) {
 
 export async function openCalendar(page: Page) {
   await openSection(page, 'Calendar')
+}
+
+/** Abre o formulário de produto pelo botão "Add product" (Feature 038), se ainda estiver fechado. */
+export async function openProductForm(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Add product' })
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
 }

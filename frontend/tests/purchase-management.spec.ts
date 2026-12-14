@@ -51,7 +51,7 @@ async function setup(page: Page, options: Options = {}) {
     return route.fulfill({ status: 204 })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Purchase history')
   const list = page.locator('#purchases')
   await expect(list.getByText(older.id)).toBeVisible()
   return {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { goToShoppingTile, openShopping } from './helpers'
 
 async function createFamily(page: Page) {
   const email = `purchase-${crypto.randomUUID()}@example.test`
@@ -28,8 +28,9 @@ test('registers exact values and isolates another family', async ({ page, browse
   const otherProductId = (await otherProduct.json()).id as string
   const otherStoreId = (await otherStore.json()).id as string
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Purchase history')
   await expect(page.getByText('No purchases yet.')).toBeVisible()
+  await goToShoppingTile(page, 'Manual purchase')
   await page.getByLabel('Purchase date').fill('2026-01-01')
   await expect(page.getByLabel('Purchase store').locator(`option[value="${storeId}"]`)).toHaveCount(1)
   await page.getByLabel('Purchase store').selectOption(otherStoreId)
@@ -46,6 +47,7 @@ test('registers exact values and isolates another family', async ({ page, browse
   await page.getByLabel('Unit price 3').fill('0')
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
+  await goToShoppingTile(page, 'Purchase history')
   await expect(page.getByText(/1,500 litro — R\$ 2,50/)).toBeVisible()
   await expect(page.getByText(/999999,999 litro — R\$ 999999,99/)).toBeVisible()
   await expect(page.getByText(/1,000 litro — R\$ 0,00/)).toBeVisible()
@@ -57,7 +59,7 @@ test('registers exact values and isolates another family', async ({ page, browse
     const otherPage = await other.newPage()
     await createFamily(otherPage)
     await otherPage.goto('/')
-    await openShopping(otherPage)
+    await openShopping(otherPage, 'Purchase history')
     await expect(otherPage.getByText('No purchases yet.')).toBeVisible()
     await expect(otherPage.getByText(productId, { exact: false })).toHaveCount(0)
   } finally {

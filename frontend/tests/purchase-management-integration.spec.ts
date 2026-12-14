@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { goToShoppingTile, openShopping } from './helpers'
 
 // Feature 020 com backend real (T007). Os screenshots vão para a pasta do teste em test-results.
 const accessKey = '35261212345678000195650010000001231123456784'
@@ -29,7 +29,7 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   const pantryBefore = await (await page.request.get('/families/me/pantry')).json()
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Manual purchase')
   await page.getByLabel('Purchase date').fill('2026-12-01')
   await page.getByLabel('Purchase store').selectOption(corner)
   await page.getByLabel('Purchase product 1').selectOption(milk)
@@ -41,6 +41,7 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await page.getByLabel('Unit price 2').fill('1,01')
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
+  await goToShoppingTile(page, 'Purchase history')
 
   const list = page.locator('#purchases')
   const summary = list.locator('.purchase-summary').first()
@@ -64,7 +65,7 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await expect(summary).toContainText('Market')
   await expect(summary).toContainText('R$ 6,54')
   await page.reload()
-  await openShopping(page)
+  await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 6,54')
   await expect(list.getByText(id)).toBeVisible()
 
@@ -80,7 +81,7 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await expect(list.getByText('Purchase deleted.')).toBeVisible()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
   await page.reload()
-  await openShopping(page)
+  await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
   expect((await (await page.request.get('/families/me/products')).json() as unknown[]).length).toBe(2)
   expect((await (await page.request.get('/families/me/stores')).json() as unknown[]).length).toBe(2)
@@ -112,8 +113,9 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   }
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await importReceipt()
+  await goToShoppingTile(page, 'Purchase history')
   const list = page.locator('#purchases')
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 49,80')
   const id = ((await (await page.request.get('/families/me/purchases')).json()) as { id: string }[])[0].id
@@ -129,6 +131,7 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   await card.getByRole('button', { name: `Confirm delete purchase ${id}` }).click()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
 
+  await goToShoppingTile(page, 'Read receipt')
   await importReceipt()
   const purchases = await (await page.request.get('/families/me/purchases')).json() as { id: string; total: string }[]
   expect(purchases).toHaveLength(1)

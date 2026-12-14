@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { withSummary } from './helpers'
+import { goToShoppingTile, withSummary } from './helpers'
 
 // Feature 021: experiência mobile a 360 px (Spec, US1 a US3, SC-001 a SC-004).
 test.use({ viewport: { width: 360, height: 740 } })
@@ -61,7 +61,7 @@ async function setup(page: Page, { family = true, list = 'items' }: Options = {}
     items = items.filter((item) => item.id !== id)
     return r.fulfill({ json: { id, deleted: true } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
 }
 
 const navigation = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' })
@@ -102,12 +102,11 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.locator('.topbar').getByText('Oraculum')).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
 
-    for (const name of ['Family', 'Shopping', 'Pantry', 'Markets']) {
+    for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
       await expect(navLink(page, name)).toBeVisible()
       await expect(navLink(page, name)).toBeInViewport()
       await expectTouchTarget(navLink(page, name))
     }
-    await expect(navigation(page).getByText('Dashboard')).toBeHidden()
     await expect(navigation(page).getByRole('link', { name: 'Family members' })).toHaveCount(0)
     await expect(navLink(page, 'Family')).toHaveAttribute('aria-current', 'page')
 
@@ -138,6 +137,7 @@ test.describe('US1: bottom navigation', () => {
     expect(sidebar!.x).toBe(0)
     expect(sidebar!.height).toBeGreaterThan(700)
     await goTo(page, 'Shopping')
+    await goToShoppingTile(page, 'Shopping list')
     await expect(fab(page)).toBeHidden()
     await expect(page.getByRole('button', { name: `More actions for ${milk.name}` })).toBeHidden()
     await expect(page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })).toBeVisible()
@@ -148,6 +148,7 @@ test.describe('US3: purchase registration on the phone', () => {
   test('registers a two-item purchase with item cards and a numeric keyboard', async ({ page }) => {
     await setup(page)
     await goTo(page, 'Shopping')
+    await goToShoppingTile(page, 'Manual purchase')
     await page.getByLabel('Purchase date').fill('2026-12-10')
     await page.getByLabel('Purchase store').selectOption(store.id)
     await page.getByLabel('Purchase product 1').selectOption(milk.id)
@@ -186,7 +187,7 @@ test.describe('US3: purchase registration on the phone', () => {
 
 test('no horizontal scrolling at 360 px on every area (SC-001)', async ({ page }) => {
   await setup(page)
-  for (const name of ['Family', 'Shopping', 'Pantry', 'Markets']) {
+  for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
     await goTo(page, name)
     await expectNoHorizontalScroll(page)
   }

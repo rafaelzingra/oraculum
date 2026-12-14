@@ -10,7 +10,7 @@ public final class CalendarDtos {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Status(boolean connected, boolean reconnectRequired, String calendarName, String connectedByEmail,
-                         List<String> notShared) {
+                         List<String> notShared, boolean sharePermissionMissing) {
     }
 
     public record ConnectResponse(String url) {

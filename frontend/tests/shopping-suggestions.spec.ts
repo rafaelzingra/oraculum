@@ -51,7 +51,7 @@ async function setup(page: Page, suggestions: Suggestion[], options: Options = {
     return r.fulfill({ status: 204 })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   return state
 }
 

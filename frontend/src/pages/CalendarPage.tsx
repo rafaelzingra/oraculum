@@ -116,6 +116,14 @@ export function CalendarPage() {
           {status.notShared.length > 0 && (
             <Message tone="warning">Not shared yet: {status.notShared.join(', ')}</Message>
           )}
+          {!status.reconnectRequired && status.sharePermissionMissing && (
+            <div className="calendar-error">
+              <Message tone="warning">
+                Google did not allow sharing. Reconnect and allow Oraculum to manage sharing of this calendar.
+              </Message>
+              <Button type="button" disabled={busy} onClick={() => void connect()}>Reconnect</Button>
+            </div>
+          )}
           <Button type="button" variant="danger" disabled={busy} onClick={() => void disconnect()}>Disconnect</Button>
         </Panel>
       )}

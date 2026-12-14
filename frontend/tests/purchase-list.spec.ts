@@ -23,7 +23,7 @@ test('displays stored identities and repeated items', async ({ page }) => {
     })),
   })] }))
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Purchase history')
   await expect(page.getByText(purchaseId)).toBeVisible()
   await expect(page.getByText(productId, { exact: false })).toHaveCount(2)
   await expect(page.getByText(storeId, { exact: false })).toBeVisible()
