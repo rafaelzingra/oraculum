@@ -19,3 +19,9 @@ Achado 1 corrigido. SC-005 reescrito em `spec.md`, `solutions.md` (Validação) 
 Status: PASS · etapa: solutions-plan-tasks · commit: c176575
 
 Achado 1 da rodada 1 corrigido: SC-005 em `spec.md`, `solutions.md` e `tasks.md` (e o item "Custo" do `plan.md`) agora descreve o que o teste Playwright com mocks mede. Nada mais mudou.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 1faf66c
+
+Código cobre todos os critérios da US1 e da US2 e as tasks T001 a T006; o código bate com o `solutions.md`. Sem vazamento entre famílias (só serviços existentes; `DashboardPage` com `key={family.id}`). Sem dependência nova, segredo, gate desligado ou teste pulado. Ressalva: o revisor não rodou o Playwright (exige Docker), revisão só de leitura; o dev informou gates verdes (lint, build, backend 271, Playwright 180).
