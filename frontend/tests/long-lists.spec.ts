@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { setupCalendar } from './calendar-support'
-import { openMarkets, openPantry, openShopping, withSummary } from './helpers'
+import { goToShoppingTile, openMarkets, openPantry, openShopping, withSummary } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
 
@@ -51,14 +51,14 @@ function receiptItem(description: string): ReceiptItem {
 
 const bigReceipt = () => Array.from({ length: 200 }, (_, index) => receiptItem(`ZZQ ITEM ${String(index + 1).padStart(3, '0')}`))
 
-async function openReceipt(page: Page, items: ReceiptItem[]) {
+async function openReceipt(page: Page, items: ReceiptItem[], products: Json[] = [], stores: Json[] = [marketStore]) {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
   await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/stores', (r) => r.fulfill({ json: [marketStore] }))
+  await page.route('**/families/me/products', (r) => r.fulfill({ json: products }))
+  await page.route('**/families/me/stores', (r) => r.fulfill({ json: stores }))
   await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/receipt-imports', (r) => r.fulfill({ json: {
@@ -70,7 +70,7 @@ async function openReceipt(page: Page, items: ReceiptItem[]) {
   await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles(qrImage)
   await expect(page.getByTestId('receipt-line').first()).toBeVisible()
-  await page.getByLabel('Receipt store').selectOption(`s:${marketStore.id}`)
+  await page.getByLabel('Receipt store').selectOption(`s:${(stores[0] as { id: string }).id}`)
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -355,5 +355,130 @@ test.describe('US4 — shopping list completed group', () => {
     await openShopping(page, 'Shopping list')
     await expect(page.getByRole('button', { name: /^Completed/ })).toHaveCount(0)
     await expect(page.getByText('No completed items.')).toBeVisible()
+  })
+})
+
+// ---- Varredura sem ID e demais regras de tela (T008, T009) ----
+
+/** Falha se algum UUID aparecer no texto visível, nas opções, nos aria-label ou nos títulos (SC-003). */
+async function expectNoIds(page: Page) {
+  const leaks = await page.evaluate(() => {
+    const re = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+    const found: string[] = []
+    if (re.test(document.body.innerText)) found.push('text')
+    document.querySelectorAll('option').forEach((option) => { if (re.test(option.textContent ?? '')) found.push(`option: ${option.textContent}`) })
+    document.querySelectorAll('[aria-label], [title]').forEach((element) => {
+      const value = `${element.getAttribute('aria-label') ?? ''} ${element.getAttribute('title') ?? ''}`
+      if (re.test(value)) found.push(`label: ${value}`)
+    })
+    return found
+  })
+  expect(leaks).toEqual([])
+}
+
+test.describe('US5 — no technical IDs on screen', () => {
+  const stores = [{ id: uuid(3, 1), name: 'Market' }, { id: uuid(3, 2), name: 'Market' }, { id: uuid(3, 3), name: 'Corner' }]
+  const milk = { id: uuid(1, 1), name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
+  const milkTwin = { id: uuid(1, 2), name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
+  const purchases = [0, 1, 2].map((n) => withSummary({
+    id: uuid(4, n + 1), date: '2026-01-05', store: stores[n % 2],
+    items: [{ product: milk, quantity: '1.000', unitPrice: '3.00' }, { product: milkTwin, quantity: '1.000', unitPrice: '3.00' }],
+  }))
+  const members = [
+    { id: uuid(5, 1), name: 'Alex', responsible: true, primary: true },
+    { id: uuid(5, 2), name: 'Alex', responsible: true, primary: false },
+  ]
+
+  test('family with namesakes shows "(i de n)" and no IDs', async ({ page }) => {
+    await mockApp(page, { members, family: { id: uuid(7, 1), name: 'Family' } })
+    await page.goto('/#family')
+    await expect(page.getByText('Alex (1 de 2)', { exact: true })).toBeVisible()
+    await expect(page.getByText('Alex (2 de 2)', { exact: true })).toBeVisible()
+    await expect(page.getByText('Primary responsible: Alex (1 de 2)')).toBeVisible()
+    await expect(page.getByText('Family ID')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Edit Alex (2 de 2)' }).click()
+    await expect(page.getByLabel('Edit member name Alex (2 de 2)')).toBeVisible()
+    await expectNoIds(page)
+  })
+
+  test('markets and purchases with duplicate data show no IDs', async ({ page }) => {
+    await mockApp(page, { stores, purchases, products: [milk, milkTwin] })
+    await page.goto('/#markets')
+    await expect(page.getByRole('heading', { name: 'Market (1 de 2)', level: 3 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Market (2 de 2)', level: 3 })).toBeVisible()
+    await page.getByRole('button', { name: 'Edit Market (2 de 2)' }).click()
+    await expectNoIds(page)
+    await page.getByRole('button', { name: 'Cancel store changes' }).click()
+    await page.getByRole('button', { name: 'Delete Market (1 de 2)' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm delete Market (1 de 2)' })).toBeVisible()
+    await expectNoIds(page)
+
+    await openShopping(page, 'Purchase history')
+    await expect(page.locator('#purchases').getByRole('button', { name: 'Edit purchase 2026-01-05 — Market — R$ 6,00' }).first()).toBeVisible()
+    await page.locator('#purchases').getByRole('button', { name: /^Edit purchase/ }).first().click()
+    await expect(page.locator('#purchases').getByRole('form')).toHaveAccessibleName('Edit purchase 2026-01-05 — Market — R$ 6,00')
+    await expectNoIds(page)
+    await expect(page.getByRole('combobox', { name: 'Edit purchase store' }).locator('option')).toContainText(['Select a store', 'Market (1 de 2)', 'Market (2 de 2)', 'Corner'])
+    await expect(page.getByRole('combobox', { name: 'Edit purchase product 1' }).locator('option').nth(1)).toHaveText('Milk — Dairy, Eggs & Deli — litro')
+  })
+
+  test('catalog, pantry, manual purchase and receipt review show no IDs', async ({ page }) => {
+    await mockApp(page, {
+      stores, products: [milk, milkTwin],
+      pantry: [{ productId: milk.id, name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro', status: 'in_stock', adjusted: false, lastPurchaseDate: '2026-01-01' }],
+    })
+    await openShopping(page, 'Products')
+    await expectNoIds(page)
+    await goToShoppingTile(page, 'Manual purchase')
+    await expectNoIds(page)
+    await openPantry(page)
+    await expectNoIds(page)
+  })
+
+  test('receipt review shows no IDs in store and product choices', async ({ page }) => {
+    await openReceipt(page, [receiptItem('ZZQ ITEM 001')], [milk, milkTwin], stores)
+    await expectNoIds(page)
+    await expect(page.getByLabel('Receipt store').locator('option')).toContainText(['Select a store', 'Market (1 de 2)', 'Market (2 de 2)', 'Corner'])
+  })
+})
+
+test.describe('Long lists — states', () => {
+  test('a load error shows no empty list, no "Page 0 of 0" and no pagination', async ({ page }) => {
+    await mockApp(page)
+    await page.route('**/families/me/products', (r) => r.fulfill({ status: 500 }))
+    await openShopping(page, 'Products')
+    await expect(page.locator('#products').getByRole('alert')).toBeVisible()
+    await expect(page.getByText('No products yet.')).toHaveCount(0)
+    await expect(page.getByText('Page 0 of 0')).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0)
+    await expect(page.getByLabel('Search products')).toHaveCount(0)
+  })
+
+  test('changing section restarts search and page', async ({ page }) => {
+    const products = Array.from({ length: 45 }, (_, index) => ({
+      id: uuid(1, index + 1), name: `Produto ${String(index + 1).padStart(2, '0')}`, category: 'other', unit: 'unidade',
+    }))
+    await mockApp(page, { products })
+    await openShopping(page, 'Products')
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await expect(page.getByText('Page 2 of 3')).toBeVisible()
+    await openPantry(page)
+    await openShopping(page, 'Products')
+    await expect(page.getByText('Page 1 of 3')).toBeVisible()
+    await page.getByLabel('Search products').fill('produto 4')
+    await openPantry(page)
+    await openShopping(page, 'Products')
+    await expect(page.getByLabel('Search products')).toHaveValue('')
+  })
+
+  test('a short list has no total and no buttons, and shows the total only while searching', async ({ page }) => {
+    const products = Array.from({ length: 5 }, (_, index) => ({ id: uuid(1, index + 1), name: `Item ${index + 1}`, category: 'other', unit: 'unidade' }))
+    await mockApp(page, { products })
+    await openShopping(page, 'Products')
+    await expect(page.getByText('5 items', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
+    await page.getByLabel('Search products').fill('item')
+    await expect(page.getByText('5 items', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
   })
 })
