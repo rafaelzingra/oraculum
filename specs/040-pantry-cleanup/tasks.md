@@ -17,7 +17,7 @@
 ## Phase 2: User Story 1 - Remover e desfazer (Priority: P1)
 
 - [x] T002 [US1] **Rotas**: `PUT` e `DELETE` da remoção e 404 do ajuste em produto escondido ([Solutions, Contrato de API](solutions.md#contrato-de-api)). Testes de integração: 204, idempotência, 400, 404, 403 e catálogo e compras intactos.
-- [ ] T003 [US1] **Tela**: serviço, menu "More" com "Remove" e aviso com "Undo" ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T003 [US1] **Tela**: serviço, menu "More" com "Remove" e aviso com "Undo" ([Solutions, Frontend](solutions.md#frontend)).
 - [ ] T004 [US1] **Testes da tela** em `frontend/tests/pantry-cleanup.spec.ts` (360 px, mocks) e `pantry-cleanup-integration.spec.ts`: casos da [Solutions, Validação](solutions.md#validação). Ajustar testes da 026 e 027 afetados, sem mudar o que verificam.
 
 ## Phase 3: Fechamento
