@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test'
+import { noHorizontalScroll, setupCalendar, type MockEvent } from './calendar-support'
+
+const dentist: MockEvent = { id: 'evt_1', title: 'Dentist', allDay: false, start: '2026-12-13T10:00:00-03:00',
+  end: '2026-12-13T11:00:00-03:00' }
+const trip: MockEvent = { id: 'abc_20261214', title: 'Trip', allDay: true, start: '2026-12-14', end: '2026-12-17' }
+
+test.describe('delete event', () => {
+  test('Keep cancels the confirmation and sends nothing', async ({ page }) => {
+    const mock = await setupCalendar(page, { events: { '2026-11-29': [dentist] } })
+    await page.goto('/#calendar')
+    await page.getByRole('button', { name: 'Delete Dentist' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm delete Dentist' })).toBeVisible()
+    await page.getByRole('button', { name: 'Keep' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm delete Dentist' })).toHaveCount(0)
+    await expect(page.getByText('Dentist')).toBeVisible()
+    expect(mock.eventDeletes).toEqual([])
+  })
+
+  test('confirming removes the event from the list and the grid without reading events again', async ({ page }) => {
+    const mock = await setupCalendar(page, { events: { '2026-11-29': [dentist] } })
+    await page.goto('/#calendar')
+    await expect(page.getByRole('button', { name: /^13 December 2026, 1 event/ })).toBeVisible()
+    expect(await noHorizontalScroll(page)).toBe(true)
+    const box = await page.getByRole('button', { name: 'Delete Dentist' }).boundingBox()
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+    await page.getByRole('button', { name: 'Delete Dentist' }).click()
+    await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
+    await expect(page.getByText('No events on this day.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^13 December 2026$/ })).toBeVisible()
+    expect(mock.eventDeletes).toEqual(['evt_1'])
+    expect(mock.eventRequests).toHaveLength(1)
+  })
+
+  test('a multi-day event disappears from every day', async ({ page }) => {
+    await setupCalendar(page, { events: { '2026-11-29': [trip] } })
+    await page.goto('/#calendar')
+    await page.getByRole('button', { name: /^14 December 2026/ }).click()
+    await page.getByRole('button', { name: 'Delete Trip' }).click()
+    await page.getByRole('button', { name: 'Confirm delete Trip' }).click()
+    await expect(page.getByText('No events on this day.')).toBeVisible()
+    for (const day of [14, 15, 16]) {
+      await expect(page.getByRole('button', { name: new RegExp(`^${day} December 2026$`) })).toBeVisible()
+    }
+  })
+
+  test('the event id is sent encoded to the delete route', async ({ page }) => {
+    const mock = await setupCalendar(page, { events: { '2026-11-29': [{ ...dentist, id: 'a_20261213T130000Z' }] } })
+    await page.goto('/#calendar')
+    await page.getByRole('button', { name: 'Delete Dentist' }).click()
+    await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
+    await expect(page.getByText('No events on this day.')).toBeVisible()
+    expect(mock.eventDeletes).toEqual(['a_20261213T130000Z'])
+  })
+})
