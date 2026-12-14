@@ -43,3 +43,16 @@ Resposta à rodada 2 (PM corrigiu; nenhum achado recusado).
 Status: CONCERNS · etapa: solutions-plan-tasks · commit: dda1d59
 
 Estado final: limite de 2 rodadas atingido sem PASS. Os 2 achados da rodada 2 foram corrigidos pelo PM, mas a correção não foi revisada de novo. A feature segue como PR draft só de docs.
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: a6eb003
+
+Rodada 3, após o merge da develop (811183f). Os 2 achados da rodada 2 estão resolvidos; os componentes citados existem onde os docs dizem depois da 038, e a 031 e a 043 não afetam. T010 (`docs/ui-guidelines.md`) não é governança proibida. Achados:
+
+1. spec.md (Assumptions): incluir a 030 (lembretes de contas) entre as features em `develop`.
+2. T010 e solutions (Guia de interface): `docs/ui-guidelines.md` diz "Item marcado fica riscado e vai para o fim da lista"; ajustar para o grupo "Completed (N)" da US4.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: os dois aceitos (spec, Assumptions; solutions e T010). Solutions também cita os cartões do dashboard (031) em "Sem paginação".

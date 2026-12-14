@@ -23,7 +23,7 @@ Módulo novo `frontend/src/pagination.ts` e componente `frontend/src/components/
 - `Pagination` recebe o retorno do hook. Renderiza `<nav aria-label="Pagination">` com "Previous page", `<span role="status">Page X of Y</span>`, "Next page" e "N items", só com `pageCount > 1`; com uma página só mostra apenas o total quando a lista tem busca ou filtro ativos (propriedade `showTotal`). Botões `Button variant="secondary"` de 44 px, desativados nas pontas. Trocar de página chama `headingRef.current.focus()` e `scrollIntoView({ block: 'start' })`; o título da lista recebe `tabIndex={-1}`.
 - Cada tela guarda a lista completa no estado atual e passa pelo hook só para renderizar. Nada de estado por linha sai do componente, então não se perde digitação ao trocar de página (K2).
 - Telas e listas: `ProductCatalog` (produtos), `PantryPage` (itens, depois do filtro de status e da busca), `PurchaseList` (compras e, dentro de cada compra, `purchase.items` com hook próprio), `StorePage` (mercados; e, no histórico, as compras de cada mercado, um hook por mercado), `FamilyPage` (membros), `RecipesPage` (depois de busca e aba), `BillReminderList` (lembretes). Como o hook não pode ser chamado em laço, os blocos repetidos (itens da compra, compras por mercado) viram um pequeno componente `PagedList<T>` com `items`, `resetKey`, `heading` e `render(item)`, que usa o hook por dentro; o mesmo `PagedList` serve as demais telas quando mais simples.
-- Sem paginação (Q3): `ShoppingList`, sugestões, "Most recently used", rankings do Insights, eventos de um dia, usuários com acesso, resumo da despensa.
+- Sem paginação (Q3): `ShoppingList`, sugestões, "Most recently used", rankings do Insights, eventos de um dia, usuários com acesso, resumo da despensa, cartões do dashboard (031).
 
 ### Busca (Q5)
 
@@ -57,7 +57,7 @@ Helpers em `frontend/src/labels.ts`:
 
 ### Guia de interface (Q13)
 
-Duas regras curtas em `docs/ui-guidelines.md`, em "Padrões no celular" e em nova linha de "Estados": "Lista que pode passar de 20 itens usa o controle de páginas único (`Pagination`, 20 por página) e busca por nome quando a pessoa precisa achar um item" e "Tela nunca mostra ID técnico, nem em `aria-label`; registros de mesmo nome se diferenciam por dado que a pessoa entende".
+Duas regras curtas em `docs/ui-guidelines.md`, em "Padrões no celular" e em nova linha de "Estados": "Lista que pode passar de 20 itens usa o controle de páginas único (`Pagination`, 20 por página) e busca por nome quando a pessoa precisa achar um item" e "Tela nunca mostra ID técnico, nem em `aria-label`; registros de mesmo nome se diferenciam por dado que a pessoa entende". A linha atual "Item marcado fica riscado e vai para o fim da lista" passa a dizer que o item marcado fica riscado e vai para o grupo recolhido "Completed (N)" no fim da lista (US4), para a regra nova não contradizer a antiga.
 
 ## Interface
 

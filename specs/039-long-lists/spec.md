@@ -119,5 +119,5 @@ Como usuário, não quero ver códigos que não entendo.
 
 ## Assumptions
 
-- As Features 019, 020, 025, 026, 035 e 038 estão em `develop`.
+- As Features 019, 020, 025, 026, 030 (lembretes de contas, `BillReminderList`), 035 e 038 estão em `develop`.
 - O volume de uma família cabe numa resposta da API (Vision).
