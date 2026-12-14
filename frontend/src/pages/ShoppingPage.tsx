@@ -21,16 +21,20 @@ function SectionShell({ section, children }: { section: ShoppingSection; childre
     window.scrollTo(0, 0)
     const root = container.current
     if (!root) return
+    let focused: HTMLElement | null = null
     const focusTitle = () => {
       const title = root.querySelector<HTMLElement>('h2')
-      if (!title) return false
+      if (!title) return
       title.tabIndex = -1
       title.focus({ preventScroll: true })
-      return true
+      focused = title
     }
-    if (focusTitle()) return
-    // O título pode aparecer depois da carga (cupom e compra manual esperam mercados e catálogo).
-    const observer = new MutationObserver(() => { if (focusTitle()) observer.disconnect() })
+    focusTitle()
+    // O título pode aparecer ou ser trocado depois da carga (cupom e compra manual esperam mercados e catálogo):
+    // o foco acompanha o título que fica na tela enquanto o usuário não o mover.
+    const observer = new MutationObserver(() => {
+      if (!focused || (!focused.isConnected && document.activeElement === document.body)) focusTitle()
+    })
     observer.observe(root, { childList: true, subtree: true })
     return () => observer.disconnect()
   }, [section])

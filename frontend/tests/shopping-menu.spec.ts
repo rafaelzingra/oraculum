@@ -100,6 +100,19 @@ test('Back to Shopping returns to the menu and the section title receives focus'
   await expect(menu(page)).toBeVisible()
 })
 
+test('the Read receipt title keeps the focus when the catalog loads late', async ({ page }) => {
+  await setup(page)
+  await page.route('**/families/me/products', async (r) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await r.fulfill({ json: [rice] })
+  })
+  await page.goto('/#shopping-list/receipt')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Import receipt', level: 2 })).toBeVisible()
+  await expect(page.getByText('Loading...')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeFocused()
+})
+
 test('Add product opens and closes the form', async ({ page }) => {
   await setup(page)
   await openShopping(page, 'Products')
