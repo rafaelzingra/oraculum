@@ -23,3 +23,7 @@ Rodada 2. A rodada 1 está resolvida no conteúdo. Achado pendente:
 ## 2026-12-14 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2 do Arquiteto: achado aceito e corrigido, mas não houve 3ª rodada de revisão (limite de 2), então a correção não foi revalidada pelo Arquiteto. O V7 passa a incluir `ALTER TABLE purchase ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`; compras existentes recebem o instante da migration (seguro, sem remoções ainda); o `INSERT` do `PurchaseRepository` não lista a coluna (o DEFAULT basta) e o `UPDATE` da 020 só altera `purchase_date` e `store_id` (sustenta o K2). Solutions, plan e T001 atualizados, com teste de integração de `created_at` (criação manual e por cupom preenche; edição não muda).
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Merge da develop (dda1d59: fix da 028 com V7, 030 com V8, 031 e 038). Migration renumerada para `V9__pantry_removal.sql` em Solutions, Plan e Tasks. A correção da rodada 2 (`purchase.created_at` no V9) segue para revalidação do Arquiteto na rodada 3, pedida pelo Rafael.

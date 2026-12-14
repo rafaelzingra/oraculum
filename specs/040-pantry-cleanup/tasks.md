@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme as US2 e US3 da [Spec](spec.md).
 
-- [ ] T001 [US2] [US3] **Regra e dados**: migration V7 (tabela `pantry_removal` e `purchase.created_at`), `removedAt` e `purchasedAt` no `Row` (despensa e sugestões), `hidden` no estimador e nos grupos, aplicada à despensa, às sugestões (027) e às receitas (033) ([Solutions, Visibilidade](solutions.md#visibilidade-q2-q3-q6)). Testes: `PantryEstimatorTest` e integração com última compra hoje e futura, compra registrada depois da remoção e cupom antigo registrado depois; `created_at` preenchido na criação e intacto na edição da compra; consulta SQL constante.
+- [ ] T001 [US2] [US3] **Regra e dados**: migration V9 (tabela `pantry_removal` e `purchase.created_at`), `removedAt` e `purchasedAt` no `Row` (despensa e sugestões), `hidden` no estimador e nos grupos, aplicada à despensa, às sugestões (027) e às receitas (033) ([Solutions, Visibilidade](solutions.md#visibilidade-q2-q3-q6)). Testes: `PantryEstimatorTest` e integração com última compra hoje e futura, compra registrada depois da remoção e cupom antigo registrado depois; `created_at` preenchido na criação e intacto na edição da compra; consulta SQL constante.
 
 ## Phase 2: User Story 1 - Remover e desfazer (Priority: P1)
 

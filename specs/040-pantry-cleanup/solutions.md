@@ -30,7 +30,7 @@ Desfaz: apaga a remoção. 204 (também se não existia). Mesmos 400 e 404.
 
 ### Dados
 
-`backend/src/main/resources/db/migration/V7__pantry_removal.sql`:
+`backend/src/main/resources/db/migration/V9__pantry_removal.sql`:
 
 ```sql
 CREATE TABLE IF NOT EXISTS pantry_removal (
