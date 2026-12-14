@@ -10,7 +10,7 @@
 
 ## Phase 1: Backend
 
-- [ ] T001 [US1] **Data de nascimento do membro**: migration `V10__member_birth_date.sql` (próximo número livre), `birthDate` em `FamilyMember`, repositório e `FamilyMemberResponse`, `PATCH .../members/{memberId}/birth-date` e `birthDate` no `GET members` ([Solutions, Dados e Contrato](solutions.md#dados-migration-v10__member_birth_datesql)). `Clock` injetável (America/Sao_Paulo). Testes de integração: data válida, nula, futura (Clock fixo), anterior a 1900, formato inválido ("2020-13-40", texto) com `INVALID_BIRTH_DATE`, membro de outra família ou inexistente com 400 `MUTATION_REJECTED`.
+- [x] T001 [US1] **Data de nascimento do membro**: migration `V10__member_birth_date.sql` (próximo número livre), `birthDate` em `FamilyMember`, repositório e `FamilyMemberResponse`, `PATCH .../members/{memberId}/birth-date` e `birthDate` no `GET members` ([Solutions, Dados e Contrato](solutions.md#dados-migration-v10__member_birth_datesql)). `Clock` injetável (America/Sao_Paulo). Testes de integração: data válida, nula, futura (Clock fixo), anterior a 1900, formato inválido ("2020-13-40", texto) com `INVALID_BIRTH_DATE`, membro de outra família ou inexistente com 400 `MUTATION_REJECTED`.
 - [ ] T002 [US2] **Feriados e aniversários**: `BrazilianHolidays` (Páscoa, Sexta-feira Santa, 20 nov a partir de 2024) e a regra de aniversários (29/02, ano de nascimento, "turns") ([Solutions, Backend](solutions.md#backend)). Testes unitários, incluindo o SC-003 (2024 a 2030).
 - [ ] T003 [US2] **Endpoint `special-dates`** com validação de intervalo, isolamento por família e 401 sem cookie ([Solutions, Contrato](solutions.md#contrato-de-api)). Testes, incluindo o SC-002: nada é gravado.
 

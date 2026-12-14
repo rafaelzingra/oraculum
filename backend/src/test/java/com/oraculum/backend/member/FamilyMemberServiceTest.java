@@ -29,7 +29,7 @@ class FamilyMemberServiceTest {
         when(familyRepository.findByUserId(userId)).thenReturn(Optional.of(
                 new Family(familyId, "Family", null)));
         when(repository.create(familyId, "Ana Silva", false)).thenReturn(
-                new FamilyMember(UUID.randomUUID(), familyId, "Ana Silva", false, false, null));
+                new FamilyMember(UUID.randomUUID(), familyId, "Ana Silva", false, false, null, null));
 
         FamilyMember member = service.create(userId, "  Ana Silva  ");
 
@@ -67,7 +67,7 @@ class FamilyMemberServiceTest {
                 new Family(familyId, "Family", null)));
         when(repository.updateResponsible(memberId, familyId, true)).thenReturn(true);
         when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
-                new FamilyMember(memberId, familyId, "Ana Silva", true, false, null)));
+                new FamilyMember(memberId, familyId, "Ana Silva", true, false, null, null)));
 
         FamilyMember member = service.updateResponsible(userId, memberId, true);
 
@@ -104,7 +104,7 @@ class FamilyMemberServiceTest {
         when(repository.updateName(memberId, familyId, "AB")).thenReturn(true);
         when(repository.updateName(memberId, familyId, "x".repeat(50))).thenReturn(true);
         when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
-                new FamilyMember(memberId, familyId, "AB", true, true, null)));
+                new FamilyMember(memberId, familyId, "AB", true, true, null, null)));
         FamilyMember result = service.updateName(userId, memberId, "  AB  ");
         assertEquals(memberId, result.id());
         assertEquals(familyId, result.familyId());
