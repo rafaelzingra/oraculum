@@ -319,3 +319,15 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 @media (min-width: 900px) {
   .calendar-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
 }
+
+/* Feature 031: dashboard */
+.dashboard-card { gap: .5rem; }
+.dashboard-link { display: grid; gap: .35rem; min-height: 44px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.dashboard-link:hover .insight-value, .dashboard-link:focus-visible .insight-value { text-decoration: underline; }
+.dashboard-card .button { min-height: 44px; }
+.dashboard-events { gap: .75rem; }
+.dashboard-event { display: grid; gap: .2rem; min-width: 0; padding: .5rem 0; overflow-wrap: anywhere; }
+.dashboard-calendar-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
+@media (min-width: 720px) {
+  .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

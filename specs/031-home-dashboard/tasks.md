@@ -13,7 +13,7 @@
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
 - [x] T001 [US1] **Dados e utilitários**: `services/dashboard.ts` com as quatro leituras em paralelo e resultado por bloco, derivações (contagens, `buildInsights` do mês) e utilitário de rótulos de data e horário ([Solutions, Contrato e Frontend](solutions.md#contrato-de-api)). Testes unitários, incluindo `completed` fora da contagem, evento em curso como "Today" e dia inteiro com `end` exclusivo.
-- [ ] T002 [US1] **Tela**: `DashboardPage.tsx` com quatro cartões, bloco "Next events" e estados por bloco (carregando, zero, erro com "Try again" só do bloco, "Not connected", "Reconnect"), a partir de `dashboard.png` e sem os itens fora do mock aproveitável ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T002 [US1] **Tela**: `DashboardPage.tsx` com quatro cartões, bloco "Next events" e estados por bloco (carregando, zero, erro com "Try again" só do bloco, "Not connected", "Reconnect"), a partir de `dashboard.png` e sem os itens fora do mock aproveitável ([Solutions, Frontend](solutions.md#frontend)).
 - [ ] T003 [US1] **Navegação e tela inicial**: vista `#dashboard` em `App.tsx` e `Layouts.tsx`, item "Dashboard" habilitado com família, abertura e pós-login no dashboard (sem família, "Family"); ajuste dos testes existentes que assumem "Family" como tela inicial (Grill K1).
 
 ## Phase 2: User Story 2 - Ir para a origem (Priority: P2)
