@@ -218,8 +218,18 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 @media (max-width: 720px) {
   .receipt-fab { position: fixed; z-index: 9; right: 1rem; bottom: calc(72px + env(safe-area-inset-bottom) + .75rem); display: inline-flex; min-height: 48px; padding: .7rem 1.1rem; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
   .receipt-fab svg { width: 1.2rem; height: 1.2rem; }
-  body:has(.receipt-review) .receipt-fab, body:not(:has(#receipt-import)) .receipt-fab { display: none; }
+  body:has(.receipt-review) .receipt-fab { display: none; }
   .application-content:has(.receipt-fab) { padding-bottom: calc(72px + 48px + 1.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Feature 038: menu em grade de Shopping e cabeçalho das seções. */
+.shopping-menu { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.shopping-menu__tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; min-height: 44px; height: 100%; padding: 1.2rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); color: var(--color-text); font-weight: 600; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.shopping-menu__tile svg { width: 2rem; height: 2rem; color: var(--color-primary-dark); }
+.shopping-menu__tile:hover { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.section-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: .5rem; color: var(--color-primary-dark); font-weight: 600; }
+@media (min-width: 721px) {
+  .shopping-menu { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 }
 
 /* Feature 021: registro de compra em uma coluna e "Purchases" em cartões (Grill Q5). */

@@ -22,7 +22,7 @@
 
 ## Phase 3: User Story 3 - Ler cupom sempre à mão (Priority: P2)
 
-- [ ] T005 [US3] **Botão flutuante e estilos**: botão "Read receipt" no menu e nas seções (fora do cupom), CSS do menu e do botão, 360 px ([Solutions, Botão flutuante](solutions.md#botão-flutuante-q3)).
+- [x] T005 [US3] **Botão flutuante e estilos**: botão "Read receipt" no menu e nas seções (fora do cupom), CSS do menu e do botão, 360 px ([Solutions, Botão flutuante](solutions.md#botão-flutuante-q3)).
 
 ## Phase 4: Fechamento
 
