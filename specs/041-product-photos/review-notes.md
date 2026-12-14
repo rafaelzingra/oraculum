@@ -48,3 +48,13 @@ Resposta à rodada 3: aceito; Solutions e T004 corrigidos. Por decisão do Rafae
 Status: PASS · etapa: solutions-plan-tasks · commit: 99b168e
 
 Rodada 4. `LEFT JOIN` com `product_photo` em Solutions e T004, com teste do produto sem linha (`photoUrl: null`, `photoPending: false`); encaixa nas consultas atuais de `PantryRepository`, `ShoppingListRepository` e `ReceiptMappingRepository`. Chave do Pexels tratada igual em Grill, Plan, Tasks e Spec: simulado nos testes, aceite real em T009 depois do merge. Sem achados.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 9cd448a
+
+Rodada 1. Achado:
+
+1. `ProductPhotoService` (`hasQuota()` seguido de `recordAttempt`): cota conferida e tentativa gravada em dois passos sem trava; chamadas concorrentes perto do teto passam de 150 (FR-003/SC-002). Reservar a tentativa de forma atômica (INSERT condicional ou `pg_advisory_xact_lock`), chamar o Pexels só se inseriu, e testar duas chamadas concorrentes.
+
+Demais itens do checklist sem achados (filtro por `family_id`, FK composta, matchers com 401, aderência ao Solutions, chave fora do código, testes e prints).
