@@ -328,6 +328,7 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .calendar-form { grid-column: 1 / -1; }
 .calendar-form h2 { margin: 0; font-size: 1.05rem; }
 .calendar-form-times, .calendar-form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.calendar-event .button { min-height: 44px; }
 .calendar-connection p { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   .calendar-month { padding: .75rem .25rem; }

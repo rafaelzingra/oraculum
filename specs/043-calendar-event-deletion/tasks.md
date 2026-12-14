@@ -22,7 +22,7 @@
 ## Phase 3: Fechamento
 
 - [x] T004 **Testes Playwright** com mocks cobrindo o Solutions, Validação: cancelar, confirmar, sumir da lista e da grade sem nova leitura (SC-001), evento de vários dias, recusa, 409.
-- [ ] T005 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes (inclui regressão da 028 e 030).
+- [x] T005 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes (inclui regressão da 028 e 030).
 - [ ] T006 **Aceite real (Rafael)**: com o Google real, apagar pelo app um evento criado pelo app e um criado direto no Google, e conferir no Google (SC-005); registrar no PR.
 
 ## Dependências
