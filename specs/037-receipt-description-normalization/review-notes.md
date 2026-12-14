@@ -19,3 +19,9 @@ Resposta à rodada 1 do Arquiteto: os 3 achados aceitos. (1) `solutions.md`, T00
 Status: PASS · etapa: solutions-plan-tasks · commit: 441b788
 
 Rodada 2: os 3 achados da rodada 1 estão corrigidos (chave vazia nos testes e Playwright sem `GEMINI_API_KEY`; limite injetável por `Duration` cobrindo o corpo; teste de integração da US3.3). Nenhum achado novo.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 48fe362
+
+Rodada 1: sem achados. Código confere com spec, tasks e solutions (chamada única, limites, chave em cabeçalho, prazo de 8 s cobrindo o corpo, validação de nome e categoria, ligação por `NameKey` com `matchSource = "ai"`, isolamento por família, selo no frontend, chave vazia nos testes). Os testes não foram rodados pelo revisor; o dev reportou gates verdes.
