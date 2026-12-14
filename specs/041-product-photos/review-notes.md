@@ -42,3 +42,9 @@ Rodada 3. Os 2 achados da rodada 2 estão corrigidos (FK composta; `photo_search
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 3: aceito; Solutions e T004 corrigidos. Por decisão do Rafael, a chave do Pexels não bloqueia a implementação (Pexels simulado nos testes); o Grill deixa de dizer BLOQUEIO parcial e o aceite real segue em T009, depois do merge.
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 99b168e
+
+Rodada 4. `LEFT JOIN` com `product_photo` em Solutions e T004, com teste do produto sem linha (`photoUrl: null`, `photoPending: false`); encaixa nas consultas atuais de `PantryRepository`, `ShoppingListRepository` e `ReceiptMappingRepository`. Chave do Pexels tratada igual em Grill, Plan, Tasks e Spec: simulado nos testes, aceite real em T009 depois do merge. Sem achados.
