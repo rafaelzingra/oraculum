@@ -25,7 +25,7 @@
 
 ## Phase 4: User Story 4 - Lista de compras (Priority: P1)
 
-- [ ] T007 [US4] **Comprados recolhidos**: grupo "Completed (N)" com `aria-expanded` ([Solutions, Lista de compras](solutions.md#lista-de-compras-q9)).
+- [x] T007 [US4] **Comprados recolhidos**: grupo "Completed (N)" com `aria-expanded` ([Solutions, Lista de compras](solutions.md#lista-de-compras-q9)).
 
 ## Phase 5: User Story 5 - Sem ID (Priority: P1)
 

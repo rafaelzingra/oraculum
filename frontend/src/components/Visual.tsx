@@ -37,8 +37,8 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="empty-state" role="status">{children}</div>
 }
 
-export function List({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <ul className={`list ${className}`.trim()}>{children}</ul>
+export function List({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+  return <ul className={`list ${className}`.trim()} id={id}>{children}</ul>
 }
 
 export function ListItem({ children, className = '' }: { children: ReactNode; className?: string }) {

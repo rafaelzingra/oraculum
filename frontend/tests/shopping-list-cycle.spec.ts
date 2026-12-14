@@ -67,6 +67,7 @@ test('finishes shopping without a purchase after confirming, keeping only fixed 
   })
   await page.goto('/')
   await openShopping(page, 'Shopping list')
+  await page.getByRole('button', { name: /^Completed \(/ }).click()
   await expect(page.getByText('Bread')).toBeVisible()
   const finish = page.getByRole('button', { name: 'Finish shopping' })
   expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44)

@@ -323,3 +323,37 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
     await expect(section.getByText('Conta 21')).toBeVisible()
   })
 })
+
+// ---- Lista de compras (T007) ----
+
+test.describe('US4 — shopping list completed group', () => {
+  const entry = (n: number, status: 'necessary' | 'completed') => ({
+    id: uuid(6, n), productId: uuid(1, n), name: `Item ${n}`, category: 'other', unit: 'unidade', status, fixed: false,
+  })
+
+  test('completed items start collapsed and the toggle keeps its state', async ({ page }) => {
+    const list = [entry(1, 'necessary'), entry(2, 'completed'), entry(3, 'completed')]
+    await mockApp(page)
+    await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: list }))
+    await openShopping(page, 'Shopping list')
+    const toggle = page.getByRole('button', { name: 'Completed (2)' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('listitem')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Needed items' }).getByRole('listitem')).toHaveCount(1)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('region', { name: 'Completed items' }).getByText('Completed', { exact: true })).toHaveCount(2)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expectNoHorizontalScroll(page)
+  })
+
+  test('without completed items there is no toggle', async ({ page }) => {
+    await mockApp(page)
+    await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [entry(1, 'necessary')] }))
+    await openShopping(page, 'Shopping list')
+    await expect(page.getByRole('button', { name: /^Completed/ })).toHaveCount(0)
+    await expect(page.getByText('No completed items.')).toBeVisible()
+  })
+})
