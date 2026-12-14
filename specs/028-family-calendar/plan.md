@@ -28,7 +28,7 @@ Conectar um calendário Google compartilhado da família, ver mês e dia e criar
 - **Segurança — PASS**: escopo mínimo, token cifrado, `state` assinado, isolamento por família.
 - **Produto e escopo — PASS**: segue Spec e Grill; sem edição, recorrência ou convidados externos.
 - **Custo — PASS**: Google Calendar API gratuita; sem serviço novo.
-- **Governança — PASS**: BLOQUEIO declarado para os insumos Google; desenvolvimento com simulação.
+- **Governança — PASS**: insumos locais do Google feitos pelo Rafael; desenvolvimento e testes com Google simulado; validação real é aceite depois do merge (T010), produção com a 023.
 
 ## Estratégia de Execução
 

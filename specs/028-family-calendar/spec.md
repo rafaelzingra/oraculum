@@ -95,7 +95,7 @@ Como usuário da família, quero conectar o calendário, para que todos vejam os
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: Com o Google simulado, depois do retorno do callback a grade do mês atual aparece sem nenhum toque adicional (teste Playwright); do estado "sem conexão" até o consentimento são no máximo dois toques ("Connect" e confirmar).
+- **SC-001**: Com o Google simulado, depois do retorno do callback a grade do mês atual aparece sem nenhum toque adicional (teste Playwright); do estado "sem conexão" até a página de consentimento do Google basta um toque em "Connect" no app (teste Playwright).
 - **SC-002**: Um evento criado no app aparece no Google Calendar dos usuários da família. Verificação manual na T010, registrada no PR; no CI, só o `events.insert` simulado recebe os dados do formulário.
 - **SC-003**: Cada mês exibido gera uma única chamada `events` ao backend e uma `events.list` ao Google, sem gravar evento no banco (teste de backend com Google simulado); o tempo de abertura (menos de 3 segundos com até 100 eventos) é medido à mão na T010.
 - **SC-004**: O fluxo roda a 360 px, sem rolagem horizontal.

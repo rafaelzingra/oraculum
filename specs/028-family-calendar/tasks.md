@@ -6,7 +6,7 @@
 
 **Organization**: Tarefas por user story. Regras, decisões e contrato ficam na Spec e no Solutions; as tarefas só os referenciam.
 
-**Bloqueio**: as tasks são feitas na `feat/028-family-calendar`, criada a partir da `spec/028-family-calendar` sem esperar merge, com PR único de docs e código (modo autônomo, `docs/workflow.md`), um commit por task citando o ID. T010 depende de insumos que só o Rafael fornece (Grill, Insumos externos).
+**Bloqueio**: as tasks são feitas na `feat/028-family-calendar`, criada a partir da `spec/028-family-calendar` sem esperar merge, com PR único de docs e código (modo autônomo, `docs/workflow.md`), um commit por task citando o ID. Sem BLOQUEIO: a configuração local do Google foi feita pelo Rafael (2026-12-13), e T010 é aceite depois do merge.
 
 ## Phase 1: User Story 1 - Conectar (Priority: P1)
 
@@ -18,19 +18,19 @@
 
 ## Phase 2: User Stories 2 e 3 - Ver e criar (Priority: P1)
 
-- [ ] T004 [US2] **Listar eventos** (`GET .../events`) com validação de intervalo e erros 404, 409 e 502. Testes.
+- [ ] T004 [US2] **Listar eventos** (`GET .../events`) com validação de intervalo e erros 404, 409 e 502. Testes, incluindo o do SC-003: exatamente uma `events.list` no Google simulado e nenhum evento gravado ([Solutions, Validação](solutions.md#validação)).
 - [ ] T005 [US3] **Criar evento** (`POST .../events`) com validações e lembrete de 30 minutos. Testes, incluindo isolamento entre famílias e ausência do token em respostas e logs.
 
 ## Phase 3: Frontend
 
 - [ ] T006 [US1] **Rota, serviço e conexão**: item "Calendar" do menu, seção `#calendar`, leitura e limpeza de `calendarConnected`/`calendarError`, `services/calendar.ts`, convite, retorno do callback, reconectar e "Disconnect". Teste Playwright com mocks.
-- [ ] T007 [US2] **Mês e dia**: grade, "Today", navegação, marcas, painel do dia, estados vazio e erro, eventos de vários dias, a partir de `calendar.png`. Teste Playwright.
+- [ ] T007 [US2] **Mês e dia**: grade, "Today", navegação, marcas, painel do dia, estados vazio e erro, eventos de vários dias, a partir de `calendar.png`. Teste Playwright, com a asserção do SC-003: uma única requisição `events` por mês exibido.
 - [ ] T008 [US3] **Formulário "+ Event"** com dia inteiro, validações e erro do Google. Teste Playwright.
 
 ## Phase 4: Fechamento
 
 - [ ] T009 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes.
-- [ ] T010 **Validação real** com Google (conectar, criar evento, conferir em dois usuários), só depois dos insumos do Rafael. Sem eles, registrar a pendência no PR. Verifica SC-002 e o tempo do SC-003 ([Spec](spec.md)).
+- [ ] T010 **Aceite real pelo Rafael, depois do merge** (não bloqueia a implementação nem o PR): no ambiente local, já configurado no Google Cloud, conectar, criar evento e conferir em dois usuários; verifica SC-002 e o tempo do SC-003 ([Spec](spec.md)). Em produção, repetir quando a 023 existir (redirect de produção e chave no Terraform/Lambda). O PR só lista este aceite como pendente; a task fica desmarcada até o Rafael confirmar.
 
 ## Dependências
 
