@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openPantry, openShopping } from './helpers'
+import { setupCalendar } from './calendar-support'
+import { openMarkets, openPantry, openShopping, withSummary } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
 
@@ -240,5 +241,85 @@ test.describe('US2 — catalog and pantry', () => {
     await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
     await page.getByLabel('Search pantry').fill('zzz')
     await expect(page.getByText('No items match.')).toBeVisible()
+  })
+})
+
+// ---- Compras, mercados e outras listas (T006) ----
+
+const lineItem = (n: number) => ({
+  product: { id: uuid(1, n), name: `Item ${String(n).padStart(2, '0')}`, category: 'other', unit: 'unidade' },
+  quantity: '1', unitPrice: '2.00',
+})
+
+test.describe('US3 — purchases, markets, family, recipes and bills', () => {
+  test('purchase history paginates purchases and the items of one purchase', async ({ page }) => {
+    const store = { id: uuid(3, 1), name: 'Market' }
+    const purchases = Array.from({ length: 45 }, (_, index) => withSummary({
+      id: uuid(4, index + 1), date: `2026-01-${String(index % 28 + 1).padStart(2, '0')}`, store,
+      items: Array.from({ length: index === 0 ? 25 : 1 }, (_, n) => lineItem(n + 1)),
+    }))
+    await mockApp(page, { purchases, stores: [store] })
+    await openShopping(page, 'Purchase history')
+    const list = page.locator('#purchases')
+    await expect(list.getByRole('heading', { name: 'Purchases' })).toBeVisible()
+    await expect(list.getByText('Page 1 of 3', { exact: true })).toBeVisible()
+    await expect(list.locator('.purchase-summary')).toHaveCount(20)
+    await expect(list.getByText('Page 1 of 2', { exact: true })).toBeVisible()
+    await expect(list.getByText('Item 21 —')).toHaveCount(0)
+    await list.getByRole('button', { name: 'Next page' }).first().click()
+    await expect(list.getByText('Item 21 —')).toBeVisible()
+    await expectNoHorizontalScroll(page)
+  })
+
+  test('markets paginate stores and the history of each store', async ({ page }) => {
+    const stores = Array.from({ length: 45 }, (_, index) => ({ id: uuid(3, index + 1), name: `Loja ${String(index + 1).padStart(2, '0')}` }))
+    const purchases = Array.from({ length: 25 }, (_, index) => withSummary({
+      id: uuid(4, index + 1), date: `2026-02-${String(index + 1).padStart(2, '0')}`, store: stores[0], items: [lineItem(1)],
+    }))
+    await mockApp(page, { stores, purchases })
+    await openMarkets(page)
+    await expect(page.getByText('Page 1 of 3', { exact: true })).toBeVisible()
+    await expect(page.getByText('Page 1 of 2', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit Loja 21' })).toHaveCount(0)
+    await expectNoHorizontalScroll(page)
+  })
+
+  test('family members paginate', async ({ page }) => {
+    const members = Array.from({ length: 45 }, (_, index) => ({
+      id: uuid(5, index + 1), name: `Membro ${String(index + 1).padStart(2, '0')}`, responsible: false, primary: false,
+    }))
+    await mockApp(page, { members })
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Family', exact: true }).click()
+    await expect(page.locator('#members').getByRole('listitem')).toHaveCount(20)
+    await page.locator('#members').getByRole('button', { name: 'Next page' }).click()
+    await expect(page.getByText('Membro 21')).toBeVisible()
+    await expectNoHorizontalScroll(page)
+  })
+
+  test('recipes paginate and restart on a new search', async ({ page }) => {
+    const recipes = Array.from({ length: 45 }, (_, index) => ({
+      id: `r${index + 1}`, name: `Receita ${String(index + 1).padStart(2, '0')}`, prepMinutes: 20, difficulty: 'easy', servings: 2,
+      availableCount: 1, missingCount: 0, ingredients: [], steps: [],
+    }))
+    await mockApp(page)
+    await page.route('**/families/me/recipes/suggestions', (r) => r.fulfill({ json: recipes }))
+    await page.route('**/families/me/recipes**', (r) => r.fulfill({ json: recipes }))
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Recipes', exact: true }).click()
+    await expect(page.getByText('Page 1 of 3')).toBeVisible()
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await page.getByLabel('Search recipes').fill('receita 1')
+    await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
+    await expect(page.getByText('Showing 10 of 45 recipes')).toBeVisible()
+    await expect(page.getByText('10 items', { exact: true })).toBeVisible()
+  })
+
+  test('bills paginate', async ({ page }) => {
+    const bills = Array.from({ length: 45 }, (_, index) => ({ id: `b${index + 1}`, name: `Conta ${String(index + 1).padStart(2, '0')}`, dueDay: 5 }))
+    await setupCalendar(page, { bills })
+    await page.goto('/#calendar')
+    const section = page.getByRole('region', { name: 'Bills' })
+    await expect(section.getByText('Page 1 of 3')).toBeVisible()
+    await section.getByRole('button', { name: 'Next page' }).click()
+    await expect(section.getByText('Conta 21')).toBeVisible()
   })
 })

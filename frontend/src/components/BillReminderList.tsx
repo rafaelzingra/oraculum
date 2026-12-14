@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { deleteBillReminder } from '../services/billReminders'
 import type { BillReminder } from '../types/calendar'
 import { Button, EmptyState, Message } from './Visual'
+import { Pagination } from './Pagination'
+import { usePagination } from '../pagination'
 
 type Props = {
   /** `null` enquanto a lista ainda não foi lida. */
@@ -17,6 +19,7 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
   const [confirming, setConfirming] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const pagination = usePagination<BillReminder, HTMLHeadingElement>(bills ?? [])
 
   async function remove(bill: BillReminder) {
     if (busy) return
@@ -32,7 +35,7 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
 
   return (
     <section className="panel calendar-bills" aria-label="Bills">
-      <h2>Bills</h2>
+      <h2 tabIndex={-1} ref={pagination.headingRef}>Bills</h2>
       {error && (
         <div className="calendar-error">
           <Message tone="error">{error}</Message>
@@ -44,7 +47,7 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
       {notice && <Message tone="error">{notice}</Message>}
       {bills && bills.length > 0 && (
         <ul className="calendar-events">
-          {bills.map((bill) => (
+          {pagination.pageItems.map((bill) => (
             <li key={bill.id} className="calendar-event calendar-bill">
               <strong>{bill.name}</strong>
               <span>Due day {bill.dueDay}</span>
@@ -68,6 +71,7 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
           ))}
         </ul>
       )}
+      {bills && bills.length > 0 && <Pagination pagination={pagination} />}
     </section>
   )
 }

@@ -5,6 +5,9 @@ import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { PagedList } from './PagedList'
+import { Pagination } from './Pagination'
+import { usePagination } from '../pagination'
 
 export type Notice = { text: string; tone: MessageTone }
 export type ItemNotice = Notice & { id: string }
@@ -46,6 +49,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
   const [editing, setEditing] = useState<{ id: string; draft: PurchaseDraft } | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const busy = actions?.busy ?? false
+  const pagination = usePagination<Purchase, HTMLHeadingElement>(purchases)
 
   async function save() {
     if (!actions || !editing || busy) return
@@ -65,14 +69,14 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
 
   return (
     <Panel id="purchases">
-      <div className="panel-heading"><h2>Purchases</h2></div>
+      <div className="panel-heading"><h2 tabIndex={-1} ref={pagination.headingRef}>Purchases</h2></div>
       {actions?.notice && <Message tone={actions.notice.tone}>{actions.notice.text}</Message>}
       {loading ? <Message>Loading purchases...</Message> : (
         <>
           {error && <Message tone="error">{error}</Message>}
           {purchases.length === 0 ? !error && <EmptyState>No purchases yet.</EmptyState> : (
           <List>
-            {purchases.map((purchase) => (
+            {pagination.pageItems.map((purchase) => (
               <ListItem key={purchase.id} className="catalog-item purchase-item">
                 {actions && editing?.id === purchase.id ? (
                   <form className="form" aria-label={`Edit purchase ${purchase.id}`}
@@ -95,14 +99,12 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                     </div>
                     <span>{purchase.id}</span>
                     <span>{purchase.store.name} — {purchase.store.id}</span>
-                    <ul>
-                      {purchase.items.map((item, index) => (
-                        <li key={`${purchase.id}-${index}`}>
-                          {item.product.name} — {item.product.id} — {item.quantity.replace('.', ',')} {item.product.unit}
-                          {' — R$ '}{item.unitPrice.replace('.', ',')} / {item.product.unit}
-                        </li>
-                      ))}
-                    </ul>
+                    <PagedList items={purchase.items} className="" render={(item) => (
+                      <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
+                        {item.product.name} — {item.quantity.replace('.', ',')} {item.product.unit}
+                        {' — R$ '}{item.unitPrice.replace('.', ',')} / {item.product.unit}
+                      </li>
+                    )} />
                     {actions && (confirming === purchase.id ? (
                       <div className="delete-confirmation">
                         <span>Delete this purchase?</span>
@@ -132,6 +134,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
             ))}
           </List>
           )}
+          <Pagination pagination={pagination} />
         </>
       )}
     </Panel>

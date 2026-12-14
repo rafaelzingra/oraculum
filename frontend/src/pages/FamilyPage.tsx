@@ -2,6 +2,8 @@ import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
 import type { FamilyMember } from '../types/member'
+import { Pagination } from '../components/Pagination'
+import { usePagination } from '../pagination'
 
 export type Notice = { text: string; tone: MessageTone }
 
@@ -74,6 +76,7 @@ export function FamilyPage({
   onSetPrimary,
   onRemoveMember,
 }: FamilyPageProps) {
+  const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
   return (
     <>
       <div className="page-heading">
@@ -126,7 +129,7 @@ export function FamilyPage({
       {family && (
         <Panel id="members">
           <div className="panel-heading">
-            <h2>Family members</h2>
+            <h2 tabIndex={-1} ref={pagination.headingRef}>Family members</h2>
             <p className="subtitle">People in your family.</p>
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
@@ -147,7 +150,7 @@ export function FamilyPage({
             <>
               {members.length > 0 ? (
                 <List className="member-grid">
-                  {members.map((member) => {
+                  {pagination.pageItems.map((member) => {
                     const duplicate = members.filter((item) => item.name === member.name).length > 1
                     const label = duplicate ? `${member.name} ${member.id}` : member.name
                     return (
@@ -184,6 +187,7 @@ export function FamilyPage({
                   })}
                 </List>
               ) : !membersLoadError && <EmptyState>No family members yet.</EmptyState>}
+              {members.length > 0 && !membersLoadError && <Pagination pagination={pagination} />}
             </>
           )}
           {membersLoadError && <Message tone="error">{membersLoadError}</Message>}

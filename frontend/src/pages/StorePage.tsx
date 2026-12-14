@@ -4,6 +4,9 @@ import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, 
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
+import { PagedList } from '../components/PagedList'
+import { Pagination } from '../components/Pagination'
+import { usePagination } from '../pagination'
 
 type Notice = { text: string; tone: MessageTone }
 
@@ -161,6 +164,7 @@ export function StorePage() {
     purchases: purchases.filter((purchase) => purchase.store.id === store.id)
       .sort((left, right) => right.date.localeCompare(left.date)),
   }))
+  const pagination = usePagination<Store, HTMLHeadingElement>(stores)
   const mostRecentPurchaseDate = purchases.reduce(
     (latest, purchase) => purchase.date > latest ? purchase.date : latest,
     '',
@@ -180,7 +184,7 @@ export function StorePage() {
       </div>
       <Panel>
         <div className="panel-heading">
-          <h2>Stores</h2>
+          <h2 tabIndex={-1} ref={pagination.headingRef}>Stores</h2>
           <p className="subtitle">Stores registered for your family.</p>
         </div>
         <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
@@ -196,7 +200,7 @@ export function StorePage() {
             {loadError && <Message tone="error">{loadError}</Message>}
             {stores.length === 0 ? !loadError && <EmptyState>No stores yet.</EmptyState> : (
               <List>
-                {stores.map((store) => (
+                {pagination.pageItems.map((store) => (
                   <ListItem key={store.id} className="catalog-item">
                     {editing?.id === store.id ? (
                       <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
@@ -237,6 +241,7 @@ export function StorePage() {
                 ))}
               </List>
             )}
+            {stores.length > 0 && <Pagination pagination={pagination} />}
           </>
         )}
         {notice && <Message tone={notice.tone}>{notice.text}</Message>}
@@ -281,8 +286,7 @@ export function StorePage() {
                         <span>{store.id}</span>
                       </div>
                       {storePurchases.length === 0 ? <EmptyState>No purchases recorded for this store.</EmptyState> : (
-                        <List>
-                          {storePurchases.map((purchase) => (
+                        <PagedList items={storePurchases} render={(purchase) => (
                             <ListItem className="purchase-entry" key={purchase.id}>
                               <strong>{purchase.id}</strong>
                               <span>Purchase date: {purchase.date}</span>
@@ -295,8 +299,7 @@ export function StorePage() {
                                 ))}
                               </ul>
                             </ListItem>
-                          ))}
-                        </List>
+                          )} />
                       )}
                     </section>
                   ))}

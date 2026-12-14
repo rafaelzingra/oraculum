@@ -21,7 +21,7 @@
 ## Phase 3: User Story 2 e 3 - Demais listas (Priority: P1)
 
 - [x] T005 [US2] **Catálogo e despensa**: paginação e buscas "Search products" e "Search pantry", combinadas com o filtro de status e ajuste da página após exclusão.
-- [ ] T006 [US3] **Compras, mercados e outras**: `PurchaseList` (compras e itens), `StorePage` (mercados e compras por mercado), `FamilyPage` (membros), `RecipesPage` e `BillReminderList`.
+- [x] T006 [US3] **Compras, mercados e outras**: `PurchaseList` (compras e itens), `StorePage` (mercados e compras por mercado), `FamilyPage` (membros), `RecipesPage` e `BillReminderList`.
 
 ## Phase 4: User Story 4 - Lista de compras (Priority: P1)
 
