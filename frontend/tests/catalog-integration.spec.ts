@@ -22,7 +22,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   const { product, store } = await setupFamily(page)
   await page.goto('/')
 
-  await openShopping(page)
+  await openShopping(page, 'Products')
   await page.getByRole('button', { name: `Edit Milk ${product.id}` }).click()
   await page.getByLabel('Edit product name').fill('Whole milk')
   await page.getByLabel('Edit product category').selectOption({ label: 'Dairy, Eggs & Deli' })
@@ -34,7 +34,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await expect(page.getByText('Used in 1 purchase and the shopping list. It cannot be deleted.')).toBeVisible()
 
   await page.reload()
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Whole milk')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Dairy, Eggs & Deli — litro')).toBeVisible()
   await openPantry(page)
@@ -56,7 +56,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   const unused = await (await page.request.post('/families/me/products',
     { data: { name: 'Unused', category: 'cleaning', unit: 'unidade' } })).json() as { id: string }
   await page.reload()
-  await openShopping(page)
+  await openShopping(page, 'Products')
   await page.getByRole('button', { name: `Delete Unused ${unused.id}` }).click()
   await page.getByRole('button', { name: `Confirm delete Unused ${unused.id}` }).click()
   await expect(page.getByText('Product deleted.')).toBeVisible()

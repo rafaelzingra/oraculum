@@ -62,7 +62,7 @@ async function setup(page: Page, items: Item[], options: { products?: Product[];
     return route.fulfill({ status: 201, json: created(body, products) })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles(qrImage)
   await expect(page.getByTestId('receipt-line')).toHaveCount(items.length)
   await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
