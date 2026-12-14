@@ -137,6 +137,15 @@ class GeminiDescriptionNormalizerTest {
     }
 
     @Test
+    void capitalizesTheFirstLetterOfTheSuggestedName() {
+        responseText = "[{\"i\":0,\"name\":\"coxa de frango\",\"category\":\"meat_seafood\"},"
+                + "{\"i\":1,\"name\":\"óleo de soja\",\"category\":\"pantry_staples\"}]";
+        var result = client().normalize(List.of("coxa temp sadia", "oleo liza"), List.of());
+        assertEquals(new DescriptionNormalizer.Normalized("Coxa de frango", "meat_seafood"), result.get("COXA TEMP SADIA"));
+        assertEquals(new DescriptionNormalizer.Normalized("Óleo de soja", "pantry_staples"), result.get("OLEO LIZA"));
+    }
+
+    @Test
     void returnsNothingForNonJsonAndNonOkStatuses() {
         responseText = "isto não é json";
         assertTrue(client().normalize(List.of("arroz"), List.of()).isEmpty());
