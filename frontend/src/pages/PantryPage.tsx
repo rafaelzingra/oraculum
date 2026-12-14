@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { adjustPantry, listPantry } from '../services/pantry'
 import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
-import { Button, EmptyState, Message } from '../components/Visual'
+import { Button, EmptyState, Field, Message } from '../components/Visual'
+import { Pagination } from '../components/Pagination'
+import { matchesQuery, usePagination } from '../pagination'
 
 type Filter = 'all' | 'running_low' | 'out_of_stock'
 
@@ -28,6 +30,7 @@ export function PantryPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
   const [adjusting, setAdjusting] = useState<string | null>(null)
   const [adjustError, setAdjustError] = useState<{ id: string; text: string } | null>(null)
   const active = useRef(false)
@@ -67,13 +70,15 @@ export function PantryPage() {
 
   const lowCount = items.filter((item) => item.status === 'running_low').length
   const outCount = items.filter((item) => item.status === 'out_of_stock').length
-  const visible = filter === 'all' ? items : items.filter((item) => item.status === filter)
+  const visible = items.filter((item) => (filter === 'all' || item.status === filter) && matchesQuery(item.name, query))
+  const searching = query.trim() !== ''
+  const pagination = usePagination<PantryItem, HTMLHeadingElement>(visible, `${filter}|${query}`)
 
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>Pantry</h1>
+          <h1 tabIndex={-1} ref={pagination.headingRef}>Pantry</h1>
           <p className="subtitle">What you probably have at home, estimated from your purchases.</p>
         </div>
       </div>
@@ -96,10 +101,11 @@ export function PantryPage() {
               </Button>
             ))}
           </div>
+          <Field label="Search pantry" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
           <p className="pantry-showing" role="status">Showing {visible.length} of {items.length} products</p>
-          {visible.length === 0 ? <EmptyState>No products in this status.</EmptyState> : (
+          {visible.length === 0 ? <EmptyState>{searching ? 'No items match.' : 'No products in this status.'}</EmptyState> : (
             <ul className="pantry-list">
-              {visible.map((item) => (
+              {pagination.pageItems.map((item) => (
                 <li key={item.productId} className="panel pantry-card">
                   <div className="pantry-card-head">
                     <strong>{item.name}</strong>
@@ -119,6 +125,7 @@ export function PantryPage() {
               ))}
             </ul>
           )}
+          <Pagination pagination={pagination} showTotal={searching || filter !== 'all'} />
         </>
       )}
     </>

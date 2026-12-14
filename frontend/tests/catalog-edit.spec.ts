@@ -52,7 +52,7 @@ test.describe('US1 — fix a product', () => {
   test('edits name, category and unit, and cancel keeps the product', async ({ page }) => {
     const state = await setup(page)
     await openShopping(page, 'Products')
-    await page.getByRole('button', { name: `Edit Milk ${milk.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
     await expect(page.getByLabel('Edit product name')).toHaveValue('Milk')
     await expect(page.getByLabel('Edit product category')).toHaveValue('other')
     await expect(page.getByLabel('Edit product unit')).toHaveValue('litro')
@@ -61,7 +61,7 @@ test.describe('US1 — fix a product', () => {
     await expect(productItem(page, 'Milk')).toContainText('Other — litro')
     expect(state.productPuts).toHaveLength(0)
 
-    await page.getByRole('button', { name: `Edit Milk ${milk.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
     await page.getByLabel('Edit product name').fill('  Whole milk ')
     await page.getByLabel('Edit product category').selectOption({ label: 'Dairy, Eggs & Deli' })
     await page.getByLabel('Edit product unit').selectOption('mililitro')

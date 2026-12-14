@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openPantry, openShopping } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
 
@@ -143,5 +143,102 @@ test.describe('US1 — grouped new product across pages', () => {
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Page 1 of 10')).toBeVisible()
     await expect(page.getByLabel('Receipt item 1 name for new product')).toBeFocused()
+  })
+})
+
+// ---- Mocks comuns das demais listas ----
+
+type Json = Record<string, unknown>
+type Mocks = {
+  products?: Json[]
+  stores?: Json[]
+  purchases?: Json[]
+  members?: Json[]
+  pantry?: Json[]
+  family?: Json
+}
+
+async function mockApp(page: Page, mocks: Mocks = {}) {
+  const state = { products: mocks.products ?? [], stores: mocks.stores ?? [], purchases: mocks.purchases ?? [], members: mocks.members ?? [] }
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
+  await page.route('**/families/me', (r) => r.fulfill({ json: mocks.family ?? { id: 'family', name: 'Family' } }))
+  await page.route('**/families/me/members', (r) => r.fulfill({ json: state.members }))
+  await page.route('**/families/me/products', (r) => r.fulfill({ json: state.products }))
+  await page.route('**/families/me/stores', (r) => r.fulfill({ json: state.stores }))
+  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: state.purchases }))
+  await page.route('**/families/me/pantry', (r) => r.fulfill({ json: mocks.pantry ?? [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/products/*', (r) => {
+    const id = r.request().url().split('/').pop()
+    state.products = state.products.filter((item) => item.id !== id)
+    return r.fulfill({ status: 204 })
+  })
+  await page.goto('/')
+  return state
+}
+
+const uuid = (kind: number, n: number) => `00000000-0000-4000-8${kind}00-${String(n).padStart(12, '0')}`
+
+// ---- Catálogo e despensa (T005) ----
+
+test.describe('US2 — catalog and pantry', () => {
+  const catalog = (count: number) => Array.from({ length: count }, (_, index) => ({
+    id: uuid(1, index + 1), name: `Produto ${String(index + 1).padStart(2, '0')}`, category: 'other', unit: 'unidade',
+  }))
+
+  test('catalog paginates, searches without accents and adjusts the page after deleting the last item', async ({ page }) => {
+    const products = catalog(41)
+    products[7] = { ...products[7], name: 'Pão de Forma' }
+    await mockApp(page, { products })
+    await openShopping(page, 'Products')
+    await expect(page.locator('#products').getByRole('listitem')).toHaveCount(20)
+    await expect(page.getByText('Page 1 of 3')).toBeVisible()
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await expect(page.getByText('Page 3 of 3')).toBeVisible()
+    await expect(page.locator('#products').getByRole('listitem')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Delete Produto 41, Other, unidade' }).click()
+    await page.getByRole('button', { name: 'Confirm delete Produto 41, Other, unidade' }).click()
+    await expect(page.getByText('Product deleted.')).toBeVisible()
+    await expect(page.getByText('Page 2 of 2')).toBeVisible()
+    await expect(page.locator('#products').getByRole('listitem')).toHaveCount(20)
+    await page.getByLabel('Search products').fill('PAO')
+    await expect(page.locator('#products').getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByText('1 item', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
+    await page.getByLabel('Search products').fill('zzz')
+    await expect(page.getByText('No items match.')).toBeVisible()
+  })
+
+  test('short catalog has no page buttons and no total', async ({ page }) => {
+    await mockApp(page, { products: catalog(3) })
+    await openShopping(page, 'Products')
+    await expect(page.locator('#products').getByRole('listitem')).toHaveCount(3)
+    await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0)
+    await expect(page.getByText('3 items', { exact: true })).toHaveCount(0)
+  })
+
+  test('pantry combines status filter and search with pages', async ({ page }) => {
+    const pantry = Array.from({ length: 45 }, (_, index) => ({
+      productId: uuid(2, index + 1), name: index % 2 === 0 ? `Café ${index + 1}` : `Arroz ${index + 1}`,
+      category: 'pantry_staples', unit: 'unidade', status: index % 3 === 0 ? 'running_low' : 'in_stock',
+      adjusted: false, lastPurchaseDate: '2026-12-01',
+    }))
+    await mockApp(page, { pantry })
+    await openPantry(page)
+    await expect(page.getByText('Showing 45 of 45 products')).toBeVisible()
+    await expect(page.getByText('Page 1 of 3')).toBeVisible()
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await page.getByLabel('Search pantry').fill('cafe')
+    await expect(page.getByText('Page 1 of 2')).toBeVisible()
+    await expect(page.getByText('Showing 23 of 45 products')).toBeVisible()
+    await page.getByRole('button', { name: 'Running low', exact: true }).first().click()
+    await expect(page.getByText(/Showing \d+ of 45 products/)).toBeVisible()
+    await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
+    await page.getByLabel('Search pantry').fill('zzz')
+    await expect(page.getByText('No items match.')).toBeVisible()
   })
 })
