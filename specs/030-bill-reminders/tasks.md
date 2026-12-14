@@ -11,7 +11,7 @@
 ## Phase 1: Backend (Priority: P1)
 
 - [x] T001 [US1] **Dados e criação**: migration `V7__bill_reminder.sql`, pacote `billreminder`, `POST` e `GET`, regras do `SecurityConfig` por método, validações e limite de 100 com trava da família ([Solutions, Dados e Contrato](solutions.md#dados-migration-v7__bill_remindersql)). Testes do Solutions, Validação: validações, 409, ordenação, rota sem cookie, métodos negados, concorrência no limite e isolamento entre famílias.
-- [ ] T002 [US3] **Alterar e excluir**: `PUT` e `DELETE` com 404 para conta de outra família. Testes de integração.
+- [x] T002 [US3] **Alterar e excluir**: `PUT` e `DELETE` com 404 para conta de outra família. Testes de integração.
 
 ## Phase 2: Frontend
 
