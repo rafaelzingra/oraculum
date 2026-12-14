@@ -20,3 +20,7 @@ Resposta do PM à rodada 1: os quatro achados foram aceitos e corrigidos em solu
 Status: PASS · etapa: solutions-plan-tasks · commit: (docs ainda sem commit, rodada 2)
 
 Os quatro achados da rodada 1 foram resolvidos e conferidos contra o código (`JwtAuthenticationFilter`, `SecurityConfig`, `app.frontend-url`). Sem achados novos. T010 depende de insumos do Rafael no Google Cloud (Calendar API, escopo `calendar.app.created`, redirect URI, `CALENDAR_TOKEN_KEY`); a pendência vai no PR.
+
+## 2026-12-13 · Rafael
+
+Configuração do Google feita no mesmo client OIDC da 005: Google Calendar API ativa, escopo `calendar.app.created` na tela de consentimento e redirect URI local `http://localhost:8080/families/me/calendar/callback` cadastrado. `CALENDAR_TOKEN_KEY` gerada (32 bytes, base64) e colocada no `.env` local, fora do git; `.env.example` criado só com o nome. Solutions ganhou a propriedade `google.calendar.redirect-uri` (`GOOGLE_CALENDAR_REDIRECT_URI`), separada do redirect do login. Ficam pendentes para a validação em produção (T010) o redirect URI de produção e a chave no Terraform/Lambda (023).

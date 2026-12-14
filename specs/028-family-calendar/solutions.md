@@ -19,6 +19,12 @@ Backend novo `calendar` (conexão, leitura e criação, falando com a Google Cal
 
 Implementação real com `RestTemplate` (como a 005), sem dependência nova: troca do código por tokens (`access_type=offline`, `prompt=consent`, escopo `https://www.googleapis.com/auth/calendar.app.created`), renovação do access token, `calendars.insert`, `acl.insert` (`writer`, `sendNotifications=true`), `events.list` (`singleEvents=true`, `orderBy=startTime`, `timeZone=America/Sao_Paulo`) e `events.insert` (`reminders`: popup 30 min). Os testes usam uma implementação simulada.
 
+### Configuração
+
+- `google.calendar.redirect-uri=${GOOGLE_CALENDAR_REDIRECT_URI:http://localhost:8080/families/me/calendar/callback}` em `application.properties`: redirect URI do consentimento do calendário, usado na URL de `connect` e na troca do código no `callback`. É separado do `google.oidc.redirect-uri` (`GOOGLE_OIDC_REDIRECT_URI`) do login da 005, mas usa o mesmo client OIDC (`GOOGLE_OIDC_CLIENT_ID` e `GOOGLE_OIDC_CLIENT_SECRET`). O valor local já está cadastrado no Google Cloud; em produção, o da 023.
+- `CALENDAR_TOKEN_KEY` (32 bytes em base64, Grill Q7): chave da cifra AES-GCM do refresh token. Sem ela, ou sem client id, `connect` responde 503 `CALENDAR_NOT_CONFIGURED`.
+- `compose.yaml` repassa ao `backend` `GOOGLE_CALENDAR_REDIRECT_URI` e `CALENDAR_TOKEN_KEY`, como já faz com as variáveis do Google; `.env.example` lista `CALENDAR_TOKEN_KEY` só pelo nome.
+
 ### Fluxo
 
 - **Conectar:** `GET /families/me/calendar/connect` devolve a URL de consentimento; o `state` é um token próprio de 10 minutos (Grill Q8), emitido por `JwtService` com claim `purpose=calendar-state`, usuário e família, e **sem** o `sub` de sessão. `parseToken` e o `JwtAuthenticationFilter` rejeitam tokens com essa finalidade (não autenticam), e o callback rejeita JWT de sessão (sem `purpose=calendar-state`) como `state`. O callback valida o `state`, troca o código, cria o calendário "Oraculum - <família>" e, **numa única transação**, faz upsert em `family_calendar` (novo `google_calendar_id`, `connected_by` e token), apaga os `family_calendar_share` da família e compartilha com os e-mails dos usuários da família (reconexão cria novo calendário; o antigo fica no Google, K3). Depois redireciona para `${app.frontend-url}/?calendarConnected=1#calendar` (ou `?calendarError=1#calendar`); o frontend lê e limpa o parâmetro.
