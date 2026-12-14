@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
+import { navigateHash, shoppingRoute } from '../shoppingRoute'
 
 type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'settings' | 'search' | 'notifications' | 'user' | 'menu' | 'chevron'
 
@@ -55,7 +56,7 @@ type ApplicationLayoutProps = {
 export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState(() => {
-    if (window.location.hash === '#shopping-list') return 'shopping'
+    if (shoppingRoute(window.location.hash)) return 'shopping'
     if (window.location.hash === '#pantry') return 'pantry'
     if (window.location.hash === '#markets') return 'markets'
     if (window.location.hash === '#insights') return 'insights'
@@ -66,7 +67,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
 
   useEffect(() => {
     function updateActiveSection() {
-      if (window.location.hash === '#shopping-list') setActiveSection('shopping')
+      if (shoppingRoute(window.location.hash)) setActiveSection('shopping')
       else if (window.location.hash === '#pantry') setActiveSection('pantry')
       else if (window.location.hash === '#markets') setActiveSection('markets')
       else if (window.location.hash === '#insights') setActiveSection('insights')
@@ -80,7 +81,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
   }, [])
 
   function navigateToView(view: 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar', hash: string) {
-    if (window.location.hash !== hash) window.history.pushState(null, '', hash)
+    navigateHash(hash)
     window.scrollTo(0, 0)
     setActiveSection(view)
     onNavigate(view)

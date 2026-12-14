@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US2 da [Spec](spec.md).
 
-- [ ] T001 [US2] **Endereços**: `shoppingRoute(hash)` e seu uso em `App.tsx` e `Layouts.tsx` (estado inicial, `hashchange` e item ativo), sem mudar as demais telas. Inclui `navigateHash` e o ajuste de `navigateToView` em `Layouts.tsx` para o clique em "Shopping" voltar ao menu ([Solutions, Endereços](solutions.md#endereços)). Testes unitários da função (menu, cada seção, desconhecido, não-Shopping).
+- [x] T001 [US2] **Endereços**: `shoppingRoute(hash)` e seu uso em `App.tsx` e `Layouts.tsx` (estado inicial, `hashchange` e item ativo), sem mudar as demais telas. Inclui `navigateHash` e o ajuste de `navigateToView` em `Layouts.tsx` para o clique em "Shopping" voltar ao menu ([Solutions, Endereços](solutions.md#endereços)). Testes unitários da função (menu, cada seção, desconhecido, não-Shopping).
 
 ## Phase 2: User Story 1 - Menu em grade (Priority: P1)
 
