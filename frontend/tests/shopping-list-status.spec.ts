@@ -33,7 +33,7 @@ test('changes status in both directions and removes only the list item', async (
   })
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   const needed = page.getByRole('region', { name: 'Needed items' })
   await expect(needed.getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Complete Milk' }).click()

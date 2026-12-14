@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openProductForm, openShopping } from './helpers'
 
 async function createFamily(page: Page, suffix: string) {
   const email = `product-${suffix}-${crypto.randomUUID()}@example.test`
@@ -8,24 +8,26 @@ async function createFamily(page: Page, suffix: string) {
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/families', { data: { name: `Family ${suffix}` } })).ok()).toBe(true)
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Products')
 }
 
 test('persists every unit and duplicates without sharing between families', async ({ page, browser, baseURL }) => {
   await createFamily(page, 'first')
   let created = 0
   for (const unit of ['unidade', 'grama', 'quilograma', 'mililitro', 'litro']) {
+    await openProductForm(page)
     await page.getByLabel('Product name').fill('Tea')
     await page.getByLabel('Product category').selectOption(unit === 'litro' ? 'beverages' : 'pantry_staples')
     await page.getByLabel('Product unit').selectOption(unit)
-    await page.getByRole('button', { name: 'Add product' }).click()
+    await page.getByRole('button', { name: 'Create product' }).click()
     await expect(page.getByText('Product created.')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(++created)
   }
+  await openProductForm(page)
   await page.getByLabel('Product name').fill('Tea')
   await page.getByLabel('Product category').selectOption('beverages')
   await page.getByLabel('Product unit').selectOption('litro')
-  await page.getByRole('button', { name: 'Add product' }).click()
+  await page.getByRole('button', { name: 'Create product' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(6)
   await page.reload()
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(6)
@@ -57,10 +59,11 @@ test('refreshes after a committed product response is lost without retrying or c
     expect(response.status()).toBe(201)
     await route.abort()
   })
+  await openProductForm(page)
   await page.getByLabel('Product name').fill('Lost response tea')
   await page.getByLabel('Product category').selectOption('beverages')
   await page.getByLabel('Product unit').selectOption('litro')
-  await page.getByRole('button', { name: 'Add product' }).click()
+  await page.getByRole('button', { name: 'Create product' }).click()
   await expect(page.getByText('Outcome unknown.', { exact: true })).toBeVisible()
   await expect(page.getByText('Lost response tea', { exact: true })).toBeVisible()
   await expect(page.getByText('Product created.')).toHaveCount(0)

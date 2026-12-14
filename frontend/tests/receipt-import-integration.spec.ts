@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { goToShoppingTile, openShopping } from './helpers'
 
 const accessKey = '35261212345678000195650010000001231123456784'
 
@@ -33,7 +33,7 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   } }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption('__create')
   await page.getByLabel('New store name').fill('Mercado Exemplo')
@@ -47,6 +47,7 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await page.getByRole('button', { name: 'Create product' }).click()
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  await goToShoppingTile(page, 'Purchase history')
   await expect(page.getByText(/2,000 unidade — R\$ 24,90/)).toBeVisible()
   await expect(page.getByText(/1,234 quilograma — R\$ 5,99/)).toBeVisible()
 
@@ -80,7 +81,7 @@ test('creates one product per repeated description and reuses a similar product'
   } }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
   const lines = page.getByTestId('receipt-line')
@@ -117,7 +118,7 @@ test('confirms unknown unit and unidentified description without editing', async
   } }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
   await expect(page.getByText('Category not identified')).toBeVisible()
@@ -142,7 +143,7 @@ test('confirms a draft already matched by barcode without a new product and reje
   await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: draft }))
   const importReceipt = async () => {
     await page.goto('/')
-    await openShopping(page)
+    await openShopping(page, 'Read receipt')
     await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
     await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
   }

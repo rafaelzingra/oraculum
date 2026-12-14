@@ -18,7 +18,7 @@ test('edits only the selected namesake, shows full identifiers and allows cancel
     return route.fulfill({ json: members[1] })
   })
 
-  await page.goto('/')
+  await page.goto('/#family')
   await expect(page.getByText(first, { exact: true })).toBeVisible()
   await expect(page.getByText(second, { exact: true })).toBeVisible()
   await page.getByRole('button', { name: `Edit Alex ${second}` }).click()

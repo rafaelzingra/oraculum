@@ -13,7 +13,7 @@ test('edits, cancels and validates the current family name', async ({ page }) =>
     }
     await route.fulfill({ json: { id: 'family-1', name } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
   await page.getByRole('button', { name: 'Edit family' }).click()
   await page.getByLabel('Edit family name').fill('Ignored')
   await page.getByRole('button', { name: 'Cancel family edit' }).click()

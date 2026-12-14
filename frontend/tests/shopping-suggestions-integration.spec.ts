@@ -31,7 +31,7 @@ async function familyWithOldPurchases(page: Page, prefix: string) {
 test('shows the suggestion from real purchases and keeps it on the list', async ({ page }) => {
   const { rice } = await familyWithOldPurchases(page, 'keep')
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   const section = page.getByRole('region', { name: 'Suggested items' })
   await expect(section.getByRole('listitem')).toHaveCount(2)
   await expect(section.getByRole('listitem').filter({ hasText: 'Rice' })).toContainText('Out of stock')
@@ -46,14 +46,14 @@ test('shows the suggestion from real purchases and keeps it on the list', async 
 test('removes a suggestion and keeps it hidden after reloading', async ({ page }) => {
   await familyWithOldPurchases(page, 'remove')
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   const section = page.getByRole('region', { name: 'Suggested items' })
   await page.getByRole('button', { name: 'Remove Beans from suggestions' }).click()
   await expect(page.getByText('Suggestion removed.')).toBeVisible()
   await expect(section.getByRole('listitem')).toHaveCount(1)
 
   await page.reload()
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   await expect(section.getByRole('listitem')).toHaveCount(1)
   await expect(section).not.toContainText('Beans')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

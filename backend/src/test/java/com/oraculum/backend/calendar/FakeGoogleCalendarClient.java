@@ -2,8 +2,12 @@ package com.oraculum.backend.calendar;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Google simulado dos testes: grava as chamadas e devolve o que o teste configurar. */
@@ -19,7 +23,14 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
     public boolean refreshInvalidGrant;
     public boolean listFails;
     public boolean insertFails;
+    /** E-mails cujo compartilhamento falha de forma temporária (503). */
     public List<String> failShareFor = new ArrayList<>();
+    /** Falha definitiva por e-mail, com status e motivo do Google. */
+    public Map<String, GoogleCalendarException> shareErrors = new HashMap<>();
+    /** Simula token sem {@code calendar.acls}: todo {@code acl.insert} dá 403 insufficientPermissions. */
+    public boolean shareScopeMissing;
+    /** Calendários que o token enxerga ({@code calendars.get}); os criados entram aqui. */
+    public final Set<String> visibleCalendars = ConcurrentHashMap.newKeySet();
     public String lastCalendarId;
     public LocalDate lastFrom;
     public LocalDate lastTo;
@@ -35,6 +46,9 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         listFails = false;
         insertFails = false;
         failShareFor = new ArrayList<>();
+        shareErrors = new HashMap<>();
+        shareScopeMissing = false;
+        visibleCalendars.clear();
         lastCalendarId = null;
         lastFrom = null;
         lastTo = null;
@@ -76,14 +90,28 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
     public String createCalendar(String accessToken, String name) {
         calls.add("createCalendar");
         createdCalendarNames.add(name);
-        return "cal-" + UUID.randomUUID();
+        String id = "cal-" + UUID.randomUUID();
+        visibleCalendars.add(id);
+        return id;
+    }
+
+    @Override
+    public boolean calendarExists(String accessToken, String calendarId) {
+        calls.add("calendars.get");
+        return visibleCalendars.contains(calendarId);
     }
 
     @Override
     public void shareCalendar(String accessToken, String calendarId, String email) {
         calls.add("share");
+        if (shareScopeMissing) {
+            throw new GoogleCalendarException("falha", false, 403, "insufficientPermissions");
+        }
         if (failShareFor.contains(email)) {
-            throw new GoogleCalendarException("falha", false);
+            throw new GoogleCalendarException("falha", false, 503, "backendError");
+        }
+        if (shareErrors.containsKey(email)) {
+            throw shareErrors.get(email);
         }
         sharedEmails.add(email);
     }
