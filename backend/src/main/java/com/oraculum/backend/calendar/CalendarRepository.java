@@ -1,6 +1,8 @@
 package com.oraculum.backend.calendar;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,27 +33,37 @@ public class CalendarRepository {
                 familyId).stream().findFirst();
     }
 
-    public List<String> familyEmails(UUID familyId) {
+    /** E-mails dos usuários da família, menos o de quem conectou (dono do calendário no Google). */
+    public List<String> familyEmailsExcept(UUID familyId, UUID connectedBy) {
         return jdbc.queryForList("""
                 SELECT u.email FROM app_user u JOIN user_family uf ON uf.user_id = u.id
-                WHERE uf.family_id = ? ORDER BY u.email
-                """, String.class, familyId);
+                WHERE uf.family_id = ? AND u.id <> ? ORDER BY u.email
+                """, String.class, familyId, connectedBy);
     }
 
-    public List<String> sharedEmails(UUID familyId) {
-        return jdbc.queryForList("SELECT email FROM family_calendar_share WHERE family_id = ?", String.class,
-                familyId);
+    /** Tentativas já resolvidas: e-mail para {@code null} (compartilhado) ou o motivo da falha definitiva. */
+    public Map<String, String> shares(UUID familyId) {
+        Map<String, String> shares = new LinkedHashMap<>();
+        jdbc.query("SELECT email, failure FROM family_calendar_share WHERE family_id = ? ORDER BY email",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> shares.put(rs.getString("email"),
+                        rs.getString("failure")), familyId);
+        return shares;
     }
 
-    public void addShare(UUID familyId, String email) {
-        jdbc.update("INSERT INTO family_calendar_share (family_id, email) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                familyId, email);
+    public void recordShare(UUID familyId, String email, String failure) {
+        jdbc.update("""
+                INSERT INTO family_calendar_share (family_id, email, failure) VALUES (?, ?, ?)
+                ON CONFLICT (family_id, email) DO UPDATE SET failure = EXCLUDED.failure, shared_at = now()
+                """, familyId, email, failure);
     }
 
-    /** Upsert do vínculo, limpeza dos compartilhamentos antigos e gravação dos novos, numa única transação. */
+    /**
+     * Upsert do vínculo, limpeza dos compartilhamentos antigos e gravação dos resolvidos ({@code null} = compartilhado,
+     * senão o motivo da falha definitiva), numa única transação.
+     */
     @Transactional
     public void replaceConnection(UUID familyId, String calendarId, UUID connectedBy, String refreshTokenEnc,
-                                  List<String> sharedEmails) {
+                                  Map<String, String> shares) {
         jdbc.update("""
                 INSERT INTO family_calendar (family_id, google_calendar_id, connected_by, refresh_token_enc)
                 VALUES (?, ?, ?, ?)
@@ -60,9 +72,7 @@ public class CalendarRepository {
                     created_at = now()
                 """, familyId, calendarId, connectedBy, refreshTokenEnc);
         jdbc.update("DELETE FROM family_calendar_share WHERE family_id = ?", familyId);
-        for (String email : sharedEmails) {
-            addShare(familyId, email);
-        }
+        shares.forEach((email, failure) -> recordShare(familyId, email, failure));
     }
 
     public void clearToken(UUID familyId) {

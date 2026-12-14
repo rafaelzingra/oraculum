@@ -3,6 +3,7 @@ import type { Page, Route } from '@playwright/test'
 export type MockEvent = { id: string; title: string; allDay: boolean; start: string; end: string }
 export type MockStatus = {
   connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
+  sharePermissionMissing?: boolean
 }
 
 export const connected: MockStatus = {
