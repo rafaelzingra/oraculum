@@ -3,6 +3,7 @@ package com.oraculum.backend.receipt;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -19,9 +20,16 @@ import org.springframework.stereotype.Service;
 public class ReceiptImportService {
     public record ProductDraft(String id, String name, String category, String unit) {}
 
-    /** {@code matchSource}: "description", "gtin" ou "similarity"; nulo quando não há produto sugerido. */
+    /** Sugestão de nome genérico e categoria da IA para item sem produto (Feature 037). */
+    public record AiSuggestion(String name, String category) {}
+
+    /**
+     * {@code matchSource}: "description", "gtin", "similarity" ou "ai"; nulo quando não há produto sugerido.
+     * {@code aiSuggestion} só vem preenchida quando não há produto sugerido.
+     */
     public record ItemDraft(String description, String quantity, String unit, String unitPrice,
-                            ProductDraft suggestedProduct, String gtin, String matchSource) {}
+                            ProductDraft suggestedProduct, String gtin, String matchSource,
+                            AiSuggestion aiSuggestion) {}
 
     public record Draft(String accessKey, String issueDate, String issuerName, boolean alreadyImported,
                         List<ItemDraft> items) {}
@@ -32,16 +40,18 @@ public class ReceiptImportService {
     private final ReceiptMappingRepository mappings;
     private final PurchaseRepository purchases;
     private final ProductRepository products;
+    private final DescriptionNormalizer normalizer;
 
     public ReceiptImportService(FamilyRepository families, SefazClient sefaz, SefazSpReceiptParser parser,
                                 ReceiptMappingRepository mappings, PurchaseRepository purchases,
-                                ProductRepository products) {
+                                ProductRepository products, DescriptionNormalizer normalizer) {
         this.families = families;
         this.sefaz = sefaz;
         this.parser = parser;
         this.mappings = mappings;
         this.purchases = purchases;
         this.products = products;
+        this.normalizer = normalizer;
     }
 
     public Draft draft(UUID user, String qrText) {
@@ -62,7 +72,9 @@ public class ReceiptImportService {
         }
         var byGtin = mappings.findSuggestionsByGtin(family, gtinSet);
         List<Product> familyProducts = products.findByFamilyId(family);
-        List<ItemDraft> items = new ArrayList<>();
+        List<ReceiptMappingRepository.SuggestedProduct> found = new ArrayList<>();
+        List<String> sources = new ArrayList<>();
+        Set<String> pending = new LinkedHashSet<>();
         for (int i = 0; i < receipt.items().size(); i++) {
             var item = receipt.items().get(i);
             String gtin = gtins.get(i).orElse(null);
@@ -75,17 +87,57 @@ public class ReceiptImportService {
             if (suggestion == null) {
                 var similar = ProductMatcher.match(item.description(), familyProducts);
                 if (similar.isPresent()) {
-                    var found = similar.get();
-                    suggestion = new ReceiptMappingRepository.SuggestedProduct(found.id(), found.name(),
-                            found.category(), found.unit());
+                    var match = similar.get();
+                    suggestion = new ReceiptMappingRepository.SuggestedProduct(match.id(), match.name(),
+                            match.category(), match.unit());
                     source = "similarity";
+                }
+            }
+            found.add(suggestion);
+            sources.add(source);
+            if (suggestion == null) pending.add(ReceiptDescription.normalize(item.description()));
+        }
+        var ai = pending.isEmpty() ? Map.<String, DescriptionNormalizer.Normalized>of()
+                : normalize(List.copyOf(pending), familyProducts);
+        List<ItemDraft> items = new ArrayList<>();
+        for (int i = 0; i < receipt.items().size(); i++) {
+            var item = receipt.items().get(i);
+            var suggestion = found.get(i);
+            String source = sources.get(i);
+            AiSuggestion aiSuggestion = null;
+            if (suggestion == null) {
+                var normalized = ai.get(ReceiptDescription.normalize(item.description()));
+                if (normalized != null) {
+                    String key = NameKey.of(normalized.name());
+                    var existing = familyProducts.stream().filter(product -> NameKey.of(product.name()).equals(key))
+                            .findFirst();
+                    if (existing.isPresent()) {
+                        var product = existing.get();
+                        suggestion = new ReceiptMappingRepository.SuggestedProduct(product.id(), product.name(),
+                                product.category(), product.unit());
+                        source = "ai";
+                    } else {
+                        aiSuggestion = new AiSuggestion(normalized.name(), normalized.category());
+                    }
                 }
             }
             items.add(new ItemDraft(item.description(), item.quantity(), item.unit(), item.unitPrice(),
                     suggestion == null ? null : new ProductDraft(suggestion.id().toString(), suggestion.name(),
-                            suggestion.category(), suggestion.unit()), gtin, source));
+                            suggestion.category(), suggestion.unit()), gtins.get(i).orElse(null), source,
+                    aiSuggestion));
         }
         return new Draft(qr.accessKey(), receipt.issueDate().toString(), receipt.issuerName(),
                 purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items));
+    }
+
+    /** A IA nunca derruba o rascunho: qualquer falha vira "sem sugestão". */
+    private Map<String, DescriptionNormalizer.Normalized> normalize(List<String> descriptions,
+                                                                    List<Product> familyProducts) {
+        try {
+            var result = normalizer.normalize(descriptions, familyProducts);
+            return result == null ? Map.of() : result;
+        } catch (RuntimeException exception) {
+            return Map.of();
+        }
     }
 }

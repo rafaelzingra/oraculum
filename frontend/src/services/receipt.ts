@@ -1,5 +1,5 @@
-import { isProductUnit, type Product, type ProductUnit } from '../types/product'
-import type { ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
+import { isProductCategory, isProductUnit, type Product, type ProductUnit } from '../types/product'
+import type { AiSuggestion, ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
 import { sessionStatus } from './auth'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -90,7 +90,16 @@ function isSuggestedProduct(value: unknown): value is Product | null {
     && typeof value.unit === 'string' && isProductUnit(value.unit))
 }
 
-const matchSources: readonly string[] = ['description', 'gtin', 'similarity']
+const matchSources: readonly string[] = ['description', 'gtin', 'similarity', 'ai']
+
+/** Feature 037: nome de 2 a 50 caracteres sem espaços nas pontas e categoria da lista (exceto "other") ou nula. */
+function isAiSuggestion(value: unknown): value is AiSuggestion | null {
+  if (value === null) return true
+  if (!record(value) || typeof value.name !== 'string' || value.name !== value.name.trim()) return false
+  const length = [...value.name].length
+  if (length < 2 || length > 50) return false
+  return value.category === null || (typeof value.category === 'string' && value.category !== 'other' && isProductCategory(value.category))
+}
 
 /** Campos da 036 ausentes valem nulo; valores fora do contrato invalidam o rascunho. */
 function isDraftItem(value: unknown): value is ReceiptDraftItem {
@@ -102,8 +111,11 @@ function isDraftItem(value: unknown): value is ReceiptDraftItem {
   if (gtin !== null && (typeof gtin !== 'string' || !/^[0-9]{14}$/.test(gtin))) return false
   if (source !== null && (typeof source !== 'string' || !matchSources.includes(source))) return false
   if (source !== null && value.suggestedProduct === null) return false
+  const ai = value.aiSuggestion ?? null
+  if (!isAiSuggestion(ai) || (ai !== null && value.suggestedProduct !== null)) return false
   value.gtin = gtin
   value.matchSource = source
+  value.aiSuggestion = ai
   return true
 }
 
