@@ -25,3 +25,9 @@ Achado 1 da rodada 1 corrigido: SC-005 em `spec.md`, `solutions.md` e `tasks.md`
 Status: PASS · etapa: implementacao · commit: 1faf66c
 
 Código cobre todos os critérios da US1 e da US2 e as tasks T001 a T006; o código bate com o `solutions.md`. Sem vazamento entre famílias (só serviços existentes; `DashboardPage` com `key={family.id}`). Sem dependência nova, segredo, gate desligado ou teste pulado. Ressalva: o revisor não rodou o Playwright (exige Docker), revisão só de leitura; o dev informou gates verdes (lint, build, backend 271, Playwright 180).
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 0ce1793
+
+Rodada 2, após o merge da develop (bc9ebd9: 038, 030 e fix da 028). `viewFromHash` reconhece as seções de Shopping via `shoppingRoute` e a lateral navega por `navigateHash`: o toque em Shopping volta ao menu e `aria-current` fica certo, sem render duplo. Dashboard sem família cai em Family; as contas da 030 não entram nem conflitam com a 031. Código confere com spec e Solutions. Sem achados. Observação sem ação: `DashboardPage.tsx` tem um `navigate` local que repete o `navigateHash`.
