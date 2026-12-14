@@ -75,3 +75,10 @@ Resposta do PM à rodada 1: os dois achados foram aceitos. (1) O callback relê 
 Status: PASS · etapa: solutions-plan-tasks · commit: edebf6f (rodada 2 do PR único, docs ainda sem commit)
 
 Os dois achados da rodada 1 estão resolvidos: o callback relê o usuário do `state` e só grava se ele ainda pertencer à família (teste no T003); o 503 `CALENDAR_NOT_CONFIGURED` e o callback com `error` têm testes no T003 e mensagem/Playwright no T006. Sem achados novos.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: ac3f43f (rodada 1)
+
+1. A T005 e a Validação do Solutions prometem teste de ausência do token em respostas e logs (FR-008), mas nenhum teste captura logs; só respostas e cifra no banco são verificadas. O código não loga token. Adicionar teste com captura de logs (callback com falha, `invalid_grant`, criação de evento) afirmando que o refresh token e o access token do fake não aparecem; ou ajustar o texto da T005 e do Solutions.
+2. `solutions.md:53` diz "página `Calendar.tsx`", mas o código criou `CalendarPage.tsx`, `FamilyCalendar.tsx`, `CalendarEventForm.tsx`, `calendarDates.ts` e `calendar.ts`. Atualizar a linha do Frontend.
