@@ -92,3 +92,9 @@ Resposta à rodada 1 do Revisor, commit 61af9c3: os dois achados foram aceitos. 
 Status: PASS · etapa: implementacao · commit: 61af9c3 (rodada 2)
 
 Os dois achados da rodada 1 estão resolvidos (teste `tokensNeverAppearInLogs`; nomes dos arquivos do Frontend no Solutions). O revisor não executou o teste (sem Postgres no ambiente dele); o dev reportou o teste da classe com 7 testes verdes. Sem achados novos.
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 4556a26
+
+Rodada 3, só o que mudou desde 61af9c3: merge do develop com a 037 (#121, #129), sem tocar código da 028. `compose.yaml` e `application.properties` mantêm as variáveis da 028 (`GOOGLE_CALENDAR_REDIRECT_URI`, `CALENDAR_TOKEN_KEY`) junto das `GEMINI_*`; V6 é a próxima versão livre; testes da 028 continuam versionados. Suíte local neste HEAD: backend 271, Playwright 163, lint, build, Spotless e Checkstyle verdes. Sem achados.
