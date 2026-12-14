@@ -12,9 +12,9 @@
 
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
-- [ ] T001 [US1] **Dados e cifra**: tabelas na migration `backend/src/main/resources/db/migration/V6__family_calendar.sql`, serviço de cifra AES-GCM com `CALENDAR_TOKEN_KEY` e propriedades em `application.properties` ([Solutions, Dados](solutions.md#dados-migration-v6__family_calendarsql)); emissão do `state` com `purpose=calendar-state` em `JwtService` e rejeição dessa finalidade em `parseToken` e no `JwtAuthenticationFilter`. Testes unitários, incluindo `state` rejeitado como sessão e JWT de sessão rejeitado como `state`.
+- [ ] T001 [US1] **Dados e cifra**: tabelas na migration `backend/src/main/resources/db/migration/V6__family_calendar.sql`, serviço de cifra AES-GCM com `CALENDAR_TOKEN_KEY` e propriedades em `application.properties`; repasse de `GOOGLE_CALENDAR_REDIRECT_URI` e `CALENDAR_TOKEN_KEY` no `compose.yaml` e conferência de que `.env.example` lista só o nome da variável ([Solutions, Dados](solutions.md#dados-migration-v6__family_calendarsql)); emissão do `state` com `purpose=calendar-state` em `JwtService` e rejeição dessa finalidade em `parseToken` e no `JwtAuthenticationFilter`. Testes unitários, incluindo `state` rejeitado como sessão e JWT de sessão rejeitado como `state`.
 - [ ] T002 [US1] **Cliente Google** (`GoogleCalendarClient` e implementação real com `RestTemplate`) e implementação simulada para testes ([Solutions, Google](solutions.md#google-googlecalendarclient-interface)).
-- [ ] T003 [US1] **Conexão**: `GET /calendar`, `connect`, `callback`, `DELETE`, `state` próprio (`purpose=calendar-state`), regras do `SecurityConfig` (callback `permitAll`, demais `authenticated()`), reconexão com upsert e limpeza dos compartilhamentos, e compartilhamento inclusive tardio e `notShared` ([Solutions, Fluxo e Contrato](solutions.md#fluxo)). Testes de integração do Solutions, Validação: 401 sem cookie, callback sem `state` válido, JWT de sessão como `state` e reconexão.
+- [ ] T003 [US1] **Conexão**: `GET /calendar`, `connect`, `callback`, `DELETE`, `state` próprio (`purpose=calendar-state`), regras do `SecurityConfig` (callback `permitAll`, demais `authenticated()`), reconexão com upsert e limpeza dos compartilhamentos, estado `reconnectRequired` (token nulo), e compartilhamento inclusive tardio e `notShared` ([Solutions, Fluxo e Contrato](solutions.md#fluxo)). Testes de integração do Solutions, Validação: 401 sem cookie, callback sem `state` válido, JWT de sessão como `state`, reconexão e `reconnectRequired` em `GET /calendar`.
 
 ## Phase 2: User Stories 2 e 3 - Ver e criar (Priority: P1)
 
@@ -30,8 +30,7 @@
 ## Phase 4: Fechamento
 
 - [ ] T009 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes.
-- [ ] T010 **Validação real** com Google (conectar, criar evento, conferir em dois usuários), só depois dos insumos do Rafael. Sem eles, registrar a pendência no PR.
-- [ ] T011 **Status**: marcar a 028 como concluída em `docs/product-vision.md` (tabela de status) ao final do PR de implementação.
+- [ ] T010 **Validação real** com Google (conectar, criar evento, conferir em dois usuários), só depois dos insumos do Rafael. Sem eles, registrar a pendência no PR. Verifica SC-002 e o tempo do SC-003 ([Spec](spec.md)).
 
 ## Dependências
 
