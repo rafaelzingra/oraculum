@@ -116,3 +116,17 @@ export async function createCalendarEvent(event: NewCalendarEvent): Promise<Crea
   }
   return failure
 }
+
+export type DeleteResult = { ok: true } | { ok: false; message: string; reconnectRequired?: boolean }
+
+export async function deleteCalendarEvent(id: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`/families/me/calendar/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    if (response.ok) return { ok: true }
+    if (response.status === 401 || response.status === 403) return signIn
+    if (response.status === 409) return { ok: false, message: 'Reconnect Google Calendar.', reconnectRequired: true }
+  } catch {
+    // Cai na falha genérica abaixo.
+  }
+  return { ok: false, message: 'Could not delete the event. Try again.' }
+}

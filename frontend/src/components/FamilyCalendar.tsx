@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents } from '../services/calendar'
 import {
-  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames, timeLabel,
+  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames,
 } from '../services/calendarDates'
 import type { BillReminder, CalendarEvent } from '../types/calendar'
 import { BillReminderForm } from './BillReminderForm'
 import { BillReminderList } from './BillReminderList'
 import { CalendarEventForm } from './CalendarEventForm'
+import { CalendarEventItem } from './CalendarEventItem'
 import { Button, EmptyState, Message } from './Visual'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -122,6 +123,11 @@ export function FamilyCalendar({ onReconnect }: Props) {
     setForm(null)
   }
 
+  function eventGone(id: string) {
+    setByMonth((current) => Object.fromEntries(Object.entries(current)
+      .map(([key, list]) => [key, list.filter((item) => item.id !== id)])))
+  }
+
   function retry() {
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== from)))
   }
@@ -191,10 +197,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
               </li>
             ))}
             {dayEvents.map((event) => (
-              <li key={event.id} className="calendar-event">
-                <strong>{event.title}</strong>
-                <span>{timeLabel(event)}</span>
-              </li>
+              <CalendarEventItem key={event.id} event={event} onDeleted={eventGone} onReconnect={onReconnect} />
             ))}
           </ul>
         )}

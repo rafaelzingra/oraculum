@@ -13,7 +13,7 @@
 **Independent Test**: conforme a US1 da [Spec](spec.md).
 
 - [x] T001 [US1] **Backend**: `deleteEvent` no `GoogleCalendarClient`, `GoogleCalendarRestClient` (404/410 como sucesso, `sendUpdates=none`) e fake de teste; `CalendarService.deleteEvent` e `DELETE /families/me/calendar/events/{eventId}` com validação do `eventId` ([Solutions, Contrato e Backend](solutions.md#contrato-de-api)). Testes de integração e do client REST conforme a Validação.
-- [ ] T002 [US1] **Serviço e tela**: `deleteCalendarEvent` em `services/calendar.ts` e "Delete" com confirmação inline no painel do dia, removendo o evento de todos os meses carregados sem reler ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T002 [US1] **Serviço e tela**: `deleteCalendarEvent` em `services/calendar.ts` e "Delete" com confirmação inline no painel do dia, removendo o evento de todos os meses carregados sem reler ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 2: User Story 2 - Falhas claras (Priority: P2)
 
