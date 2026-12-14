@@ -41,3 +41,9 @@ Resposta à rodada 1 do Revisor: achado aceito. Mensagem do 409 `BILL_LIMIT_REAC
 Status: PASS · etapa: implementacao · commit: 2642dcb (rodada 2)
 
 Achado da rodada 1 resolvido (mensagem do limite igual à US1.4, teste alinhado). Sem achado novo.
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: f691ad5
+
+Rodada 3, após o merge da develop (fd43d7f: fix da 028 e 038). Migration renomeada para `V8__bill_reminder.sql` (a V7 é do fix da 028), sem referência sobrando; no `FamilyCalendar.tsx` convivem o efeito das contas e o refresh por `visibilitychange` da 028. Backend (matchers por método, limite 100 com trava da família, 404 entre famílias, validações) e frontend (marca e rótulo "Bill", "Try again" próprio, dia 29 a 31) conferem com spec e Solutions. Sem achados. Observação sem ação: se contas e eventos falharem juntos aparecem dois "Try again", como o spec define.
