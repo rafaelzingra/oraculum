@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 
 export type MockEvent = { id: string; title: string; allDay: boolean; start: string; end: string }
+export type MockBill = { id: string; name: string; dueDay: number }
 export type MockStatus = {
   connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
   sharePermissionMissing?: boolean
@@ -20,6 +21,10 @@ export type CalendarMock = {
   deletes: number
   posts: unknown[]
   status: MockStatus
+  billListRequests: number
+  billPosts: Record<string, unknown>[]
+  billPuts: { id: string; body: Record<string, unknown> }[]
+  billDeletes: string[]
 }
 
 type Options = {
@@ -28,6 +33,9 @@ type Options = {
   events?: Record<string, MockEvent[]>
   onEvents?: (route: Route, count: number) => Promise<void> | void
   onConnect?: (route: Route) => Promise<void> | void
+  bills?: MockBill[]
+  /** Substitui a resposta de qualquer chamada de contas; recebe o método e o id (se houver). */
+  onBills?: (route: Route, method: string, id: string | null) => Promise<void> | void
   onPost?: (route: Route, body: Record<string, unknown>) => Promise<void> | void
 }
 
@@ -37,6 +45,7 @@ export const TODAY = new Date('2026-12-13T12:00:00')
 export async function setupCalendar(page: Page, options: Options = {}): Promise<CalendarMock> {
   const mock: CalendarMock = {
     eventRequests: [], connectRequests: 0, deletes: 0, posts: [], status: options.status ?? connected,
+    billListRequests: 0, billPosts: [], billPuts: [], billDeletes: [],
   }
   await page.clock.setFixedTime(TODAY)
   await page.setViewportSize({ width: 360, height: 740 })
@@ -64,6 +73,27 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     mock.connectRequests += 1
     if (options.onConnect) return options.onConnect(r)
     return r.fulfill({ json: { url: GOOGLE_URL } })
+  })
+  const bills = [...(options.bills ?? [])]
+  await page.route('**/families/me/bill-reminders**', (r) => {
+    const method = r.request().method()
+    const id = new URL(r.request().url()).pathname.split('/')[4] ?? null
+    if (method === 'GET') mock.billListRequests += 1
+    if (method === 'POST') mock.billPosts.push(r.request().postDataJSON() as Record<string, unknown>)
+    if (method === 'PUT') mock.billPuts.push({ id: id ?? '', body: r.request().postDataJSON() as Record<string, unknown> })
+    if (method === 'DELETE') mock.billDeletes.push(id ?? '')
+    if (options.onBills) return options.onBills(r, method, id)
+    if (method === 'POST') {
+      const bill = { id: `bill-${bills.length + 1}-new`, ...(r.request().postDataJSON() as Omit<MockBill, 'id'>) }
+      bills.push(bill)
+      return r.fulfill({ status: 201, json: bill })
+    }
+    if (method === 'PUT') {
+      const bill = { id: id ?? '', ...(r.request().postDataJSON() as Omit<MockBill, 'id'>) }
+      return r.fulfill({ json: bill })
+    }
+    if (method === 'DELETE') return r.fulfill({ status: 204 })
+    return r.fulfill({ json: bills })
   })
   await page.route('**/families/me/calendar/events**', (r) => {
     if (r.request().method() === 'POST') {

@@ -259,6 +259,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
 | 028 | Family Calendar | ✅ Concluída | PR #128. |
+| 030 | Bill Reminders | ✅ Concluída | PR #136. |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
 | 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |

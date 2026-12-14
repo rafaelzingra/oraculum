@@ -38,6 +38,11 @@ public class SecurityConfig {
                                 "/families/me/purchases/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*",
                                 "/families/me/purchases/*").authenticated()
+                        // Feature 030: matchers por método; qualquer outro método ou subcaminho cai no denyAll.
+                        .requestMatchers(HttpMethod.GET, "/families/me/bill-reminders").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/families/me/bill-reminders").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/families/me/bill-reminders/*").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/families/me/bill-reminders/*").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(handling -> handling
                 .defaultAuthenticationEntryPointFor(

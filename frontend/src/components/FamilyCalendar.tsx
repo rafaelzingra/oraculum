@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents } from '../services/calendar'
 import {
-  addDays, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames, timeLabel,
+  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames, timeLabel,
 } from '../services/calendarDates'
-import type { CalendarEvent } from '../types/calendar'
+import type { BillReminder, CalendarEvent } from '../types/calendar'
+import { BillReminderForm } from './BillReminderForm'
+import { BillReminderList } from './BillReminderList'
 import { CalendarEventForm } from './CalendarEventForm'
 import { Button, EmptyState, Message } from './Visual'
 
@@ -11,6 +14,10 @@ const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const GRID_DAYS = 42
 
 type Props = { onReconnect: () => void }
+type FormState = { kind: 'event' } | { kind: 'bill'; bill?: BillReminder } | null
+
+const sortBills = (bills: BillReminder[]) =>
+  [...bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name))
 
 /** Mês e dia do calendário da família. Os eventos vêm do Google a cada mês exibido e não são guardados no app. */
 export function FamilyCalendar({ onReconnect }: Props) {
@@ -19,7 +26,10 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const [selected, setSelected] = useState(today)
   const [byMonth, setByMonth] = useState<Record<string, CalendarEvent[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [formOpen, setFormOpen] = useState(false)
+  const [form, setForm] = useState<FormState>(null)
+  const [bills, setBills] = useState<BillReminder[] | null>(null)
+  const [billsError, setBillsError] = useState<string | null>(null)
+  const [billsAttempt, setBillsAttempt] = useState(0)
   const inflight = useRef(new Set<string>())
 
   const from = gridStart(view.year, view.month)
@@ -37,6 +47,19 @@ export function FamilyCalendar({ onReconnect }: Props) {
       else setErrors((current) => ({ ...current, [from]: 'Could not load events. Try again.' }))
     })
   }, [from, byMonth, errors, onReconnect])
+
+  // A lista de contas é lida uma vez ao abrir a tela (e de novo só em "Try again"); trocar de mês não a relê.
+  useEffect(() => {
+    let active = true
+    void listBillReminders().then((result) => {
+      if (!active) return
+      if (result.ok) {
+        setBills(result.bills)
+        setBillsError(null)
+      } else setBillsError(result.message)
+    })
+    return () => { active = false }
+  }, [billsAttempt])
 
   // Eventos criados ou movidos direto no Google aparecem ao voltar para o app: relê o mês exibido e descarta os
   // outros meses guardados, sem esvaziar a tela enquanto a nova leitura não chega.
@@ -59,8 +82,24 @@ export function FamilyCalendar({ onReconnect }: Props) {
   }, [onReconnect])
 
   const byDay = useMemo(() => groupByDay(events ?? []), [events])
-  const days = Array.from({ length: GRID_DAYS }, (_, index) => addDays(from, index))
+  const days = useMemo(() => Array.from({ length: GRID_DAYS }, (_, index) => addDays(from, index)), [from])
+  const billDays = useMemo(() => billsByDay(days, bills ?? []), [days, bills])
   const dayEvents = byDay.get(selected) ?? []
+  const dayBills = billDays.get(selected) ?? []
+
+  function billSaved(bill: BillReminder) {
+    setBills((current) => sortBills([...(current ?? []).filter((item) => item.id !== bill.id), bill]))
+    setForm(null)
+  }
+
+  function billGone(id: string) {
+    setBills((current) => (current ? current.filter((item) => item.id !== id) : current))
+  }
+
+  function retryBills() {
+    setBillsError(null)
+    setBillsAttempt((current) => current + 1)
+  }
 
   function showMonth(year: number, month: number, day?: string) {
     const normalized = new Date(Date.UTC(year, month, 1))
@@ -80,7 +119,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
     setSelected(created[0])
     const [year, month] = created[0].split('-').map(Number)
     setView({ year, month: month - 1 })
-    setFormOpen(false)
+    setForm(null)
   }
 
   function retry() {
@@ -103,16 +142,22 @@ export function FamilyCalendar({ onReconnect }: Props) {
           {weekdays.map((name) => <span key={name} className="calendar-weekday">{name}</span>)}
           {days.map((day) => {
             const count = byDay.get(day)?.length ?? 0
+            const billCount = billDays.get(day)?.length ?? 0
             const outside = Number(day.slice(5, 7)) - 1 !== view.month
             const classes = ['calendar-day']
             if (outside) classes.push('calendar-day--outside')
             if (day === today) classes.push('calendar-day--today')
             return (
               <button key={day} type="button" className={classes.join(' ')} aria-pressed={day === selected}
-                aria-label={`${dayLabel(day)}${count ? `, ${count} ${count === 1 ? 'event' : 'events'}` : ''}`}
+                aria-label={`${dayLabel(day)}${count ? `, ${count} ${count === 1 ? 'event' : 'events'}` : ''}${billCount ? `, ${billCount} ${billCount === 1 ? 'bill' : 'bills'}` : ''}`}
                 onClick={() => setSelected(day)}>
                 <span>{Number(day.slice(8))}</span>
-                {count > 0 && <span className="calendar-dot" aria-hidden="true" />}
+                {(count > 0 || billCount > 0) && (
+                  <span className="calendar-marks" aria-hidden="true">
+                    {count > 0 && <span className="calendar-dot" />}
+                    {billCount > 0 && <span className="calendar-bill-mark" />}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -128,11 +173,23 @@ export function FamilyCalendar({ onReconnect }: Props) {
       <section className="panel calendar-day-panel" aria-label="Day">
         <div className="calendar-day-heading">
           <h2>{dayLabel(selected)}</h2>
-          <Button type="button" onClick={() => setFormOpen(true)} disabled={formOpen}>+ Event</Button>
+          <div className="calendar-day-actions">
+            <Button type="button" onClick={() => setForm({ kind: 'event' })} disabled={form !== null}>+ Event</Button>
+            <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}
+              disabled={form !== null}>+ Bill</Button>
+          </div>
         </div>
-        {!loading && !error && dayEvents.length === 0 && <EmptyState>No events on this day.</EmptyState>}
-        {dayEvents.length > 0 && (
+        {!loading && !error && dayEvents.length === 0 && dayBills.length === 0 && (
+          <EmptyState>No events on this day.</EmptyState>
+        )}
+        {(dayEvents.length > 0 || dayBills.length > 0) && (
           <ul className="calendar-events">
+            {dayBills.map((bill) => (
+              <li key={`bill-${bill.id}`} className="calendar-event calendar-bill">
+                <strong>{bill.name}</strong>
+                <span>Bill</span>
+              </li>
+            ))}
             {dayEvents.map((event) => (
               <li key={event.id} className="calendar-event">
                 <strong>{event.title}</strong>
@@ -142,10 +199,16 @@ export function FamilyCalendar({ onReconnect }: Props) {
           </ul>
         )}
       </section>
-      {formOpen && (
-        <CalendarEventForm key={selected} initialDate={selected} onSaved={saved} onCancel={() => setFormOpen(false)}
+      {form?.kind === 'event' && (
+        <CalendarEventForm key={selected} initialDate={selected} onSaved={saved} onCancel={() => setForm(null)}
           onReconnect={onReconnect} />
       )}
+      {form?.kind === 'bill' && (
+        <BillReminderForm key={form.bill?.id ?? selected} bill={form.bill} initialDay={Number(selected.slice(8))}
+          onSaved={billSaved} onCancel={() => setForm(null)} onMissing={billGone} />
+      )}
+      <BillReminderList bills={bills} error={billsError} onRetry={retryBills}
+        onEdit={(bill) => setForm({ kind: 'bill', bill })} onDeleted={billGone} />
     </div>
   )
 }
