@@ -22,7 +22,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T007 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes.
+- [x] T007 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes.
 
 ## Dependências
 
