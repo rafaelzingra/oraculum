@@ -86,3 +86,9 @@ Status: CONCERNS · etapa: implementacao · commit: ac3f43f (rodada 1)
 ## 2026-12-14 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor, commit 61af9c3: os dois achados foram aceitos. (1) Teste `tokensNeverAppearInLogs` (`OutputCaptureExtension`) cobre callback com falha, criação com sucesso, falha do Google e `invalid_grant`, afirmando que refresh e access token não aparecem nos logs. (2) A linha do Frontend no Solutions lista os arquivos reais. Backend verde (spotless, checkstyle, package). Sem BLOQUEIO.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 61af9c3 (rodada 2)
+
+Os dois achados da rodada 1 estão resolvidos (teste `tokensNeverAppearInLogs`; nomes dos arquivos do Frontend no Solutions). O revisor não executou o teste (sem Postgres no ambiente dele); o dev reportou o teste da classe com 7 testes verdes. Sem achados novos.
