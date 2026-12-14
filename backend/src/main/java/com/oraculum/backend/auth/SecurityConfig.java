@@ -4,7 +4,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -37,9 +39,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*",
                                 "/families/me/purchases/*").authenticated()
                         .anyRequest().denyAll())
-                .exceptionHandling(handling -> handling.defaultAuthenticationEntryPointFor(
+                .exceptionHandling(handling -> handling
+                .defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                        PathPatternRequestMatcher.withDefaults().matcher("/families/me/calendar/**")))
+                        PathPatternRequestMatcher.withDefaults().matcher("/families/me/calendar/**"))
+                .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

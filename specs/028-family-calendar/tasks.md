@@ -29,7 +29,7 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T009 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes.
+- [x] T009 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend e do frontend verdes.
 - [ ] T010 **Aceite real pelo Rafael, depois do merge** (não bloqueia a implementação nem o PR): no ambiente local, já configurado no Google Cloud, conectar, criar evento e conferir em dois usuários; verifica SC-002 e o tempo do SC-003 ([Spec](spec.md)). Em produção, repetir quando a 023 existir (redirect de produção e chave no Terraform/Lambda). O PR só lista este aceite como pendente; a task fica desmarcada até o Rafael confirmar.
 
 ## Dependências
