@@ -1,7 +1,10 @@
 package com.oraculum.backend.calendar;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -9,10 +12,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/families/me/calendar")
 public class CalendarController {
     private static final long MAX_DAYS = 42;
+    private static final String INVALID_EVENT = "Dados do evento inválidos.";
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private final CalendarService calendar;
     private final String frontendUrl;
@@ -61,6 +70,57 @@ public class CalendarController {
             throw CalendarException.invalid("Intervalo de datas inválido.");
         }
         return ResponseEntity.ok(calendar.events(user, start, end));
+    }
+
+    @PostMapping("/events")
+    public ResponseEntity<?> createEvent(Authentication authentication,
+                                         @RequestBody(required = false) CreateEventRequest request) {
+        UUID user = userId(authentication);
+        GoogleCalendarClient.NewEvent event = validate(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(calendar.createEvent(user, event));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<CalendarDtos.ErrorResponse> malformed() {
+        return failed(CalendarException.invalid(INVALID_EVENT));
+    }
+
+    record CreateEventRequest(String title, String date, Boolean allDay, String startTime, String endTime,
+                              String description) {
+    }
+
+    private static GoogleCalendarClient.NewEvent validate(CreateEventRequest request) {
+        if (request == null || request.title() == null) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
+        String title = request.title().trim();
+        LocalDate date = parseDate(request.date());
+        String description = request.description();
+        boolean allDay = Boolean.TRUE.equals(request.allDay());
+        if (title.isEmpty() || title.length() > 200 || date == null
+                || (description != null && description.length() > 2000)) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
+        if (allDay) {
+            return new GoogleCalendarClient.NewEvent(title, description, date, true, null, null);
+        }
+        LocalTime start = parseTime(request.startTime());
+        LocalTime end = parseTime(request.endTime());
+        if (start == null || end == null || !end.isAfter(start)) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
+        return new GoogleCalendarClient.NewEvent(title, description, date, false, start, end);
+    }
+
+    private static LocalTime parseTime(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalTime.parse(value, TIME);
+        } catch (DateTimeParseException exception) {
+            return null;
+        }
     }
 
     private static LocalDate parseDate(String value) {

@@ -95,6 +95,15 @@ public class CalendarService {
         }
     }
 
+    public CalendarDtos.EventResponse createEvent(UUID userId, GoogleCalendarClient.NewEvent event) {
+        Access access = access(userId);
+        try {
+            return toResponse(google.insertEvent(access.accessToken(), access.calendarId(), event));
+        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+            throw CalendarException.unavailable();
+        }
+    }
+
     private static CalendarDtos.EventResponse toResponse(GoogleCalendarClient.CalendarEvent event) {
         return new CalendarDtos.EventResponse(event.id(), event.title(), event.allDay(), event.start(), event.end());
     }

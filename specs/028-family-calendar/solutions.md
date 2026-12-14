@@ -46,7 +46,7 @@ Autenticação por cookie JWT, família do JWT (`/families/me`), formato de erro
 | `GET /families/me/calendar/events` | `from`, `to` (datas `YYYY-MM-DD`, `to` exclusivo, no máximo 42 dias) | 200 `[{id, title, allDay, start, end}]`; `start` e `end` são `YYYY-MM-DD` se `allDay`, senão ISO-8601 com offset | 400 intervalo inválido; 404 `CALENDAR_NOT_CONNECTED`; 409 `CALENDAR_RECONNECT_REQUIRED`; 502 `CALENDAR_UNAVAILABLE` |
 | `POST /families/me/calendar/events` | `{title (1 a 200), date, allDay, startTime?, endTime?, description? (até 2000)}`; horários `HH:mm`, com `allDay=false` ambos obrigatórios e `endTime` depois de `startTime` no mesmo dia | 201 evento como acima | 400 validação; 404, 409 e 502 como acima |
 
-**Segurança (`SecurityConfig` termina em `anyRequest().denyAll()`):** `GET /families/me/calendar/callback` é `permitAll` e identifica a família só pelo `state` (o cookie é SameSite=Strict e não chega do redirect do Google); as demais rotas `/families/me/calendar/**` (GET, POST, DELETE) são `authenticated()`. Nenhuma resposta contém token, `google_calendar_id` ou o corpo de erro do Google.
+**Segurança (`SecurityConfig` termina em `anyRequest().denyAll()`):** `GET /families/me/calendar/callback` é `permitAll` e identifica a família só pelo `state` (o cookie é SameSite=Strict e não chega do redirect do Google); as demais rotas `/families/me/calendar/**` (GET, POST, DELETE) são `authenticated()`. Sem cookie, essas rotas respondem 401 (um `AuthenticationEntryPoint` só para `/families/me/calendar/**`; as demais rotas do app seguem com o 403 padrão). Em `events`, `end` de evento de dia inteiro é exclusivo, como no Google (um dia: `end` = `start` + 1). Nenhuma resposta contém token, `google_calendar_id` ou o corpo de erro do Google.
 
 ### Frontend
 
