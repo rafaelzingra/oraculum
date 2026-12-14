@@ -10,15 +10,21 @@ import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Repository
 public class ProductPhotoRepository {
     public record Claimed(UUID productId, String name) {}
 
-    private final JdbcTemplate jdbc;
+    private static final long QUOTA_LOCK = 41_041L;
 
-    public ProductPhotoRepository(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate transaction;
+
+    public ProductPhotoRepository(JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
+        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     private static OffsetDateTime at(Instant instant) {
@@ -50,10 +56,19 @@ public class ProductPhotoRepository {
         }
     }
 
-    public int attemptsSince(Instant since) {
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM photo_search_attempt WHERE attempted_at > ?",
-                Integer.class, at(since));
-        return count == null ? 0 : count;
+    /**
+     * Reserva atômica de uma chamada ao Pexels: sob um lock consultivo da transação, conta a última hora e só grava a
+     * tentativa se ainda há cota. Devolve se reservou; só então o Pexels pode ser chamado (cota da chave inteira).
+     */
+    public boolean tryRecordAttempt(UUID productId, Instant now, Instant since, int limit) {
+        return Boolean.TRUE.equals(transaction.execute(status -> {
+            jdbc.query("SELECT pg_advisory_xact_lock(?)", rs -> {}, QUOTA_LOCK);
+            Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM photo_search_attempt WHERE attempted_at > ?",
+                    Integer.class, at(since));
+            if (count != null && count >= limit) return false;
+            recordAttempt(productId, now);
+            return true;
+        }));
     }
 
     public void recordAttempt(UUID productId, Instant now) {

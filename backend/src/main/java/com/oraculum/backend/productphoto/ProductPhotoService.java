@@ -75,12 +75,11 @@ public class ProductPhotoService {
         int processed = 0;
         for (int i = 0; i < claimed.size(); i++) {
             ProductPhotoRepository.Claimed item = claimed.get(i);
-            if (!hasQuota() || System.nanoTime() > deadline) {
+            if (System.nanoTime() > deadline || !reserve(item.productId())) {
                 photos.release(familyId, claimed.subList(i, claimed.size()).stream()
                         .map(ProductPhotoRepository.Claimed::productId).toList());
                 break;
             }
-            photos.recordAttempt(item.productId(), clock.instant());
             List<PhotoSearchClient.Photo> found;
             try {
                 found = valid(client.search(item.name()));
@@ -98,8 +97,7 @@ public class ProductPhotoService {
     public List<PhotoSearchClient.Photo> options(UUID userId, UUID productId) {
         UUID familyId = requireFamily(userId);
         String name = photos.productName(familyId, productId).orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
-        if (!hasQuota()) throw new Unavailable();
-        photos.recordAttempt(productId, clock.instant());
+        if (!reserve(productId)) throw new Unavailable();
         try {
             return valid(client.search(name));
         } catch (RuntimeException exception) {
@@ -126,8 +124,10 @@ public class ProductPhotoService {
         photos.remove(familyId, productId);
     }
 
-    private boolean hasQuota() {
-        return photos.attemptsSince(clock.instant().minus(Duration.ofHours(1))) < hourlyLimit;
+    /** Conta a tentativa e confere a cota numa operação só; sem reserva, o Pexels não é chamado. */
+    private boolean reserve(UUID productId) {
+        Instant now = clock.instant();
+        return photos.tryRecordAttempt(productId, now, now.minus(Duration.ofHours(1)), hourlyLimit);
     }
 
     /** Descarta resultados com URL fora do formato aceito pelo {@code PUT}; a primeira válida vence (Grill Q4). */

@@ -162,6 +162,46 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
+    void concurrentCallsNearTheCeilingNeverExceedTheHourlyLimit() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            product(user, "Mine " + i);
+            product(otherUser, "Theirs " + i);
+        }
+        ProductPhotoService service = service(5);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+        try {
+            Future<ProductPhotoService.SyncResult> a = executor.submit(() -> {
+                start.await();
+                return service.sync(user);
+            });
+            Future<ProductPhotoService.SyncResult> b = executor.submit(() -> {
+                start.await();
+                return service.sync(otherUser);
+            });
+            UUID any = UUID.fromString(jdbc.queryForObject("SELECT id FROM product WHERE family_id = ? LIMIT 1", String.class, family));
+            Future<Boolean> c = executor.submit(() -> {
+                start.await();
+                try {
+                    service.options(user, any);
+                    return true;
+                } catch (ProductPhotoService.Unavailable exception) {
+                    return false;
+                }
+            });
+            start.countDown();
+            int processed = a.get(20, TimeUnit.SECONDS).processed() + b.get(20, TimeUnit.SECONDS).processed();
+            boolean optionsReserved = c.get(20, TimeUnit.SECONDS);
+
+            assertEquals(5, attempts());
+            assertEquals(5, fake.queries.size());
+            assertEquals(processed + (optionsReserved ? 1 : 0), 5);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void syncOnlyTouchesTheCallersFamily() throws Exception {
         UUID mine = product(user, "Rice");
         UUID theirs = product(otherUser, "Beans");
