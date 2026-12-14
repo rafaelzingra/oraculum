@@ -171,6 +171,7 @@ public class ShoppingListController {
 
     private ShoppingListDtos.ItemResponse response(ShoppingListItem item) {
         return new ShoppingListDtos.ItemResponse(item.id().toString(), item.productId().toString(),
-                item.name(), item.category(), item.unit(), item.status().value(), item.fixed());
+                item.name(), item.category(), item.unit(), item.status().value(), item.fixed(),
+                item.photo().photoUrl(), item.photo().photoPending());
     }
 }

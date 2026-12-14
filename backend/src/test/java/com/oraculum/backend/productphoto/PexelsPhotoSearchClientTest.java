@@ -15,9 +15,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Feature 041, T002: o cliente real contra um Pexels local. */
+@Tag("unit")
 class PexelsPhotoSearchClientTest {
     private static final String KEY = "secret-key-123";
     private HttpServer server;

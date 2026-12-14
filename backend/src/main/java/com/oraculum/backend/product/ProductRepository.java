@@ -32,6 +32,44 @@ public class ProductRepository {
                         rs.getString("name"), rs.getString("category"), rs.getString("unit")), familyId);
     }
 
+    /** Produto com a foto (Feature 041), por LEFT JOIN: produto sem linha em product_photo vem sem foto e sem pendência. */
+    public record WithPhoto(Product product, PhotoView photo) {}
+
+    private static final String WITH_PHOTO = "SELECT p.id, p.family_id, p.name, p.category, p.unit, pp.status, pp.photo_url,"
+            + " pp.photographer, pp.photographer_url FROM product p LEFT JOIN product_photo pp"
+            + " ON pp.family_id = p.family_id AND pp.product_id = p.id WHERE p.family_id = ?";
+
+    private static WithPhoto withPhoto(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new WithPhoto(new Product(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class),
+                rs.getString("name"), rs.getString("category"), rs.getString("unit")),
+                PhotoView.of(rs.getString("status"), rs.getString("photo_url"), rs.getString("photographer"),
+                        rs.getString("photographer_url")));
+    }
+
+    public List<WithPhoto> findWithPhotosByFamilyId(UUID familyId) {
+        return jdbc.query(WITH_PHOTO + " ORDER BY p.id", (rs, row) -> withPhoto(rs), familyId);
+    }
+
+    public PhotoView findPhotoView(UUID familyId, UUID id) {
+        return jdbc.query(WITH_PHOTO + " AND p.id = ?", (rs, row) -> withPhoto(rs), familyId, id).stream()
+                .findFirst().map(WithPhoto::photo).orElse(PhotoView.NONE);
+    }
+
+    /** Fotos de vários produtos de uma vez (revisão do cupom); produto sem linha não entra no mapa. */
+    public Map<UUID, PhotoView> findPhotoViews(UUID familyId, java.util.Collection<UUID> ids) {
+        Map<UUID, PhotoView> result = new LinkedHashMap<>();
+        if (ids.isEmpty()) return result;
+        String placeholders = String.join(", ", ids.stream().map(ignored -> "?").toList());
+        java.util.List<Object> args = new java.util.ArrayList<>();
+        args.add(familyId);
+        args.addAll(ids);
+        jdbc.query(WITH_PHOTO + " AND p.id IN (" + placeholders + ")", rs -> {
+            WithPhoto row = withPhoto(rs);
+            result.put(row.product().id(), row.photo());
+        }, args.toArray());
+        return result;
+    }
+
     /** Trava o produto: conflita com o FOR KEY SHARE que as FKs tomam ao inserir uso novo (Solutions, K3). */
     public Optional<Product> findForUpdate(UUID familyId, UUID id) {
         return jdbc.query("SELECT id, family_id, name, category, unit FROM product WHERE family_id = ? AND id = ? FOR UPDATE",
