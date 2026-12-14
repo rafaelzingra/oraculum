@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents } from '../services/calendar'
 import {
-  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames, timeLabel,
+  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames,
 } from '../services/calendarDates'
 import type { BillReminder, CalendarEvent } from '../types/calendar'
 import { BillReminderForm } from './BillReminderForm'
 import { BillReminderList } from './BillReminderList'
 import { CalendarEventForm } from './CalendarEventForm'
+import { CalendarEventItem } from './CalendarEventItem'
 import { Button, EmptyState, Message } from './Visual'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -27,10 +28,14 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const [byMonth, setByMonth] = useState<Record<string, CalendarEvent[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>(null)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [bills, setBills] = useState<BillReminder[] | null>(null)
   const [billsError, setBillsError] = useState<string | null>(null)
   const [billsAttempt, setBillsAttempt] = useState(0)
   const inflight = useRef(new Set<string>())
+  // Eventos apagados nesta tela: uma leitura que já estava em voo ao apagar não pode trazê-los de volta.
+  const deleted = useRef(new Set<string>())
+  const keep = (list: CalendarEvent[]) => list.filter((item) => !deleted.current.has(item.id))
 
   const from = gridStart(view.year, view.month)
   const events = byMonth[from]
@@ -42,7 +47,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
     inflight.current.add(from)
     void listCalendarEvents(from, addDays(from, GRID_DAYS)).then((result) => {
       inflight.current.delete(from)
-      if (result.ok) setByMonth((current) => ({ ...current, [from]: result.events }))
+      if (result.ok) setByMonth((current) => ({ ...current, [from]: keep(result.events) }))
       else if (result.reconnectRequired) onReconnect()
       else setErrors((current) => ({ ...current, [from]: 'Could not load events. Try again.' }))
     })
@@ -73,7 +78,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
       inflight.current.add(month)
       void listCalendarEvents(month, addDays(month, GRID_DAYS)).then((result) => {
         inflight.current.delete(month)
-        if (result.ok) setByMonth({ [month]: result.events })
+        if (result.ok) setByMonth({ [month]: keep(result.events) })
         else if (result.reconnectRequired) onReconnect()
       })
     }
@@ -120,6 +125,12 @@ export function FamilyCalendar({ onReconnect }: Props) {
     const [year, month] = created[0].split('-').map(Number)
     setView({ year, month: month - 1 })
     setForm(null)
+  }
+
+  function eventGone(id: string) {
+    deleted.current.add(id)
+    setByMonth((current) => Object.fromEntries(Object.entries(current)
+      .map(([key, list]) => [key, list.filter((item) => item.id !== id)])))
   }
 
   function retry() {
@@ -191,10 +202,8 @@ export function FamilyCalendar({ onReconnect }: Props) {
               </li>
             ))}
             {dayEvents.map((event) => (
-              <li key={event.id} className="calendar-event">
-                <strong>{event.title}</strong>
-                <span>{timeLabel(event)}</span>
-              </li>
+              <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
+                onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect} />
             ))}
           </ul>
         )}

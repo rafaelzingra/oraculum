@@ -124,6 +124,16 @@ public class CalendarService {
         }
     }
 
+    public void deleteEvent(UUID userId, String eventId) {
+        Access access = access(userId);
+        try {
+            google.deleteEvent(access.accessToken(), access.calendarId(), eventId);
+        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+            logFailure("Calendar event delete failed", exception);
+            throw CalendarException.unavailable();
+        }
+    }
+
     private static CalendarDtos.EventResponse toResponse(GoogleCalendarClient.CalendarEvent event) {
         return new CalendarDtos.EventResponse(event.id(), event.title(), event.allDay(), event.start(), event.end());
     }
