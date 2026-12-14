@@ -18,7 +18,7 @@
 
 ## Phase 2: User Story 2 - Ir para a origem (Priority: P2)
 
-- [ ] T004 [US2] **Links**: cartões e "View calendar" como links por hash para Calendar, Shopping, Pantry e Insights.
+- [x] T004 [US2] **Links**: cartões e "View calendar" como links por hash para Calendar, Shopping, Pantry e Insights.
 
 ## Phase 3: Fechamento
 
