@@ -214,7 +214,7 @@ Não fazem parte do escopo atual:
 - Multi-organização
 - Multi-tenant
 - Aplicativos móveis nativos (o uso em celular é pelo navegador)
-- Assistentes em linguagem natural
+- Assistentes em linguagem natural (conversa ou comandos em texto livre). Uma etapa automática que usa um modelo de IA para sugerir dados, sem conversa e sempre revisada pela pessoa, não é assistente (ver 037)
 - APIs ou serviços pagos
 - Integração com Outlook Calendar
 - Integração com Microsoft Login
@@ -262,7 +262,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
 | 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
 
-Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033 e a 037 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
 Atualizado em 2026-12-13.
 
@@ -366,6 +366,15 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 017, 034, 035.
 - **Decisões tomadas:** o produto do app é genérico ("Leite integral") e reúne várias marcas, embalagens, descrições e GTINs; marca, tamanho e embalagem na descrição não impedem a ligação. O GTIN identifica a variante (uma marca e embalagem), não o produto, então vários GTINs podem apontar para o mesmo produto, e um GTIN nunca cria produto sozinho. A página pública da SEFAZ-SP mostra o código do produto informado pelo mercado: muitos mercados usam o próprio GTIN, outros usam código interno; só código com dígito verificador válido e fora do prefixo 2 (uso interno, como itens pesados) conta como GTIN, e sem GTIN o reconhecimento segue pela descrição e pela semelhança. A ligação automática por semelhança só acontece quando um único produto da família tem semelhança alta; com mais de um candidato ou semelhança baixa, o item segue como hoje (produto novo com sugestão de parecidos). Ligação errada se corrige na revisão do cupom, e nenhuma compra é criada sem a confirmação única da 034. As associações são por família.
 - **Interface:** sem mock; tela de revisão do cupom da 017/034/035, seguindo `docs/ui-guidelines.md`.
+
+### Feature 037 - Receipt Description Normalization
+
+- **Problema:** a descrição do item na NFC-e é abreviada e traz marca e tamanho ("L TOSC SADIA", "QJO COALHO TIROLEZ KG"). O nome sugerido pela 034 repete esse texto, às vezes ilegível, e a 036 só reconhece o produto quando a descrição já foi ligada antes, tem GTIN ou se parece com o nome de um produto da família. Itens pesados, como linguiça e queijo, não trazem GTIN, e uma descrição abreviada quase nunca se parece com o nome genérico ("Linguiça toscana").
+- **Resultado esperado:** ao importar um cupom, os itens que a 036 não reconheceu recebem, numa única consulta a um modelo de IA, um nome genérico sem marca, tamanho ou embalagem ("Linguiça toscana", "Queijo coalho") e uma categoria da lista padronizada da 019. Quando o nome genérico é o de um produto que já existe na família, o item vem ligado a esse produto, identificado como sugestão da IA, como a 036 faz com as outras ligações. A pessoa revisa e corrige na tela de revisão do cupom, inclusive em lote (035), antes da confirmação única. Se a IA não responder, demorar ou devolver algo inválido, ou se não houver chave configurada, a importação segue exatamente como antes, sem bloquear.
+- **Fora de escopo:** renomear ou mesclar produtos já cadastrados, normalização fora da importação do cupom, consulta de código de barras em base externa (Cosmos e similares), conversa ou comando em texto livre com a IA, foto ou OCR do cupom, provedor de IA pago, aprendizado ou ajuste do modelo com os dados da família.
+- **Depende de:** 017, 019, 034, 035, 036.
+- **Decisões tomadas:** escolha do Rafael (2026-12-13): IA no momento da importação, pelo free tier do Gemini Flash (Google AI Studio), sem custo; provedor pago, consulta de EAN no Cosmos e normalização posterior por agente foram descartados. Só vão para a IA as descrições dos itens não reconhecidos pela 036 e os nomes e categorias dos produtos da família, nunca CPF, valores, estabelecimento ou dados de pessoas. O free tier permite ao Google usar as entradas, e o Rafael aceitou isso (2026-12-13), porque são só itens de compra. Uma chamada por cupom, com todos os itens não reconhecidos. Descrições já ligadas (017/036) não vão para a IA, então o uso cai à medida que o catálogo cresce. O resultado é sempre sugestão, nunca grava nada sem a confirmação única da 034, e não cria produto com nome repetido (036). A chave da API fica fora do código: variável de ambiente no desenvolvimento e SSM Parameter Store em produção (023). Isto não é um assistente em linguagem natural (Non Goals): não há conversa, só uma etapa automática do import revisada pela pessoa. Free tier: se o Google mudar ou encerrar o plano gratuito, a funcionalidade é desligada pela ausência da chave, sem afetar o import.
+- **Interface:** sem mock; tela de revisão do cupom da 017/034/035/036, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 022 - Database Migrations
 
