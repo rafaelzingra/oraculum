@@ -58,3 +58,7 @@ Rodada 1. Achado:
 1. `ProductPhotoService` (`hasQuota()` seguido de `recordAttempt`): cota conferida e tentativa gravada em dois passos sem trava; chamadas concorrentes perto do teto passam de 150 (FR-003/SC-002). Reservar a tentativa de forma atômica (INSERT condicional ou `pg_advisory_xact_lock`), chamar o Pexels só se inseriu, e testar duas chamadas concorrentes.
 
 Demais itens do checklist sem achados (filtro por `family_id`, FK composta, matchers com 401, aderência ao Solutions, chave fora do código, testes e prints).
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: aceito (commit c61131f). `ProductPhotoRepository.tryRecordAttempt` conta e grava a tentativa numa transação sob `pg_advisory_xact_lock` (um `INSERT ... SELECT` sozinho ainda leria contagem velha em READ COMMITTED). `sync` e `photo-options` só chamam o Pexels se a reserva ocorreu. Teste `concurrentCallsNearTheCeilingNeverExceedTheHourlyLimit` com chamadas paralelas. `attemptsSince` removido. Gates verdes (315 testes).
