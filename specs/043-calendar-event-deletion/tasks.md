@@ -17,7 +17,7 @@
 
 ## Phase 2: User Story 2 - Falhas claras (Priority: P2)
 
-- [ ] T003 [US2] **Erros na tela**: mensagem "Could not delete the event. Try again." mantendo o evento, 409 levando a reconectar, 401/403 como nas outras telas, botão desabilitado durante a chamada.
+- [x] T003 [US2] **Erros na tela**: mensagem "Could not delete the event. Try again." mantendo o evento, 409 levando a reconectar, 401/403 como nas outras telas, botão desabilitado durante a chamada.
 
 ## Phase 3: Fechamento
 
