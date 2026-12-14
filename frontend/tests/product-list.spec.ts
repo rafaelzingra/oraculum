@@ -16,7 +16,7 @@ test('shows every product and retains identical entries', async ({ page }) => {
     { id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' },
   ] }))
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Products')
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(2)
   await expect(page.getByRole('listitem').filter({ hasText: 'Beverages — litro' })).toHaveCount(2)
   await expect(page.getByRole('listitem').filter({ hasText: 'Pantry Staples — quilograma' })).toHaveCount(1)

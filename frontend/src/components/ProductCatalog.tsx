@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { CategorySelect } from './CategorySelect'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
@@ -7,12 +7,16 @@ import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Pro
 type Notice = { text: string; tone: MessageTone }
 type Draft = { id: string; name: string; category: string; unit: string }
 type ProductCatalogProps = {
+  /** Feature 038: o catálogo é carregado por quem renderiza a tela (Grill Q6). */
+  products: Product[]
+  loading: boolean
+  loadError: string | null
   onProductsChange: (products: Product[]) => void
   onLoadStateChange?: (state: { loading: boolean; error: string | null }) => void
 }
 
-export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductCatalogProps) {
-  const [products, setProducts] = useState<Product[]>([])
+export function ProductCatalog({ products, loading, loadError, onProductsChange, onLoadStateChange }: ProductCatalogProps) {
+  const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [unit, setUnit] = useState('')
@@ -20,31 +24,9 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
   const [editing, setEditing] = useState<Draft | null>(null)
   const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(true)
-  const pending = useRef(true)
-  const initialRequest = useRef<ReturnType<typeof listProducts> | null>(null)
-
-  useEffect(() => {
-    let active = true
-    if (!initialRequest.current) initialRequest.current = listProducts()
-    void initialRequest.current.then((result) => {
-      if (!active) return
-      if (result.ok) {
-        setProducts(result.products)
-        onProductsChange(result.products)
-        setLoadError(null)
-      } else {
-        setLoadError(result.message)
-      }
-      onLoadStateChange?.({ loading: false, error: result.ok ? null : result.message })
-      pending.current = false
-      setLoading(false)
-      setBusy(false)
-    })
-    return () => { active = false }
-  }, [onProductsChange, onLoadStateChange])
+  const [working, setBusy] = useState(false)
+  const busy = working || loading
+  const pending = useRef(false)
 
   function resetForm() {
     setName('')
@@ -53,7 +35,7 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
   }
 
   async function submit() {
-    if (pending.current) return
+    if (pending.current || loading) return
     const normalizedName = name.trim()
     if ([...normalizedName].length < 2 || [...normalizedName].length > 50) {
       setNotice({ text: 'Product name must contain 2 to 50 characters.', tone: 'error' })
@@ -75,9 +57,9 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
         const updatedProducts = [...products, result.value]
-        setProducts(updatedProducts)
         onProductsChange(updatedProducts)
         resetForm()
+        setShowForm(false)
       } else if (result.outcome === 'unknown') {
         await refresh()
       }
@@ -90,15 +72,12 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
   async function refresh() {
     const current = await listProducts()
     if (current.ok) {
-      setProducts(current.products)
       onProductsChange(current.products)
-      setLoadError(null)
       onLoadStateChange?.({ loading: false, error: null })
     } else {
       const error = current.authExpired
         ? 'Current state is unknown. Please sign in again.'
         : 'Current state is unknown.'
-      setLoadError(error)
       onLoadStateChange?.({ loading: false, error })
     }
   }
@@ -122,7 +101,6 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
     setConfirming(null)
     if (result.outcome === 'success') {
       const remaining = products.filter((item) => item.id !== product.id)
-      setProducts(remaining)
       onProductsChange(remaining)
       setItemNotice(null)
       setNotice({ text: 'Product deleted.', tone: 'success' })
@@ -139,7 +117,6 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
 
   function replace(product: Product) {
     const updated = products.map((item) => item.id === product.id ? product : item)
-    setProducts(updated)
     onProductsChange(updated)
   }
 
@@ -180,8 +157,10 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
       <div className="panel-heading">
         <h2>Products</h2>
         <p className="subtitle">Your family's product catalog.</p>
+        <Button type="button" variant="secondary" aria-expanded={showForm} aria-controls="product-form"
+          onClick={() => setShowForm((open) => !open)}>Add product</Button>
       </div>
-      <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+      {showForm && <form id="product-form" className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <Field label="Product name" value={name} onChange={(event) => setName(event.target.value)} />
         <CategorySelect label="Product category" value={category} onChange={setCategory} />
         <label className="field">
@@ -192,10 +171,10 @@ export function ProductCatalog({ onProductsChange, onLoadStateChange }: ProductC
           </select>
         </label>
         <div className="form-actions">
-          <Button type="submit" disabled={busy}>Add product</Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={resetForm}>Cancel product</Button>
+          <Button type="submit" disabled={busy}>Create product</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => { resetForm(); setShowForm(false) }}>Cancel product</Button>
         </div>
-      </form>
+      </form>}
       {loading ? <Message>Loading products...</Message> : (
         <>
           {loadError && <Message tone="error">{loadError}</Message>}
