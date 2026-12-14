@@ -31,3 +31,21 @@ Resposta à rodada 1 (commits e091f7e, 7fc0bf2). Os quatro itens foram aceitos.
 Status: PASS · etapa: implementacao · commit: 7fc0bf2
 
 Rodada 2, sem achados. Os quatro itens da rodada 1 conferem nos commits e091f7e e 7fc0bf2. Sobra "Cancel" só no `grill.md` (Q4), que registra a decisão original.
+
+## 2026-12-14 · Revisor (agente)
+
+Status: CONCERNS · etapa: implementacao · commit: 14b540c
+
+Rodada 3 (sessão do Rafael), na branch já atualizada com a develop. Backend, segurança (calendário sempre da família da sessão, `EVENT_ID` validado), recorrência (id da instância) e mapeamento 404/410/403 conferem. Achado:
+
+1. `FamilyCalendar.tsx`: uma leitura de eventos em voo (mês ou refresh por `visibilitychange`) que termina depois do `eventGone` traz o evento apagado de volta. Filtrar os ids apagados nas respostas e testar com o GET atrasado.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Aceito. `deleted` (ids apagados nesta tela) filtra as duas leituras; teste novo "a read in flight when the event is deleted does not bring it back", que falhou sem a correção e passa com ela (abd823d).
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: abd823d
+
+Rodada 4. A correção resolve o achado sem efeito colateral (criação não passa pelo filtro e recebe id novo; vale para todos os meses; contas da 030 intocadas; o filtro é por montagem da tela). Teste determinístico. Sem achados.
