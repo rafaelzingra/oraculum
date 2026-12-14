@@ -47,7 +47,7 @@ async function setup(page: Page, recipes: Recipe[], options: Options = {}): Prom
     state.requests.push('recipes')
     return options.recipes ? options.recipes(r) : r.fulfill({ json: recipes })
   })
-  await page.goto('/')
+  await page.goto('/#family')
   await openRecipes(page)
   return state
 }

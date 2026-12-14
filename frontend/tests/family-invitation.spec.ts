@@ -23,7 +23,7 @@ async function setup(page: Page, options: Options = {}) {
     posts++
     return options.generate ? options.generate(r) : r.fulfill({ status: 201, json: { token, expiresAt } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
   await expect(page.getByRole('heading', { name: 'People with access' })).toBeVisible()
   return { posts: () => posts }
 }

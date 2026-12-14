@@ -33,6 +33,22 @@ function Brand() {
   return <div className="brand"><span className="brand-mark"><Icon name="home" /></span> Oraculum</div>
 }
 
+export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'
+
+/** Hash vazio ou desconhecido abre o dashboard; sem família a tela renderizada cai em "Family". */
+export function viewFromHash(hash: string): ViewName {
+  switch (hash) {
+    case '#family': return 'family'
+    case '#shopping-list': return 'shopping'
+    case '#pantry': return 'pantry'
+    case '#markets': return 'markets'
+    case '#insights': return 'insights'
+    case '#recipes': return 'recipes'
+    case '#calendar': return 'calendar'
+    default: return 'dashboard'
+  }
+}
+
 export function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <main className="public-layout" data-layout="public">
@@ -48,38 +64,25 @@ type ApplicationLayoutProps = {
   children: ReactNode
   email: string
   hasFamily: boolean
-  onNavigate: (view: 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar') => void
+  onNavigate: (view: ViewName) => void
   onExpire: () => void
 }
 
 export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState(() => {
-    if (window.location.hash === '#shopping-list') return 'shopping'
-    if (window.location.hash === '#pantry') return 'pantry'
-    if (window.location.hash === '#markets') return 'markets'
-    if (window.location.hash === '#insights') return 'insights'
-    if (window.location.hash === '#recipes') return 'recipes'
-    if (window.location.hash === '#calendar') return 'calendar'
-    return 'family'
-  })
+  const [activeSection, setActiveSection] = useState<ViewName>(() => viewFromHash(window.location.hash))
+  const currentSection = activeSection === 'dashboard' && !hasFamily ? 'family' : activeSection
 
   useEffect(() => {
     function updateActiveSection() {
-      if (window.location.hash === '#shopping-list') setActiveSection('shopping')
-      else if (window.location.hash === '#pantry') setActiveSection('pantry')
-      else if (window.location.hash === '#markets') setActiveSection('markets')
-      else if (window.location.hash === '#insights') setActiveSection('insights')
-      else if (window.location.hash === '#recipes') setActiveSection('recipes')
-      else if (window.location.hash === '#calendar') setActiveSection('calendar')
-      else setActiveSection('family')
+      setActiveSection(viewFromHash(window.location.hash))
     }
 
     window.addEventListener('hashchange', updateActiveSection)
     return () => window.removeEventListener('hashchange', updateActiveSection)
   }, [])
 
-  function navigateToView(view: 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar', hash: string) {
+  function navigateToView(view: ViewName, hash: string) {
     if (window.location.hash !== hash) window.history.pushState(null, '', hash)
     window.scrollTo(0, 0)
     setActiveSection(view)
@@ -99,32 +102,35 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} id="application-navigation">
         <Brand />
         <nav aria-label="Main navigation">
-          <span className="navigation-unavailable" aria-disabled="true"><Icon name="dashboard" />Dashboard</span>
-          <a href="#family" aria-current={activeSection === 'family' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily ? <a href="#dashboard" aria-current={currentSection === 'dashboard' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('dashboard', '#dashboard')
+          }}><Icon name="dashboard" />Dashboard</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="dashboard" />Dashboard</span>}
+          <a href="#family" aria-current={currentSection === 'family' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('family', '#family')
           }}><Icon name="family" />Family</a>
-          {hasFamily && <a href="#shopping-list" aria-current={activeSection === 'shopping' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily && <a href="#shopping-list" aria-current={currentSection === 'shopping' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('shopping', '#shopping-list')
           }}><Icon name="shopping" />Shopping</a>}
-          {hasFamily && <a href="#pantry" aria-current={activeSection === 'pantry' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily && <a href="#pantry" aria-current={currentSection === 'pantry' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('pantry', '#pantry')
           }}><Icon name="pantry" />Pantry</a>}
-          {hasFamily && <a href="#markets" aria-current={activeSection === 'markets' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily && <a href="#markets" aria-current={currentSection === 'markets' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('markets', '#markets')
           }}><Icon name="market" />Markets</a>}
-          {hasFamily ? <a href="#insights" aria-current={activeSection === 'insights' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily ? <a href="#insights" aria-current={currentSection === 'insights' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('insights', '#insights')
           }}><Icon name="insights" />Insights</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="insights" />Insights</span>}
-          {hasFamily ? <a href="#calendar" aria-current={activeSection === 'calendar' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily ? <a href="#calendar" aria-current={currentSection === 'calendar' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('calendar', '#calendar')
           }}><Icon name="calendar" />Calendar</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="calendar" />Calendar</span>}
-          {hasFamily ? <a href="#recipes" aria-current={activeSection === 'recipes' ? 'page' : undefined} onClick={(event) => {
+          {hasFamily ? <a href="#recipes" aria-current={currentSection === 'recipes' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('recipes', '#recipes')
           }}><Icon name="recipes" />Recipes</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="recipes" />Recipes</span>}

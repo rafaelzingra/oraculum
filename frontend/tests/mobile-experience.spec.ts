@@ -61,7 +61,7 @@ async function setup(page: Page, { family = true, list = 'items' }: Options = {}
     items = items.filter((item) => item.id !== id)
     return r.fulfill({ json: { id, deleted: true } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
 }
 
 const navigation = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' })
@@ -102,12 +102,11 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.locator('.topbar').getByText('Oraculum')).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
 
-    for (const name of ['Family', 'Shopping', 'Pantry', 'Markets']) {
+    for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
       await expect(navLink(page, name)).toBeVisible()
       await expect(navLink(page, name)).toBeInViewport()
       await expectTouchTarget(navLink(page, name))
     }
-    await expect(navigation(page).getByText('Dashboard')).toBeHidden()
     await expect(navigation(page).getByRole('link', { name: 'Family members' })).toHaveCount(0)
     await expect(navLink(page, 'Family')).toHaveAttribute('aria-current', 'page')
 
@@ -186,7 +185,7 @@ test.describe('US3: purchase registration on the phone', () => {
 
 test('no horizontal scrolling at 360 px on every area (SC-001)', async ({ page }) => {
   await setup(page)
-  for (const name of ['Family', 'Shopping', 'Pantry', 'Markets']) {
+  for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
     await goTo(page, name)
     await expectNoHorizontalScroll(page)
   }

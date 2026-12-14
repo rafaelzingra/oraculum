@@ -5,7 +5,7 @@ import { connected, disconnected, GOOGLE_URL, noHorizontalScroll, setupCalendar 
 test.describe('connect Google Calendar', () => {
   test('without a connection shows the invitation and one tap goes to Google', async ({ page }) => {
     const mock = await setupCalendar(page, { status: disconnected })
-    await page.goto('/')
+    await page.goto('/#family')
     await openCalendar(page)
     await expect(page.getByRole('heading', { name: 'Connect Google Calendar' })).toBeVisible()
     await expect(page.getByRole('grid')).toHaveCount(0)
@@ -19,7 +19,7 @@ test.describe('connect Google Calendar', () => {
 
   test('the menu item leads to #calendar', async ({ page }) => {
     await setupCalendar(page, { status: disconnected })
-    await page.goto('/')
+    await page.goto('/#family')
     await openCalendar(page)
     expect(new URL(page.url()).hash).toBe('#calendar')
     await expect(page.getByRole('navigation', { name: 'Main navigation' })
