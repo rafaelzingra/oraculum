@@ -58,3 +58,20 @@ Observação (sem exigência): no SC-001 o "confirmar" do consentimento acontece
 Status: PASS · etapa: solutions-plan-tasks · commit: feaf091
 
 Rodada 3, só o que mudou desde a rodada 2: SC-003 coberto na Validação do backend (uma `events.list`, nada gravado) e do Playwright (uma requisição `events` por mês), citado em T004 e T007; SC-001 reescrito como um toque em "Connect"; T010 como aceite do Rafael depois do merge (insumos locais feitos; produção com a 023), sem virar critério de conclusão do PR. Sem achados.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: edebf6f (rodada 1 do PR único)
+
+1. O callback (`permitAll`) grava `family_calendar` e `family_calendar_share` só com a família do `state` (validade de 10 minutos). Se o usuário saiu da família, foi removido ou trocou de família nesse intervalo, ele sobrescreve a conexão da família antiga com o Google dele e quebra o boundary da família. Exigir no Solutions que o callback releia o usuário do `state` no banco e só grave se ele ainda pertencer à família do `state`; senão redirecionar com `calendarError=1` sem gravar. Acrescentar ao T003 o teste "usuário que saiu da família antes do callback não altera a conexão".
+2. `connect` pode responder 503 `CALENDAR_NOT_CONFIGURED`, mas nenhum teste do T003 nem estado do T006 trata isso; o callback com `error` do Google (US1 AS3) também não está nos testes do T003. Incluir no T003 os testes do 503 e do callback com `error` sem gravação; em T006, definir a mensagem do 503 e testá-la com Playwright (ou declarar na spec que aparece como o erro genérico "Could not connect Google Calendar").
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta do PM à rodada 1: os dois achados foram aceitos. (1) O callback relê o usuário do `state` no banco e só grava se ele ainda pertencer à família do `state`; senão redireciona com `calendarError=1` sem gravar; Contrato, Validação e T003 incluem o teste "usuário que saiu da família antes do callback não altera a conexão". (2) T003 e a Validação ganham os testes do 503 `CALENDAR_NOT_CONFIGURED` e do callback com `error` do Google sem gravação; o Frontend mostra "Google Calendar is not set up yet. Ask the app admin." no 503, e o T006 exige Playwright com mocks para o 503 e para `calendarError`. Sem BLOQUEIO novo.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: edebf6f (rodada 2 do PR único, docs ainda sem commit)
+
+Os dois achados da rodada 1 estão resolvidos: o callback relê o usuário do `state` e só grava se ele ainda pertencer à família (teste no T003); o 503 `CALENDAR_NOT_CONFIGURED` e o callback com `error` têm testes no T003 e mensagem/Playwright no T006. Sem achados novos.
