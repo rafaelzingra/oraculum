@@ -17,7 +17,7 @@
 ## Phase 2: Frontend
 
 - [x] T004 [US1] **Campo "Birth date"** na edição do membro, com "Clear" e erro de validação; `types/member.ts` e `services/member.ts` ([Solutions, Frontend](solutions.md#frontend)). Teste Playwright com mocks.
-- [ ] T005 [US2] **Marcas e painel do dia** em `FamilyCalendar.tsx`: uma chamada `special-dates` por mês em paralelo com `events`, marcas por tipo, itens "All day" de leitura, falha parcial nos dois sentidos (e independência das contas da 030), `aria-label` do dia e estado vazio com datas especiais, rota padrão de `special-dates` (`[]`) e gancho `onSpecialDates` em `frontend/tests/calendar-support.ts`, a partir de `calendar.png` ([Solutions, Convivência com as contas da 030](solutions.md#frontend)). Teste Playwright, incluindo a asserção do SC-002, o SC-001 e um dia com conta, evento, aniversário e feriado que afirma a ordem do painel e as quatro marcas.
+- [x] T005 [US2] **Marcas e painel do dia** em `FamilyCalendar.tsx`: uma chamada `special-dates` por mês em paralelo com `events`, marcas por tipo, itens "All day" de leitura, falha parcial nos dois sentidos (e independência das contas da 030), `aria-label` do dia e estado vazio com datas especiais, rota padrão de `special-dates` (`[]`) e gancho `onSpecialDates` em `frontend/tests/calendar-support.ts`, a partir de `calendar.png` ([Solutions, Convivência com as contas da 030](solutions.md#frontend)). Teste Playwright, incluindo a asserção do SC-002, o SC-001 e um dia com conta, evento, aniversário e feriado que afirma a ordem do painel e as quatro marcas.
 
 ## Phase 3: Fechamento
 
