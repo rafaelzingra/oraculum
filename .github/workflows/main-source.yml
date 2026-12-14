@@ -1,0 +1,27 @@
+name: Main source
+
+# A main só recebe PR vindo da develop deste repositório. O check "Source is develop" é obrigatório
+# na ruleset da main; qualquer outra branch de origem falha e o merge fica bloqueado.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  source:
+    name: Source is develop
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::A main só aceita PR da develop de $BASE_REPO (origem: $HEAD_REPO:$HEAD_REF)."
+            exit 1
+          fi
+          echo "Origem: $HEAD_REPO:$HEAD_REF"
