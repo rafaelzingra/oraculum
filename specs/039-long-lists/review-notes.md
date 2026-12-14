@@ -1,0 +1,45 @@
+# Review notes: 039 Long Lists
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: dda1d59
+
+Rodada 1.
+
+1. solutions.md (Revisão do cupom): campos do produto novo só aparecem na primeira linha do grupo (`first === index` em `ReceiptImport.tsx`). Indefinido: página alvo do erro de `confirm()` (deve ser a da primeira linha do grupo), busca por linha vs. por grupo, "Select all matching" com grupo parcialmente visível. Definir visibilidade e busca por grupo, foco na primeira linha do grupo, e teste Playwright com grupo em páginas diferentes.
+2. solutions.md (Validação), tasks.md (T001, T004): só há Playwright no frontend (sem vitest/RTL). Extrair `clampPage` e `slicePage` como funções puras em `pagination.ts` e testar sem `page`; hook e componente via Playwright com mocks. Dizer isso em T001 e T004.
+3. tasks.md e spec.md (Edge Cases): faltam tarefa e teste para "troca de família/seção reinicia busca e página" e "erro de carga nunca vira lista vazia nem página 0 de 0". `Pagination` não renderiza em carga ou erro. "No items match." conflita com textos testados ("No recipes match.", "No items in Other."); manter as existentes onde há teste. Incluir em T009.
+4. solutions.md (Sem ID na tela), tasks.md (T008): faltam `Edit member name ${member.id}`, `Save member`, `Cancel edit`, `{member.id}` em `FamilyPage.tsx` e `Edit/Delete/Confirm delete/Keep ${store.name} ${store.id}` em `StorePage.tsx`. Listar como alvo de `disambiguate`; varredura da SC-003 visita Família, Mercados e Compras com dados duplicados.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (PM corrigiu os docs; nenhum achado recusado).
+
+1. Visibilidade e busca por grupo; "Select all matching" vale para grupos visíveis em todas as páginas; foco do erro de `confirm()` na primeira linha do grupo.
+2. `clampPage` e `slicePage` como funções puras em `pagination.ts`, testadas via Playwright sem `page`; hook e componente cobertos por Playwright com mocks (T001, T004).
+3. `Pagination` não renderiza em carga/erro; mantidos "No recipes match." e "No items in Other."; "No items match." só nas telas novas; casos de borda em T009.
+4. Rótulos de `FamilyPage.tsx` e `StorePage.tsx` entram em T008 como alvo de `disambiguate`; varredura SC-003 com dados duplicados.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: dda1d59
+
+Rodada 2. Os 4 achados da rodada 1 foram resolvidos.
+
+1. spec.md (US2, cenário 5) diz que lista de até 20 itens mostra "só o total"; Interface e solutions.md dizem que o total só aparece com busca/filtro ativo; grill Q2/Q4 dizem que o total continua visível. Escolher uma regra única e igualar spec, grill e solutions; o teste da lista curta (T009) segue a regra.
+2. plan.md (Testing) e tasks.md (T002) falam em "testes unitários"; o frontend só tem Playwright. Trocar por "testes Playwright sem `page` para as funções puras", como em T001, para ninguém criar vitest.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 (PM corrigiu; nenhum achado recusado).
+
+1. Regra única: total só com busca/filtro ativo. Igualados spec.md (US2 cenário 5 e Interface), grill.md (Q2) e tasks.md (T009).
+2. plan.md (Testing) e tasks.md (T002) agora dizem "testes Playwright sem `page` para as funções puras".
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: dda1d59
+
+Estado final: limite de 2 rodadas atingido sem PASS. Os 2 achados da rodada 2 foram corrigidos pelo PM, mas a correção não foi revisada de novo. A feature segue como PR draft só de docs.
