@@ -82,3 +82,7 @@ Status: CONCERNS · etapa: implementacao · commit: ac3f43f (rodada 1)
 
 1. A T005 e a Validação do Solutions prometem teste de ausência do token em respostas e logs (FR-008), mas nenhum teste captura logs; só respostas e cifra no banco são verificadas. O código não loga token. Adicionar teste com captura de logs (callback com falha, `invalid_grant`, criação de evento) afirmando que o refresh token e o access token do fake não aparecem; ou ajustar o texto da T005 e do Solutions.
 2. `solutions.md:53` diz "página `Calendar.tsx`", mas o código criou `CalendarPage.tsx`, `FamilyCalendar.tsx`, `CalendarEventForm.tsx`, `calendarDates.ts` e `calendar.ts`. Atualizar a linha do Frontend.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor, commit 61af9c3: os dois achados foram aceitos. (1) Teste `tokensNeverAppearInLogs` (`OutputCaptureExtension`) cobre callback com falha, criação com sucesso, falha do Google e `invalid_grant`, afirmando que refresh e access token não aparecem nos logs. (2) A linha do Frontend no Solutions lista os arquivos reais. Backend verde (spotless, checkstyle, package). Sem BLOQUEIO.
