@@ -363,3 +363,4 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .photo-option { display: grid; justify-items: center; gap: .25rem; width: 100%; min-height: 44px; padding: .4rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); font-size: .75rem; cursor: pointer; overflow-wrap: anywhere; }
 .photo-option img { width: 64px; height: 64px; border-radius: 6px; object-fit: cover; }
 .photo-dialog .item-actions button { min-height: 44px; }
+.has-thumb > .photo-dialog { margin-left: calc(-40px - .7rem); width: calc(100% + 40px + .7rem); box-sizing: border-box; }

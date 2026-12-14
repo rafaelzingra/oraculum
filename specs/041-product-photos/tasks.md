@@ -28,7 +28,7 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T008 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR (SC-005), suítes do backend e do frontend verdes.
+- [x] T008 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR (SC-005), suítes do backend e do frontend verdes.
 - [ ] T009 **Aceite real pelo Rafael, depois do merge** (não bloqueia a implementação nem o PR): com `PEXELS_API_KEY` no `.env` local, abrir o catálogo, conferir fotos reais, crédito, troca e remoção; em produção, repetir quando a 023 colocar a chave no SSM. O PR só lista este aceite como pendente; a task fica desmarcada até o Rafael confirmar.
 
 ## Dependências
