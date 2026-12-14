@@ -77,6 +77,18 @@ test.describe('connect Google Calendar', () => {
     await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0)
   })
 
+  test('asks to reconnect when Google did not allow sharing', async ({ page }) => {
+    const mock = await setupCalendar(page, {
+      status: { ...connected, notShared: ['spouse@example.com'], sharePermissionMissing: true },
+    })
+    await page.goto('/#calendar')
+    await expect(page.getByText('Not shared yet: spouse@example.com')).toBeVisible()
+    await expect(page.getByText('Google did not allow sharing.', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: 'Reconnect', exact: true }).click()
+    await page.waitForURL(GOOGLE_URL)
+    expect(mock.connectRequests).toBe(1)
+  })
+
   test('status failure offers to try again', async ({ page }) => {
     let calls = 0
     await setupCalendar(page, { status: connected })

@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -24,12 +26,16 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 public class GoogleCalendarRestClient implements GoogleCalendarClient {
-    static final String SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
+    /** {@code calendar.app.created} cria o calendário e lê/grava eventos nele; {@code acl.insert} exige {@code calendar.acls}. */
+    static final String SCOPE = "https://www.googleapis.com/auth/calendar.app.created "
+            + "https://www.googleapis.com/auth/calendar.acls";
     private static final String AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
     private static final String API = "https://www.googleapis.com/calendar/v3";
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final String FAILED = "Falha ao falar com o Google Calendar.";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final RestTemplate restTemplate = new RestTemplate();
     private final String clientId;
@@ -97,6 +103,22 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
                 .queryParam("sendNotifications", true).buildAndExpand(calendarId).encode().toUriString();
         call(HttpMethod.POST, url, accessToken,
                 Map.of("role", "writer", "scope", Map.of("type", "user", "value", email)));
+    }
+
+    @Override
+    public boolean calendarExists(String accessToken, String calendarId) {
+        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}").buildAndExpand(calendarId).encode()
+                .toUriString();
+        try {
+            call(HttpMethod.GET, url, accessToken, null);
+            return true;
+        } catch (GoogleCalendarException exception) {
+            int status = exception.status();
+            if (status == 403 || status == 404 || status == 410) {
+                return false;
+            }
+            throw exception;
+        }
     }
 
     @Override
@@ -209,8 +231,29 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
             Map<String, Object> body = restTemplate.exchange(java.net.URI.create(url), method,
                     new HttpEntity<>(payload, headers), Map.class).getBody();
             return body == null ? Map.of() : body;
+        } catch (HttpStatusCodeException exception) {
+            throw new GoogleCalendarException(FAILED, false, exception.getStatusCode().value(),
+                    reason(exception.getResponseBodyAsString()));
         } catch (RestClientException exception) {
             throw new GoogleCalendarException(FAILED, false);
+        }
+    }
+
+    /**
+     * Motivo curto do erro da Calendar API ({@code error.errors[0].reason}, senão {@code error.status}), só letras e
+     * sublinhado, para log e classificação. A mensagem do Google não sai daqui.
+     */
+    static String reason(String body) {
+        try {
+            JsonNode error = JSON.readTree(body == null ? "" : body).path("error");
+            String reason = error.path("errors").path(0).path("reason").asText("");
+            if (reason.isBlank()) {
+                reason = error.path("status").asText("");
+            }
+            String clean = reason.replaceAll("[^A-Za-z_]", "");
+            return clean.length() > 64 ? clean.substring(0, 64) : clean;
+        } catch (java.io.IOException | RuntimeException exception) {
+            return "";
         }
     }
 }

@@ -17,23 +17,46 @@ public interface GoogleCalendarClient {
                     LocalTime endTime) {
     }
 
-    /** Falha ao falar com o Google. {@code invalidGrant} indica refresh token revogado ou expirado. */
+    /**
+     * Falha ao falar com o Google. {@code invalidGrant} indica refresh token revogado ou expirado. {@code status} é o
+     * HTTP do Google (0 sem resposta) e {@code reason} o motivo curto do corpo de erro (ex.: {@code
+     * insufficientPermissions}), nunca a mensagem nem o token.
+     */
     class GoogleCalendarException extends RuntimeException {
         private final boolean invalidGrant;
+        private final int status;
+        private final String reason;
 
         public GoogleCalendarException(String message, boolean invalidGrant) {
+            this(message, invalidGrant, 0, "");
+        }
+
+        public GoogleCalendarException(String message, boolean invalidGrant, int status, String reason) {
             super(message);
             this.invalidGrant = invalidGrant;
+            this.status = status;
+            this.reason = reason == null ? "" : reason;
         }
 
         public boolean invalidGrant() {
             return invalidGrant;
         }
+
+        public int status() {
+            return status;
+        }
+
+        public String reason() {
+            return reason;
+        }
     }
 
     boolean isConfigured();
 
-    /** URL de consentimento ({@code access_type=offline}, {@code prompt=consent}, escopo {@code calendar.app.created}). */
+    /**
+     * URL de consentimento ({@code access_type=offline}, {@code prompt=consent}, escopos {@code calendar.app.created}
+     * e {@code calendar.acls}: o primeiro não autoriza {@code acl.insert}).
+     */
     String consentUrl(String state);
 
     Tokens exchangeCode(String code);
@@ -43,6 +66,9 @@ public interface GoogleCalendarClient {
     String createCalendar(String accessToken, String name);
 
     void shareCalendar(String accessToken, String calendarId, String email);
+
+    /** Se o calendário ainda existe e é visível com este token ({@code calendars.get}); 403/404/410 viram false. */
+    boolean calendarExists(String accessToken, String calendarId);
 
     /** Uma única chamada {@code events.list} para {@code [from, to)} no fuso America/Sao_Paulo. */
     List<CalendarEvent> listEvents(String accessToken, String calendarId, LocalDate from, LocalDate to);

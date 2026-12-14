@@ -83,20 +83,20 @@ class CalendarConnectionIntegrationTest extends CalendarIntegrationSupport {
     }
 
     @Test
-    void callbackCreatesTheCalendarSharesWithEveryoneAndStoresTheTokenEncrypted() throws Exception {
-        addMember(family, "second-" + user + "@example.test");
+    void callbackCreatesTheCalendarSharesWithEveryoneButTheOwnerAndStoresTheTokenEncrypted() throws Exception {
+        String second = "second-" + user + "@example.test";
+        addMember(family, second);
         mockMvc.perform(callback("ok", stateOf(user, family))).andExpect(status().isFound())
                 .andExpect(header().string("Location", OK));
 
         assertEquals(List.of("Oraculum - Silva"), google.createdCalendarNames);
-        assertEquals(2, google.sharedEmails.size());
-        assertTrue(google.sharedEmails.contains(userEmail));
+        assertEquals(List.of(second), google.sharedEmails);
         Map<String, Object> row = jdbc.queryForMap("SELECT * FROM family_calendar WHERE family_id = ?", family);
         assertEquals(user, row.get("connected_by"));
         String stored = (String) row.get("refresh_token_enc");
         assertNotEquals(FakeGoogleCalendarClient.REFRESH_TOKEN, stored);
         assertFalse(stored.contains(FakeGoogleCalendarClient.REFRESH_TOKEN));
-        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM family_calendar_share WHERE family_id = ?",
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM family_calendar_share WHERE family_id = ?",
                 Integer.class, family));
 
         MvcResult status = mockMvc.perform(as(user, get(URL))).andExpect(status().isOk())
@@ -104,19 +104,21 @@ class CalendarConnectionIntegrationTest extends CalendarIntegrationSupport {
                 .andExpect(jsonPath("$.reconnectRequired").value(false))
                 .andExpect(jsonPath("$.calendarName").value("Oraculum - Silva"))
                 .andExpect(jsonPath("$.connectedByEmail").value(userEmail))
-                .andExpect(jsonPath("$.notShared.length()").value(0)).andReturn();
+                .andExpect(jsonPath("$.notShared.length()").value(0))
+                .andExpect(jsonPath("$.sharePermissionMissing").value(false)).andReturn();
         String body = status.getResponse().getContentAsString();
         assertFalse(body.contains(FakeGoogleCalendarClient.REFRESH_TOKEN));
         assertFalse(body.contains((String) row.get("google_calendar_id")));
     }
 
     @Test
-    void reconnectingCreatesANewCalendarAndRedoesTheShares() throws Exception {
+    void reconnectingFromAnotherAccountCreatesANewCalendarAndRedoesTheShares() throws Exception {
         connectAs(user, family);
         String firstCalendar = jdbc.queryForObject("SELECT google_calendar_id FROM family_calendar WHERE family_id = ?",
                 String.class, family);
         UUID second = addMemberId();
         google.sharedEmails.clear();
+        google.visibleCalendars.clear();
 
         mockMvc.perform(callback("ok", stateOf(second, family))).andExpect(header().string("Location", OK));
 
@@ -124,10 +126,59 @@ class CalendarConnectionIntegrationTest extends CalendarIntegrationSupport {
         assertNotEquals(firstCalendar, row.get("google_calendar_id"));
         assertEquals(second, row.get("connected_by"));
         assertEquals(2, google.createdCalendarNames.size());
-        assertEquals(2, google.sharedEmails.size());
+        assertEquals(List.of(userEmail), google.sharedEmails);
         assertEquals(1, linkCount());
-        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM family_calendar_share WHERE family_id = ?",
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM family_calendar_share WHERE family_id = ?",
                 Integer.class, family));
+    }
+
+    @Test
+    void withoutSharePermissionTheFirstRefusalStopsTheSharesUntilAReconnectThatKeepsTheCalendar() throws Exception {
+        String second = "second-" + user + "@example.test";
+        String third = "third-" + user + "@example.test";
+        addMember(family, second);
+        addMember(family, third);
+        google.shareScopeMissing = true;
+
+        connectAs(user, family);
+
+        assertEquals(1, google.count("share"));
+        mockMvc.perform(as(user, get(URL))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reconnectRequired").value(false))
+                .andExpect(jsonPath("$.notShared.length()").value(2))
+                .andExpect(jsonPath("$.sharePermissionMissing").value(true));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.notShared.length()").value(2));
+        assertEquals(1, google.count("share"));
+        assertEquals(0, google.count("refresh"));
+
+        String calendar = jdbc.queryForObject("SELECT google_calendar_id FROM family_calendar WHERE family_id = ?",
+                String.class, family);
+        google.shareScopeMissing = false;
+        connectAs(user, family);
+
+        assertEquals(calendar, jdbc.queryForObject(
+                "SELECT google_calendar_id FROM family_calendar WHERE family_id = ?", String.class, family));
+        assertEquals(1, google.createdCalendarNames.size());
+        assertEquals(List.of(second, third), google.sharedEmails);
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.notShared.length()").value(0))
+                .andExpect(jsonPath("$.sharePermissionMissing").value(false));
+    }
+
+    @Test
+    void aDefinitiveRefusalIsReportedAndNotRetriedOnEveryOpen() throws Exception {
+        connectAs(user, family);
+        String late = "late-" + user + "@example.test";
+        addMember(family, late);
+        google.shareErrors.put(late, new GoogleCalendarClient.GoogleCalendarException("falha", false, 400,
+                "invalid"));
+
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.notShared[0]").value(late))
+                .andExpect(jsonPath("$.sharePermissionMissing").value(false));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.notShared[0]").value(late));
+        assertEquals(1, google.count("share"));
+        assertEquals("400:invalid", jdbc.queryForObject(
+                "SELECT failure FROM family_calendar_share WHERE family_id = ? AND email = ?", String.class,
+                family, late));
     }
 
     private java.util.UUID addMemberId() {

@@ -4,6 +4,8 @@ export type CalendarStatus = {
   calendarName?: string
   connectedByEmail?: string
   notShared: string[]
+  /** A conexão não tem a permissão de compartilhar: só reconectar resolve. */
+  sharePermissionMissing?: boolean
 }
 
 /** `start` e `end` são YYYY-MM-DD se `allDay` (fim exclusivo), senão ISO-8601 com offset. */
