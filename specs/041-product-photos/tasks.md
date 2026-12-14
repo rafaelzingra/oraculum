@@ -23,7 +23,7 @@
 
 ## Phase 3: Frontend
 
-- [ ] T006 [US1] **Miniatura e crédito**: `ProductThumb` com mapa de emojis por categoria, uso no catálogo, despensa, lista de compras e revisão do cupom, rodapé "Photos: Pexels", `services/productPhoto.ts` e laço de sincronização ([Solutions, Frontend](solutions.md#frontend)). Teste Playwright com mocks (SC-003).
+- [x] T006 [US1] **Miniatura e crédito**: `ProductThumb` com mapa de emojis por categoria, uso no catálogo, despensa, lista de compras e revisão do cupom, rodapé "Photos: Pexels", `services/productPhoto.ts` e laço de sincronização ([Solutions, Frontend](solutions.md#frontend)). Teste Playwright com mocks (SC-003).
 - [ ] T007 [US2] **Diálogo "Photo"** no catálogo: opções, "Use icon", "Remove photo" e erro. Teste Playwright.
 
 ## Phase 4: Fechamento

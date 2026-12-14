@@ -14,6 +14,7 @@ import { CategorySelect } from './CategorySelect'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
 import type { AiSuggestion, MatchSource, ReceiptDraft } from '../types/receipt'
 import type { Store } from '../types/store'
+import { PhotoCredit, ProductThumb } from './ProductThumb'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 
 type Phase =
@@ -594,6 +595,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             const similar = auto && first === index ? similarFor(line, auto.key) : []
             return (
               <div className="receipt-line" key={line.id} data-testid="receipt-line">
+                {line.productRef.startsWith('p:') && (() => {
+                  const chosen = products.find((product) => product.id === line.productRef.slice(2))
+                  return chosen ? <ProductThumb category={chosen.category} photoUrl={chosen.photoUrl} /> : null
+                })()}
                 <strong>{line.description}</strong>
                 <span className="receipt-reference">
                   Receipt: {receiptDecimalToInput(line.quantity)} {line.unit} × R$ {receiptDecimalToInput(line.unitPrice)}
@@ -693,6 +698,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               </div>
             )
           })}
+          <PhotoCredit visible={lines.some((line) => line.productRef.startsWith('p:')
+            && Boolean(products.find((product) => product.id === line.productRef.slice(2))?.photoUrl))} />
           {newProductCount > 0 && <p className="receipt-summary">
             {newProductCount === 1 ? '1 new product will be created.' : `${newProductCount} new products will be created.`}
           </p>}

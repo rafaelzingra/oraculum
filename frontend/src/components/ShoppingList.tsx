@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { PhotoCredit, ProductThumb } from './ProductThumb'
+import { usePhotoSync } from './usePhotoSync'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
@@ -43,6 +45,13 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
     return () => { active = false }
   }, [])
+
+  /** Feature 041: recarrega a lista para mostrar as fotos novas, sem tocar em erro nem em mutação em andamento. */
+  async function refreshPhotos() {
+    const current = await listShoppingList()
+    if (current.ok && !pending.current) setItems(current.items)
+  }
+  usePhotoSync(items.some((item) => item.photoPending === true), refreshPhotos)
 
   async function recoverList() {
     const current = await listShoppingList()
@@ -208,7 +217,8 @@ export function ShoppingList({ products }: ShoppingListProps) {
         {matchingItems.length === 0 ? <EmptyState>No {title.toLowerCase()} items.</EmptyState> : (
           <List>
             {matchingItems.map((item) => (
-              <ListItem key={item.id} className={`shopping-item${status === 'completed' ? ' shopping-item--completed' : ''}`}>
+              <ListItem key={item.id} className={`shopping-item has-thumb${status === 'completed' ? ' shopping-item--completed' : ''}`}>
+                <ProductThumb category={item.category} photoUrl={item.photoUrl} />
                 <strong>{item.name}</strong>
                 <span>{categoryLabel(item.category)} — {item.unit}</span>
                 <span>{title}</span>
@@ -291,6 +301,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
           ))}
         </>
       )}
+      <PhotoCredit visible={items.some((item) => Boolean(item.photoUrl))} />
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}
     </Panel>
   )

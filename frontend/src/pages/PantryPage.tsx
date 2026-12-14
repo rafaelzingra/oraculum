@@ -3,6 +3,8 @@ import { adjustPantry, listPantry } from '../services/pantry'
 import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
 import { Button, EmptyState, Message } from '../components/Visual'
+import { PhotoCredit, ProductThumb } from '../components/ProductThumb'
+import { usePhotoSync } from '../components/usePhotoSync'
 
 type Filter = 'all' | 'running_low' | 'out_of_stock'
 
@@ -45,6 +47,13 @@ export function PantryPage() {
     })
     return () => { active.current = false }
   }, [])
+
+  /** Feature 041: recarrega a despensa para mostrar as fotos novas, sem tocar em ajuste em andamento. */
+  async function refreshPhotos() {
+    const result = await listPantry()
+    if (result.ok && active.current && !pending.current) setItems(result.items)
+  }
+  usePhotoSync(items.some((item) => item.photoPending === true), refreshPhotos)
 
   async function adjust(item: PantryItem, action: 'ran_out' | 'still_have') {
     if (pending.current) return
@@ -100,7 +109,8 @@ export function PantryPage() {
           {visible.length === 0 ? <EmptyState>No products in this status.</EmptyState> : (
             <ul className="pantry-list">
               {visible.map((item) => (
-                <li key={item.productId} className="panel pantry-card">
+                <li key={item.productId} className="panel pantry-card has-thumb">
+                  <ProductThumb category={item.category} photoUrl={item.photoUrl} />
                   <div className="pantry-card-head">
                     <strong>{item.name}</strong>
                     <span className={`pantry-status pantry-status--${item.status}`}>{statusLabel[item.status]}</span>
@@ -119,6 +129,7 @@ export function PantryPage() {
               ))}
             </ul>
           )}
+          <PhotoCredit visible={items.some((item) => Boolean(item.photoUrl))} />
         </>
       )}
     </>

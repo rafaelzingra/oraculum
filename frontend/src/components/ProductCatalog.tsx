@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { CategorySelect } from './CategorySelect'
+import { PhotoCredit, ProductThumb } from './ProductThumb'
+import { ProductPhotoDialog } from './ProductPhotoDialog'
+import { usePhotoSync } from './usePhotoSync'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
 
@@ -24,6 +27,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
   const [editing, setEditing] = useState<Draft | null>(null)
   const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [photoFor, setPhotoFor] = useState<string | null>(null)
   const [working, setBusy] = useState(false)
   const busy = working || loading
   const pending = useRef(false)
@@ -152,6 +156,9 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     }
   })
 
+  // Feature 041: busca as fotos pendentes em lotes e recarrega o catálogo a cada lote.
+  usePhotoSync(products.some((product) => product.photoPending === true), refresh)
+
   return (
     <Panel id="products">
       <div className="panel-heading">
@@ -181,7 +188,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
           {products.length === 0 ? !loadError && <EmptyState>No products yet.</EmptyState> : (
           <List>
             {products.map((product) => (
-              <ListItem key={product.id} className="catalog-item">
+              <ListItem key={product.id} className={`catalog-item${editing?.id === product.id ? '' : ' has-thumb'}`}>
                 {editing?.id === product.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                     <Field label="Edit product name" value={editing.name}
@@ -202,6 +209,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                   </form>
                 ) : (
                   <>
+                    <ProductThumb category={product.category} photoUrl={product.photoUrl} />
                     <strong>{product.name}</strong>
                     <span>{categoryLabel(product.category)} — {product.unit}</span>
                     {confirming === product.id ? (
@@ -218,11 +226,16 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                       <div className="item-actions">
                         <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${product.name} ${product.id}`}
                           onClick={() => { setEditing({ ...product }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
+                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Photo ${product.name} ${product.id}`}
+                          onClick={() => { setPhotoFor(product.id); setItemNotice(null) }}>Photo</Button>
                         <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${product.name} ${product.id}`}
                           onClick={() => { setConfirming(product.id); setItemNotice(null) }}>Delete</Button>
                       </div>
                     )}
                   </>
+                )}
+                {photoFor === product.id && (
+                  <ProductPhotoDialog product={product} onChange={replace} onClose={() => setPhotoFor(null)} />
                 )}
                 {itemNotice?.id === product.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
               </ListItem>
@@ -231,6 +244,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
           )}
         </>
       )}
+      <PhotoCredit visible={products.some((product) => Boolean(product.photoUrl))} />
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}
     </Panel>
   )
