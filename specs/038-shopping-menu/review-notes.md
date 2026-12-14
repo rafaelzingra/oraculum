@@ -32,3 +32,9 @@ Status: CONCERNS · etapa: implementacao · commit: 881609c
 ## 2026-12-14 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor: achado 1 aceito. `SectionShell` não desconecta mais o observer após o primeiro foco: se o h2 focado sair do DOM e o foco cair no `body`, foca o h2 que ficou na tela (se o usuário moveu o foco, não interfere). Teste novo em `shopping-menu.spec.ts` ("the Read receipt title keeps the focus when the catalog loads late"; não foi rodado sem a correção para ver falhar). Gates: lint, build, backend 271 e e2e 175 verdes. Aviso 2: o e2e com backend real foi rodado pelo dev (175).
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 72848da
+
+Rodada 3, após o merge da develop (6c4afdb, fix da 028). Sem achados. Código bate com o Solutions (`navigateHash`, `shoppingRoute`, catálogo carregado uma vez e recarregado após o cupom, FAB fora de Read receipt); o merge mantém a view `calendar`; a correção do foco em `SectionShell` está certa; os testes cobrem os critérios. Observações sem correção: voltar ao menu não rola ao topo (o spec não exige); erro em `reloadCatalog` volta Read receipt ao placeholder, mesmo comportamento de antes.
