@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
+import { navigateHash, shoppingRoute } from '../shoppingRoute'
 
 type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'settings' | 'search' | 'notifications' | 'user' | 'menu' | 'chevron'
 
@@ -35,11 +36,11 @@ function Brand() {
 
 export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'
 
-/** Hash vazio ou desconhecido abre o dashboard; sem família a tela renderizada cai em "Family". */
+/** Hash vazio ou desconhecido abre o dashboard; `#shopping-list` e suas seções (038) abrem Shopping; sem família a tela renderizada cai em "Family". */
 export function viewFromHash(hash: string): ViewName {
+  if (shoppingRoute(hash)) return 'shopping'
   switch (hash) {
     case '#family': return 'family'
-    case '#shopping-list': return 'shopping'
     case '#pantry': return 'pantry'
     case '#markets': return 'markets'
     case '#insights': return 'insights'
@@ -83,7 +84,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
   }, [])
 
   function navigateToView(view: ViewName, hash: string) {
-    if (window.location.hash !== hash) window.history.pushState(null, '', hash)
+    navigateHash(hash)
     window.scrollTo(0, 0)
     setActiveSection(view)
     onNavigate(view)

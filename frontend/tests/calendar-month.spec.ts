@@ -61,6 +61,20 @@ test.describe('month and day', () => {
     }
   })
 
+  test('reloads the displayed month when the user comes back to the app', async ({ page }) => {
+    const moved = timed('m1', 'Moved from Google', '2026-12-13T18:00:00-03:00', '2026-12-13T19:00:00-03:00')
+    const mock = await setupCalendar(page, {
+      onEvents: (route, count) => route.fulfill({ json: count === 1 ? [] : [moved] }),
+    })
+    await page.goto('/#calendar')
+    await expect(page.getByText('No events on this day.')).toBeVisible()
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByRole('listitem')).toContainText('Moved from Google')
+    expect(mock.eventRequests).toEqual([
+      { from: '2026-11-29', to: '2027-01-10' }, { from: '2026-11-29', to: '2027-01-10' },
+    ])
+  })
+
   test('navigates months and loads each displayed month once', async ({ page }) => {
     const mock = await setupCalendar(page, {
       events: { '2026-11-29': december,

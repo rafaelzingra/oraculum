@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openProductForm, openShopping } from './helpers'
 
 const productId = 'c4044342-d9f1-4291-b839-5aa9a476d103'
 
@@ -11,6 +11,7 @@ async function authenticatedFamily(page: Page) {
 }
 
 async function fillProduct(page: Page, name = 'Milk', category = 'dairy_eggs_deli', unit = 'litro') {
+  await openProductForm(page)
   await page.getByLabel('Product name').fill(name)
   await page.getByLabel('Product category').selectOption(category)
   await page.getByLabel('Product unit').selectOption(unit)
@@ -28,16 +29,19 @@ test('creates a normalized product with any available unit and can cancel', asyn
     return route.fulfill({ status: 201, json: { id: productId, ...body } })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Products')
   const units = ['unidade', 'grama', 'quilograma', 'mililitro', 'litro']
+  await openProductForm(page)
   await expect(page.getByLabel('Product unit').locator('option[value]')).toHaveCount(6)
   for (const unit of units) {
     await fillProduct(page, ' \u00a0Green  Tea\ufeff ', 'beverages', unit)
-    await page.getByRole('button', { name: 'Add product' }).click()
+    await page.getByRole('button', { name: 'Create product' }).click()
     await expect(page.getByText('Product created.')).toBeVisible()
   }
   await fillProduct(page)
   await page.getByRole('button', { name: 'Cancel product' }).click()
+  await expect(page.getByLabel('Product name')).toHaveCount(0)
+  await openProductForm(page)
   await expect(page.getByLabel('Product name')).toHaveValue('')
   await expect(page.getByLabel('Product category')).toHaveValue('')
   expect(submitted).toEqual(units)

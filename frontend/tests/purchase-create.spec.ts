@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { goToShoppingTile, openShopping, withSummary } from './helpers'
 
 const storeId = '00000000-0000-4000-8000-000000000001'
 const productId = '00000000-0000-4000-8000-000000000002'
@@ -29,23 +29,28 @@ async function fillPurchase(page: Page) {
 test('registers a purchase and cancels without sending', async ({ page }) => {
   await setup(page)
   let writes = 0
+  const stored: unknown[] = []
   await page.route('**/families/me/purchases', (route) => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: [] })
+    if (route.request().method() === 'GET') return route.fulfill({ json: stored })
     writes++
     expect(route.request().postDataJSON()).toEqual({
       date: '2026-01-01', storeId, items: [{ productId, quantity: '1.5', unitPrice: '2.50' }],
     })
-    return route.fulfill({ status: 201, json: withSummary({
+    const purchase = withSummary({
       id: purchaseId, date: '2026-01-01', store,
       items: [{ product, quantity: '1.500', unitPrice: '2.50' }],
-    }) })
+    })
+    stored.push(purchase)
+    return route.fulfill({ status: 201, json: purchase })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Manual purchase')
   await fillPurchase(page)
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
+  await goToShoppingTile(page, 'Purchase history')
   await expect(page.getByText(purchaseId)).toBeVisible()
+  await goToShoppingTile(page, 'Manual purchase')
   await fillPurchase(page)
   await page.getByRole('button', { name: 'Cancel purchase' }).click()
   expect(writes).toBe(1)
