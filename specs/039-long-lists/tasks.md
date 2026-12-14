@@ -10,8 +10,8 @@
 
 ## Phase 1: Base (Priority: P1)
 
-- [ ] T001 [US2] **Helpers e controle**: `pagination.ts` (`PAGE_SIZE`, `usePagination`, `matchesQuery`), `Pagination`, `PagedList` e CSS da barra de páginas, 360 px ([Solutions, Paginação e Busca](solutions.md#paginação-q1-q2-q4-q6-q12)). `clampPage` e `slicePage` como funções puras, testadas no Playwright sem `page` (não há vitest/RTL); hook e componente ficam para o Playwright com mocks ([Solutions, Validação](solutions.md#validação)).
-- [ ] T002 [US5] **Rótulos**: `labels.ts` (`productLabel`, `purchaseLabel`, `disambiguate`) com testes Playwright sem `page` para as funções puras ([Solutions, Sem ID na tela](solutions.md#sem-id-na-tela-q10-q11-k3)).
+- [x] T001 [US2] **Helpers e controle**: `pagination.ts` (`PAGE_SIZE`, `usePagination`, `matchesQuery`), `Pagination`, `PagedList` e CSS da barra de páginas, 360 px ([Solutions, Paginação e Busca](solutions.md#paginação-q1-q2-q4-q6-q12)). `clampPage` e `slicePage` como funções puras, testadas no Playwright sem `page` (não há vitest/RTL); hook e componente ficam para o Playwright com mocks ([Solutions, Validação](solutions.md#validação)).
+- [x] T002 [US5] **Rótulos**: `labels.ts` (`productLabel`, `purchaseLabel`, `disambiguate`) com testes Playwright sem `page` para as funções puras ([Solutions, Sem ID na tela](solutions.md#sem-id-na-tela-q10-q11-k3)).
 
 ## Phase 2: User Story 1 - Cupom grande (Priority: P1)
 
