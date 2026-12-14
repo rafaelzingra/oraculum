@@ -8,10 +8,13 @@ import { Button, Message, Panel } from './Visual'
 import { blankItem, draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
 import { PurchaseList, type ItemNotice, type Notice } from './PurchaseList'
 import { ReceiptImport } from './ReceiptImport'
+import { navigateHash } from '../shoppingRoute'
 
 const blankDraft = (): PurchaseDraft => ({ date: '', storeId: '', items: [blankItem()] })
 
-export function PurchaseRegistration({ catalogProducts: products, catalogState, onCatalogChanged, onListChanged }: {
+export function PurchaseRegistration({ section, catalogProducts: products, catalogState, onCatalogChanged, onListChanged }: {
+  /** Feature 038: cada seção do menu mostra só o seu bloco. */
+  section: 'receipt' | 'manual' | 'history'
   catalogProducts: Product[]
   catalogState: { loading: boolean; error: string | null }
   onCatalogChanged?: () => void
@@ -145,19 +148,21 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState, 
     }
   }, undefined)
 
-  function openManualRegistration() {
-    resetForm()
-    const panel = document.getElementById('register-purchase')
-    panel?.scrollIntoView({ block: 'start' })
-    panel?.querySelector<HTMLInputElement>('input')?.focus()
-  }
-
   const ready = !loading && !catalogState.loading && !dependencyError && !catalogState.error
 
-  return (
-    <>
-      {ready && (
-        <ReceiptImport products={products} stores={stores} onManual={openManualRegistration}
+  if (section === 'receipt') {
+    if (!ready) {
+      return (
+        <Panel>
+          <div className="panel-heading"><h2>Import receipt</h2></div>
+          {(loading || catalogState.loading) && !dependencyError && !catalogState.error && <Message>Loading...</Message>}
+          {dependencyError && <Message tone="error">{dependencyError}</Message>}
+          {catalogState.error && <Message tone="error">Purchase product selection unavailable. See Products for details.</Message>}
+        </Panel>
+      )
+    }
+    return (
+      <ReceiptImport products={products} stores={stores} onManual={() => navigateHash('#shopping-list/manual')}
           onUncertain={() => void reload().then(() => onListChanged?.())}
           onImported={(purchase, created) => {
             setPurchases((current) => sortPurchases([...current, purchase]))
@@ -165,26 +170,33 @@ export function PurchaseRegistration({ catalogProducts: products, catalogState, 
             if (created.products) onCatalogChanged?.()
             onListChanged?.()
           }} />
-      )}
-      <Panel id="register-purchase">
-        <div className="panel-heading"><h2>Register purchase</h2></div>
-        {dependencyError && <Message tone="error">{dependencyError}</Message>}
-        {catalogState.error && <Message tone="error">Purchase product selection unavailable. See Products for details.</Message>}
-        {ready && products.length === 0 && <Message>Add a product before registering a purchase.</Message>}
-        {!loading && !dependencyError && stores.length === 0 && <Message>Add a store before registering a purchase.</Message>}
-        <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-          <PurchaseFormFields draft={draft} onChange={setDraft} stores={stores} products={products} busy={busy} />
-          {uncertain && <Message tone="warning">Another submission may create an additional purchase; the previous outcome remains unknown.</Message>}
-          <div className="form-actions">
-            <Button type="submit" disabled={busy || catalogState.loading || !!catalogState.error || !!dependencyError || products.length === 0 || stores.length === 0}>Register purchase</Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={resetForm}>Cancel purchase</Button>
-          </div>
-        </form>
-        {notice && <Message tone={notice.tone}>{notice.text}</Message>}
-      </Panel>
+    )
+  }
+
+  if (section === 'history') {
+    return (
       <PurchaseList purchases={purchases} loading={loading} error={purchaseError}
         actions={ready ? { products, stores, busy, notice: listNotice, itemNotice, onSave: save, onDelete: remove,
           onItemNotice: setItemNotice } : undefined} />
-    </>
+    )
+  }
+
+  return (
+    <Panel id="register-purchase">
+      <div className="panel-heading"><h2>Register purchase</h2></div>
+      {dependencyError && <Message tone="error">{dependencyError}</Message>}
+      {catalogState.error && <Message tone="error">Purchase product selection unavailable. See Products for details.</Message>}
+      {ready && products.length === 0 && <Message>Add a product before registering a purchase.</Message>}
+      {!loading && !dependencyError && stores.length === 0 && <Message>Add a store before registering a purchase.</Message>}
+      <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <PurchaseFormFields draft={draft} onChange={setDraft} stores={stores} products={products} busy={busy} />
+        {uncertain && <Message tone="warning">Another submission may create an additional purchase; the previous outcome remains unknown.</Message>}
+        <div className="form-actions">
+          <Button type="submit" disabled={busy || catalogState.loading || !!catalogState.error || !!dependencyError || products.length === 0 || stores.length === 0}>Register purchase</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={resetForm}>Cancel purchase</Button>
+        </div>
+      </form>
+      {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+    </Panel>
   )
 }

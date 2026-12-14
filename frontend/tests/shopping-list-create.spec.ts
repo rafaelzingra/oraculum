@@ -32,7 +32,7 @@ test('adds a catalog product and avoids a duplicate list entry', async ({ page }
   })
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   await page.getByLabel('Product', { exact: true }).selectOption(productId)
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()

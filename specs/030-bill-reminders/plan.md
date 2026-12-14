@@ -14,7 +14,7 @@ Cadastrar contas com nome e dia de vencimento e mostrá-las todo mês na grade e
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: Postgres, uma tabela nova na migration `V7__bill_reminder.sql` ([Solutions, Dados](solutions.md#dados-migration-v7__bill_remindersql)).
+**Storage**: Postgres, uma tabela nova na migration `V8__bill_reminder.sql` ([Solutions, Dados](solutions.md#dados-migration-v8__bill_remindersql)).
 
 **Testing**: JUnit com Postgres de teste; teste unitário de `calendarDates`; Playwright com mocks.
 

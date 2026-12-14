@@ -48,7 +48,7 @@ const productItem = (page: Page, name: string) => page.locator('#products').getB
 test.describe('US4 — delete products and stores', () => {
   test('"Keep" does nothing and confirming deletes the product everywhere on the screen', async ({ page }) => {
     const state = await setup(page)
-    await openShopping(page)
+    await openShopping(page, 'Products')
     await page.getByRole('button', { name: `Delete Milk ${milk.id}` }).click()
     await expect(productItem(page, 'Milk')).toContainText('Delete Milk?')
     await page.getByRole('button', { name: `Keep Milk ${milk.id}` }).click()

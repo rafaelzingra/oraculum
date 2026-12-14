@@ -61,6 +61,26 @@ export function FamilyCalendar({ onReconnect }: Props) {
     return () => { active = false }
   }, [billsAttempt])
 
+  // Eventos criados ou movidos direto no Google aparecem ao voltar para o app: relê o mês exibido e descarta os
+  // outros meses guardados, sem esvaziar a tela enquanto a nova leitura não chega.
+  const shown = useRef(from)
+  shown.current = from
+  useEffect(() => {
+    function refresh() {
+      if (document.visibilityState !== 'visible') return
+      const month = shown.current
+      if (inflight.current.has(month)) return
+      inflight.current.add(month)
+      void listCalendarEvents(month, addDays(month, GRID_DAYS)).then((result) => {
+        inflight.current.delete(month)
+        if (result.ok) setByMonth({ [month]: result.events })
+        else if (result.reconnectRequired) onReconnect()
+      })
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [onReconnect])
+
   const byDay = useMemo(() => groupByDay(events ?? []), [events])
   const days = useMemo(() => Array.from({ length: GRID_DAYS }, (_, index) => addDays(from, index)), [from])
   const billDays = useMemo(() => billsByDay(days, bills ?? []), [days, bills])

@@ -8,6 +8,7 @@ import { PantryPage } from './pages/PantryPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { InsightsPage } from './pages/InsightsPage'
+import { shoppingRoute } from './shoppingRoute'
 import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
@@ -30,7 +31,7 @@ function App() {
   const [loginError] = useState(() => new URLSearchParams(window.location.search).get('federatedError'))
   const [family, setFamily] = useState<Family | null>(null)
   const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'>(() =>
-    window.location.hash === '#shopping-list' ? 'shopping'
+    shoppingRoute(window.location.hash) ? 'shopping'
       : window.location.hash === '#pantry' ? 'pantry'
         : window.location.hash === '#markets' ? 'markets'
           : window.location.hash === '#insights' ? 'insights'
@@ -104,7 +105,7 @@ function App() {
   useEffect(() => {
     function updateView() {
       if (window.location.hash.startsWith('#invite=')) setPendingInvite(capturePendingInvite())
-      setActiveView(window.location.hash === '#shopping-list' ? 'shopping'
+      setActiveView(shoppingRoute(window.location.hash) ? 'shopping'
         : window.location.hash === '#pantry' ? 'pantry'
           : window.location.hash === '#markets' ? 'markets'
             : window.location.hash === '#insights' ? 'insights'

@@ -4,6 +4,7 @@ export type MockEvent = { id: string; title: string; allDay: boolean; start: str
 export type MockBill = { id: string; name: string; dueDay: number }
 export type MockStatus = {
   connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
+  sharePermissionMissing?: boolean
 }
 
 export const connected: MockStatus = {

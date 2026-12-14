@@ -75,7 +75,7 @@ async function setup(page: Page, options: { draft?: (route: Route) => Promise<vo
     return route.fulfill({ status: 201, json: created(body) })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   return { drafts, writes }
 }
 

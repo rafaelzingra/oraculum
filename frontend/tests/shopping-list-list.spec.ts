@@ -23,7 +23,7 @@ test('shows necessary and completed items in separate sections', async ({ page }
   ] }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   await expect(page.getByRole('region', { name: 'Needed items' })).toContainText('Milk')
   await expect(page.getByRole('region', { name: 'Completed items' })).toContainText('Rice')
   await expect(page.getByRole('region', { name: 'Needed items' })).not.toContainText('Rice')

@@ -10,9 +10,9 @@ Backend novo `billreminder` (CRUD simples por família) e, no frontend da 028, a
 
 ## Decisões Técnicas
 
-### Dados (migration `V7__bill_reminder.sql`)
+### Dados (migration `V8__bill_reminder.sql`)
 
-Migration Flyway nova, idempotente (`CREATE TABLE IF NOT EXISTS`), depois da V6 da 028. Se outra feature já tiver ocupado a V7 no momento da implementação, usar o próximo número livre.
+Migration Flyway nova, idempotente (`CREATE TABLE IF NOT EXISTS`), depois da V7 do fix da 028 (`V7__family_calendar_share_failure.sql`). Se outra feature já tiver ocupado a V8 no momento da implementação, usar o próximo número livre.
 
 - `bill_reminder`: `id` (UUID, PK), `family_id` (FK `family`, `ON DELETE CASCADE`), `name` (`VARCHAR(100)`), `due_day` (`SMALLINT`, `CHECK` 1 a 31), `created_at`. Índice em `family_id`.
 
