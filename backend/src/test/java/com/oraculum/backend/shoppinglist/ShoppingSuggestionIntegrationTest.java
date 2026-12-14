@@ -108,7 +108,7 @@ class ShoppingSuggestionIntegrationTest {
     @Test
     void ranOutAdjustmentSuggestsASinglePurchaseProductAndStillHaveRemovesIt() throws Exception {
         UUID rice = product(family, "Rice");
-        purchase(family, store, rice, today.minusDays(100));
+        purchase(family, store, rice, today.minusDays(60));
         mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
         jdbc.update("INSERT INTO pantry_adjustment (family_id, product_id, action, adjusted_on) VALUES (?, ?, 'ran_out', ?)",
                 family, rice, today);

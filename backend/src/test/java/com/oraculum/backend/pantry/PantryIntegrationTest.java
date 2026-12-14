@@ -109,20 +109,20 @@ class PantryIntegrationTest {
         UUID first = purchase(family, store, rice, today.minusDays(60));
         UUID second = purchase(family, store, rice, today.minusDays(5));
         mockMvc.perform(as(user, get("/families/me/pantry"))).andExpect(jsonPath("$[0].status").value("in_stock"));
-        jdbc.update("UPDATE purchase SET purchase_date = ? WHERE id = ?", today.minusDays(50), second);
+        jdbc.update("UPDATE purchase SET purchase_date = ? WHERE id = ?", today.minusDays(40), second);
         mockMvc.perform(as(user, get("/families/me/pantry")))
-                .andExpect(jsonPath("$[0].lastPurchaseDate").value(today.minusDays(50).toString()))
+                .andExpect(jsonPath("$[0].lastPurchaseDate").value(today.minusDays(40).toString()))
                 .andExpect(jsonPath("$[0].status").value("out_of_stock"));
         jdbc.update("DELETE FROM purchase_item WHERE purchase_id = ?", first);
         jdbc.update("DELETE FROM purchase WHERE id = ?", first);
         mockMvc.perform(as(user, get("/families/me/pantry")))
-                .andExpect(jsonPath("$[0].lastPurchaseDate").value(today.minusDays(50).toString()));
+                .andExpect(jsonPath("$[0].lastPurchaseDate").value(today.minusDays(40).toString()));
     }
 
     @Test
     void adjustsReplacesAndInvalidatesWithANewPurchase() throws Exception {
         UUID rice = product(family, "Rice");
-        purchase(family, store, rice, today.minusDays(100));
+        purchase(family, store, rice, today.minusDays(60));
         mockMvc.perform(as(user, get("/families/me/pantry"))).andExpect(jsonPath("$[0].status").value("out_of_stock"));
 
         adjust(user, rice, "{\"action\":\"still_have\"}").andExpect(status().isOk())

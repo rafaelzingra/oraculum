@@ -39,7 +39,7 @@ public class ShoppingSuggestionService {
         List<ShoppingSuggestionDtos.Suggestion> result = new ArrayList<>();
         for (PantryGroups.Group<ShoppingSuggestionRepository.Row> group
                 : PantryGroups.group(repository.findRows(familyId), ShoppingSuggestionRepository.Row::pantry)) {
-            if (group.first().inList()) {
+            if (group.hidden(today) || group.first().inList()) {
                 continue;
             }
             PantryEstimator.Estimate estimate = group.estimate(today);
