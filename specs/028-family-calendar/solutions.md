@@ -14,7 +14,7 @@ Backend novo `calendar` (conexão, leitura e criação, falando com a Google Cal
 
 Migration Flyway nova em `backend/src/main/resources/db/migration/` (a 022 trocou o `schema.sql` pelas migrations; V1 a V5 já existem), idempotente como as anteriores (`CREATE TABLE IF NOT EXISTS`):
 
-- `family_calendar`: `family_id` (PK, FK `family`), `google_calendar_id`, `connected_by` (FK `app_user`), `refresh_token_enc` (cifra AES-GCM com IV, Grill Q7), `created_at`.
+- `family_calendar`: `family_id` (PK, FK `family`), `google_calendar_id`, `connected_by` (FK `app_user`), `refresh_token_enc` (cifra AES-GCM com IV, Grill Q7; anulável: `NULL` significa "reconectar"), `created_at`.
 - `family_calendar_share`: `family_id`, `email`, `shared_at`, PK (`family_id`, `email`).
 
 ### Google (`GoogleCalendarClient`, interface)
@@ -31,7 +31,7 @@ Implementação real com `RestTemplate` (como a 005), sem dependência nova: tro
 
 - **Conectar:** `GET /families/me/calendar/connect` devolve a URL de consentimento; o `state` é um token próprio de 10 minutos (Grill Q8), emitido por `JwtService` com claim `purpose=calendar-state`, usuário e família, e **sem** o `sub` de sessão. `parseToken` e o `JwtAuthenticationFilter` rejeitam tokens com essa finalidade (não autenticam), e o callback rejeita JWT de sessão (sem `purpose=calendar-state`) como `state`. O callback valida o `state`, troca o código, cria o calendário "Oraculum - <família>" e, **numa única transação**, faz upsert em `family_calendar` (novo `google_calendar_id`, `connected_by` e token), apaga os `family_calendar_share` da família e compartilha com os e-mails dos usuários da família (reconexão cria novo calendário; o antigo fica no Google, K3). Depois redireciona para `${app.frontend-url}/?calendarConnected=1#calendar` (ou `?calendarError=1#calendar`); o frontend lê e limpa o parâmetro.
 - **Compartilhar quem entrou depois:** `GET /families/me/calendar` compara os e-mails da família com `family_calendar_share` e compartilha os que faltam; falha por e-mail é registrada sem derrubar a resposta e o e-mail volta em `notShared`.
-- **Token inválido** (`invalid_grant`): apaga o token e responde 409 `CALENDAR_RECONNECT_REQUIRED`.
+- **Reconectar:** `invalid_grant` do Google ou token que não decifra (chave trocada) grava `refresh_token_enc = NULL` e mantém a linha, o calendário e os compartilhamentos. Com token `NULL`, `GET /families/me/calendar` responde `reconnectRequired: true` (sem tentar compartilhar) e `events` (GET e POST) respondem 409 `CALENDAR_RECONNECT_REQUIRED`. Uma nova conexão (`connect` e `callback`) faz o upsert e limpa o estado.
 
 ## Contrato de API
 
@@ -39,10 +39,10 @@ Autenticação por cookie JWT, família do JWT (`/families/me`), formato de erro
 
 | Método e rota | Corpo / parâmetros | Sucesso | Erros |
 |---|---|---|---|
-| `GET /families/me/calendar` | | 200 `{connected, calendarName?, connectedByEmail?, notShared: [email]}` | |
+| `GET /families/me/calendar` | | 200 `{connected, reconnectRequired, calendarName?, connectedByEmail?, notShared: [email]}`; sem conexão, `connected=false` e `reconnectRequired=false`; com token `NULL`, `connected=true` e `reconnectRequired=true` | |
 | `GET /families/me/calendar/connect` | | 200 `{url}` | 503 `CALENDAR_NOT_CONFIGURED` (sem client id ou chave) |
 | `GET /families/me/calendar/callback` | `code`, `state`, ou `error` | 302 para `${app.frontend-url}/?calendarConnected=1#calendar` ou `?calendarError=1#calendar` | `state` inválido, expirado ou de sessão vira `calendarError=1` e nada é gravado |
-| `DELETE /families/me/calendar` | | 204 (apaga vínculo, compartilhamentos e token; idempotente) | |
+| `DELETE /families/me/calendar` | | 204 (apaga vínculo, compartilhamentos e token; idempotente, inclusive no estado reconectar) | |
 | `GET /families/me/calendar/events` | `from`, `to` (datas `YYYY-MM-DD`, `to` exclusivo, no máximo 42 dias) | 200 `[{id, title, allDay, start, end}]`; `start` e `end` são `YYYY-MM-DD` se `allDay`, senão ISO-8601 com offset | 400 intervalo inválido; 404 `CALENDAR_NOT_CONNECTED`; 409 `CALENDAR_RECONNECT_REQUIRED`; 502 `CALENDAR_UNAVAILABLE` |
 | `POST /families/me/calendar/events` | `{title (1 a 200), date, allDay, startTime?, endTime?, description? (até 2000)}`; horários `HH:mm`, com `allDay=false` ambos obrigatórios e `endTime` depois de `startTime` no mesmo dia | 201 evento como acima | 400 validação; 404, 409 e 502 como acima |
 
@@ -56,9 +56,9 @@ Autenticação por cookie JWT, família do JWT (`/families/me`), formato de erro
 
 ## Validação
 
-- **Backend** (`calendar` com `GoogleCalendarClient` simulado, Postgres de teste como nas outras features): conectar cria calendário e compartilha com todos os e-mails; reconexão (novo calendário, `connected_by` e token, compartilhamentos antigos apagados e refeitos); rotas `/families/me/calendar/**` sem cookie dão 401, exceto `callback`, que sem `state` válido não grava nada; `state` adulterado ou expirado; JWT de sessão como `state` rejeitado no callback; token `calendar-state` rejeitado como sessão (`parseToken` e filtro); compartilhamento tardio de novo usuário e `notShared` quando falha; leitura com intervalo inválido; criação com validações; `invalid_grant` vira 409 e apaga o token; isolamento entre famílias; o token fica cifrado no banco e nunca aparece em resposta ou log.
-- **Frontend (Playwright com mocks, 360 px):** US1 a US3 inteiras, incluindo erro, reconectar, evento de dia inteiro, evento de vários dias, sem rolagem horizontal e alvos de 44 px.
-- **Validação real (BLOQUEIO do Grill):** com as credenciais, conectar, criar evento no app e conferir no Google de dois usuários. Não roda no CI.
+- **Backend** (`calendar` com `GoogleCalendarClient` simulado, Postgres de teste como nas outras features): conectar cria calendário e compartilha com todos os e-mails; reconexão (novo calendário, `connected_by` e token, compartilhamentos antigos apagados e refeitos); rotas `/families/me/calendar/**` sem cookie dão 401, exceto `callback`, que sem `state` válido não grava nada; `state` adulterado ou expirado; JWT de sessão como `state` rejeitado no callback; token `calendar-state` rejeitado como sessão (`parseToken` e filtro); compartilhamento tardio de novo usuário e `notShared` quando falha; leitura com intervalo inválido; `GET .../events` faz exatamente uma `events.list` no Google simulado e não grava evento no banco (SC-003); criação com validações; `invalid_grant` e token indecifrável gravam `refresh_token_enc` nulo, `GET /families/me/calendar` devolve `reconnectRequired: true`, `events` dá 409 e nova conexão limpa o estado; isolamento entre famílias; o token fica cifrado no banco e nunca aparece em resposta ou log.
+- **Frontend (Playwright com mocks, 360 px):** US1 a US3 inteiras, incluindo erro, reconectar, evento de dia inteiro, evento de vários dias, uma única requisição `events` por mês exibido (SC-003), sem rolagem horizontal e alvos de 44 px.
+- **Validação real (T010, aceite do Rafael depois do merge):** no ambiente local já configurado, conectar, criar evento no app e conferir no Google de dois usuários; medir a abertura do mês (SC-003). Manual; não roda no CI e não bloqueia o PR. Em produção, depois da 023.
 
 ## Alternativas
 
@@ -69,5 +69,5 @@ Autenticação por cookie JWT, família do JWT (`/families/me`), formato de erro
 ## Riscos Técnicos
 
 - **Cota e latência do Google:** uma chamada por mês exibido, sem cache; aceitável para o uso familiar.
-- **Chave de cifra perdida ou trocada:** tokens ilegíveis viram "reconectar".
+- **Chave de cifra perdida ou trocada:** tokens ilegíveis viram `reconnectRequired`.
 - **App em modo de teste no Google:** Grill K1.
