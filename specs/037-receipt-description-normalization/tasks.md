@@ -22,7 +22,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Backend real e celular**: fluxo da 036 intacto sem chave (backend do Playwright sobe sem `GEMINI_API_KEY`); sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
+- [x] T005 **Backend real e celular**: fluxo da 036 intacto sem chave (backend do Playwright sobe sem `GEMINI_API_KEY`); sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
 
 ## Dependências
 

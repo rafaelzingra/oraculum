@@ -20,8 +20,10 @@ import com.oraculum.backend.product.Product;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 class GeminiDescriptionNormalizerTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private HttpServer server;
