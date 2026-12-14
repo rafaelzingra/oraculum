@@ -55,3 +55,7 @@ Rodada 1. Sem vazamento entre famílias; regra de visibilidade num só lugar; mi
 
 1. Testes exigidos pelo Solutions (Validação) que faltam: `created_at` via API (compra manual e por cupom) e edição da compra (020) sem alterar a coluna; receitas (033) sem o produto escondido; contagem constante de consultas do GET (SC-002); cupom antigo confirmado depois da remoção. Acrescentar ou ajustar Solutions e T001 no mesmo PR.
 2. `frontend/tests/pantry-cleanup-integration.spec.ts:44-47` desfaz via `page.request.delete` em vez de clicar em "Undo"; clicar em "Undo" com backend real e verificar que o cartão e a sugestão da 027 voltam.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: os dois achados aceitos e corrigidos. Achado 1: `PantryRemovalPurchaseIntegrationTest` (created_at por compra manual e por cupom via API, edição não altera, cupom antigo confirmado depois da remoção), `RecipeIntegrationTest.doesNotCountAHiddenProductAsAvailable` e `PantryIntegrationTest.queryCountStaysConstantWithRemovedAndHiddenProducts` (SC-002). Achado 2: o e2e com backend real agora clica em "Undo". Solutions e T001 sem mudança. A suíte completa não foi rodada de novo depois das correções.
