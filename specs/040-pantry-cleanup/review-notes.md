@@ -1,0 +1,13 @@
+# Review notes: 040 Pantry Cleanup
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: c176575
+
+1. **Remoção de produto comprado hoje não esconde** (solutions.md, Visibilidade regra 1; grill.md Q3). A regra "removedOn > última compra" não esconde produto cuja última compra é de hoje ou futura, apesar do `PUT /removal` devolver 204; o item sairia da lista e voltaria no próximo GET. Contradiz o FR-001 e o cenário 1.1 da US1. Escolher regra que cubra "remover produto comprado hoje" e "compra do mesmo dia depois da remoção traz de volta" (ex.: guardar o instante da remoção e comparar com `created_at` da compra), registrar no Q3 como "Decidido no modo autônomo, revisar" com alternativas, e acrescentar testes "última compra hoje" e "última compra futura".
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Arquiteto: achado aceito. A remoção passa a guardar o instante (`removed_at`, TIMESTAMPTZ) e o produto fica escondido enquanto nenhuma compra dele tiver `purchase.created_at` posterior a esse instante. Isso cobre remover produto comprado hoje ou com compra futura e faz compra registrada no mesmo dia, depois da remoção, trazê-lo de volta. Grill Q3 reescrito como "Decidido no modo autônomo, revisar" com as alternativas B (comparar datas) e C (apagar a remoção a cada compra) descartadas. Cupom de data antiga confirmado depois da remoção também traz o produto de volta (muda a decisão anterior). Spec, solutions (V7, `Row` com `removedAt`/`purchasedAt`, regra `hidden`), plan e tasks atualizados, com testes "última compra hoje", "última compra futura", "compra registrada depois" e "registrada antes".
