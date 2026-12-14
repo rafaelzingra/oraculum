@@ -11,6 +11,7 @@ import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -37,15 +38,21 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
     private final String clientId;
     private final String clientSecret;
     private final String redirectUri;
 
+    @Autowired
     public GoogleCalendarRestClient(
             @Value("${google.oidc.client-id:}") String clientId,
             @Value("${google.oidc.client-secret:}") String clientSecret,
             @Value("${google.calendar.redirect-uri}") String redirectUri) {
+        this(clientId, clientSecret, redirectUri, new RestTemplate());
+    }
+
+    GoogleCalendarRestClient(String clientId, String clientSecret, String redirectUri, RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
@@ -164,6 +171,20 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
         String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events")
                 .buildAndExpand(calendarId).encode().toUriString();
         return toEvent(call(HttpMethod.POST, url, accessToken, body));
+    }
+
+    @Override
+    public void deleteEvent(String accessToken, String calendarId, String eventId) {
+        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events/{eventId}")
+                .queryParam("sendUpdates", "none")
+                .buildAndExpand(calendarId, eventId).encode().toUriString();
+        try {
+            call(HttpMethod.DELETE, url, accessToken, null);
+        } catch (GoogleCalendarException exception) {
+            if (exception.status() != 404 && exception.status() != 410) {
+                throw exception;
+            }
+        }
     }
 
     private Map<String, Object> dateTime(LocalDate date, java.time.LocalTime time) {
