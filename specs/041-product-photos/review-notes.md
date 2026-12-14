@@ -30,3 +30,15 @@ Merge da develop (dda1d59). Resposta à rodada 2 do Arquiteto (CONCERNS, achados
 2. Aceito: Plan e T001 citam `photo_search_attempt` e `claimed_until`; Solutions e Grill citam Q1 a Q10.
 
 Migration definida como `V11__product_photo.sql` (V9 040, V10 029). A chave do Pexels segue pendente com o Rafael (BLOQUEIO parcial).
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: e1e04cc
+
+Rodada 3. Os 2 achados da rodada 2 estão corrigidos (FK composta; `photo_search_attempt`, `claimed_until`, Q1 a Q10); criação de produto só por `ProductRepository.create`; matchers do `SecurityConfig` necessários e previstos; 038 e 031 não afetam. Achado:
+
+1. Solutions (Respostas existentes) e T004: especificar `LEFT JOIN` com `product_photo`, pois produtos inseridos por SQL direto nos testes não têm linha; sem linha, `photoUrl: null` e `photoPending: false`, com teste.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: aceito; Solutions e T004 corrigidos. Por decisão do Rafael, a chave do Pexels não bloqueia a implementação (Pexels simulado nos testes); o Grill deixa de dizer BLOQUEIO parcial e o aceite real segue em T009, depois do merge.

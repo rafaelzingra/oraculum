@@ -9,7 +9,7 @@
 ## Perguntas obrigatórias
 
 - **Dependências reais**: 019 (catálogo e categorias) e 037 (normalização, padrão de chave externa) concluídas. Implementável agora; não depende da 042.
-- **Insumos externos (BLOQUEIO parcial)**: só o Rafael pode criar a chave gratuita do Pexels (`PEXELS_API_KEY`) e colocá-la no `.env` local; em produção, no SSM Parameter Store pela 023. Sem ela a feature é implementada e testada com Pexels simulado, e tudo funciona com ícones (decisão do Product Vision); a validação real (foto de verdade, limite, crédito) fica como aceite do Rafael (T009).
+- **Insumos externos (sem BLOQUEIO)**: só o Rafael pode criar a chave gratuita do Pexels (`PEXELS_API_KEY`) e colocá-la no `.env` local; em produção, no SSM Parameter Store pela 023. Sem ela a feature é implementada e testada com Pexels simulado, e tudo funciona com ícones (decisão do Product Vision); a validação real (foto de verdade, limite, crédito) fica como aceite do Rafael (T009).
 
 ## Limites Já Documentados
 
@@ -47,4 +47,4 @@
 
 **Ready for Solutions**
 
-Q1 a Q10 decididas no modo autônomo para revisão do Rafael. BLOQUEIO parcial: a chave do Pexels só vem do Rafael; a validação real é o aceite T009.
+Q1 a Q10 decididas no modo autônomo para revisão do Rafael. Sem BLOQUEIO: a chave do Pexels só vem do Rafael, mas a implementação usa Pexels simulado e a validação real é o aceite T009, depois do merge (decisão do Rafael, 2026-12-14).
