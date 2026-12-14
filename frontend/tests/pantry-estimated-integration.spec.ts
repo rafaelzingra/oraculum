@@ -29,7 +29,7 @@ test('estimates the status from real purchases and adjusts a product', async ({ 
   const store = await (await page.request.post('/families/me/stores', { data: { name: 'Market' } })).json() as { id: string }
   await buy(page, store.id, rice, daysAgo(20))
   await buy(page, store.id, rice, daysAgo(2))
-  await buy(page, store.id, coffee, daysAgo(100))
+  await buy(page, store.id, coffee, daysAgo(60))
 
   await page.goto('/')
   await openPantry(page)
