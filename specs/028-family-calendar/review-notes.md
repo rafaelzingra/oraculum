@@ -24,3 +24,9 @@ Os quatro achados da rodada 1 foram resolvidos e conferidos contra o código (`J
 ## 2026-12-13 · Rafael
 
 Configuração do Google feita no mesmo client OIDC da 005: Google Calendar API ativa, escopo `calendar.app.created` na tela de consentimento e redirect URI local `http://localhost:8080/families/me/calendar/callback` cadastrado. `CALENDAR_TOKEN_KEY` gerada (32 bytes, base64) e colocada no `.env` local, fora do git; `.env.example` criado só com o nome. Solutions ganhou a propriedade `google.calendar.redirect-uri` (`GOOGLE_CALENDAR_REDIRECT_URI`), separada do redirect do login. Ficam pendentes para a validação em produção (T010) o redirect URI de produção e a chave no Terraform/Lambda (023).
+
+## 2026-12-13 · Arquiteto (agente)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: fec844a
+
+Rodada 3, pacote inteiro revisado contra o develop atual (depois do merge do develop na branch): migration `V6__family_calendar.sql` depois da V5; seção Configuração do Solutions (`google.calendar.redirect-uri` separado do redirect do login, `CALENDAR_TOKEN_KEY`, repasse no `compose.yaml`) e `.env.example` coerentes com o código (`JwtService`, `JwtAuthenticationFilter`, `SecurityConfig` com `denyAll()`, `application.properties`, `RestTemplate` da 005, navegação por hash, erro padrão). Pendência de produção (redirect e chave na 023) tem dono e só afeta a T010. Sem achados.
