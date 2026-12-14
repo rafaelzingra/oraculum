@@ -22,7 +22,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Celular e entrega**: sem rolagem horizontal a 360 px, alvos de 44 px, screenshots no PR, gates verdes.
+- [x] T005 **Celular e entrega**: sem rolagem horizontal a 360 px, alvos de 44 px, screenshots no PR, gates verdes.
 
 ## Dependências
 
