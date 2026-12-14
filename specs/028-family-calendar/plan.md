@@ -14,7 +14,7 @@ Conectar um calendário Google compartilhado da família, ver mês e dia e criar
 
 **Primary Dependencies**: só as existentes; Google via `RestTemplate`.
 
-**Storage**: Postgres, duas tabelas novas ([Solutions, Dados](solutions.md#dados-schemasql-create-table-if-not-exists)). Eventos só no Google.
+**Storage**: Postgres, duas tabelas novas na migration `V6__family_calendar.sql` ([Solutions, Dados](solutions.md#dados-migration-v6__family_calendarsql)). Eventos só no Google.
 
 **Testing**: JUnit com Google simulado; Playwright com mocks. Validação real depende dos insumos do Grill.
 

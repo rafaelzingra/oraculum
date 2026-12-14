@@ -10,7 +10,9 @@ Backend novo `calendar` (conexão, leitura e criação, falando com a Google Cal
 
 ## Decisões Técnicas
 
-### Dados (`schema.sql`, `CREATE TABLE IF NOT EXISTS`)
+### Dados (migration `V6__family_calendar.sql`)
+
+Migration Flyway nova em `backend/src/main/resources/db/migration/` (a 022 trocou o `schema.sql` pelas migrations; V1 a V5 já existem), idempotente como as anteriores (`CREATE TABLE IF NOT EXISTS`):
 
 - `family_calendar`: `family_id` (PK, FK `family`), `google_calendar_id`, `connected_by` (FK `app_user`), `refresh_token_enc` (cifra AES-GCM com IV, Grill Q7), `created_at`.
 - `family_calendar_share`: `family_id`, `email`, `shared_at`, PK (`family_id`, `email`).
