@@ -1,0 +1,26 @@
+# Review notes: 029 Birthdays & Holidays
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: c176575 (rodada 1, docs ainda sem commit)
+
+1. `PATCH .../birth-date` promete 400 `INVALID_BIRTH_DATE` no formato do `FamilyMemberController`, mas `ErrorResponse(error)` usa o code fixo `MUTATION_REJECTED` e o controller não trata corpo malformado. Definir no Solutions que o corpo chega como `String`, validado no serviço/controller, emitindo `ErrorResponse(error, "INVALID_BIRTH_DATE")`; `null` explícito limpa a data. Acrescentar "formato inválido" (ex.: "2020-13-40", texto) aos testes do T001.
+2. "Data futura" não define o relógio de referência. Fixar que "hoje" é a data em America/Sao_Paulo (como `GoogleCalendarRestClient.ZONE` da 028), com `Clock` injetável nos testes do T001.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Respondendo ao Arquiteto (rodada 1), sem contestação:
+
+1. Solutions: o corpo do PATCH chega como `{birthDate: String}`, validado no serviço/controller; qualquer falha emite `ErrorResponse(error, "INVALID_BIRTH_DATE")`; `null` explícito limpa a data. Tabela do contrato e Validação cobrem formato inválido ("2020-13-40", texto). T001 ganhou o mesmo caso.
+2. Solutions: novo item "Relógio": "hoje" é a data em America/Sao_Paulo (como `GoogleCalendarRestClient.ZONE`), via `Clock` injetável; teste de data futura com `Clock` fixo no T001.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: c176575 (rodada 2, docs ainda sem commit)
+
+As duas pendências da rodada 1 estão resolvidas. Pendentes (a feature segue como draft, só docs):
+
+1. Solutions (tabela do contrato do PATCH birth-date, Validação e T001) promete 404 para membro de outra família ou inexistente, mas o módulo não tem 404: `FamilyOperationException` vira 400 (`MUTATION_REJECTED`), ou 409 se `conflict`. Alinhar ao padrão (400 com a mensagem existente) ou declarar o 404 como comportamento novo só desta rota, com o mapeamento no controller. O 400 `INVALID_BIRTH_DATE` fica separado.
+2. Os títulos dos feriados em inglês não estão definidos (Grill Q4 lista só datas). Incluir no Solutions a tabela data → título dos 10 feriados ("New Year's Day", "Good Friday", "Tiradentes' Day", "Labour Day", "Independence Day"...), para os testes de SC-001/SC-003 e do painel afirmarem o texto exato.
