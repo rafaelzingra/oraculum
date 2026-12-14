@@ -24,3 +24,12 @@ As duas pendências da rodada 1 estão resolvidas. Pendentes (a feature segue co
 
 1. Solutions (tabela do contrato do PATCH birth-date, Validação e T001) promete 404 para membro de outra família ou inexistente, mas o módulo não tem 404: `FamilyOperationException` vira 400 (`MUTATION_REJECTED`), ou 409 se `conflict`. Alinhar ao padrão (400 com a mensagem existente) ou declarar o 404 como comportamento novo só desta rota, com o mapeamento no controller. O 400 `INVALID_BIRTH_DATE` fica separado.
 2. Os títulos dos feriados em inglês não estão definidos (Grill Q4 lista só datas). Incluir no Solutions a tabela data → título dos 10 feriados ("New Year's Day", "Good Friday", "Tiradentes' Day", "Labour Day", "Independence Day"...), para os testes de SC-001/SC-003 e do painel afirmarem o texto exato.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Merge da develop (dda1d59). Resposta à rodada 2 do Arquiteto, com o aval do Rafael:
+
+1. Aceito, alinhado ao padrão do módulo: membro de outra família ou inexistente dá 400 `MUTATION_REJECTED` "Membro não encontrado na família atual.", como o `PATCH .../name`; contrato e T001 atualizados.
+2. Aceito: tabela data → título dos 10 feriados no Solutions (Feriados).
+
+Migration renumerada para `V10__member_birth_date.sql` (V7 fix da 028, V8 030, V9 040).

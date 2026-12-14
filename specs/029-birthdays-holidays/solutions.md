@@ -10,15 +10,28 @@ Campo `birthDate` no membro e um endpoint de leitura `special-dates` no módulo 
 
 ## Decisões Técnicas
 
-### Dados (migration `V7__member_birth_date.sql`)
+### Dados (migration `V10__member_birth_date.sql`)
 
-Migration Flyway idempotente: `ALTER TABLE family_member ADD COLUMN IF NOT EXISTS birth_date DATE` (anulável). Usar o próximo número livre se `V7` já existir na implementação. `FamilyMember`, `FamilyMemberRepository` e `FamilyMemberResponse` ganham `birthDate`.
+Migration Flyway idempotente: `ALTER TABLE family_member ADD COLUMN IF NOT EXISTS birth_date DATE` (anulável). Na develop, V7 é o fix da 028, V8 a 030 e V9 a 040; usar o próximo número livre se `V10` já existir na implementação. `FamilyMember`, `FamilyMemberRepository` e `FamilyMemberResponse` ganham `birthDate`.
 
 ### Backend
 
 - **Edição:** `PATCH /families/me/members/{memberId}/birth-date`, ao lado de `.../name`, com a mesma autorização do `FamilyMemberController`. A rota já é coberta por `/families/me/members/**` no `SecurityConfig`. O corpo chega como `{birthDate: String}` (não `LocalDate`), parseado e validado no serviço/controller; qualquer falha emite `ErrorResponse(error, "INVALID_BIRTH_DATE")` (o construtor de um argumento fixaria `MUTATION_REJECTED`, e o controller não trata corpo malformado). `null` explícito limpa a data.
 - **Relógio:** "hoje" (para "data futura" e o `max` do campo) é a data em America/Sao_Paulo, como `GoogleCalendarRestClient.ZONE` da 028, obtida de um `Clock` injetável no serviço para os testes fixarem o dia.
-- **Feriados:** classe pura `BrazilianHolidays` (sem estado, sem dependência) com os feriados do Grill Q4; Páscoa pelo algoritmo gregoriano anônimo (Meeus/Jones/Butcher) e Sexta-feira Santa = Páscoa menos 2 dias. O 20 de novembro só a partir de 2024.
+- **Feriados:** classe pura `BrazilianHolidays` (sem estado, sem dependência) com os feriados do Grill Q4; Páscoa pelo algoritmo gregoriano anônimo (Meeus/Jones/Butcher) e Sexta-feira Santa = Páscoa menos 2 dias. O 20 de novembro só a partir de 2024. Títulos (`title` do `special-dates`, texto exato dos testes):
+
+  | Data | Título |
+  |---|---|
+  | 1 jan | New Year's Day |
+  | Páscoa − 2 dias | Good Friday |
+  | 21 abr | Tiradentes' Day |
+  | 1 mai | Labour Day |
+  | 7 set | Independence Day |
+  | 12 out | Our Lady of Aparecida |
+  | 2 nov | All Souls' Day |
+  | 15 nov | Republic Day |
+  | 20 nov (a partir de 2024) | Black Consciousness Day |
+  | 25 dez | Christmas Day |
 - **Aniversários:** para cada membro com `birth_date`, a data no ano de cada dia do intervalo; 29/02 vira 28/02 em ano não bissexto (Q6); só a partir do ano seguinte ao do nascimento. `turns` = ano da data menos ano de nascimento.
 - **Serviço:** `SpecialDatesService` no pacote `calendar`, lê só `family_member` da família do JWT. Não usa `GoogleCalendarClient` nem exige conexão; o frontend só o chama com o calendário conectado (Q3).
 
@@ -28,7 +41,7 @@ Autenticação por cookie JWT, família do JWT, formato de erro padrão de cada 
 
 | Método e rota | Corpo / parâmetros | Sucesso | Erros |
 |---|---|---|---|
-| `PATCH /families/me/members/{memberId}/birth-date` | `{birthDate}`: `YYYY-MM-DD` ou `null` (limpa) | 200 `FamilyMemberResponse` com `birthDate` | 400 `INVALID_BIRTH_DATE` (futura em America/Sao_Paulo, anterior a 1900, formato inválido ou texto não data); 404 membro de outra família ou inexistente |
+| `PATCH /families/me/members/{memberId}/birth-date` | `{birthDate}`: `YYYY-MM-DD` ou `null` (limpa) | 200 `FamilyMemberResponse` com `birthDate` | 400 `INVALID_BIRTH_DATE` (futura em America/Sao_Paulo, anterior a 1900, formato inválido ou texto não data); 400 `MUTATION_REJECTED` "Membro não encontrado na família atual." para membro de outra família ou inexistente, como o `PATCH .../name` |
 | `GET /families/me/members` | | 200 lista agora com `birthDate` (`YYYY-MM-DD` ou `null`) | |
 | `GET /families/me/calendar/special-dates` | `from`, `to` (`YYYY-MM-DD`, `to` exclusivo, no máximo 42 dias, como `events`) | 200 `[{date, kind, title}]`, `kind` = `BIRTHDAY` ou `HOLIDAY`, `title` como "Ana's birthday (turns 8)" ou "Christmas Day", ordenado por data, aniversários antes de feriados | 400 intervalo inválido |
 

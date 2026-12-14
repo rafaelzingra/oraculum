@@ -14,7 +14,7 @@ Data de nascimento opcional no membro e aniversários e feriados nacionais deriv
 
 **Primary Dependencies**: nenhuma nova.
 
-**Storage**: Postgres, uma coluna nova em `family_member` ([Solutions, Dados](solutions.md#dados-migration-v7__member_birth_datesql)). Aniversários e feriados não são gravados.
+**Storage**: Postgres, uma coluna nova em `family_member` ([Solutions, Dados](solutions.md#dados-migration-v10__member_birth_datesql)). Aniversários e feriados não são gravados.
 
 **Testing**: JUnit (feriados, aniversários, endpoints); Playwright com mocks.
 
