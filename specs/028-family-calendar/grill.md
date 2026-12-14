@@ -2,14 +2,14 @@
 
 **Feature Branch**: `spec/028-family-calendar`
 
-**Status**: Ready for Solutions (com BLOQUEIO para validação real, ver abaixo)
+**Status**: Ready for Solutions
 
 **Base da análise**: Product Vision (Feature 028, Guardrails), specs 005 e 018, `FederatedIdentityController`, `schema.sql`, `Layouts.tsx`, `docs/ai-handbook.md` (Calendar Integration), ADR-002 e o mock `calendar.png`.
 
 ## Perguntas obrigatórias
 
 - **Dependências reais**: 005 (Google OIDC, cliente OAuth no backend) e 018 (mais de um usuário por família) estão concluídas. Implementável agora, sem feature posterior.
-- **Insumos externos (BLOQUEIO)**: só o Rafael pode dar, no projeto Google Cloud do cliente OIDC da 005: (1) ativar a Google Calendar API; (2) adicionar o escopo `calendar.app.created` à tela de consentimento; (3) cadastrar o redirect URI do callback do calendário (local e produção); (4) gerar a chave `CALENDAR_TOKEN_KEY` (32 bytes em base64) e colocá-la no ambiente local e no Terraform/Lambda. Sem isso a feature é implementada e testada com Google simulado, mas a validação real (criar o calendário, compartilhar, receber notificação) não roda.
+- **Insumos externos (BLOQUEIO)**: só o Rafael pode dar, no projeto Google Cloud do cliente OIDC da 005: (1) ativar a Google Calendar API; (2) adicionar o escopo `calendar.app.created` à tela de consentimento; (3) cadastrar o redirect URI do callback do calendário (local e produção); (4) gerar a chave `CALENDAR_TOKEN_KEY` (32 bytes em base64) e colocá-la no ambiente local e no Terraform/Lambda. Sem isso a feature é implementada e testada com Google simulado, mas a validação real (criar o calendário, compartilhar, receber notificação) não roda. **Atualização (2026-12-13):** o Rafael fez (1), (2) e (3) para o ambiente local (redirect `http://localhost:8080/families/me/calendar/callback`) e gerou a `CALENDAR_TOKEN_KEY` local; ficam para a 023 o redirect de produção e a chave no Terraform/Lambda. Não há BLOQUEIO: a validação real é aceite do Rafael depois do merge (T010).
 
 ## Limites Já Documentados
 
@@ -47,4 +47,4 @@
 
 **Ready for Solutions**
 
-Q1 a Q9 decididas no modo autônomo para revisão do Rafael. **BLOQUEIO** só para validação real (insumos Google acima).
+Q1 a Q9 decididas no modo autônomo para revisão do Rafael. Sem BLOQUEIO: insumos locais feitos pelo Rafael; validação real é aceite depois do merge (T010).

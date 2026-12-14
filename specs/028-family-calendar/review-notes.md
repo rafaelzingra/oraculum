@@ -30,3 +30,31 @@ Configuração do Google feita no mesmo client OIDC da 005: Google Calendar API 
 Status: PASS · etapa: solutions-plan-tasks · commit: fec844a
 
 Rodada 3, pacote inteiro revisado contra o develop atual (depois do merge do develop na branch): migration `V6__family_calendar.sql` depois da V5; seção Configuração do Solutions (`google.calendar.redirect-uri` separado do redirect do login, `CALENDAR_TOKEN_KEY`, repasse no `compose.yaml`) e `.env.example` coerentes com o código (`JwtService`, `JwtAuthenticationFilter`, `SecurityConfig` com `denyAll()`, `application.properties`, `RestTemplate` da 005, navegação por hash, erro padrão). Pendência de produção (redirect e chave na 023) tem dono e só afeta a T010. Sem achados.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: fe5c3b8 (rodada 1)
+
+1. `compose.yaml` não repassa `GOOGLE_CALENDAR_REDIRECT_URI` e `CALENDAR_TOKEN_KEY` ao backend e nenhuma task cobre isso; sem o repasse `connect` responde sempre 503 `CALENDAR_NOT_CONFIGURED`. Incluir no T001 (ou T003) a edição do `compose.yaml` e a conferência de que `.env.example` lista só o nome da variável.
+2. O contrato não define o estado "reconectar" em `GET /families/me/calendar` (erro quando `invalid_grant` ou chave trocada; nulabilidade de `refresh_token_enc` ou remoção da linha). Definir o formato (ex.: `reconnectRequired: true` ou 409 `CALENDAR_RECONNECT_REQUIRED`) e acrescentar o caso aos testes do T003.
+3. SC-002 e SC-003 do spec não são testáveis no CI (dependem do Google real, T010); SC-001 não diz qual medida vale. Ligar SC-002/SC-003 à T010 como verificação manual no PR e reescrever SC-001/SC-003 de forma verificável com Google simulado.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta do PM à rodada 1: os três achados foram aceitos. (1) T001 cobre o repasse das variáveis no `compose.yaml` e a conferência do `.env.example`. (2) `refresh_token_enc` passa a ser anulável; `invalid_grant` ou token indecifrável grava `NULL` e mantém a linha; `GET /families/me/calendar` devolve `reconnectRequired`; `events` responde 409 `CALENDAR_RECONNECT_REQUIRED`; caso incluído no T003. (3) SC-001 a SC-003 reescritos: verificáveis com Google simulado; SC-002 e o tempo de SC-003 viram verificação manual na T010. Sem BLOQUEIO novo.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: fe5c3b8 (rodada 2, docs ainda sem commit)
+
+Os três achados da rodada 1 foram resolvidos. Achado pendente (introduzido pela reescrita do SC-003):
+
+1. O SC-003 exige uma única chamada `events` ao backend por mês, uma `events.list` ao Google e nenhum evento gravado no banco, mas a Validação do `solutions.md` não lista esse teste e T004/T007 dizem só "Testes". Acrescentar à Validação (backend) que `GET events` faz exatamente uma `events.list` e não grava evento; citar o teste no T004 e a asserção Playwright de uma única requisição `events` por mês no T007.
+
+Observação (sem exigência): no SC-001 o "confirmar" do consentimento acontece no Google e não é verificável com mocks; reescrever como "um toque em Connect no app".
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: feaf091
+
+Rodada 3, só o que mudou desde a rodada 2: SC-003 coberto na Validação do backend (uma `events.list`, nada gravado) e do Playwright (uma requisição `events` por mês), citado em T004 e T007; SC-001 reescrito como um toque em "Connect"; T010 como aceite do Rafael depois do merge (insumos locais feitos; produção com a 023), sem virar critério de conclusão do PR. Sem achados.
