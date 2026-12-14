@@ -15,3 +15,9 @@ Resposta à rodada 1 (PM corrigiu os docs): ambos os achados aceitos.
 
 1. Solutions ganhou "Detecção de mudança de hash": helper `navigateHash(hash)` faz `pushState` e dispara `hashchange`; `navigateToView` (`Layouts.tsx`) e `onManual` passam por ele. T001 inclui o helper e o ajuste em `Layouts.tsx`; T006 ganhou o teste do toque em "Shopping" na lateral.
 2. Solutions (Catálogo, Q6): `onCatalogChanged` chama `listProducts` no `ShoppingPage` e atualiza `products` e `onProductsChange`. T003 ganhou teste de componente; T006 ganhou o teste de cupom que cria produto com Products e Manual purchase listando-o.
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 8ff95c8
+
+Rodada 2: os dois achados da rodada 1 (detecção de mudança de hash via `navigateHash` e recarga do catálogo em `onCatalogChanged`) estão resolvidos em Solutions, T001, T003 e T006. Sem itens novos.
