@@ -60,7 +60,7 @@ test.describe('create bill', () => {
     const form = page.getByRole('form', { name: 'New bill' })
     await form.getByLabel('Name').fill('Rent')
     await form.getByRole('button', { name: 'Save bill' }).click()
-    await expect(form.getByText('You can have up to 100 bills.')).toBeVisible()
+    await expect(form.getByText('Bill limit reached (100)')).toBeVisible()
     await form.getByRole('button', { name: 'Save bill' }).click()
     await expect(form.getByText('Check the bill data and try again.')).toBeVisible()
     await form.getByRole('button', { name: 'Save bill' }).click()

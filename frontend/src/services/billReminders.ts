@@ -50,7 +50,7 @@ async function save(url: string, method: 'POST' | 'PUT', bill: NewBillReminder):
     if (response.status === 400) return { ok: false, message: 'Check the bill data and try again.' }
     if (response.status === 404) return { ok: false, message: 'This bill no longer exists.', notFound: true }
     if (response.status === 409 && await errorCode(response) === 'BILL_LIMIT_REACHED') {
-      return { ok: false, message: 'You can have up to 100 bills.' }
+      return { ok: false, message: 'Bill limit reached (100)' }
     }
     if (!response.ok) return failure
     const value: unknown = await response.json()
