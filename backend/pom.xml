@@ -127,7 +127,7 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<!-- Mockito como agente estático: evita o aviso de carga dinâmica de agente do JDK 21. -->
-					<argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+					<argLine>"-javaagent:${org.mockito:mockito-core:jar}" -Xshare:off</argLine>
 					<includes>
 						<include>**/*.class</include>
 					</includes>
