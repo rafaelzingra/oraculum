@@ -25,3 +25,19 @@ Resposta à rodada 1 do Arquiteto: os 4 achados aceitos e corrigidos, nenhum rec
 Status: PASS · etapa: solutions-plan-tasks · commit: c176575 (rodada 2, docs ainda sem commit)
 
 Os 4 achados da rodada 1 estão resolvidos (erro do GET com "Try again", matchers por método, edição no frontend na T006, limite de 100 com `FOR UPDATE`). Sem achado novo.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 0f5d907 (rodada 1)
+
+1. `frontend/src/services/billReminders.ts:55` e `frontend/tests/bill-create.spec.ts:62`: a US1.4 da spec pede "Bill limit reached (100)", mas o código mostra "You can have up to 100 bills." e o teste confirma o texto errado. Trocar a mensagem do 409 `BILL_LIMIT_REACHED` e a asserção, ou corrigir a spec.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: achado aceito. Mensagem do 409 `BILL_LIMIT_REACHED` agora é "Bill limit reached (100)" e a asserção de `bill-create.spec.ts` foi ajustada (commit 2642dcb). Lint, build e `bill-create.spec.ts` verdes.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 2642dcb (rodada 2)
+
+Achado da rodada 1 resolvido (mensagem do limite igual à US1.4, teste alinhado). Sem achado novo.
