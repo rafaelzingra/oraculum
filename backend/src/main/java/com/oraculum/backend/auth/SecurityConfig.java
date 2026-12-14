@@ -2,6 +2,11 @@ package com.oraculum.backend.auth;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -23,6 +28,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Feature 028: o callback só se identifica pelo state; o cookie SameSite=Strict não chega do Google.
+                        .requestMatchers(HttpMethod.GET, "/families/me/calendar/callback").permitAll()
+                        .requestMatchers("/families/me/calendar", "/families/me/calendar/**").authenticated()
                         .requestMatchers("/auth/register", "/auth/login", "/auth/expire-cookie", "/auth/federated/**", "/actuator/health", "/families/invitations/lookup").permitAll()
                         .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/primary-responsible", "/families/me/invitations", "/families/me/invitations/active", "/families/me/users", "/families/invitations/accept", "/families/me/members", "/families/me/members/**", "/families/me/products", "/families/me/stores", "/families/me/purchases", "/families/me/receipt-imports", "/families/me/pantry", "/families/me/pantry/**", "/families/me/recipes/suggestions", "/families/me/shopping-list", "/families/me/shopping-list/**").authenticated()
                         // Feature 019: só PUT e DELETE em /{id}; outros métodos nesses caminhos continuam negados.
@@ -31,6 +39,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*",
                                 "/families/me/purchases/*").authenticated()
                         .anyRequest().denyAll())
+                .exceptionHandling(handling -> handling
+                .defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        PathPatternRequestMatcher.withDefaults().matcher("/families/me/calendar/**"))
+                .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

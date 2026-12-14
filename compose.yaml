@@ -57,6 +57,8 @@ services:
       GOOGLE_OIDC_CLIENT_ID: "${GOOGLE_OIDC_CLIENT_ID:-}"
       GOOGLE_OIDC_CLIENT_SECRET: "${GOOGLE_OIDC_CLIENT_SECRET:-}"
       GOOGLE_OIDC_REDIRECT_URI: "${GOOGLE_OIDC_REDIRECT_URI:-http://localhost:8080/auth/federated/google/callback}"
+      GOOGLE_CALENDAR_REDIRECT_URI: "${GOOGLE_CALENDAR_REDIRECT_URI:-http://localhost:8080/families/me/calendar/callback}"
+      CALENDAR_TOKEN_KEY: "${CALENDAR_TOKEN_KEY:-}"
     volumes:
       - ./backend:/workspace
       - backend-maven-cache:/root/.m2

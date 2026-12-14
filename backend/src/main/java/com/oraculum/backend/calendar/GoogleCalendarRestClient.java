@@ -1,0 +1,216 @@
+package com.oraculum.backend.calendar;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+@Component
+public class GoogleCalendarRestClient implements GoogleCalendarClient {
+    static final String SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
+    private static final String AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+    private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
+    private static final String API = "https://www.googleapis.com/calendar/v3";
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final String FAILED = "Falha ao falar com o Google Calendar.";
+
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final String clientId;
+    private final String clientSecret;
+    private final String redirectUri;
+
+    public GoogleCalendarRestClient(
+            @Value("${google.oidc.client-id:}") String clientId,
+            @Value("${google.oidc.client-secret:}") String clientSecret,
+            @Value("${google.calendar.redirect-uri}") String redirectUri) {
+        this.clientId = clientId;
+        this.clientSecret = clientSecret;
+        this.redirectUri = redirectUri;
+    }
+
+    @Override
+    public boolean isConfigured() {
+        return clientId != null && !clientId.isBlank();
+    }
+
+    @Override
+    public String consentUrl(String state) {
+        return UriComponentsBuilder.fromUriString(AUTH_URL)
+                .queryParam("client_id", clientId)
+                .queryParam("redirect_uri", redirectUri)
+                .queryParam("response_type", "code")
+                .queryParam("scope", SCOPE)
+                .queryParam("access_type", "offline")
+                .queryParam("prompt", "consent")
+                .queryParam("state", state)
+                .build().encode().toUriString();
+    }
+
+    @Override
+    public Tokens exchangeCode(String code) {
+        Map<String, Object> body = token(form("authorization_code", "code", code, "redirect_uri", redirectUri));
+        Object access = body.get("access_token");
+        Object refresh = body.get("refresh_token");
+        if (access == null || refresh == null) {
+            throw new GoogleCalendarException(FAILED, false);
+        }
+        return new Tokens(access.toString(), refresh.toString());
+    }
+
+    @Override
+    public String refreshAccessToken(String refreshToken) {
+        Map<String, Object> body = token(form("refresh_token", "refresh_token", refreshToken));
+        Object access = body.get("access_token");
+        if (access == null) {
+            throw new GoogleCalendarException(FAILED, false);
+        }
+        return access.toString();
+    }
+
+    @Override
+    public String createCalendar(String accessToken, String name) {
+        Map<String, Object> body = call(HttpMethod.POST, API + "/calendars", accessToken,
+                Map.of("summary", name, "timeZone", ZONE.getId()));
+        return required(body, "id");
+    }
+
+    @Override
+    public void shareCalendar(String accessToken, String calendarId, String email) {
+        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/acl")
+                .queryParam("sendNotifications", true).buildAndExpand(calendarId).encode().toUriString();
+        call(HttpMethod.POST, url, accessToken,
+                Map.of("role", "writer", "scope", Map.of("type", "user", "value", email)));
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<CalendarEvent> listEvents(String accessToken, String calendarId, LocalDate from, LocalDate to) {
+        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events")
+                .queryParam("singleEvents", true)
+                .queryParam("orderBy", "startTime")
+                .queryParam("timeZone", ZONE.getId())
+                .queryParam("maxResults", 2500)
+                .queryParam("timeMin", from.atStartOfDay(ZONE).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+                .queryParam("timeMax", to.atStartOfDay(ZONE).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+                .buildAndExpand(calendarId).encode().toUriString();
+        Map<String, Object> body = call(HttpMethod.GET, url, accessToken, null);
+        List<CalendarEvent> events = new ArrayList<>();
+        Object items = body.get("items");
+        if (items instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> map) {
+                    events.add(toEvent((Map<String, Object>) map));
+                }
+            }
+        }
+        return events;
+    }
+
+    @Override
+    public CalendarEvent insertEvent(String accessToken, String calendarId, NewEvent event) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("summary", event.title());
+        if (event.description() != null && !event.description().isBlank()) {
+            body.put("description", event.description());
+        }
+        if (event.allDay()) {
+            body.put("start", Map.of("date", event.date().toString()));
+            body.put("end", Map.of("date", event.date().plusDays(1).toString()));
+        } else {
+            body.put("start", dateTime(event.date(), event.startTime()));
+            body.put("end", dateTime(event.date(), event.endTime()));
+        }
+        body.put("reminders", Map.of("useDefault", false,
+                "overrides", List.of(Map.of("method", "popup", "minutes", 30))));
+        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events")
+                .buildAndExpand(calendarId).encode().toUriString();
+        return toEvent(call(HttpMethod.POST, url, accessToken, body));
+    }
+
+    private Map<String, Object> dateTime(LocalDate date, java.time.LocalTime time) {
+        ZonedDateTime zoned = date.atTime(time).atZone(ZONE);
+        return Map.of("dateTime", zoned.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), "timeZone", ZONE.getId());
+    }
+
+    @SuppressWarnings("unchecked")
+    private CalendarEvent toEvent(Map<String, Object> item) {
+        Map<String, Object> start = (Map<String, Object>) item.getOrDefault("start", Map.of());
+        Map<String, Object> end = (Map<String, Object>) item.getOrDefault("end", Map.of());
+        boolean allDay = start.get("date") != null;
+        String startValue = String.valueOf(allDay ? start.get("date") : start.get("dateTime"));
+        String endValue = String.valueOf(allDay ? end.get("date") : end.get("dateTime"));
+        Object summary = item.get("summary");
+        return new CalendarEvent(required(item, "id"), summary == null ? "" : summary.toString(), allDay,
+                startValue, endValue);
+    }
+
+    private String required(Map<String, Object> body, String key) {
+        Object value = body.get(key);
+        if (value == null) {
+            throw new GoogleCalendarException(FAILED, false);
+        }
+        return value.toString();
+    }
+
+    private MultiValueMap<String, String> form(String grantType, String... pairs) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("client_id", clientId);
+        form.add("client_secret", clientSecret);
+        form.add("grant_type", grantType);
+        for (int i = 0; i < pairs.length; i += 2) {
+            form.add(pairs[i], pairs[i + 1]);
+        }
+        return form;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> token(MultiValueMap<String, String> form) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        try {
+            Map<String, Object> body = restTemplate.postForObject(TOKEN_URL, new HttpEntity<>(form, headers),
+                    Map.class);
+            if (body == null) {
+                throw new GoogleCalendarException(FAILED, false);
+            }
+            return body;
+        } catch (HttpStatusCodeException exception) {
+            boolean invalidGrant = exception.getStatusCode().value() == 400
+                    && exception.getResponseBodyAsString().contains("invalid_grant");
+            throw new GoogleCalendarException(FAILED, invalidGrant);
+        } catch (RestClientException exception) {
+            throw new GoogleCalendarException(FAILED, false);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> call(HttpMethod method, String url, String accessToken, Object payload) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(accessToken);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        try {
+            Map<String, Object> body = restTemplate.exchange(java.net.URI.create(url), method,
+                    new HttpEntity<>(payload, headers), Map.class).getBody();
+            return body == null ? Map.of() : body;
+        } catch (RestClientException exception) {
+            throw new GoogleCalendarException(FAILED, false);
+        }
+    }
+}

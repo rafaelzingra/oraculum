@@ -257,6 +257,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
+| 028 | Family Calendar | ✅ Concluída | PR #128. |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
 | 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
