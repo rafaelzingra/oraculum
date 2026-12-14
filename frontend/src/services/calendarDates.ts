@@ -1,4 +1,4 @@
-import type { CalendarEvent } from '../types/calendar'
+import type { BillReminder, CalendarEvent } from '../types/calendar'
 
 const MAX_DAYS = 62
 
@@ -57,4 +57,21 @@ export function timeLabel(event: CalendarEvent) {
 export function dayLabel(key: string) {
   const [year, month, day] = key.split('-').map(Number)
   return `${day} ${monthNames[month - 1]} ${year}`
+}
+
+/** Dia do mês (month de 0 a 11) em que a conta vence: `min(dueDay, último dia do mês)`. */
+export function billDay(year: number, month: number, dueDay: number) {
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  return Math.min(dueDay, lastDay)
+}
+
+/** Para cada dia (YYYY-MM-DD) de `days`, as contas que vencem nele, por nome. Cada dia usa o seu próprio mês. */
+export function billsByDay(days: string[], bills: BillReminder[]) {
+  const byDay = new Map<string, BillReminder[]>()
+  for (const day of days) {
+    const [year, month, date] = day.split('-').map(Number)
+    const due = bills.filter((bill) => billDay(year, month - 1, bill.dueDay) === date)
+    if (due.length > 0) byDay.set(day, [...due].sort((a, b) => a.name.localeCompare(b.name)))
+  }
+  return byDay
 }

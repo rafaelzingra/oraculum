@@ -23,3 +23,15 @@ export type NewCalendarEvent = {
   endTime?: string
   description?: string
 }
+
+/** Conta a pagar recorrente: vence todo mês no `dueDay` (1 a 31). */
+export type BillReminder = {
+  id: string
+  name: string
+  dueDay: number
+}
+
+export type NewBillReminder = {
+  name: string
+  dueDay: number
+}
