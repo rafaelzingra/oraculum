@@ -17,7 +17,7 @@
 
 - [x] T003 [US2] **Ocorrências**: `billDay` e o mapa dia para contas em `calendarDates.ts`; tipos. Teste unitário do SC-002 ([Solutions, Ocorrência](solutions.md#ocorrência-frontend)).
 - [x] T004 [US1] **Cadastro**: `services/billReminders.ts`, `BillReminderForm`, botão "+ Bill", erros de validação, de limite e de falha. Teste Playwright com mocks.
-- [ ] T005 [US2] **Calendário**: marcas na grade, contas no painel do dia com rótulo "Bill", contas dos meses vizinhos, contas visíveis com erro nos eventos, uma leitura da lista por abertura (SC-003), falha da leitura da lista com mensagem e "Try again" que relê só a lista sem afetar a grade. Teste Playwright.
+- [x] T005 [US2] **Calendário**: marcas na grade, contas no painel do dia com rótulo "Bill", contas dos meses vizinhos, contas visíveis com erro nos eventos, uma leitura da lista por abertura (SC-003), falha da leitura da lista com mensagem e "Try again" que relê só a lista sem afetar a grade. Teste Playwright.
 - [ ] T006 [US3] **Seção "Bills"**: lista com "Delete" com confirmação e estado vazio; "Edit" com `BillReminderForm` em modo edição, `PUT`, atualização do estado local e erros 400 e 404. Teste Playwright.
 
 ## Phase 3: Fechamento
