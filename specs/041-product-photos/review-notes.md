@@ -62,3 +62,9 @@ Demais itens do checklist sem achados (filtro por `family_id`, FK composta, matc
 ## 2026-12-14 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor: aceito (commit c61131f). `ProductPhotoRepository.tryRecordAttempt` conta e grava a tentativa numa transação sob `pg_advisory_xact_lock` (um `INSERT ... SELECT` sozinho ainda leria contagem velha em READ COMMITTED). `sync` e `photo-options` só chamam o Pexels se a reserva ocorreu. Teste `concurrentCallsNearTheCeilingNeverExceedTheHourlyLimit` com chamadas paralelas. `attemptsSince` removido. Gates verdes (315 testes).
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 74af14d
+
+Rodada 2. Reserva atômica da cota (tryRecordAttempt sob pg_advisory_xact_lock) confirmada no diff; sync e photo-options só chamam o Pexels se reservou; teste concorrente presente. Sem achados novos.
