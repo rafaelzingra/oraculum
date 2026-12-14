@@ -25,3 +25,9 @@ Rodada 2: os 3 achados da rodada 1 estão corrigidos (chave vazia nos testes e P
 Status: PASS · etapa: implementacao · commit: 48fe362
 
 Rodada 1: sem achados. Código confere com spec, tasks e solutions (chamada única, limites, chave em cabeçalho, prazo de 8 s cobrindo o corpo, validação de nome e categoria, ligação por `NameKey` com `matchSource = "ai"`, isolamento por família, selo no frontend, chave vazia nos testes). Os testes não foram rodados pelo revisor; o dev reportou gates verdes.
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 4abbd93
+
+Rodada 2, só o que mudou desde 48fe362: dois merges do develop, que não tocam arquivos da 037 (só as aspas do `-javaagent` no `pom.xml` e a regra de prints no `orquestrador.md`). Testes citados nas tasks e no Solutions continuam versionados (`GeminiDescriptionNormalizerTest`, `ReceiptImportIntegrationTest`, `receipt-description-normalization.spec.ts`). Suíte local neste HEAD: backend 230, Playwright 142, lint, build, Spotless e Checkstyle verdes. Sem achados.
