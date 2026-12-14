@@ -63,7 +63,7 @@ class PantryIntegrationTest {
     @AfterEach
     void cleanUp() {
         for (UUID id : List.of(family, otherFamily)) {
-            for (String table : List.of("pantry_adjustment", "purchase_item", "purchase", "product", "store")) {
+            for (String table : List.of("pantry_removal", "pantry_adjustment", "purchase_item", "purchase", "product", "store")) {
                 jdbc.update("DELETE FROM " + table + " WHERE family_id = ?", id);
             }
         }
@@ -237,6 +237,43 @@ class PantryIntegrationTest {
         Mockito.clearInvocations(jdbc);
         mockMvc.perform(as(user, get("/families/me/pantry"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(500));
+        assertEquals(single, Mockito.mockingDetails(jdbc).getInvocations().size());
+    }
+
+    @Test
+    void queryCountStaysConstantWithRemovedAndHiddenProducts() throws Exception {
+        UUID first = product(family, "Product 0");
+        purchase(family, store, first, today.minusDays(5));
+        jdbc.update("INSERT INTO pantry_removal (family_id, product_id, removed_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+                family, first);
+        Mockito.clearInvocations(jdbc);
+        mockMvc.perform(as(user, get("/families/me/pantry"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        int single = Mockito.mockingDetails(jdbc).getInvocations().size();
+
+        UUID purchase = UUID.randomUUID();
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES (?, ?, ?, ?)", purchase,
+                family, today.minusDays(9), store);
+        List<Object[]> products = new ArrayList<>();
+        List<Object[]> items = new ArrayList<>();
+        List<Object[]> removals = new ArrayList<>();
+        for (int i = 1; i < 200; i++) {
+            UUID id = UUID.randomUUID();
+            products.add(new Object[] {id, family, "Product " + i});
+            items.add(new Object[] {UUID.randomUUID(), family, purchase, id, i});
+            if (i % 2 == 0) {
+                removals.add(new Object[] {family, id});
+            }
+        }
+        jdbc.batchUpdate("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, 'other', 'unidade')",
+                products);
+        jdbc.batchUpdate("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity,"
+                + " unit_price) VALUES (?, ?, ?, ?, ?, 'unidade', 1, 1)", items);
+        jdbc.batchUpdate("INSERT INTO pantry_removal (family_id, product_id, removed_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+                removals);
+        Mockito.clearInvocations(jdbc);
+        mockMvc.perform(as(user, get("/families/me/pantry"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(100));
         assertEquals(single, Mockito.mockingDetails(jdbc).getInvocations().size());
     }
 

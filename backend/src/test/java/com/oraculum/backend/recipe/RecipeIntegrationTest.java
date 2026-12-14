@@ -60,7 +60,7 @@ class RecipeIntegrationTest {
     @AfterEach
     void cleanUp() {
         for (UUID id : List.of(family, otherFamily)) {
-            for (String table : List.of("pantry_adjustment", "purchase_item", "purchase", "product", "store")) {
+            for (String table : List.of("pantry_removal", "pantry_adjustment", "purchase_item", "purchase", "product", "store")) {
                 jdbc.update("DELETE FROM " + table + " WHERE family_id = ?", id);
             }
         }
@@ -83,6 +83,19 @@ class RecipeIntegrationTest {
                 .andExpect(jsonPath("$[0].ingredients[0].available").value(true))
                 .andExpect(jsonPath("$[?(@.id == 'macarrao-com-queijo')].availableCount").value(1))
                 .andExpect(jsonPath("$[?(@.id == 'macarrao-ao-alho-e-oleo')]").isEmpty());
+    }
+
+    @Test
+    void doesNotCountAHiddenProductAsAvailable() throws Exception {
+        buy(family, store, "Ovos");
+        buy(family, store, "Queijo mussarela");
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$[0].id").value("omelete-de-queijo"))
+                .andExpect(jsonPath("$[0].availableCount").value(2));
+        jdbc.update("INSERT INTO pantry_removal (family_id, product_id, removed_at)"
+                + " SELECT family_id, id, CURRENT_TIMESTAMP FROM product WHERE family_id = ? AND name = 'Ovos'", family);
+        mockMvc.perform(as(user, get(URL)))
+                .andExpect(jsonPath("$[?(@.id == 'omelete-de-queijo')].availableCount").value(1))
+                .andExpect(jsonPath("$[?(@.id == 'omelete-de-queijo')].ingredients[0].available").value(false));
     }
 
     @Test
