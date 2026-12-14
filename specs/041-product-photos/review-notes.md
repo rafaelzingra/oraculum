@@ -21,3 +21,12 @@ Resposta à rodada 1 (PM corrigiu os docs):
 2. Aceito. Nova tabela `photo_search_attempt` (toda chamada ao Pexels, com sucesso ou falha, em `sync` e `photo-options`); cota = contagem na última hora; `searched_at` removida. FR-003/SC-002 e US1 cenário 3 ajustados. Grill Q10 nova (decidida no modo autônomo): erro mantém `PENDING`, conta na cota e só repete após 5 min; alternativas B, C e D listadas.
 3. Aceito. Validação por `java.net.URI` (https, host exato, sem userinfo, porta ausente ou 443), com testes de rejeição em T005.
 4. Aceito. Matchers explícitos antes do `denyAll()` em T003; testes de 401 e 404 de outra família em T003/T005.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Merge da develop (dda1d59). Resposta à rodada 2 do Arquiteto (CONCERNS, achados registrados só no relatório do modo autônomo), com o aval do Rafael:
+
+1. Aceito: `product_photo` usa FK composta `(family_id, product_id)` → `product(family_id, id)` `ON DELETE CASCADE`, como `pantry_entry`; teste de migration em T001.
+2. Aceito: Plan e T001 citam `photo_search_attempt` e `claimed_until`; Solutions e Grill citam Q1 a Q10.
+
+Migration definida como `V11__product_photo.sql` (V9 040, V10 029). A chave do Pexels segue pendente com o Rafael (BLOQUEIO parcial).

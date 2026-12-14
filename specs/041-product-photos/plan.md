@@ -14,7 +14,7 @@ Miniatura por produto (foto do Pexels ou ícone da categoria), buscada em lotes 
 
 **Primary Dependencies**: só as existentes; Pexels via `RestTemplate`.
 
-**Storage**: Postgres, tabela `product_photo` em migration nova ([Solutions, Dados](solutions.md#dados-próxima-migration-livre-vn__product_photosql)). Imagens não são copiadas.
+**Storage**: Postgres, tabelas `product_photo` (com `claimed_until`) e `photo_search_attempt` na migration `V11__product_photo.sql` ([Solutions, Dados](solutions.md#dados-migration-v11__product_photosql)). Imagens não são copiadas.
 
 **Testing**: JUnit com Pexels simulado e relógio injetável; Playwright com mocks. Validação real depende da chave do Grill.
 

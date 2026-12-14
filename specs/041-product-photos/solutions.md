@@ -2,7 +2,7 @@
 
 **Feature Branch**: `spec/041-product-photos`
 
-**Base**: [spec.md](spec.md) e [grill.md](grill.md) (Q1 a Q9).
+**Base**: [spec.md](spec.md) e [grill.md](grill.md) (Q1 a Q10).
 
 ## Objetivo
 
@@ -10,11 +10,11 @@ Pacote backend `productphoto` (registro por produto, busca no Pexels em lotes, t
 
 ## Decisões Técnicas
 
-### Dados (próxima migration livre, `V<n>__product_photo.sql`)
+### Dados (migration `V11__product_photo.sql`)
 
-Migration Flyway idempotente (`CREATE TABLE IF NOT EXISTS`), com o próximo número livre depois das existentes (V1 a V6 hoje):
+Migration Flyway idempotente (`CREATE TABLE IF NOT EXISTS`), depois da V7 (fix da 028), V8 (030), V9 (040) e V10 (029); se outra feature ocupar a V11 antes, usar o próximo número livre:
 
-- `product_photo`: `product_id` (PK, FK `product` com `ON DELETE CASCADE`), `family_id` (FK `family`), `status` (`PENDING`, `FOUND`, `NOT_FOUND`, `REMOVED`; CHECK), `photo_url` (anulável), `photographer`, `photographer_url`, `pexels_url`, `chosen_by_user` (boolean, padrão falso), `claimed_until` (anulável; reserva do lote e espera após erro), `created_at`.
+- `product_photo`: `product_id` (PK), `family_id`, com FK composta `(family_id, product_id)` → `product(family_id, id)` `ON DELETE CASCADE` (como `pantry_entry` e `receipt_description_mapping`, garante que a foto é da mesma família do produto), `status` (`PENDING`, `FOUND`, `NOT_FOUND`, `REMOVED`; CHECK), `photo_url` (anulável), `photographer`, `photographer_url`, `pexels_url`, `chosen_by_user` (boolean, padrão falso), `claimed_until` (anulável; reserva do lote e espera após erro), `created_at`.
 - `photo_search_attempt`: `id`, `product_id` (sem FK, o registro de tentativas sobrevive ao produto), `attempted_at`; índice em `attempted_at`. Cada chamada ao Pexels grava uma linha antes de sair, seja do `sync`, de `photo-options`, com sucesso ou falha.
 - Na mesma migration: `INSERT ... SELECT` com uma linha `PENDING` para cada produto existente (Grill Q9).
 

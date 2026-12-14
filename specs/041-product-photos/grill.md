@@ -47,4 +47,4 @@
 
 **Ready for Solutions**
 
-Q1 a Q9 decididas no modo autônomo para revisão do Rafael. BLOQUEIO parcial: a chave do Pexels só vem do Rafael; a validação real é o aceite T009.
+Q1 a Q10 decididas no modo autônomo para revisão do Rafael. BLOQUEIO parcial: a chave do Pexels só vem do Rafael; a validação real é o aceite T009.
