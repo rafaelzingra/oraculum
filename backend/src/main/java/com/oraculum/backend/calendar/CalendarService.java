@@ -1,5 +1,6 @@
 package com.oraculum.backend.calendar;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -83,6 +84,19 @@ public class CalendarService {
             log.warn("Calendar callback failed: {}", exception.getClass().getSimpleName());
             return false;
         }
+    }
+    public List<CalendarDtos.EventResponse> events(UUID userId, LocalDate from, LocalDate to) {
+        Access access = access(userId);
+        try {
+            return google.listEvents(access.accessToken(), access.calendarId(), from, to).stream()
+                    .map(CalendarService::toResponse).toList();
+        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+            throw CalendarException.unavailable();
+        }
+    }
+
+    private static CalendarDtos.EventResponse toResponse(GoogleCalendarClient.CalendarEvent event) {
+        return new CalendarDtos.EventResponse(event.id(), event.title(), event.allDay(), event.start(), event.end());
     }
 
     public void disconnect(UUID userId) {

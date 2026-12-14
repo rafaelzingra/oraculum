@@ -1,5 +1,8 @@
 package com.oraculum.backend.calendar;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/calendar")
 public class CalendarController {
+    private static final long MAX_DAYS = 42;
+
     private final CalendarService calendar;
     private final String frontendUrl;
 
@@ -44,6 +49,29 @@ public class CalendarController {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, frontendUrl + "/?" + query + "#calendar")
                 .build();
+    }
+
+    @GetMapping("/events")
+    public ResponseEntity<?> events(Authentication authentication, @RequestParam(required = false) String from,
+                                    @RequestParam(required = false) String to) {
+        UUID user = userId(authentication);
+        LocalDate start = parseDate(from);
+        LocalDate end = parseDate(to);
+        if (start == null || end == null || !end.isAfter(start) || ChronoUnit.DAYS.between(start, end) > MAX_DAYS) {
+            throw CalendarException.invalid("Intervalo de datas inválido.");
+        }
+        return ResponseEntity.ok(calendar.events(user, start, end));
+    }
+
+    private static LocalDate parseDate(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException exception) {
+            return null;
+        }
     }
 
     @DeleteMapping

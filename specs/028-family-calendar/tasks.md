@@ -18,7 +18,7 @@
 
 ## Phase 2: User Stories 2 e 3 - Ver e criar (Priority: P1)
 
-- [ ] T004 [US2] **Listar eventos** (`GET .../events`) com validação de intervalo e erros 404, 409 e 502. Testes, incluindo o do SC-003: exatamente uma `events.list` no Google simulado e nenhum evento gravado ([Solutions, Validação](solutions.md#validação)).
+- [x] T004 [US2] **Listar eventos** (`GET .../events`) com validação de intervalo e erros 404, 409 e 502. Testes, incluindo o do SC-003: exatamente uma `events.list` no Google simulado e nenhum evento gravado ([Solutions, Validação](solutions.md#validação)).
 - [ ] T005 [US3] **Criar evento** (`POST .../events`) com validações e lembrete de 30 minutos. Testes, incluindo isolamento entre famílias e ausência do token em respostas e logs.
 
 ## Phase 3: Frontend
