@@ -14,7 +14,7 @@ Esconder produtos da despensa por remoção e por regra de tempo, com desfazer; 
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: PostgreSQL, uma tabela nova por migration (V7).
+**Storage**: PostgreSQL, uma tabela nova e a coluna `purchase.created_at` na migration V7.
 
 **Testing**: JUnit com Testcontainers, Playwright com mocks e com backend real.
 

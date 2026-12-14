@@ -39,7 +39,11 @@ CREATE TABLE IF NOT EXISTS pantry_removal (
     CONSTRAINT fk_pantry_removal_product FOREIGN KEY (family_id, product_id)
         REFERENCES product(family_id, id) ON DELETE CASCADE
 );
+
+ALTER TABLE purchase ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP;
 ```
+
+A tabela `purchase` não tem `created_at` (V1). A coluna nova é preenchida pelo `DEFAULT`: o `INSERT` de `PurchaseRepository` lista as colunas e não precisa mudar (compra manual e cupom usam o mesmo). Compras existentes recebem o instante da migration, o que é seguro porque ainda não há remoções. O `UPDATE` da compra (020) só altera `purchase_date` e `store_id`, então não muda `created_at` (K2 do Grill).
 
 ### Visibilidade (Q2, Q3, Q6)
 
@@ -61,7 +65,7 @@ Textos em inglês: "More", "Remove", "Removed <nome>", "Undo". Sem gesto de desl
 ## Validação
 
 - **Unitários Java** (`PantryEstimatorTest`): limites 90 e 91 dias (uma compra), intervalo de 10 dias (30 e 31), "Still have" reiniciando a contagem, "Ran out" contando da última compra, remoção com última compra hoje e com última compra futura (continua escondido), compra registrada depois da remoção (volta, inclusive com data antiga), status diferente de "sem estoque" nunca escondido.
-- **Integração Java**: remover e desfazer (204, idempotência, 400, 404 de outra família e sem compra, 403 sem sessão); produto some do GET, das sugestões e das receitas e volta com compra registrada depois (de hoje ou de data antiga); compra registrada antes da remoção não traz; remover produto comprado hoje e com compra futura; catálogo e compras intactos; produto escondido pela regra some; a contagem de consultas SQL do GET segue constante (SC-002); `ON DELETE CASCADE` ao excluir o produto.
+- **Integração Java**: compra criada (manual e por cupom) preenche `created_at` e a edição (020) não o altera; remover e desfazer (204, idempotência, 400, 404 de outra família e sem compra, 403 sem sessão); produto some do GET, das sugestões e das receitas e volta com compra registrada depois (de hoje ou de data antiga); compra registrada antes da remoção não traz; remover produto comprado hoje e com compra futura; catálogo e compras intactos; produto escondido pela regra some; a contagem de consultas SQL do GET segue constante (SC-002); `ON DELETE CASCADE` ao excluir o produto.
 - **Playwright com mocks** (360 px, `pantry-cleanup.spec.ts`): menu, remover, aviso e "Undo", falha de remover e de desfazer, aviso some em 8 s, contadores, sem rolagem horizontal, alvos de 44 px.
 - **Playwright com backend real** (`pantry-cleanup-integration.spec.ts`): produto com compras, remover, sumir da despensa e das sugestões, desfazer.
 
