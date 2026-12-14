@@ -24,6 +24,7 @@ test('keeps only the fixed item after a purchase and readds without duplicating'
 
   await page.goto('/')
   await openShopping(page, 'Shopping list')
+  await page.getByRole('button', { name: 'Completed (1)' }).click()
   await expect(page.getByRole('region', { name: 'Completed items' }).getByText('Fixed', { exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('before-purchase.png'), fullPage: true })
 

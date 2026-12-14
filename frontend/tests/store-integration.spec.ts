@@ -19,11 +19,12 @@ test('persists duplicate stores independently and isolates families', async ({ p
     await expect(page.getByText('Store created.')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(count)
   }
-  const ids = await page.getByRole('listitem').locator('span').allTextContents()
-  expect(new Set(ids).size).toBe(2)
+  await expect(page.getByText('Market (1 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (2 de 2)', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(2)
-  for (const id of ids) await expect(page.getByText(id, { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (1 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (2 de 2)', { exact: true })).toBeVisible()
 
   const other = await browser.newContext({ baseURL })
   try {

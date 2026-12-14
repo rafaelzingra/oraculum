@@ -41,7 +41,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await expect(page.getByRole('listitem').filter({ hasText: 'Last purchase' }).getByText('Whole milk')).toBeVisible()
 
   await openMarkets(page)
-  await page.getByRole('button', { name: `Edit Marked ${store.id}` }).click()
+  await page.getByRole('button', { name: 'Edit Marked' }).click()
   await page.getByLabel('Edit store name').fill('Market')
   await page.getByRole('button', { name: 'Save store changes' }).click()
   await expect(page.getByText('Store updated.')).toBeVisible()
@@ -49,8 +49,8 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await openMarkets(page)
   await expect(page.getByRole('heading', { name: 'Market', level: 3 })).toBeVisible()
   await expect(page.locator('.purchase-items')).toContainText('Whole milk')
-  await page.getByRole('button', { name: 'Delete Market ${store.id}' }).click()
-  await page.getByRole('button', { name: `Confirm delete Market ${store.id}` }).click()
+  await page.getByRole('button', { name: 'Delete Market' }).click()
+  await page.getByRole('button', { name: 'Confirm delete Market' }).click()
   await expect(page.getByText('Used in 1 purchase. It cannot be deleted.')).toBeVisible()
 
   const unused = await (await page.request.post('/families/me/products',
