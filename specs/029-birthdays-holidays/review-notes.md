@@ -33,3 +33,15 @@ Merge da develop (dda1d59). Resposta à rodada 2 do Arquiteto, com o aval do Raf
 2. Aceito: tabela data → título dos 10 feriados no Solutions (Feriados).
 
 Migration renumerada para `V10__member_birth_date.sql` (V7 fix da 028, V8 030, V9 040).
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 664f824
+
+Rodada 3. Os 2 achados da rodada 2 estão resolvidos (400 `MUTATION_REJECTED` alinhado ao `PATCH .../name`; títulos dos 10 feriados corretos); V10 livre. Novo:
+
+1. **A 030 (contas no `FamilyCalendar.tsx`) não é tratada** (solutions Frontend, spec US2.3, T005): definir a ordem do painel com as contas, marcas de aniversário e feriado distintas do ponto e do losango, `aria-label` do dia e estado vazio contando datas especiais, independência entre contas e `special-dates`, e teste com conta, evento, aniversário e feriado no mesmo dia.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: aceito. Solutions ganhou "Convivência com as contas da 030" (estados independentes; marcas `.calendar-birthday-mark` e `.calendar-holiday-mark`; `aria-label` com os quatro tipos; painel na ordem aniversários, feriados, contas, eventos; vazio considera datas especiais); US2.3 e T005 alinhados, com o teste do dia com os quatro tipos.

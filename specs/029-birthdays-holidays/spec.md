@@ -42,7 +42,7 @@ Como usuário da família, quero registrar a data de nascimento de um membro, pa
 
 1. **Given** a família conectada e um membro com data, **When** abre o mês do aniversário, **Then** o dia tem marca de aniversário e o painel do dia mostra "<Nome>'s birthday (turns N)".
 2. **Given** um mês com feriado nacional, **Then** o dia tem marca de feriado e o painel mostra o nome do feriado.
-3. **Given** um dia com evento, aniversário e feriado, **Then** o painel lista aniversários e feriados como "All day" e depois os eventos, em ordem.
+3. **Given** um dia com evento, conta (030), aniversário e feriado, **Then** o painel lista aniversários, feriados (os dois como "All day"), contas e depois os eventos, nessa ordem.
 4. **Given** membro sem data, **Then** nenhum aniversário dele aparece.
 5. **Given** falha ao carregar aniversários e feriados, **Then** os eventos do Google continuam visíveis e a tela avisa "Could not load birthdays and holidays."; falha dos eventos do Google não esconde aniversários e feriados.
 
