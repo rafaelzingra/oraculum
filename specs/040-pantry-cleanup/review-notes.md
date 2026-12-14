@@ -11,3 +11,11 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: c176575
 ## 2026-12-14 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Arquiteto: achado aceito. A remoção passa a guardar o instante (`removed_at`, TIMESTAMPTZ) e o produto fica escondido enquanto nenhuma compra dele tiver `purchase.created_at` posterior a esse instante. Isso cobre remover produto comprado hoje ou com compra futura e faz compra registrada no mesmo dia, depois da remoção, trazê-lo de volta. Grill Q3 reescrito como "Decidido no modo autônomo, revisar" com as alternativas B (comparar datas) e C (apagar a remoção a cada compra) descartadas. Cupom de data antiga confirmado depois da remoção também traz o produto de volta (muda a decisão anterior). Spec, solutions (V7, `Row` com `removedAt`/`purchasedAt`, regra `hidden`), plan e tasks atualizados, com testes "última compra hoje", "última compra futura", "compra registrada depois" e "registrada antes".
+
+## 2026-12-14 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 6d5654d
+
+Rodada 2. A rodada 1 está resolvida no conteúdo. Achado pendente:
+
+1. **`purchase` não tem `created_at`** (solutions.md Dados e Visibilidade regra 1; grill Q3, plan, T001). O `V1__baseline.sql` só tem `id`, `family_id`, `purchase_date`, `store_id` e `access_key`, e nenhuma migration V2 a V6 altera `purchase`; a regra `MAX(pu.created_at)` não executa. Incluir no `V7__pantry_removal.sql` um `ALTER TABLE purchase ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`; dizer que compras existentes recebem o instante da migration (seguro, não há remoções ainda) e que o UPDATE da compra (020) não altera a coluna (sustenta o K2); ajustar Dados no plan e o T001; acrescentar teste de integração em que a compra criada preenche `created_at` e a edição não o muda.
