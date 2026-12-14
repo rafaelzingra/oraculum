@@ -28,11 +28,11 @@ test('presents the reference shell while keeping future destinations unavailable
     route.fulfill({ json: { id: 'family-1', name: 'Family Silva' } }))
   await page.route('**/families/me/members', (route) =>
     route.fulfill({ json: [] }))
-  await page.goto('/')
+  await page.goto('/#family')
 
   await expect(page.getByRole('main')).toHaveAttribute('data-layout', 'application')
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await expect(navigation.getByRole('link')).toHaveCount(7)
+  await expect(navigation.getByRole('link')).toHaveCount(8)
   const familyLink = navigation.getByRole('link', { name: 'Family', exact: true })
   await expect(familyLink).toBeVisible()
   await expect(familyLink).toHaveAttribute('aria-current', 'page')
@@ -44,12 +44,7 @@ test('presents the reference shell while keeping future destinations unavailable
   await expect(navigation.getByRole('link', { name: 'Insights', exact: true })).toHaveAttribute('href', '#insights')
   await expect(navigation.getByRole('link', { name: 'Recipes', exact: true })).toHaveAttribute('href', '#recipes')
   await expect(navigation.getByRole('link', { name: 'Calendar', exact: true })).toHaveAttribute('href', '#calendar')
-  for (const label of ['Dashboard']) {
-    const unavailableItem = navigation.getByText(label, { exact: true })
-    await expect(unavailableItem).toHaveAttribute('aria-disabled', 'true')
-    expect(await unavailableItem.evaluate((element) => element.tabIndex)).toBe(-1)
-    await expect(navigation.getByRole('link', { name: label, exact: true })).toHaveCount(0)
-  }
+  await expect(navigation.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '#dashboard')
   await expect(page.getByText('Settings', { exact: true })).toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByText('person@example.com')).toBeVisible()
   await expect(page.getByText('No family members yet.')).toBeVisible()
