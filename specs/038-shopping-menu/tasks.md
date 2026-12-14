@@ -27,7 +27,7 @@
 ## Phase 4: Fechamento
 
 - [x] T006 **Testes**: `frontend/tests/shopping-menu.spec.ts` e ajuste da navegação nos testes existentes de Shopping, sem mudar o que verificam. Inclui os testes de tocar em "Shopping" na lateral a partir de uma seção e de cupom que cria produto listado em Products e Manual purchase ([Solutions, Validação](solutions.md#validação)).
-- [ ] T007 **Entrega**: fluxos de catálogo, cupom e compra com backend real verdes; sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
+- [x] T007 **Entrega**: fluxos de catálogo, cupom e compra com backend real verdes; sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
 
 ## Dependências
 
