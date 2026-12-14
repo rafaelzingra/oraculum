@@ -15,8 +15,8 @@
 
 ## Phase 2: User Story 1 - Cupom grande (Priority: P1)
 
-- [ ] T003 [US1] **Revisão paginada**: páginas, busca "Search receipt items", filtro "Other" combinado, "Select all matching" e lote global ([Solutions, Revisão do cupom](solutions.md#revisão-do-cupom-q7-q8-k2)).
-- [ ] T004 [US1] **Confirmação**: item inválido em outra página leva à página dele e foca o campo; valor preservado ao trocar de página. Erro de produto novo leva à página da primeira linha do grupo. Cobertura via Playwright com mocks (cupom de 200 itens), não teste de componente.
+- [x] T003 [US1] **Revisão paginada**: páginas, busca "Search receipt items", filtro "Other" combinado, "Select all matching" e lote global ([Solutions, Revisão do cupom](solutions.md#revisão-do-cupom-q7-q8-k2)).
+- [x] T004 [US1] **Confirmação**: item inválido em outra página leva à página dele e foca o campo; valor preservado ao trocar de página. Erro de produto novo leva à página da primeira linha do grupo. Cobertura via Playwright com mocks (cupom de 200 itens), não teste de componente.
 
 ## Phase 3: User Story 2 e 3 - Demais listas (Priority: P1)
 

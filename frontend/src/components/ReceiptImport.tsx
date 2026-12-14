@@ -1,4 +1,6 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { disambiguate, productLabel } from '../labels'
+import { matchesQuery, PAGE_SIZE, usePagination } from '../pagination'
 import { createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import {
   equivalentUnit, normalizeReceiptDescription, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
@@ -11,6 +13,7 @@ import {
   categoryLabel, isProductCategory, isProductUnit, productUnits, type Product, type ProductCategory, type ProductUnit,
 } from '../types/product'
 import { CategorySelect } from './CategorySelect'
+import { Pagination } from './Pagination'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
 import type { AiSuggestion, MatchSource, ReceiptDraft } from '../types/receipt'
 import type { Store } from '../types/store'
@@ -113,6 +116,9 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [onlyOther, setOnlyOther] = useState(false)
+  const [query, setQuery] = useState('')
+  /** Linha (índice em lines) cuja página deve abrir depois do erro de confirmação; null quando o erro é de data ou mercado. */
+  const jump = useRef<{ index: number | null } | null>(null)
   const [bulkCategory, setBulkCategory] = useState('')
   const [bulkUnit, setBulkUnit] = useState('')
   const [bulkNotice, setBulkNotice] = useState<string | null>(null)
@@ -271,6 +277,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setAutoProducts([])
     setSelected(new Set())
     setOnlyOther(false)
+    setQuery('')
     setBulkCategory('')
     setBulkUnit('')
     setBulkNotice(null)
@@ -433,11 +440,20 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const storeValid = storeRef === 'new' ? newStoreName !== null : stores.some((store) => `s:${store.id}` === storeRef)
     const usedKeys = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef.slice(2)))
     const usedAutos = autoProducts.filter((product) => usedKeys.has(product.key))
+    const badAuto = (product: AutoProduct) => usedKeys.has(product.key) && (!validAuto(product) || nameTaken(product.key, product.name))
     if (lines.length === 0 || !validPurchaseDate(date) || !storeValid || usedAutos.some((product) => !validAuto(product) || nameTaken(product.key, product.name))
       || parsed.some((entry) => unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null)) {
       setNotice({ text: 'Review the highlighted fields before confirming.', tone: 'error' })
-      // Feature 035: o filtro "Other" esconderia os campos destacados.
+      // Feature 035: o filtro "Other" esconderia os campos destacados; a busca também (Feature 039).
       changeFilter(false)
+      setQuery('')
+      // Feature 039, Q7: leva à página do primeiro campo inválido; produto novo vale na primeira linha do grupo.
+      const firstInvalid = !validPurchaseDate(date) || !storeValid ? -1 : parsed.findIndex((entry, index) => {
+        const auto = autoProducts.find((product) => product.group === groupOf(entry.line))
+        const ownsAuto = auto !== undefined && lines.findIndex((other) => groupOf(other) === auto.group) === index
+        return (ownsAuto && badAuto(auto)) || unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null
+      })
+      jump.current = { index: firstInvalid >= 0 ? firstInvalid : null }
       return
     }
     // Produtos novos na ordem em que aparecem nas linhas; os automáticos já foram validados acima (FR-004).
@@ -485,25 +501,59 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   }
 
   /** Linhas escondidas pelo filtro continuam em lines e na confirmação (Solutions, Estado de lote e filtro). */
-  function visible(line: Line): boolean {
-    if (!onlyOther) return true
-    return autoProducts.some((product) => product.group === groupOf(line) && product.category === 'other')
+  function productNameOf(ref: string): string {
+    if (ref.startsWith('p:')) return products.find((product) => product.id === ref.slice(2))?.name ?? ''
+    const key = ref.slice(2)
+    return autoProducts.find((product) => product.key === key)?.name ?? localProducts.find((product) => product.key === key)?.name ?? ''
   }
+
+  /** Filtro e busca valem por grupo: o grupo aparece inteiro se qualquer linha dele passa (Feature 039, Q7). */
+  const visibleGroups = new Set<string>()
+  for (const line of lines) {
+    const group = groupOf(line)
+    if (visibleGroups.has(group)) continue
+    const otherOk = !onlyOther || autoProducts.some((product) => product.group === group && product.category === 'other')
+    if (otherOk && (query.trim() === '' || lines.some((entry) => groupOf(entry) === group
+      && (matchesQuery(entry.description, query) || matchesQuery(productNameOf(entry.productRef), query))))) visibleGroups.add(group)
+  }
+  const visible = (line: Line) => visibleGroups.has(groupOf(line))
 
   function changeFilter(checked: boolean) {
     setOnlyOther(checked)
     setSelected(new Set())
   }
 
+  function changeQuery(value: string) {
+    setQuery(value)
+    setSelected(new Set())
+  }
+
   const reviewing = phase.name === 'review'
-  const visibleCount = lines.filter(visible).length
+  const visibleLines = lines.filter(visible)
+  const visibleCount = visibleLines.length
+  const filtering = onlyOther || query.trim() !== ''
+  const pagination = usePagination<Line, HTMLHeadingElement>(visibleLines, [onlyOther, query].join('|'))
+  const indexById = new Map(lines.map((line, index) => [line.id, index]))
+
+  // Depois do erro de confirmação: abre a página do campo inválido e foca o primeiro campo destacado.
+  useEffect(() => {
+    const target = jump.current
+    if (!target || filtering) return
+    const page = target.index === null ? pagination.page : Math.floor(target.index / PAGE_SIZE) + 1
+    if (pagination.page !== page) {
+      pagination.setPage(page)
+      return
+    }
+    jump.current = null
+    document.querySelector<HTMLElement>('.receipt-review [aria-invalid="true"]')?.focus()
+  })
   const shownAutos = autoProducts.filter((product) => lines.some((line) => visible(line) && groupOf(line) === product.group))
   const selectedCount = autoProducts.filter((product) => selected.has(product.key)).length
   const newProductCount = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef)).size
 
   return (
     <Panel className="receipt-import" id="receipt-import">
-      <div className="panel-heading"><h2 tabIndex={-1}>Import receipt</h2></div>
+      <div className="panel-heading"><h2 tabIndex={-1} ref={pagination.headingRef}>Import receipt</h2></div>
       {!reviewing && (
         <div className="receipt-actions">
           <label className={`button button--primary file-button${busy ? ' is-disabled' : ''}`}>
@@ -537,7 +587,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
           <label className="field"><span>Receipt store</span>
             <select value={storeRef} aria-invalid={attempted && storeRef === ''} onChange={(event) => selectStore(event.target.value)}>
               <option value="">Select a store</option>
-              {stores.map((store) => <option key={store.id} value={`s:${store.id}`}>{store.name} — {store.id}</option>)}
+              {stores.map((store) => <option key={store.id} value={`s:${store.id}`}>{disambiguate(stores, store)}</option>)}
               {newStoreName !== null && <option value="new">{newStoreName} (new)</option>}
               <option value={CREATE}>Create new store...</option>
             </select>
@@ -554,16 +604,18 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             </div>
           )}
           {lines.length === 0 && <Message tone="error">All receipt items were removed. Cancel the import or register manually.</Message>}
+          {lines.length > 0 && <Field label="Search receipt items" type="search" value={query}
+            onChange={(event) => changeQuery(event.target.value)} />}
           {autoProducts.length > 0 && (
             <div className="receipt-inline-form receipt-bulk">
               <label className="receipt-toggle">
                 <input type="checkbox" checked={onlyOther} disabled={busy} onChange={(event) => changeFilter(event.target.checked)} />
                 Show only items in Other
               </label>
-              {onlyOther && <span className="receipt-reference">Showing {visibleCount} of {lines.length} items</span>}
+              {filtering && <span className="receipt-reference">Showing {visibleCount} of {lines.length} items</span>}
               <div className="form-actions">
                 <Button type="button" variant="secondary" disabled={busy} onClick={() => setSelected(new Set(shownAutos.map((product) => product.key)))}>
-                  Select all shown
+                  Select all matching
                 </Button>
                 <Button type="button" variant="secondary" disabled={busy} onClick={() => setSelected(new Set())}>Clear selection</Button>
               </div>
@@ -581,9 +633,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               {bulkNotice && <Message tone="warning">{bulkNotice}</Message>}
             </div>
           )}
-          {visibleCount === 0 && lines.length > 0 && <Message>No items in Other.</Message>}
-          {lines.map((line, index) => {
-            if (!visible(line)) return null
+          {visibleCount === 0 && lines.length > 0 && <Message>{onlyOther && query.trim() === '' ? 'No items in Other.' : 'No items match.'}</Message>}
+          {lines.length > 0 && autoProducts.length === 0 && filtering && <span className="receipt-reference">Showing {visibleCount} of {lines.length} items</span>}
+          {pagination.pageItems.map((line) => {
+            const index = indexById.get(line.id)!
             const label = `Receipt item ${index + 1}`
             const quantityInvalid = (attempted || line.quantityInput !== '') && normalizePurchaseDecimal(line.quantityInput, 'quantity') === null
             const priceInvalid = (attempted || line.priceInput !== '') && normalizePurchaseDecimal(line.priceInput, 'price') === null
@@ -651,7 +704,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     onChange={(event) => selectProduct(line, event.target.value)}>
                     <option value="">Select a product</option>
                     {products.map((product) => <option key={product.id} value={`p:${product.id}`}>
-                      {product.name} — {categoryLabel(product.category)} — {product.unit} — {product.id}
+                      {productLabel(product)}
                     </option>)}
                     {localProducts.map((product) => <option key={product.key} value={`n:${product.key}`}>
                       {product.name} — {categoryLabel(product.category)} — {product.unit} (new)
@@ -693,6 +746,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               </div>
             )
           })}
+          <Pagination pagination={pagination} showTotal={filtering} />
           {newProductCount > 0 && <p className="receipt-summary">
             {newProductCount === 1 ? '1 new product will be created.' : `${newProductCount} new products will be created.`}
           </p>}
