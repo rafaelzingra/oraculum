@@ -349,3 +349,9 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 @media (min-width: 720px) {
   .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.paged-list { display: grid; gap: .8rem; }
+.paged-list:focus { outline: none; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; }
+.pagination .button { min-height: 44px; }
+.pagination-total { margin: 0; color: var(--color-muted, inherit); }
