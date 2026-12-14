@@ -30,7 +30,7 @@ Como usuário da família, quero apagar um evento criado por engano ou desmarcad
 **Acceptance Scenarios**:
 
 1. **Given** um dia com eventos no painel, **Then** cada evento tem a ação "Delete".
-2. **Given** o toque em "Delete", **Then** o item pede confirmação ("Delete" de confirmação e "Cancel") e nada é apagado ainda; "Cancel" volta ao estado normal.
+2. **Given** o toque em "Delete", **Then** o item pede confirmação ("Delete" de confirmação e "Keep") e nada é apagado ainda; "Keep" volta ao estado normal.
 3. **Given** a confirmação, **When** o Google apaga, **Then** o evento some do painel e da grade do mês (ponto e contagem do dia) sem nova leitura dos eventos, e some também no Google para os demais usuários.
 4. **Given** um evento de vários dias, **Then** ele some de todos os dias em que aparecia.
 
@@ -53,7 +53,7 @@ Como usuário da família, quero apagar um evento criado por engano ou desmarcad
 ## Interface
 
 - **Tela de referência**: sem mock; painel do dia da 028 (`calendar.png` como contexto), seguindo `docs/ui-guidelines.md`; textos em inglês, mesmo padrão de "Delete" com confirmação das contas (030).
-- **Ações principais**: "Delete", confirmar, "Cancel".
+- **Ações principais**: "Delete", confirmar, "Keep".
 - **Estados**: normal, confirmando, apagando, erro (mensagem no item).
 - **Celular** (021): a partir de 360 px, alvos de 44 px e sem rolagem horizontal; a confirmação quebra linha em vez de estourar.
 
