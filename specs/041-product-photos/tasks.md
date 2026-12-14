@@ -19,7 +19,7 @@
 
 ## Phase 2: User Story 2 - Trocar ou remover (Priority: P2)
 
-- [ ] T005 [US2] **Opções, escolha e remoção** (`photo-options`, `PUT` e `DELETE`) com validação de URL analisada (casos de rejeição da seção Validação do Solutions, incluindo `https://images.pexels.com@evil.example/`), 404 e 502; renomear não altera a foto. Testes, incluindo SC-004, 401 sem cookie e 404 de produto de outra família nas três rotas por produto (e 401 no `sync`, de T003).
+- [x] T005 [US2] **Opções, escolha e remoção** (`photo-options`, `PUT` e `DELETE`) com validação de URL analisada (casos de rejeição da seção Validação do Solutions, incluindo `https://images.pexels.com@evil.example/`), 404 e 502; renomear não altera a foto. Testes, incluindo SC-004, 401 sem cookie e 404 de produto de outra família nas três rotas por produto (e 401 no `sync`, de T003).
 
 ## Phase 3: Frontend
 
