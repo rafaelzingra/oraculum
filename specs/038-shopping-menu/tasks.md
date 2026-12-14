@@ -12,12 +12,12 @@
 
 **Independent Test**: conforme a US2 da [Spec](spec.md).
 
-- [ ] T001 [US2] **Endereços**: `shoppingRoute(hash)` e seu uso em `App.tsx` e `Layouts.tsx` (estado inicial, `hashchange` e item ativo), sem mudar as demais telas ([Solutions, Endereços](solutions.md#endereços)). Testes unitários da função (menu, cada seção, desconhecido, não-Shopping).
+- [ ] T001 [US2] **Endereços**: `shoppingRoute(hash)` e seu uso em `App.tsx` e `Layouts.tsx` (estado inicial, `hashchange` e item ativo), sem mudar as demais telas. Inclui `navigateHash` e o ajuste de `navigateToView` em `Layouts.tsx` para o clique em "Shopping" voltar ao menu ([Solutions, Endereços](solutions.md#endereços)). Testes unitários da função (menu, cada seção, desconhecido, não-Shopping).
 
 ## Phase 2: User Story 1 - Menu em grade (Priority: P1)
 
 - [ ] T002 [US1] **Menu e telas**: `ShoppingMenu`, cabeçalho de seção com foco no título, `ShoppingPage` renderizando só a seção, catálogo carregado no `ShoppingPage` e `ProductCatalog` por props ([Solutions, Estrutura e Catálogo](solutions.md#estrutura)).
-- [ ] T003 [US1] **Compras**: `PurchaseRegistration` por `section` (cupom, compra manual, histórico) e "Register manually" navegando para a compra manual ([Solutions, Divisão do PurchaseRegistration](solutions.md#divisão-do-purchaseregistration)).
+- [ ] T003 [US1] **Compras**: `PurchaseRegistration` por `section` (cupom, compra manual, histórico) e "Register manually" navegando para a compra manual (via `navigateHash`), e `onCatalogChanged` recarregando `listProducts` no `ShoppingPage` ([Solutions, Divisão do PurchaseRegistration](solutions.md#divisão-do-purchaseregistration) e [Catálogo](solutions.md#catálogo-q6)). Teste de componente: cupom que cria produto atualiza `products` e `onProductsChange`.
 - [ ] T004 [US1] **Cadastro de produto**: botão "Add product" que abre e fecha o formulário em Products ([Solutions, Cadastro de produto](solutions.md#cadastro-de-produto-q5)).
 
 ## Phase 3: User Story 3 - Ler cupom sempre à mão (Priority: P2)
@@ -26,7 +26,7 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T006 **Testes**: `frontend/tests/shopping-menu.spec.ts` e ajuste da navegação nos testes existentes de Shopping, sem mudar o que verificam ([Solutions, Validação](solutions.md#validação)).
+- [ ] T006 **Testes**: `frontend/tests/shopping-menu.spec.ts` e ajuste da navegação nos testes existentes de Shopping, sem mudar o que verificam. Inclui os testes de tocar em "Shopping" na lateral a partir de uma seção e de cupom que cria produto listado em Products e Manual purchase ([Solutions, Validação](solutions.md#validação)).
 - [ ] T007 **Entrega**: fluxos de catálogo, cupom e compra com backend real verdes; sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
 
 ## Dependências
