@@ -94,5 +94,5 @@ Como usuário, quero que o produto reapareça sozinho quando eu comprá-lo.
 
 ## Assumptions
 
-- As Features 026, 027 e 033 estão em `develop`; as migrations vão até a V6.
+- As Features 026, 027 e 033 estão em `develop`; a migration desta feature é a V9 (a develop tem até a V8).
 - A visibilidade é calculada no servidor, com o mesmo `Clock` (America/Sao_Paulo) da 026.

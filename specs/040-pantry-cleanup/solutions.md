@@ -14,7 +14,7 @@ Autenticação e erros como na 026 (403 sem sessão, 409 sem família).
 
 ### `PUT /families/me/pantry/products/{productId}/removal`
 
-Sem corpo (corpo ou parâmetro de consulta: 400). Cria ou substitui a remoção do produto com o instante atual. 204. `productId` inválido: 400; produto de outra família, inexistente ou sem compra: 404. Idempotente.
+Sem corpo (corpo ou parâmetro de consulta: 400). Cria ou substitui a remoção do produto com o instante atual, tomado do banco: o upsert do `PantryRepository` grava `removed_at = CURRENT_TIMESTAMP`, a mesma fonte do `purchase.created_at` (DEFAULT), e não do `Clock` Java, para a comparação `purchasedAt > removedAt` não misturar relógios. 204. `productId` inválido: 400; produto de outra família, inexistente ou sem compra: 404. Idempotente.
 
 ### `DELETE /families/me/pantry/products/{productId}/removal`
 
@@ -65,7 +65,7 @@ Textos em inglês: "More", "Remove", "Removed <nome>", "Undo". Sem gesto de desl
 ## Validação
 
 - **Unitários Java** (`PantryEstimatorTest`): limites 90 e 91 dias (uma compra), intervalo de 10 dias (30 e 31), "Still have" reiniciando a contagem, "Ran out" contando da última compra, remoção com última compra hoje e com última compra futura (continua escondido), compra registrada depois da remoção (volta, inclusive com data antiga), status diferente de "sem estoque" nunca escondido.
-- **Integração Java**: compra criada (manual e por cupom) preenche `created_at` e a edição (020) não o altera; remover e desfazer (204, idempotência, 400, 404 de outra família e sem compra, 403 sem sessão); produto some do GET, das sugestões e das receitas e volta com compra registrada depois (de hoje ou de data antiga); compra registrada antes da remoção não traz; remover produto comprado hoje e com compra futura; catálogo e compras intactos; produto escondido pela regra some; a contagem de consultas SQL do GET segue constante (SC-002); `ON DELETE CASCADE` ao excluir o produto.
+- **Integração Java** (os casos "registrada antes/depois da remoção" ajustam `purchase.created_at` ou `pantry_removal.removed_at` por `jdbc.update`, nunca por espera): compra criada (manual e por cupom) preenche `created_at` e a edição (020) não o altera; remover e desfazer (204, idempotência, 400, 404 de outra família e sem compra, 403 sem sessão); produto some do GET, das sugestões e das receitas e volta com compra registrada depois (de hoje ou de data antiga); compra registrada antes da remoção não traz; remover produto comprado hoje e com compra futura; catálogo e compras intactos; produto escondido pela regra some; a contagem de consultas SQL do GET segue constante (SC-002); `ON DELETE CASCADE` ao excluir o produto.
 - **Playwright com mocks** (360 px, `pantry-cleanup.spec.ts`): menu, remover, aviso e "Undo", falha de remover e de desfazer, aviso some em 8 s, contadores, sem rolagem horizontal, alvos de 44 px.
 - **Playwright com backend real** (`pantry-cleanup-integration.spec.ts`): produto com compras, remover, sumir da despensa e das sugestões, desfazer.
 

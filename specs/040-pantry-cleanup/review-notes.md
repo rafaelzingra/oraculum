@@ -27,3 +27,16 @@ Resposta à rodada 2 do Arquiteto: achado aceito e corrigido, mas não houve 3ª
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Merge da develop (dda1d59: fix da 028 com V7, 030 com V8, 031 e 038). Migration renumerada para `V9__pantry_removal.sql` em Solutions, Plan e Tasks. A correção da rodada 2 (`purchase.created_at` no V9) segue para revalidação do Arquiteto na rodada 3, pedida pelo Rafael.
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 6b03e0d
+
+Rodada 3. A correção da rodada 2 (`purchase.created_at` no V9) está correta contra o código (único `INSERT` em `PurchaseRepository`, `UPDATE` da 020 só em `purchase_date`/`store_id`); 031 herda o filtro via `GET /pantry`; 038 e 030 não tocam a despensa. Achados menores:
+
+1. Solutions (PUT): fixar que `removed_at` vem de `CURRENT_TIMESTAMP` do banco, mesma fonte do `created_at`, e que os testes antes/depois ajustam os instantes por `jdbc.update`.
+2. spec.md (Assumptions): "migrations até a V6" desatualizado.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: os dois aceitos e corrigidos (Solutions, contrato do PUT e Validação; spec, Assumptions).
