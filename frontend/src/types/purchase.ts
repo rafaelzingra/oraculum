@@ -10,6 +10,7 @@ export type ImportedPurchaseItemInput = {
   quantity: string
   unitPrice: string
   receiptDescription?: string
+  receiptGtin?: string
 }
 export type ImportedPurchaseInput = {
   date: string

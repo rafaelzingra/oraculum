@@ -13,6 +13,7 @@ Leitura mínima: `tasks.md` e `solutions.md` inteiros; da `spec.md`, só os crit
 Regras:
 - Um commit por task, no formato `feat: <descrição> (T00X)` (ou `test:`, `fix:`, `docs:`). Marque a task como feita no `tasks.md` no mesmo commit.
 - Se o código precisar sair diferente do Solutions (contrato, status HTTP, regra de segurança), corrija o `solutions.md` no mesmo commit e diga no resumo final.
+- O ✅ da feature no `docs/product-vision.md` é do script, não seu. Se o `tasks.md` tiver uma task de status no Product Vision, marque-a como `[x] (feita pelo script do modo autônomo)` e não a trate como pendência nem como `BLOQUEIO`.
 - Não pule teste nem desligue gate. Não adicione dependência que o Solutions não prevê.
 - Tela nova ou alterada: gere prints de celular pelo Playwright em `specs/<id>-<nome>/screenshots/`, com um spec temporário que você apaga depois. Os testes da suíte não gravam arquivos.
 

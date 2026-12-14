@@ -27,7 +27,7 @@ class ShoppingListCreateServiceTest {
     private final UUID familyId = UUID.randomUUID();
     private final UUID productId = UUID.randomUUID();
     private final ShoppingListItem item = new ShoppingListItem(UUID.randomUUID(), familyId, productId,
-            "Milk", "Dairy", "litro", ShoppingListStatus.NECESSARY);
+            "Milk", "Dairy", "litro", ShoppingListStatus.NECESSARY, false);
 
     @Test
     void addsProductForAuthenticatedFamilyAndReturnsPersistedItem() {

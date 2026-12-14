@@ -58,4 +58,38 @@ public class ReceiptMappingRepository {
                 }, args.toArray());
         return result;
     }
+
+    /** Associa GTINs (14 dígitos, sem repetição) a produtos; GTIN já associado passa a apontar para o novo. */
+    public void upsertGtins(UUID family, Map<String, UUID> productByGtin) {
+        if (productByGtin.isEmpty()) return;
+        StringBuilder sql = new StringBuilder("INSERT INTO receipt_gtin_mapping (family_id, gtin, product_id) VALUES ");
+        List<Object> args = new ArrayList<>();
+        for (var entry : productByGtin.entrySet()) {
+            if (!args.isEmpty()) sql.append(", ");
+            sql.append("(?, ?, ?)");
+            args.add(family);
+            args.add(entry.getKey());
+            args.add(entry.getValue());
+        }
+        sql.append(" ON CONFLICT (family_id, gtin) DO UPDATE SET product_id = EXCLUDED.product_id");
+        jdbc.update(sql.toString(), args.toArray());
+    }
+
+    public Map<String, SuggestedProduct> findSuggestionsByGtin(UUID family, Collection<String> gtins) {
+        Map<String, SuggestedProduct> result = new HashMap<>();
+        if (gtins.isEmpty()) return result;
+        String placeholders = String.join(", ", gtins.stream().map(ignored -> "?").toList());
+        List<Object> args = new ArrayList<>();
+        args.add(family);
+        args.addAll(gtins);
+        jdbc.query("SELECT m.gtin, p.id, p.name, p.category, p.unit"
+                        + " FROM receipt_gtin_mapping m"
+                        + " JOIN product p ON p.family_id = m.family_id AND p.id = m.product_id"
+                        + " WHERE m.family_id = ? AND m.gtin IN (" + placeholders + ")",
+                rs -> {
+                    result.put(rs.getString("gtin"), new SuggestedProduct(rs.getObject("id", UUID.class),
+                            rs.getString("name"), rs.getString("category"), rs.getString("unit")));
+                }, args.toArray());
+        return result;
+    }
 }

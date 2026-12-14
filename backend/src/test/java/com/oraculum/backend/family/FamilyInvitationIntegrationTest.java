@@ -59,7 +59,7 @@ class FamilyInvitationIntegrationTest {
     @AfterEach
     void cleanUp() {
         for (UUID family : families) {
-            for (String table : List.of("purchase_item", "purchase", "pantry_entry", "shopping_list_item",
+            for (String table : List.of("purchase_item", "purchase", "pantry_adjustment", "shopping_list_item",
                     "receipt_description_mapping", "product", "store", "family_member", "family_invitation")) {
                 jdbc.update("DELETE FROM " + table + " WHERE family_id = ?", family);
             }
@@ -381,9 +381,6 @@ class FamilyInvitationIntegrationTest {
         JsonNode store = created(guest, "/families/me/stores", "{\"name\":\"Market\"}");
         created(guest, "/families/me/members", "{\"name\":\"Helena\"}");
         created(guest, "/families/me/shopping-list/items", "{\"productId\":\"" + product.get("id").asText() + "\"}");
-        mockMvc.perform(as(guest, post("/families/me/pantry/entries")).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"productId\":\"" + product.get("id").asText() + "\",\"quantity\":\"2\"}"))
-                .andExpect(result -> assertTrue(result.getResponse().getStatus() < 300, String.valueOf(result.getResponse().getStatus())));
         created(guest, "/families/me/purchases", "{\"date\":\"2026-12-12\",\"storeId\":\"" + store.get("id").asText()
                 + "\",\"items\":[{\"productId\":\"" + product.get("id").asText() + "\",\"quantity\":\"1\",\"unitPrice\":\"5.00\"}]}");
         mockMvc.perform(as(guest, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/families/me"))
@@ -394,7 +391,7 @@ class FamilyInvitationIntegrationTest {
         mockMvc.perform(as(owner, get("/families/me/products"))).andExpect(jsonPath("$[0].name").value("Milk"));
         mockMvc.perform(as(owner, get("/families/me/stores"))).andExpect(jsonPath("$[0].name").value("Market"));
         mockMvc.perform(as(owner, get("/families/me/members"))).andExpect(jsonPath("$[0].name").value("Helena"));
-        mockMvc.perform(as(owner, get("/families/me/shopping-list"))).andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(as(owner, get("/families/me/shopping-list"))).andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(as(owner, get("/families/me/pantry"))).andExpect(jsonPath("$.length()").value(1));
         mockMvc.perform(as(owner, get("/families/me/purchases"))).andExpect(jsonPath("$.length()").value(1));
     }

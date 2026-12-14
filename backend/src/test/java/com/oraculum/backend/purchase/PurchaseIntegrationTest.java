@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -43,7 +43,7 @@ class PurchaseIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtService jwtService;
-    @SpyBean private PurchaseRepository purchases;
+    @MockitoSpyBean private PurchaseRepository purchases;
     private UUID user;
     private UUID family;
     private UUID otherFamily;
@@ -103,7 +103,65 @@ class PurchaseIntegrationTest {
                 .andExpect(jsonPath("$[0].items[0].product.id").value(product.toString()));
         assertEquals(2, count("purchase"));
         assertEquals(4, count("purchase_item"));
-        assertEquals(1, count("shopping_list_item"));
+        assertEquals(0, count("shopping_list_item"));
+    }
+
+    @Test
+    void associatesTheReceiptGtinInTheSameTransactionAndRepointsIt() throws Exception {
+        String milk = "\"productId\":\"" + product + "\"";
+        created("{\"date\":\"2026-01-01\",\"storeId\":\"" + store + "\",\"newProducts\":[{\"key\":\"n1\","
+                + "\"name\":\"Rice\",\"category\":\"pantry_staples\",\"unit\":\"unidade\"}],\"items\":["
+                + "{" + milk + ",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptGtin\":\"7890000000017\"},"
+                + "{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptGtin\":\"7890000000031\"},"
+                + "{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptGtin\":\"07890000000017\"}]}");
+        assertEquals(2, count("receipt_gtin_mapping"));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM receipt_gtin_mapping m JOIN product p ON p.id = m.product_id"
+                + " WHERE m.family_id = ? AND m.gtin = '07890000000017' AND p.name = 'Rice'", Integer.class, family));
+
+        created("{\"date\":\"2026-01-02\",\"storeId\":\"" + store + "\",\"items\":["
+                + "{" + milk + ",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptGtin\":\"7890000000017\"}]}");
+        assertEquals(2, count("receipt_gtin_mapping"));
+        assertEquals(product, jdbc.queryForObject("SELECT product_id FROM receipt_gtin_mapping WHERE family_id = ?"
+                + " AND gtin = '07890000000017'", UUID.class, family));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM receipt_gtin_mapping WHERE family_id = ?",
+                Integer.class, otherFamily));
+    }
+
+    @Test
+    void refusesAnInvalidReceiptGtinWithoutWritingAnything() throws Exception {
+        for (String gtin : new String[] {"\"7890000000018\"", "\"2000000000022\"", "\"ABC\"", "\"\"", "123", "null"}) {
+            mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"date\":\"2026-01-01\",\"storeId\":\"" + store + "\",\"items\":[{\"productId\":\""
+                                    + product + "\",\"quantity\":\"1\",\"unitPrice\":\"1\",\"receiptGtin\":" + gtin + "}]}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("Dados de compra inválidos."));
+        }
+        assertEquals(0, count("purchase"));
+        assertEquals(0, count("receipt_gtin_mapping"));
+    }
+
+    @Test
+    void refusesRepeatedProductNamesInTheReceiptConfirmationOnly() throws Exception {
+        String items = "\"items\":[{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\"}]";
+        String[] names = {"milk", "  MILK ", "Mílk"};
+        for (String name : names) {
+            mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"date\":\"2026-01-01\",\"storeId\":\"" + store + "\",\"newProducts\":[{\"key\":\"n1\","
+                                    + "\"name\":\"" + name + "\",\"category\":\"other\",\"unit\":\"litro\"}]," + items + "}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("Já existe um produto com este nome."));
+        }
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-01-01\",\"storeId\":\"" + store + "\",\"newProducts\":["
+                                + "{\"key\":\"n1\",\"name\":\"Bread\",\"category\":\"other\",\"unit\":\"litro\"},"
+                                + "{\"key\":\"n2\",\"name\":\"bread \",\"category\":\"other\",\"unit\":\"litro\"}],"
+                                + "\"items\":[{\"newProductKey\":\"n1\",\"quantity\":\"1\",\"unitPrice\":\"1\"},"
+                                + "{\"newProductKey\":\"n2\",\"quantity\":\"1\",\"unitPrice\":\"1\"}]}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("Já existe um produto com este nome."));
+        assertEquals(0, count("purchase"));
+        assertEquals(1, count("product"));
+        mockMvc.perform(post("/families/me/products").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Milk\",\"category\":\"other\",\"unit\":\"litro\"}"))
+                .andExpect(status().isCreated());
+        assertEquals(2, count("product"));
     }
 
     @Test

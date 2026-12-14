@@ -25,6 +25,11 @@ export function suggestProductName(description: string): string {
   return first.toLocaleUpperCase('pt-BR') + rest.join('')
 }
 
+/** Feature 036, Q6: mesma chave do backend (sem acentos, minúsculas, espaços unidos e aparados). */
+export function nameKey(name: string): string {
+  return name.normalize('NFD').replace(/\p{M}/gu, '').replace(SPACES, ' ').trim().toLowerCase()
+}
+
 /** Grill Q4: palavras sem acento, em maiúsculas, sem as que têm dígito ou menos de 3 caracteres. */
 export function significantWords(text: string): Set<string> {
   const words = text.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().split(/[^\p{L}\p{N}]+/u)

@@ -537,21 +537,32 @@ Preferir:
 
 # Playwright Requirements
 
-Toda feature que possua interação de usuário deve possuir cenários E2E em Playwright.
+Playwright é o teste mais caro do projeto: cobre só o caminho feliz de cada fluxo.
+
+Toda feature com interação de usuário entrega no máximo:
+
+- 1 ou 2 cenários de tela por fluxo principal (backend simulado com `page.route`)
+- 1 cenário `*-integration.spec.ts` contra o backend real, quando a feature grava dados
+
+Não escrever em Playwright, salvo pedido explícito na spec ou bug que já aconteceu:
+
+- resposta perdida ou resultado desconhecido (sem repetir, recarrega o estado)
+- falha de carga diferente de lista vazia, sessão expirada, 401/403
+- clique duplo ou envio sobreposto enquanto salva
+- validação de campo, normalização e limites (ficam no backend ou em função pura)
+- 44 px, rolagem horizontal e 360 px de cada tela (já cobertos por `mobile-experience.spec.ts`)
+
+Regra de negócio e cálculo ficam em teste de unidade do backend ou em teste de função pura do frontend (sem `page`, como `insights.spec.ts`), que não abre navegador.
 
 Exemplos:
 
 Feature 003:
 
 - criar família
-- consultar família
-- impedir segunda família
 
 Feature 004:
 
-- adicionar membro
-- visualizar membro
-- impedir duplicidade
+- adicionar e visualizar membro
 
 ---
 
@@ -610,7 +621,7 @@ Uma feature não é considerada concluída quando:
 
 - funciona apenas manualmente
 - não possui testes automatizados correspondentes
-- não possui cenários Playwright para fluxos críticos
+- não possui cenário Playwright do caminho feliz dos fluxos principais
 
 Toda feature deve entregar:
 

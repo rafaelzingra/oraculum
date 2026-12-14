@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
-import { addShoppingListItem, listShoppingList, removeShoppingListItem, updateShoppingListItemStatus } from '../services/shoppingList'
+import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
-import type { ShoppingListItem, ShoppingListStatus } from '../types/shoppingList'
+import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion, SuggestionReason } from '../types/shoppingList'
 
 type Notice = { text: string; tone: MessageTone }
+const reasonLabels: Record<SuggestionReason, string> = { running_low: 'Running low', out_of_stock: 'Out of stock' }
 type ShoppingListProps = { products: Product[] }
 
 export function ShoppingList({ products }: ShoppingListProps) {
@@ -16,8 +17,14 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const [busy, setBusy] = useState(false)
   /** Menu do item aberto no celular (Feature 021): um por vez. */
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  /** Confirmação de "Finish shopping" aberta: o ciclo tira da lista tudo o que não é fixo. */
+  const [confirmingFinish, setConfirmingFinish] = useState(false)
+  /** Sugestões da despensa (Feature 027): a falha da carga só afeta a seção. */
+  const [suggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
+  const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const pending = useRef(false)
   const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
+  const initialSuggestions = useRef<ReturnType<typeof fetchSuggestions> | null>(null)
 
   useEffect(() => {
     let active = true
@@ -27,6 +34,12 @@ export function ShoppingList({ products }: ShoppingListProps) {
       if (current.ok) setItems(current.items)
       else setLoadError(current.message)
       setLoading(false)
+    })
+    if (!initialSuggestions.current) initialSuggestions.current = fetchSuggestions()
+    void initialSuggestions.current.then((current) => {
+      if (!active) return
+      if (current.ok) setSuggestions(current.suggestions)
+      else setSuggestionError(current.message)
     })
     return () => { active = false }
   }, [])
@@ -39,6 +52,38 @@ export function ShoppingList({ products }: ShoppingListProps) {
     } else {
       setLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
     }
+  }
+
+  async function refreshSuggestions() {
+    const current = await fetchSuggestions()
+    if (current.ok) {
+      setSuggestions(current.suggestions)
+      setSuggestionError(null)
+    } else {
+      setSuggestionError(current.message)
+    }
+  }
+
+  async function keepSuggestion(suggestion: ShoppingSuggestion) {
+    await runMutation(async () => {
+      const result = await addShoppingListItem(suggestion.productId)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome !== 'rejected') {
+        await Promise.all([recoverList(), refreshSuggestions()])
+      }
+    })
+  }
+
+  async function removeSuggestion(suggestion: ShoppingSuggestion) {
+    await runMutation(async () => {
+      const result = await dismissSuggestion(suggestion.productId)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setSuggestions((current) => current.filter((entry) => entry.productId !== suggestion.productId))
+      } else if (result.outcome === 'unknown') {
+        await refreshSuggestions()
+      }
+    })
   }
 
   async function runMutation(action: () => Promise<void>) {
@@ -64,8 +109,9 @@ export function ShoppingList({ products }: ShoppingListProps) {
           ? current.map((item) => item.id === result.value.id ? result.value : item)
           : [...current, result.value])
         setSelectedProductId('')
+        await refreshSuggestions()
       } else if (result.outcome === 'unknown') {
-        await recoverList()
+        await Promise.all([recoverList(), refreshSuggestions()])
       }
     })
   }
@@ -82,21 +128,76 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
   }
 
-  async function removeItem(item: ShoppingListItem) {
+  async function changeFixed(item: ShoppingListItem) {
     await runMutation(async () => {
-      const result = await removeShoppingListItem(item.id)
+      const result = await updateShoppingListItemFixed(item.id, !item.fixed)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
-        setItems((current) => current.filter((entry) => entry.id !== item.id))
+        setItems((current) => current.map((entry) => entry.id === item.id ? result.value : entry))
       } else if (result.outcome === 'unknown') {
         await recoverList()
       }
     })
   }
 
+  async function removeItem(item: ShoppingListItem) {
+    await runMutation(async () => {
+      const result = await removeShoppingListItem(item.id)
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setItems((current) => current.filter((entry) => entry.id !== item.id))
+        await refreshSuggestions()
+      } else if (result.outcome === 'unknown') {
+        await Promise.all([recoverList(), refreshSuggestions()])
+      }
+    })
+  }
+
+  async function finish() {
+    setConfirmingFinish(false)
+    await runMutation(async () => {
+      const result = await finishShopping()
+      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+      if (result.outcome === 'success') {
+        setItems(result.value)
+        await refreshSuggestions()
+      } else if (result.outcome === 'unknown') {
+        await Promise.all([recoverList(), refreshSuggestions()])
+      }
+    })
+    document.getElementById('finish-shopping')?.focus()
+  }
+
   function closeMenu(item: ShoppingListItem) {
     setOpenMenuId(null)
     document.getElementById(`item-more-${item.id}`)?.focus()
+  }
+
+  function renderSuggestions() {
+    if (suggestionError) return <Message tone="error">{suggestionError}</Message>
+    if (suggestions.length === 0) return null
+    return (
+      <section aria-label="Suggested items" className="suggestions">
+        <h3>Suggested</h3>
+        <p className="subtitle">Suggested from your pantry. It can be wrong.</p>
+        <List>
+          {suggestions.map((suggestion) => (
+            <ListItem key={suggestion.productId} className="suggestion-item">
+              <strong>{suggestion.name}</strong>
+              <span>{categoryLabel(suggestion.category)} — {suggestion.unit}</span>
+              <span className={`pantry-status pantry-status--${suggestion.reason}`}>{reasonLabels[suggestion.reason]}</span>
+              <div className="suggestion-actions">
+                <Button type="button" disabled={busy} aria-label={`Keep ${suggestion.name} on the list`}
+                  onClick={() => void keepSuggestion(suggestion)}>Keep</Button>
+                <Button type="button" variant="secondary" disabled={busy}
+                  aria-label={`Remove ${suggestion.name} from suggestions`}
+                  onClick={() => void removeSuggestion(suggestion)}>Remove</Button>
+              </div>
+            </ListItem>
+          ))}
+        </List>
+      </section>
+    )
   }
 
   function renderItems(status: ShoppingListStatus, title: string) {
@@ -111,6 +212,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
                 <strong>{item.name}</strong>
                 <span>{categoryLabel(item.category)} — {item.unit}</span>
                 <span>{title}</span>
+                {item.fixed && <span className="badge badge--fixed">Fixed</span>}
                 <Button type="button" variant="secondary" className="item-status" disabled={busy}
                   aria-label={`${status === 'necessary' ? 'Complete' : 'Mark necessary'} ${item.name}`}
                   onClick={() => void changeStatus(item, status === 'necessary' ? 'completed' : 'necessary')}>
@@ -123,6 +225,11 @@ export function ShoppingList({ products }: ShoppingListProps) {
                   onKeyDown={(event) => { if (event.key === 'Escape' && openMenuId === item.id) closeMenu(item) }}>More</Button>
                 <div id={`item-menu-${item.id}`} className={`item-menu${openMenuId === item.id ? ' item-menu--open' : ''}`}
                   onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(item) }}>
+                  <Button type="button" variant="secondary" disabled={busy} aria-pressed={item.fixed}
+                    aria-label={`${item.fixed ? 'Remove fixed mark from' : 'Mark as fixed'} ${item.name}`}
+                    onClick={() => { setOpenMenuId(null); void changeFixed(item) }}>
+                    {item.fixed ? 'Remove fixed mark' : 'Mark as fixed'}
+                  </Button>
                   <Button type="button" variant="danger" disabled={busy}
                     aria-label={`Remove ${item.name} from shopping list`}
                     onClick={() => { setOpenMenuId(null); void removeItem(item) }}>Remove</Button>
@@ -160,10 +267,28 @@ export function ShoppingList({ products }: ShoppingListProps) {
       </form>
       {loading ? <Message>Loading shopping list...</Message> : (
         <>
+          {renderSuggestions()}
           {loadError && <Message tone="error">{loadError}</Message>}
           {!loadError && items.length === 0 ? <EmptyState>No shopping list items yet.</EmptyState> : (
             !loadError && <>{renderItems('necessary', 'Needed')}{renderItems('completed', 'Completed')}</>
           )}
+          {!loadError && items.length > 0 && (confirmingFinish ? (
+            <div className="delete-confirmation finish-shopping">
+              <span>Finish shopping? Items not marked as fixed leave the list; fixed items are needed again.</span>
+              <div className="item-actions">
+                <Button type="button" variant="danger" disabled={busy} onClick={() => void finish()}>Finish</Button>
+                <Button type="button" variant="secondary" disabled={busy}
+                  onClick={() => { setConfirmingFinish(false); document.getElementById('finish-shopping')?.focus() }}>
+                  Keep shopping
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="item-actions finish-shopping">
+              <Button type="button" id="finish-shopping" disabled={busy}
+                onClick={() => { setConfirmingFinish(true); setNotice(null) }}>Finish shopping</Button>
+            </div>
+          ))}
         </>
       )}
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}

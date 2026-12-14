@@ -231,3 +231,58 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
   .purchase-summary strong:first-child { flex-basis: 100%; font-size: 1.05rem; }
   .purchase-item ul { padding-left: .9rem; }
 }
+
+.pantry-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.pantry-counter { display: grid; gap: .1rem; min-width: 0; padding: .7rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.pantry-counter strong { font-size: 1.35rem; }
+.pantry-counter span { color: var(--color-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.pantry-filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pantry-filters .button { min-height: 44px; }
+.pantry-showing { margin: 0; color: var(--color-muted); font-size: .875rem; }
+.pantry-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.pantry-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.pantry-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem; }
+.pantry-status { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 700; }
+.pantry-status::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: currentcolor; }
+.pantry-status--in_stock { color: var(--color-success-ink); }
+.pantry-status--running_low { color: var(--color-warning-ink); }
+.pantry-status--out_of_stock { color: var(--color-error-ink); }
+.pantry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.pantry-actions .button { min-height: 44px; }
+
+/* Feature 032: insights de gastos */
+.month-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.month-selector .button { min-height: 44px; }
+.month-selector strong { flex: 1 1 8rem; text-align: center; }
+.insight-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.insight-card { gap: .35rem; overflow-wrap: anywhere; }
+.insight-label { color: var(--color-muted); font-size: .85rem; font-weight: 600; }
+.insight-value { font-size: 1.5rem; }
+.insight-note { color: var(--color-muted); font-size: .85rem; }
+.insight-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.insight-row { display: grid; gap: .3rem; min-width: 0; padding: .6rem 0; overflow-wrap: anywhere; }
+.insight-row-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
+.insight-bar { height: .6rem; border-radius: 999px; background: var(--color-border); overflow: hidden; }
+.insight-bar > span { display: block; height: 100%; background: var(--color-primary); }
+@media (min-width: 720px) {
+  .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Feature 033: sugestões de receitas */
+.recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.recipe-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.recipe-badge { font-size: .85rem; font-weight: 700; }
+.recipe-badge--ready { color: var(--color-success-ink); }
+.recipe-badge--missing { color: var(--color-warning-ink); }
+.recipe-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.recipe-tabs .button, .recipe-card .button { min-height: 44px; }
+.recipe-detail { display: grid; gap: .4rem; min-width: 0; }
+.recipe-detail h2 { margin: .4rem 0 0; font-size: 1rem; }
+.recipe-detail ul, .recipe-detail ol { margin: 0; padding-left: 1.2rem; }
+/* Feature 027: sugestões de compra derivadas da despensa. */
+.suggestions { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--color-primary-dark); border-radius: 10px; background: var(--color-primary-soft); }
+.suggestions h3, .suggestions .subtitle { margin: 0; }
+.suggestion-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; overflow-wrap: anywhere; }
+.suggestion-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.suggestion-actions .button { min-height: 44px; }

@@ -1,11 +1,16 @@
 import type { Product } from './product'
 
+export type MatchSource = 'description' | 'gtin' | 'similarity'
+
 export type ReceiptDraftItem = {
   description: string
   quantity: string
   unit: string
   unitPrice: string
   suggestedProduct: Product | null
+  /** GTIN válido em 14 dígitos, ou nulo (Feature 036). */
+  gtin: string | null
+  matchSource: MatchSource | null
 }
 
 export type ReceiptDraft = {

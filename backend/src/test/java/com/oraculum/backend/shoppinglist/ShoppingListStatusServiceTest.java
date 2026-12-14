@@ -25,7 +25,7 @@ class ShoppingListStatusServiceTest {
     private final UUID familyId = UUID.randomUUID();
     private final UUID itemId = UUID.randomUUID();
     private final ShoppingListItem completed = new ShoppingListItem(itemId, familyId, UUID.randomUUID(),
-            "Milk", "Dairy", "litro", ShoppingListStatus.COMPLETED);
+            "Milk", "Dairy", "litro", ShoppingListStatus.COMPLETED, false);
 
     @Test
     void updatesStatusAndReturnsTheScopedItem() {

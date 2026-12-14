@@ -9,11 +9,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
 
-import com.oraculum.backend.BackendApplication;
+import com.oraculum.backend.TestMigrations;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
 
 @Tag("integration")
 class ProductSchemaIntegrationTest {
@@ -30,7 +28,7 @@ class ProductSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 UUID family = UUID.randomUUID();
                 connection.createStatement().execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -67,6 +65,44 @@ class ProductSchemaIntegrationTest {
     }
 
     @Test
+    void gtinMappingHasKeyCheckAndCascadesWithTheProduct() throws SQLException {
+        String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
+        String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "oraculum");
+        String schema = "product_catalog_" + UUID.randomUUID().toString().replace("-", "");
+        String url = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+        UUID family = UUID.randomUUID();
+        UUID product = UUID.randomUUID();
+
+        try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+            admin.createStatement().execute("CREATE SCHEMA " + schema);
+        }
+        try (var ignored = startApplication(url, username, password);
+                Connection connection = DriverManager.getConnection(url, username, password)) {
+            var sql = connection.createStatement();
+            sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
+            sql.execute("INSERT INTO product (id, family_id, name, category, unit) VALUES ('" + product + "', '"
+                    + family + "', 'Rice', 'other', 'unidade')");
+            String insert = "INSERT INTO receipt_gtin_mapping (family_id, gtin, product_id) VALUES ('" + family
+                    + "', '%s', '%s')";
+            sql.execute(insert.formatted("07890000000017", product));
+            assertThrows(SQLException.class, () -> sql.execute(insert.formatted("07890000000017", product)));
+            assertThrows(SQLException.class, () -> sql.execute(insert.formatted("7890000000017", product)));
+            assertThrows(SQLException.class, () -> sql.execute(insert.formatted("0789000000001A", product)));
+            assertThrows(SQLException.class,
+                    () -> sql.execute(insert.formatted("07890000000031", UUID.randomUUID())));
+            sql.execute("DELETE FROM product WHERE id = '" + product + "'");
+            var rows = sql.executeQuery("SELECT count(*) FROM receipt_gtin_mapping WHERE family_id = '" + family + "'");
+            assertTrue(rows.next());
+            assertEquals(0, rows.getInt(1));
+        } finally {
+            try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+                admin.createStatement().execute("DROP SCHEMA " + schema + " CASCADE");
+            }
+        }
+    }
+
+    @Test
     void upgradesAndRestartsWithoutLosingExistingData() throws SQLException {
         String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
         String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
@@ -80,7 +116,7 @@ class ProductSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -89,17 +125,19 @@ class ProductSchemaIntegrationTest {
                 sql.execute("DROP TABLE IF EXISTS purchase_item");
                 sql.execute("DROP TABLE IF EXISTS purchase");
                 sql.execute("DROP TABLE IF EXISTS shopping_list_item");
-                sql.execute("DROP TABLE IF EXISTS pantry_entry");
+                sql.execute("DROP TABLE IF EXISTS pantry_adjustment");
+                sql.execute("DROP TABLE IF EXISTS shopping_suggestion_dismissal");
                 sql.execute("DROP TABLE IF EXISTS receipt_description_mapping");
+                sql.execute("DROP TABLE IF EXISTS receipt_gtin_mapping");
                 sql.execute("DROP TABLE IF EXISTS product");
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 insertProduct(connection, family, "Name", "other", "litro");
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 var rows = sql.executeQuery("SELECT count(*) FROM family_member WHERE id = '" + member
@@ -141,7 +179,7 @@ class ProductSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var sql = connection.createStatement();
                 sql.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -151,7 +189,7 @@ class ProductSchemaIntegrationTest {
                 }
             }
             for (int start = 0; start < 2; start++) {
-                try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+                try (var ignored = startApplication(url, username, password);
                         Connection connection = DriverManager.getConnection(url, username, password)) {
                     var rows = connection.createStatement().executeQuery("SELECT category FROM product ORDER BY name");
                     for (String[] item : cases) {
@@ -181,9 +219,7 @@ class ProductSchemaIntegrationTest {
         }
     }
 
-    private ConfigurableApplicationContext startApplication(String url, String username, String password) {
-        return new SpringApplicationBuilder(BackendApplication.class)
-                .run("--server.port=0", "--spring.datasource.url=" + url,
-                        "--spring.datasource.username=" + username, "--spring.datasource.password=" + password);
+    private TestMigrations.Initialized startApplication(String url, String username, String password) {
+        return TestMigrations.reinitialize(url, username, password);
     }
 }

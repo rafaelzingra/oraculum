@@ -77,7 +77,7 @@ class ReceiptImportIntegrationTest {
         jdbc.update("DELETE FROM purchase WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM receipt_description_mapping WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM shopping_list_item WHERE family_id IN (?, ?)", family, otherFamily);
-        jdbc.update("DELETE FROM pantry_entry WHERE family_id IN (?, ?)", family, otherFamily);
+        jdbc.update("DELETE FROM pantry_adjustment WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM product WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM store WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM user_family WHERE user_id IN (?, ?)", user, otherUser);
@@ -97,7 +97,13 @@ class ReceiptImportIntegrationTest {
                 .andExpect(jsonPath("$.items[1].quantity").value("1.2345"))
                 .andExpect(jsonPath("$.items[1].unit").value("KG"))
                 .andExpect(jsonPath("$.items[1].unitPrice").value("5.99"))
-                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].gtin").value("07890000000017"))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[1].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[1].matchSource").isEmpty())
+                .andExpect(jsonPath("$.items[1].gtin").isEmpty())
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
         assertEquals(0, count("purchase"));
         assertEquals(0, count("receipt_description_mapping"));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM store WHERE family_id = ? AND id <> ?",
@@ -111,8 +117,8 @@ class ReceiptImportIntegrationTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.items.length()").value(2));
         assertEquals(KEY, jdbc.queryForObject("SELECT access_key FROM purchase WHERE family_id = ?", String.class, family));
         assertEquals(2, count("receipt_description_mapping"));
-        assertEquals(1, count("shopping_list_item"));
-        assertEquals(0, count("pantry_entry"));
+        assertEquals(0, count("shopping_list_item"));
+        assertEquals(0, count("pantry_adjustment"));
 
         draft(user, STUB.qr()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.alreadyImported").value(true))
@@ -129,6 +135,43 @@ class ReceiptImportIntegrationTest {
                 + item(beans, "1", "24.90", "ARROZ TIPO 1 5KG") + "]}").andExpect(status().isCreated());
         assertEquals(2, count("purchase"));
         assertEquals(beans, mapping("ARROZ TIPO 1 5KG"));
+    }
+
+    @Test
+    void linksByGtinWhenTheDescriptionIsUnknownAndKeepsFamiliesApart() throws Exception {
+        jdbc.update("INSERT INTO receipt_gtin_mapping (family_id, gtin, product_id) VALUES (?, ?, ?)",
+                family, "07890000000031", beans);
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), otherFamily, "Other", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct.id").value(beans.toString()))
+                .andExpect(jsonPath("$.items[2].matchSource").value("gtin"))
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
+        // A descrição vence o GTIN, e o GTIN continua devolvido para a confirmação associá-lo.
+        jdbc.update("INSERT INTO receipt_description_mapping (family_id, normalized_description, product_id) VALUES (?, ?, ?)",
+                family, "CAFE TORRADO 500G", rice);
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[2].matchSource").value("description"))
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[2].matchSource").isEmpty());
+    }
+
+    @Test
+    void linksBySimilarityOnlyWithASingleCandidateInTheSameFamily() throws Exception {
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty());
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), family, "Arroz tipo", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").isEmpty());
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
     }
 
     @Test
@@ -151,7 +194,7 @@ class ReceiptImportIntegrationTest {
         assertEquals(2, count("receipt_description_mapping"));
         assertEquals(2, count("product"));
         assertEquals(1, count("store"));
-        assertEquals(1, count("shopping_list_item"));
+        assertEquals(0, count("shopping_list_item"));
         draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.alreadyImported").value(false))
                 .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()));
         confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY + "\",\"items\":["

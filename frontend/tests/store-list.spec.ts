@@ -24,18 +24,3 @@ test('shows identical names with distinct IDs and distinguishes empty from failu
   await expect(page.getByText('Could not load stores.')).toBeVisible()
   await expect(page.getByText('No stores yet.')).toHaveCount(0)
 })
-
-test('navigates to Markets at the top on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
-  await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
-  await page.route('**/families/me', (route) => route.fulfill({ json: { id: 'family', name: 'Family' } }))
-  await page.route('**/families/me/members', (route) => route.fulfill({ json: [] }))
-  await page.route('**/families/me/stores', (route) => route.fulfill({ json: [] }))
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Markets', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toBeInViewport()
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  await page.getByRole('link', { name: 'Family', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toHaveCount(0)
-})

@@ -1,0 +1,1646 @@
+[
+  {
+    "id": "arroz-com-feijao",
+    "name": "Arroz com feijão",
+    "prepMinutes": 50,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Arroz",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "arroz"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Feijão",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "feijao"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Água",
+        "quantity": "o suficiente",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe o feijão na panela de pressão até ficar macio.",
+      "Refogue a cebola e o alho no óleo e junte o arroz.",
+      "Adicione água quente e sal, cozinhe até secar.",
+      "Tempere o feijão com um refogado de alho e sirva com o arroz."
+    ]
+  },
+  {
+    "id": "strogonoff-de-frango",
+    "name": "Strogonoff de frango",
+    "prepMinutes": 30,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Frango",
+        "quantity": "500 g",
+        "aliases": [
+          "frango",
+          "peito de frango"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Creme de leite",
+        "quantity": "1 caixinha",
+        "aliases": [
+          "creme de leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Molho de tomate",
+        "quantity": "3 colheres de sopa",
+        "aliases": [
+          "molho de tomate",
+          "extrato de tomate"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Champignon",
+        "quantity": "1 lata",
+        "aliases": [
+          "champignon",
+          "cogumelo"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Corte o frango em cubos e tempere com sal.",
+      "Doure o frango e a cebola no óleo.",
+      "Junte o molho de tomate e o champignon e cozinhe por 10 minutos.",
+      "Desligue o fogo, misture o creme de leite e sirva."
+    ]
+  },
+  {
+    "id": "omelete-de-queijo",
+    "name": "Omelete de queijo",
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "servings": 1,
+    "ingredients": [
+      {
+        "name": "Ovos",
+        "quantity": "3 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Queijo",
+        "quantity": "2 fatias",
+        "aliases": [
+          "queijo",
+          "queijo mussarela",
+          "mussarela"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Bata os ovos com sal.",
+      "Aqueça a frigideira com um fio de óleo.",
+      "Despeje os ovos, coloque o queijo e dobre ao meio."
+    ]
+  },
+  {
+    "id": "macarrao-ao-alho-e-oleo",
+    "name": "Macarrão ao alho e óleo",
+    "prepMinutes": 20,
+    "difficulty": "easy",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Macarrão",
+        "quantity": "250 g",
+        "aliases": [
+          "macarrao",
+          "espaguete",
+          "massa"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Azeite",
+        "quantity": "4 colheres de sopa",
+        "aliases": [
+          "azeite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Água",
+        "quantity": "o suficiente",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe o macarrão em água com sal.",
+      "Doure o alho fatiado no azeite.",
+      "Misture o macarrão ao azeite e sirva."
+    ]
+  },
+  {
+    "id": "macarrao-a-bolonhesa",
+    "name": "Macarrão à bolonhesa",
+    "prepMinutes": 35,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Macarrão",
+        "quantity": "500 g",
+        "aliases": [
+          "macarrao",
+          "espaguete",
+          "massa"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Carne moída",
+        "quantity": "400 g",
+        "aliases": [
+          "carne moida",
+          "carne",
+          "patinho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Molho de tomate",
+        "quantity": "1 sachê",
+        "aliases": [
+          "molho de tomate"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe o macarrão e reserve.",
+      "Refogue a cebola e a carne moída até dourar.",
+      "Junte o molho de tomate e cozinhe por 10 minutos.",
+      "Sirva o molho sobre o macarrão."
+    ]
+  },
+  {
+    "id": "panqueca-simples",
+    "name": "Panqueca simples",
+    "prepMinutes": 25,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Farinha de trigo",
+        "quantity": "1 xícara",
+        "aliases": [
+          "farinha de trigo",
+          "farinha"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1 xícara",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "2 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Bata a farinha, o leite, os ovos e o sal no liquidificador.",
+      "Aqueça uma frigideira untada.",
+      "Despeje uma concha de massa e doure dos dois lados."
+    ]
+  },
+  {
+    "id": "bolo-de-cenoura",
+    "name": "Bolo de cenoura",
+    "prepMinutes": 50,
+    "difficulty": "medium",
+    "servings": 8,
+    "ingredients": [
+      {
+        "name": "Cenoura",
+        "quantity": "3 unidades",
+        "aliases": [
+          "cenoura"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "3 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Açúcar",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "acucar"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Farinha de trigo",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "farinha de trigo",
+          "farinha"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Bata no liquidificador a cenoura, os ovos, o óleo e o açúcar.",
+      "Misture a farinha e o fermento.",
+      "Asse em forno a 180 graus por 40 minutos."
+    ]
+  },
+  {
+    "id": "bolo-de-fuba",
+    "name": "Bolo de fubá",
+    "prepMinutes": 50,
+    "difficulty": "easy",
+    "servings": 8,
+    "ingredients": [
+      {
+        "name": "Fubá",
+        "quantity": "1 xícara",
+        "aliases": [
+          "fuba"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "3 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Açúcar",
+        "quantity": "1 xícara",
+        "aliases": [
+          "acucar"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Bata todos os ingredientes no liquidificador.",
+      "Despeje em forma untada.",
+      "Asse a 180 graus por 40 minutos."
+    ]
+  },
+  {
+    "id": "arroz-de-forno-com-frango",
+    "name": "Arroz de forno com frango",
+    "prepMinutes": 60,
+    "difficulty": "medium",
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Arroz",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "arroz"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Frango",
+        "quantity": "400 g",
+        "aliases": [
+          "frango",
+          "peito de frango"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Queijo",
+        "quantity": "200 g",
+        "aliases": [
+          "queijo",
+          "queijo mussarela",
+          "mussarela"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Tomate",
+        "quantity": "2 unidades",
+        "aliases": [
+          "tomate",
+          "tomates"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe o arroz.",
+      "Refogue o frango desfiado com a cebola e o tomate.",
+      "Monte camadas de arroz e frango em um refratário.",
+      "Cubra com queijo e leve ao forno até gratinar."
+    ]
+  },
+  {
+    "id": "frango-grelhado",
+    "name": "Frango grelhado",
+    "prepMinutes": 20,
+    "difficulty": "easy",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Frango",
+        "quantity": "2 filés",
+        "aliases": [
+          "frango",
+          "peito de frango"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Limão",
+        "quantity": "1 unidade",
+        "aliases": [
+          "limao"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Tempere o frango com limão, alho e sal.",
+      "Aqueça a frigideira com óleo.",
+      "Grelhe por 6 minutos de cada lado."
+    ]
+  },
+  {
+    "id": "sopa-de-legumes",
+    "name": "Sopa de legumes",
+    "prepMinutes": 40,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Batata",
+        "quantity": "2 unidades",
+        "aliases": [
+          "batata",
+          "batatas"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cenoura",
+        "quantity": "2 unidades",
+        "aliases": [
+          "cenoura"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Água",
+        "quantity": "o suficiente",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Corte os legumes em cubos.",
+      "Refogue a cebola e o alho no óleo.",
+      "Junte os legumes e a água e cozinhe por 25 minutos.",
+      "Acerte o sal e sirva."
+    ]
+  },
+  {
+    "id": "pure-de-batata",
+    "name": "Purê de batata",
+    "prepMinutes": 30,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Batata",
+        "quantity": "4 unidades",
+        "aliases": [
+          "batata",
+          "batatas"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1/2 xícara",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de sopa",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe as batatas descascadas em água com sal.",
+      "Amasse ainda quentes.",
+      "Misture a manteiga e o leite até ficar cremoso."
+    ]
+  },
+  {
+    "id": "batata-assada",
+    "name": "Batata assada",
+    "prepMinutes": 45,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Batata",
+        "quantity": "4 unidades",
+        "aliases": [
+          "batata",
+          "batatas"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Pimenta-do-reino",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Corte as batatas em palitos.",
+      "Tempere com alho, sal, pimenta e óleo.",
+      "Asse a 200 graus por 35 minutos, virando na metade."
+    ]
+  },
+  {
+    "id": "ovos-mexidos",
+    "name": "Ovos mexidos",
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Ovos",
+        "quantity": "4 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de sopa",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Bata os ovos com sal.",
+      "Derreta a manteiga na frigideira.",
+      "Mexa os ovos em fogo baixo até firmar."
+    ]
+  },
+  {
+    "id": "arroz-carreteiro",
+    "name": "Arroz carreteiro",
+    "prepMinutes": 45,
+    "difficulty": "medium",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Arroz",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "arroz"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Charque",
+        "quantity": "300 g",
+        "aliases": [
+          "charque",
+          "carne seca"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Dessalgue e cozinhe a carne.",
+      "Refogue a cebola e o alho e junte a carne desfiada.",
+      "Adicione o arroz e água quente e cozinhe até secar."
+    ]
+  },
+  {
+    "id": "feijao-tropeiro",
+    "name": "Feijão tropeiro",
+    "prepMinutes": 40,
+    "difficulty": "medium",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Feijão",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "feijao"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Farinha de mandioca",
+        "quantity": "1 xícara",
+        "aliases": [
+          "farinha de mandioca"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "2 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Linguiça",
+        "quantity": "200 g",
+        "aliases": [
+          "linguica",
+          "bacon"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Frite a linguiça com a cebola.",
+      "Junte os ovos mexidos e o feijão cozido.",
+      "Adicione a farinha aos poucos e misture."
+    ]
+  },
+  {
+    "id": "pizza-de-frigideira",
+    "name": "Pizza de frigideira",
+    "prepMinutes": 25,
+    "difficulty": "medium",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Farinha de trigo",
+        "quantity": "1 xícara",
+        "aliases": [
+          "farinha de trigo",
+          "farinha"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Queijo",
+        "quantity": "150 g",
+        "aliases": [
+          "queijo",
+          "queijo mussarela",
+          "mussarela"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Tomate",
+        "quantity": "1 unidade",
+        "aliases": [
+          "tomate",
+          "tomates"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1/2 xícara",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Misture a farinha, o leite e o sal até formar a massa.",
+      "Abra a massa na frigideira untada.",
+      "Cubra com tomate e queijo e tampe até derreter."
+    ]
+  },
+  {
+    "id": "salada-de-tomate-e-cebola",
+    "name": "Salada de tomate e cebola",
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Tomate",
+        "quantity": "3 unidades",
+        "aliases": [
+          "tomate",
+          "tomates"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Azeite",
+        "quantity": "2 colheres de sopa",
+        "aliases": [
+          "azeite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Fatie os tomates e a cebola.",
+      "Tempere com azeite e sal e sirva."
+    ]
+  },
+  {
+    "id": "carne-moida-com-batata",
+    "name": "Carne moída com batata",
+    "prepMinutes": 35,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Carne moída",
+        "quantity": "400 g",
+        "aliases": [
+          "carne moida",
+          "carne",
+          "patinho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Batata",
+        "quantity": "3 unidades",
+        "aliases": [
+          "batata",
+          "batatas"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Refogue a cebola e o alho.",
+      "Junte a carne moída e doure.",
+      "Adicione as batatas em cubos e um pouco de água.",
+      "Cozinhe até as batatas ficarem macias."
+    ]
+  },
+  {
+    "id": "risoto-de-frango",
+    "name": "Risoto de frango",
+    "prepMinutes": 45,
+    "difficulty": "hard",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Arroz",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "arroz"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Frango",
+        "quantity": "300 g",
+        "aliases": [
+          "frango",
+          "peito de frango"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Caldo de galinha",
+        "quantity": "1 litro",
+        "aliases": [
+          "caldo de galinha",
+          "caldo"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe e desfie o frango.",
+      "Refogue a cebola e o alho e junte o arroz.",
+      "Adicione o caldo quente aos poucos, mexendo sempre.",
+      "Misture o frango e sirva."
+    ]
+  },
+  {
+    "id": "pao-com-ovo",
+    "name": "Pão com ovo",
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "servings": 1,
+    "ingredients": [
+      {
+        "name": "Pão",
+        "quantity": "2 fatias",
+        "aliases": [
+          "pao",
+          "pao frances"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "1 unidade",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de chá",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Passe manteiga no pão e toste na frigideira.",
+      "Frite o ovo e coloque sobre o pão."
+    ]
+  },
+  {
+    "id": "misto-quente",
+    "name": "Misto quente",
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "servings": 1,
+    "ingredients": [
+      {
+        "name": "Pão",
+        "quantity": "2 fatias",
+        "aliases": [
+          "pao",
+          "pao de forma"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Queijo",
+        "quantity": "2 fatias",
+        "aliases": [
+          "queijo",
+          "queijo mussarela",
+          "mussarela"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Presunto",
+        "quantity": "2 fatias",
+        "aliases": [
+          "presunto"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de chá",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      }
+    ],
+    "steps": [
+      "Monte o pão com queijo e presunto.",
+      "Passe manteiga por fora.",
+      "Doure na frigideira dos dois lados."
+    ]
+  },
+  {
+    "id": "creme-de-milho",
+    "name": "Creme de milho",
+    "prepMinutes": 20,
+    "difficulty": "easy",
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Milho",
+        "quantity": "1 lata",
+        "aliases": [
+          "milho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1 xícara",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de sopa",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Bata o milho com o leite no liquidificador.",
+      "Cozinhe com a manteiga e o sal até engrossar."
+    ]
+  },
+  {
+    "id": "feijoada-simples",
+    "name": "Feijoada simples",
+    "prepMinutes": 90,
+    "difficulty": "hard",
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Feijão",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "feijao"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Linguiça",
+        "quantity": "300 g",
+        "aliases": [
+          "linguica"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Bacon",
+        "quantity": "150 g",
+        "aliases": [
+          "bacon"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Alho",
+        "quantity": "3 dentes",
+        "aliases": [
+          "alho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe o feijão até ficar macio.",
+      "Frite a linguiça e o bacon com a cebola e o alho.",
+      "Junte ao feijão e cozinhe por mais 20 minutos."
+    ]
+  },
+  {
+    "id": "macarrao-com-queijo",
+    "name": "Macarrão com queijo",
+    "prepMinutes": 25,
+    "difficulty": "easy",
+    "servings": 3,
+    "ingredients": [
+      {
+        "name": "Macarrão",
+        "quantity": "250 g",
+        "aliases": [
+          "macarrao",
+          "espaguete",
+          "massa"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Queijo",
+        "quantity": "150 g",
+        "aliases": [
+          "queijo",
+          "queijo mussarela",
+          "mussarela"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1/2 xícara",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de sopa",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Cozinhe o macarrão.",
+      "Derreta a manteiga, junte o leite e o queijo ralado.",
+      "Misture o molho ao macarrão e sirva."
+    ]
+  },
+  {
+    "id": "quibe-de-forno",
+    "name": "Quibe de forno",
+    "prepMinutes": 60,
+    "difficulty": "hard",
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Carne moída",
+        "quantity": "500 g",
+        "aliases": [
+          "carne moida",
+          "carne",
+          "patinho"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Trigo para quibe",
+        "quantity": "1 xícara",
+        "aliases": [
+          "trigo para quibe",
+          "trigo"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Hortelã",
+        "quantity": "a gosto",
+        "aliases": [
+          "hortela"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Hidrate o trigo em água por 30 minutos e escorra.",
+      "Misture com a carne, a cebola, a hortelã e o sal.",
+      "Asse a 200 graus por 35 minutos."
+    ]
+  },
+  {
+    "id": "torta-de-frango",
+    "name": "Torta de frango",
+    "prepMinutes": 70,
+    "difficulty": "hard",
+    "servings": 8,
+    "ingredients": [
+      {
+        "name": "Frango",
+        "quantity": "400 g",
+        "aliases": [
+          "frango",
+          "peito de frango"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Farinha de trigo",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "farinha de trigo",
+          "farinha"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "3 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1 xícara",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Cebola",
+        "quantity": "1 unidade",
+        "aliases": [
+          "cebola"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Óleo",
+        "quantity": "2 colheres de sopa",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Refogue o frango desfiado com a cebola.",
+      "Bata a farinha, os ovos, o leite e o óleo para a massa.",
+      "Monte a torta em camadas.",
+      "Asse a 180 graus por 40 minutos."
+    ]
+  },
+  {
+    "id": "cuscuz-com-ovo",
+    "name": "Cuscuz com ovo",
+    "prepMinutes": 15,
+    "difficulty": "easy",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Cuscuz",
+        "quantity": "1 xícara",
+        "aliases": [
+          "cuscuz",
+          "flocao"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Ovos",
+        "quantity": "2 unidades",
+        "aliases": [
+          "ovo",
+          "ovos"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Manteiga",
+        "quantity": "1 colher de sopa",
+        "aliases": [
+          "manteiga"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Sal",
+        "quantity": "a gosto",
+        "aliases": [],
+        "basic": true
+      },
+      {
+        "name": "Água",
+        "quantity": "o suficiente",
+        "aliases": [],
+        "basic": true
+      }
+    ],
+    "steps": [
+      "Hidrate o cuscuz com água e sal.",
+      "Cozinhe no vapor por 8 minutos.",
+      "Frite os ovos e sirva sobre o cuscuz com manteiga."
+    ]
+  },
+  {
+    "id": "vitamina-de-banana",
+    "name": "Vitamina de banana",
+    "prepMinutes": 5,
+    "difficulty": "easy",
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Banana",
+        "quantity": "2 unidades",
+        "aliases": [
+          "banana"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "2 copos",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Açúcar",
+        "quantity": "1 colher de sopa",
+        "aliases": [
+          "acucar"
+        ],
+        "basic": false
+      }
+    ],
+    "steps": [
+      "Bata a banana, o leite e o açúcar no liquidificador.",
+      "Sirva gelada."
+    ]
+  },
+  {
+    "id": "arroz-doce",
+    "name": "Arroz doce",
+    "prepMinutes": 40,
+    "difficulty": "medium",
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Arroz",
+        "quantity": "2 xícaras",
+        "aliases": [
+          "arroz"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Leite",
+        "quantity": "1 litro",
+        "aliases": [
+          "leite"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Açúcar",
+        "quantity": "1 xícara",
+        "aliases": [
+          "acucar"
+        ],
+        "basic": false
+      },
+      {
+        "name": "Canela",
+        "quantity": "a gosto",
+        "aliases": [
+          "canela"
+        ],
+        "basic": false
+      }
+    ],
+    "steps": [
+      "Cozinhe o arroz em água até amolecer.",
+      "Junte o leite e o açúcar e mexa em fogo baixo até engrossar.",
+      "Sirva com canela por cima."
+    ]
+  }
+]
