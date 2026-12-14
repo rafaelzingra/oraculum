@@ -16,7 +16,7 @@
 
 ## Phase 2: User Story 1 - Menu em grade (Priority: P1)
 
-- [ ] T002 [US1] **Menu e telas**: `ShoppingMenu`, cabeçalho de seção com foco no título, `ShoppingPage` renderizando só a seção, catálogo carregado no `ShoppingPage` e `ProductCatalog` por props ([Solutions, Estrutura e Catálogo](solutions.md#estrutura)).
+- [x] T002 [US1] **Menu e telas**: `ShoppingMenu`, cabeçalho de seção com foco no título, `ShoppingPage` renderizando só a seção, catálogo carregado no `ShoppingPage` e `ProductCatalog` por props ([Solutions, Estrutura e Catálogo](solutions.md#estrutura)).
 - [ ] T003 [US1] **Compras**: `PurchaseRegistration` por `section` (cupom, compra manual, histórico) e "Register manually" navegando para a compra manual (via `navigateHash`), e `onCatalogChanged` recarregando `listProducts` no `ShoppingPage` ([Solutions, Divisão do PurchaseRegistration](solutions.md#divisão-do-purchaseregistration) e [Catálogo](solutions.md#catálogo-q6)). Teste de componente: cupom que cria produto atualiza `products` e `onProductsChange`.
 - [ ] T004 [US1] **Cadastro de produto**: botão "Add product" que abre e fecha o formulário em Products ([Solutions, Cadastro de produto](solutions.md#cadastro-de-produto-q5)).
 
