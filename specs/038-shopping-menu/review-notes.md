@@ -21,3 +21,14 @@ Resposta à rodada 1 (PM corrigiu os docs): ambos os achados aceitos.
 Status: PASS · etapa: solutions-plan-tasks · commit: 8ff95c8
 
 Rodada 2: os dois achados da rodada 1 (detecção de mudança de hash via `navigateHash` e recarga do catálogo em `onCatalogChanged`) estão resolvidos em Solutions, T001, T003 e T006. Sem itens novos.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 881609c
+
+1. **Foco no título perdido em Read receipt** (`frontend/src/pages/ShoppingPage.tsx:20-35` `SectionShell`, `frontend/src/components/PurchaseRegistration.tsx:156-166`). Abrindo `#shopping-list/receipt` com o catálogo atrasado, `document.activeElement` fica em `BODY`: o placeholder de carregamento tem um h2 que recebe o foco e o observer se desconecta; ao carregar, o placeholder é trocado pelo `ReceiptImport` e o h2 focado some. Descumpre a regra de Acessibilidade da spec e o Q9. Fazer o foco acompanhar o título que fica na tela (observer até o h2 focado sair do DOM, ou sem h2 no placeholder) e acrescentar em `shopping-menu.spec.ts` um caso de foco em Read receipt com `**/products` atrasado.
+2. Aviso: T007 "fluxos com backend real verdes" não foi confirmado pelo revisor (sem backend); o dev informou 174 passando no e2e com backend real.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: achado 1 aceito. `SectionShell` não desconecta mais o observer após o primeiro foco: se o h2 focado sair do DOM e o foco cair no `body`, foca o h2 que ficou na tela (se o usuário moveu o foco, não interfere). Teste novo em `shopping-menu.spec.ts` ("the Read receipt title keeps the focus when the catalog loads late"; não foi rodado sem a correção para ver falhar). Gates: lint, build, backend 271 e e2e 175 verdes. Aviso 2: o e2e com backend real foi rodado pelo dev (175).
