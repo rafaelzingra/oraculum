@@ -12,6 +12,9 @@ import java.time.LocalTime;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -22,6 +25,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @AutoConfigureMockMvc
 @Import(TestCalendarConfiguration.class)
 @Tag("integration")
+@ExtendWith(OutputCaptureExtension.class)
 class CalendarCreateEventIntegrationTest extends CalendarIntegrationSupport {
     private static final String EVENTS = URL + "/events";
 
@@ -98,6 +102,22 @@ class CalendarCreateEventIntegrationTest extends CalendarIntegrationSupport {
         google.refreshInvalidGrant = true;
         mockMvc.perform(as(user, create(body))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CALENDAR_RECONNECT_REQUIRED"));
+    }
+
+    @Test
+    void tokensNeverAppearInLogs(CapturedOutput output) throws Exception {
+        String body = "{\"title\":\"A\",\"date\":\"2026-12-15\",\"allDay\":true}";
+        mockMvc.perform(callback("bad", stateOf(user, family)));
+        connectAs(user, family);
+        mockMvc.perform(as(user, create(body))).andExpect(status().isCreated());
+        google.insertFails = true;
+        mockMvc.perform(as(user, create(body))).andExpect(status().isBadGateway());
+        google.insertFails = false;
+        google.refreshInvalidGrant = true;
+        mockMvc.perform(as(user, create(body))).andExpect(status().isConflict());
+        String logs = output.getAll();
+        assertFalse(logs.contains(FakeGoogleCalendarClient.REFRESH_TOKEN));
+        assertFalse(logs.contains("fake-access"));
     }
 
     @Test

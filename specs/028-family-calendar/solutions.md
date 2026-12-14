@@ -50,7 +50,7 @@ Autenticação por cookie JWT, família do JWT (`/families/me`), formato de erro
 
 ### Frontend
 
-- Seção `#calendar` (o frontend não tem roteador: hash como `#family` e `#pantry` em `App.tsx` e `Layouts.tsx`; o item do menu deixa de ser desabilitado), página `Calendar.tsx`, serviço `services/calendar.ts` e estilos em `App.css`.
+- Seção `#calendar` (o frontend não tem roteador: hash como `#family` e `#pantry` em `App.tsx` e `Layouts.tsx`; o item do menu deixa de ser desabilitado), páginas e componentes `CalendarPage.tsx`, `FamilyCalendar.tsx`, `CalendarEventForm.tsx`, utilitário `calendarDates.ts`, serviço `services/calendar.ts` e estilos em `App.css`.
 - Estados: sem conexão (convite), carregando, vazio, erro com "Try again", reconectar. Grade do mês de domingo a sábado com o dia de hoje e marcas nos dias com evento; "Today", anterior e próximo; painel do dia; formulário "+ Event" inline ou em painel (não existe `Dialog` no app). Eventos de vários dias aparecem em cada dia ocupado. A tela de conexão lista `notShared` e tem "Disconnect".
 - O 503 `CALENDAR_NOT_CONFIGURED` em `connect` aparece no convite como "Google Calendar is not set up yet. Ask the app admin."
 - Cada mês carregado chama `events` com `from` no primeiro dia da grade e `to` seis semanas depois.
