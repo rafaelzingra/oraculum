@@ -21,6 +21,8 @@ public class ProductRepository {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
                 id, familyId, name, category, unit);
+        // Linha pendente na mesma transação, sem rede: a foto é buscada depois, em lotes (Feature 041, FR-001).
+        jdbc.update("INSERT INTO product_photo (product_id, family_id, status) VALUES (?, ?, 'PENDING')", id, familyId);
         return new Product(id, familyId, name, category, unit);
     }
 
