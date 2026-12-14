@@ -59,3 +59,9 @@ Observação: marca de feriado (quadrado) e de conta (losango) diferem só pela 
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 4: aceito; Solutions (Testes) e T005 incluem a rota padrão e o gancho em `calendar-support.ts`. Observação acatada: a marca de feriado passa a ser um traço horizontal, de forma diferente do losango.
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 06fd5ec
+
+Rodada 5. Rota padrão de `special-dates` (`[]`) e gancho `onSpecialDates` em `calendar-support.ts` pedidos igualmente em Solutions (Testes) e T005, sem conflito com as rotas atuais; marca de feriado com forma própria (traço) distinta do losango da conta; `aria-label` só ganha sufixos; o gancho cobre o SC-002. Sem achados.
