@@ -29,7 +29,7 @@
 
 ## Phase 5: User Story 5 - Sem ID (Priority: P1)
 
-- [ ] T008 [US5] **Remover IDs**: texto visível, seletores, títulos e `aria-label` em compras, mercados, catálogo, Família, `PurchaseFormFields`, `ReceiptImport` e no rótulo do responsável principal (`App.tsx`). Inclui os rótulos de `FamilyPage.tsx` (`Edit member name`, `Save member`, `Cancel edit`, `{member.id}`) e de `StorePage.tsx` (`Edit`, `Delete`, `Confirm delete`, `Keep`) listados no Solutions.
+- [x] T008 [US5] **Remover IDs**: texto visível, seletores, títulos e `aria-label` em compras, mercados, catálogo, Família, `PurchaseFormFields`, `ReceiptImport` e no rótulo do responsável principal (`App.tsx`). Inclui os rótulos de `FamilyPage.tsx` (`Edit member name`, `Save member`, `Cancel edit`, `{member.id}`) e de `StorePage.tsx` (`Edit`, `Delete`, `Confirm delete`, `Keep`) listados no Solutions.
 
 ## Phase 6: Fechamento
 

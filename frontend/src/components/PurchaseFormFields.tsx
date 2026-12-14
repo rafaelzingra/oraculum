@@ -1,5 +1,6 @@
 import { normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
-import { categoryLabel, type Product } from '../types/product'
+import { disambiguate, productLabel } from '../labels'
+import type { Product } from '../types/product'
 import type { PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { Button, Field, Message } from './Visual'
@@ -52,7 +53,7 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
       <label className="field"><span>{label('Purchase store')}</span>
         <select value={draft.storeId} onChange={(event) => onChange({ ...draft, storeId: event.target.value })}>
           <option value="">Select a store</option>
-          {stores.map((store) => <option key={store.id} value={store.id}>{store.name} — {store.id}</option>)}
+          {stores.map((store) => <option key={store.id} value={store.id}>{disambiguate(stores, store)}</option>)}
         </select>
       </label>
       {draft.items.map((entry, index) => (
@@ -62,7 +63,7 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
               onChange={(event) => changeItem(index, { productId: event.target.value, unitChangedTo: undefined })}>
               <option value="">Select a product</option>
               {products.map((product) => <option key={product.id} value={product.id}>
-                {product.name} — {categoryLabel(product.category)} — {product.unit} — {product.id}
+                {productLabel(product)}
               </option>)}
             </select>
           </label>

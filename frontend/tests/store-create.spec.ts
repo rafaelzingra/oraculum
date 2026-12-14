@@ -9,7 +9,7 @@ async function setup(page: Page) {
   await page.route('**/families/me/members', (route) => route.fulfill({ json: [] }))
 }
 
-test('creates normalized stores, confirms each identity and cancels without sending', async ({ page }) => {
+test('creates normalized stores, shows the new store without its ID and cancels without sending', async ({ page }) => {
   await setup(page)
   let submissions = 0
   await page.route('**/families/me/stores', (route) => {
@@ -23,7 +23,8 @@ test('creates normalized stores, confirms each identity and cancels without send
   await page.getByLabel('Store name').fill('\u0085Green  Tea\ufeff')
   await page.getByRole('button', { name: 'Add store' }).click()
   await expect(page.getByText('Store created.')).toBeVisible()
-  await expect(page.getByText(id)).toBeVisible()
+  await expect(page.getByText('Green  Tea', { exact: true })).toBeVisible()
+  await expect(page.getByText(id)).toHaveCount(0)
   await page.getByLabel('Store name').fill('Cancelled')
   await page.getByRole('button', { name: 'Cancel store' }).click()
   await expect(page.getByLabel('Store name')).toHaveValue('')

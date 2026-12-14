@@ -79,12 +79,12 @@ test.describe('US3 — fix a store', () => {
   test('edits the name, also in the purchase history, and cancel keeps it', async ({ page }) => {
     const state = await setup(page)
     await openMarkets(page)
-    await page.getByRole('button', { name: `Edit Marked ${market.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Marked' }).click()
     await page.getByLabel('Edit store name').fill('Other')
     await page.getByRole('button', { name: 'Cancel store changes' }).click()
     await expect(page.getByRole('heading', { name: 'Marked', level: 3 })).toBeVisible()
 
-    await page.getByRole('button', { name: `Edit Marked ${market.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Marked' }).click()
     await page.getByLabel('Edit store name').fill(' Market ')
     await page.getByRole('button', { name: 'Save store changes' }).click()
     await expect(page.getByText('Store updated.')).toBeVisible()
