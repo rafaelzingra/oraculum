@@ -131,6 +131,7 @@ Ter o calendário da família dentro do app, com a mesma versão para os usuári
 
 - Visualização em calendário dos compromissos da família
 - Criação de compromissos pelo app
+- Exclusão de compromissos pelo app
 - Aniversários dos membros da família
 - Feriados
 - Lembretes recorrentes de contas a pagar (sem valores)
@@ -258,14 +259,17 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
 | 028 | Family Calendar | ✅ Concluída | PR #128. |
+| 030 | Bill Reminders | ✅ Concluída | PR #136. |
+| 031 | Home Dashboard | ✅ Concluída | PR #137. |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
 | 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
 | 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
 | 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
 | 037 | Receipt Description Normalization | ✅ Concluída | PR #121. |
+| 038 | Shopping Menu | ✅ Concluída | PR #131. |
 
-Features de 020 a 033 e de 038 a 042 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033 e de 038 a 042 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
 Atualizado em 2026-12-14.
 
@@ -491,6 +495,16 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 005, 018.
 - **Decisões tomadas:** Google Calendar é o armazenamento e o canal de notificações.
 - **Interface:** `calendar.png`.
+
+### Feature 043 - Calendar Event Deletion
+
+- **Problema:** no aceite da 028 com a agenda real, o Rafael precisou apagar compromissos e o app não deixa: a 028 decidiu (Grill Q5) que editar e excluir ficavam no Google Calendar, o que obriga a sair do app para corrigir um evento criado por engano ou desmarcado.
+- **Resultado esperado:** num evento do painel do dia do calendário da família, a ação "Delete" pede confirmação e apaga o evento no Google Calendar (`events.delete`); o evento some da tela sem recarregar o mês e some também no Google para todos os usuários da família. Se o Google recusar, a tela mostra uma mensagem clara e o evento continua na lista.
+- **Fora de escopo:** editar evento; apagar eventos de outras agendas do Google; desfazer ou lixeira no app; exclusão em lote.
+- **Depende de:** 028.
+- **Decisões tomadas:** a exclusão vale para eventos do calendário da família ("Oraculum - <família>") e sempre tem confirmação; editar continua fora, a menos que o Rafael peça.
+- **A decidir no Grill:** (1) quem pode apagar: qualquer usuário da família apaga qualquer evento do calendário, ou só o que ele mesmo criou (o app chama o Google com o token de quem conectou, então o Google vê todo evento criado pelo app como do dono do calendário; restringir ao autor exige o app registrar quem criou, por exemplo numa propriedade do evento, e eventos criados direto no Google não teriam autor); (2) evento recorrente: apagar só a ocorrência exibida (o id de instância que a 028 já recebe com `singleEvents=true`) ou a série inteira (`recurringEventId`), ou perguntar na confirmação; (3) a mensagem quando o Google recusar ou o evento já tiver sido apagado (404/410 pode ser tratado como sucesso).
+- **Interface:** sem mock; painel do dia da 028, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 029 - Birthdays & Holidays
 

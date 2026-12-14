@@ -58,7 +58,7 @@ async function setup(page: Page, items: Item[]) {
     }) })
   })
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Choose from gallery').setInputFiles(qrImage)
   await expect(page.getByTestId('receipt-line').first()).toBeVisible()
   return { writes }

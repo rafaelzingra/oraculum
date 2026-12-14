@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InvitationScreen } from './components/InvitationScreen'
 import { Button, Field, Message, Panel } from './components/Visual'
-import { ApplicationLayout, PublicLayout } from './layout/Layouts'
+import { ApplicationLayout, PublicLayout, viewFromHash, type ViewName } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { PantryPage } from './pages/PantryPage'
 import { RecipesPage } from './pages/RecipesPage'
@@ -29,13 +30,7 @@ function App() {
   const [pendingInvite, setPendingInvite] = useState<string | null>(() => capturePendingInvite())
   const [loginError] = useState(() => new URLSearchParams(window.location.search).get('federatedError'))
   const [family, setFamily] = useState<Family | null>(null)
-  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'>(() =>
-    window.location.hash === '#shopping-list' ? 'shopping'
-      : window.location.hash === '#pantry' ? 'pantry'
-        : window.location.hash === '#markets' ? 'markets'
-          : window.location.hash === '#insights' ? 'insights'
-            : window.location.hash === '#recipes' ? 'recipes'
-              : window.location.hash === '#calendar' ? 'calendar' : 'family')
+  const [activeView, setActiveView] = useState<ViewName>(() => viewFromHash(window.location.hash))
   const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
@@ -104,12 +99,7 @@ function App() {
   useEffect(() => {
     function updateView() {
       if (window.location.hash.startsWith('#invite=')) setPendingInvite(capturePendingInvite())
-      setActiveView(window.location.hash === '#shopping-list' ? 'shopping'
-        : window.location.hash === '#pantry' ? 'pantry'
-          : window.location.hash === '#markets' ? 'markets'
-            : window.location.hash === '#insights' ? 'insights'
-              : window.location.hash === '#recipes' ? 'recipes'
-                : window.location.hash === '#calendar' ? 'calendar' : 'family')
+      setActiveView(viewFromHash(window.location.hash))
     }
 
     window.addEventListener('hashchange', updateView)
@@ -131,7 +121,7 @@ function App() {
         return
       }
       setUser(currentUser.user)
-      setActiveView('family')
+      setActiveView('dashboard')
       await loadFamily()
     }
   }
@@ -346,7 +336,9 @@ function App() {
   return (
     <ApplicationLayout email={user.email} hasFamily={Boolean(family)} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
       {message && <Message tone={message.tone}>{message.text}</Message>}
-      {activeView === 'shopping' && family ? (
+      {activeView === 'dashboard' && family ? (
+        <DashboardPage key={family.id} />
+      ) : activeView === 'shopping' && family ? (
         <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} />
       ) : activeView === 'pantry' && family ? (
         <PantryPage key={family.id} />
