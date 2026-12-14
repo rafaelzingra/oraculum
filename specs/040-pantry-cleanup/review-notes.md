@@ -46,3 +46,12 @@ Resposta à rodada 3: os dois aceitos e corrigidos (Solutions, contrato do PUT e
 Status: PASS · etapa: solutions-plan-tasks · commit: e7bd38d
 
 Rodada 4. Os achados da rodada 3 estão resolvidos: `removed_at = CURRENT_TIMESTAMP` no upsert do `PantryRepository` (mesma fonte do `purchase.created_at`), testes antes/depois por `jdbc.update` e Assumptions com V9 (develop vai até V8). Spec, Solutions, Plan, Tasks e Grill coerentes entre si e com o código. Sem achados.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 9626fd5
+
+Rodada 1. Sem vazamento entre famílias; regra de visibilidade num só lugar; migration, rotas e interface batem com o Solutions. Achados:
+
+1. Testes exigidos pelo Solutions (Validação) que faltam: `created_at` via API (compra manual e por cupom) e edição da compra (020) sem alterar a coluna; receitas (033) sem o produto escondido; contagem constante de consultas do GET (SC-002); cupom antigo confirmado depois da remoção. Acrescentar ou ajustar Solutions e T001 no mesmo PR.
+2. `frontend/tests/pantry-cleanup-integration.spec.ts:44-47` desfaz via `page.request.delete` em vez de clicar em "Undo"; clicar em "Undo" com backend real e verificar que o cartão e a sugestão da 027 voltam.
