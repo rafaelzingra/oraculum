@@ -1,6 +1,9 @@
 import type { Product } from './product'
 
-export type MatchSource = 'description' | 'gtin' | 'similarity'
+export type MatchSource = 'description' | 'gtin' | 'similarity' | 'ai'
+
+/** Nome genérico e categoria sugeridos pela IA para item sem produto (Feature 037). */
+export type AiSuggestion = { name: string; category: string | null }
 
 export type ReceiptDraftItem = {
   description: string
@@ -11,6 +14,8 @@ export type ReceiptDraftItem = {
   /** GTIN válido em 14 dígitos, ou nulo (Feature 036). */
   gtin: string | null
   matchSource: MatchSource | null
+  /** Só vem preenchida quando não há produto sugerido (Feature 037). */
+  aiSuggestion: AiSuggestion | null
 }
 
 export type ReceiptDraft = {

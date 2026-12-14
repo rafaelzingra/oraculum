@@ -12,7 +12,7 @@ import {
 } from '../types/product'
 import { CategorySelect } from './CategorySelect'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
-import type { MatchSource, ReceiptDraft } from '../types/receipt'
+import type { AiSuggestion, MatchSource, ReceiptDraft } from '../types/receipt'
 import type { Store } from '../types/store'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 
@@ -41,12 +41,16 @@ type Notice = { text: string; tone: MessageTone }
 type ProductForm = { line: number; name: string; category: string; unit: string; error: string | null }
 type StoreForm = { name: string; error: string | null }
 /** Produto novo automático de um grupo de linhas com a mesma descrição (Feature 034, Solutions: Estado da revisão). */
-type AutoProduct = { key: string; group: string; name: string; category: string; unit: string; suggestedCategory: ProductCategory | null }
+type AutoProduct = { key: string; group: string; name: string; category: string; unit: string; suggestedCategory: ProductCategory | null
+  /** Nome vindo da IA (Feature 037); vira falso quando a pessoa edita o nome. */
+  fromAi: boolean
+}
 
 const sourceBadge: Record<MatchSource | 'name', string> = {
   description: 'Product from a previous import',
   gtin: 'Matched by barcode',
   similarity: 'Matched by similar name',
+  ai: 'Suggested by AI',
   name: 'Same name as existing product',
 }
 const NAME_TAKEN = 'A product named this already exists.'
@@ -116,6 +120,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const pending = useRef(false)
   const nextKey = useRef(1)
   const nextAutoKey = useRef(1)
+  /** Sugestão da IA por descrição do rascunho, para o grupo marcado de novo depois de desmarcado. */
+  const [aiByGroup, setAiByGroup] = useState<Map<string, AiSuggestion>>(new Map())
 
   function unitOf(ref: string): ProductUnit | null {
     if (ref.startsWith('p:')) return products.find((product) => product.id === ref.slice(2))?.unit ?? null
@@ -156,11 +162,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   }
 
   /** FR-002: nome, unidade e categoria sugeridos a partir do cupom e dos produtos parecidos da família. */
-  function newAuto(line: Line): AutoProduct {
-    const category = suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
+  function newAuto(line: Line, ai: AiSuggestion | null = null): AutoProduct {
+    const aiCategory = ai?.category && isProductCategory(ai.category) ? ai.category : null
+    const category = aiCategory ?? suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
     return {
-      key: `auto-${nextAutoKey.current++}`, group: groupOf(line), name: suggestProductName(line.description),
-      category: category ?? 'other', unit: equivalentUnit(line.unit), suggestedCategory: category,
+      key: `auto-${nextAutoKey.current++}`, group: groupOf(line), name: ai ? ai.name : suggestProductName(line.description),
+      category: category ?? 'other', unit: equivalentUnit(line.unit), suggestedCategory: category, fromAi: ai !== null,
     }
   }
 
@@ -174,7 +181,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   function setMarked(line: Line, marked: boolean) {
     const group = groupOf(line)
     if (marked) {
-      const auto = newAuto(line)
+      const auto = newAuto(line, aiByGroup.get(group) ?? null)
       setProductForm(null)
       setAutoProducts((current) => [...current.filter((product) => product.group !== group), auto])
       setLines((current) => current.map((entry) => groupOf(entry) === group
@@ -195,7 +202,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   }
 
   function updateAuto(key: string, patch: Partial<Pick<AutoProduct, 'name' | 'category' | 'unit'>>) {
-    setAutoProducts((current) => current.map((product) => product.key === key ? { ...product, ...patch } : product))
+    setAutoProducts((current) => current.map((product) => product.key === key
+      ? { ...product, ...patch, ...(patch.name !== undefined ? { fromAi: false } : {}) } : product))
     if (patch.unit !== undefined) {
       const unit = productUnit(patch.unit)
       setLines((current) => current.map((entry) => entry.productRef === `n:${key}` ? withProduct(entry, entry.productRef, unit) : entry))
@@ -281,6 +289,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       if (product && item.matchSource && !suggestionByGroup.has(group)) suggestionByGroup.set(group, { product, source: item.matchSource })
     }
     // Feature 036, Q6: nome sugerido igual ao de produto existente liga a ele; entre existentes vale o primeiro por nome.
+    const ai = new Map<string, AiSuggestion>()
+    for (const item of draft.items) {
+      const group = normalizeReceiptDescription(item.description)
+      if (item.aiSuggestion && !ai.has(group)) ai.set(group, item.aiSuggestion)
+    }
+    setAiByGroup(ai)
     const byName = [...products].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
     const nameLinks = new Map<string, { product: Product } | { auto: AutoProduct }>()
     setLines(draft.items.map((item, index) => {
@@ -293,13 +307,13 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       if (suggestion) return { ...withProduct(line, `p:${suggestion.product.id}`, suggestion.product.unit), source: suggestion.source }
       let link = nameLinks.get(group)
       if (!link) {
-        const key = nameKey(suggestProductName(line.description))
+        const key = nameKey(ai.get(group)?.name ?? suggestProductName(line.description))
         const existing = byName.find((product) => nameKey(product.name) === key)
         const sameName = autos.find((product) => nameKey(product.name) === key)
         if (existing) link = { product: existing }
         else if (sameName) link = { auto: sameName }
         else {
-          link = { auto: newAuto(line) }
+          link = { auto: newAuto(line, ai.get(group) ?? null) }
           autos.push(link.auto)
         }
         nameLinks.set(group, link)
@@ -607,6 +621,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     <CategorySelect label={`${label} category for new product`} value={auto.category}
                       invalid={attempted && !isProductCategory(auto.category)}
                       onChange={(category) => updateAuto(auto.key, { category })} />
+                    {auto.fromAi && <span className="receipt-badge">{sourceBadge.ai}</span>}
                     {auto.suggestedCategory !== null && auto.category === auto.suggestedCategory
                       && <span className="receipt-badge">Suggested category</span>}
                     {auto.suggestedCategory === null && auto.category === 'other'

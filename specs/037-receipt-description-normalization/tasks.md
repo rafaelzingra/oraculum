@@ -17,7 +17,7 @@
 ## Phase 2: User Stories 1 e 2 - Nome genérico e ligação (Priority: P1)
 
 - [x] T002 [US1] [US2] **Rascunho**: chamada única no `ReceiptImportService` para os itens pendentes, `aiSuggestion` e `matchSource = "ai"` ([Solutions, Aplicação no rascunho](solutions.md#aplicação-no-rascunho)). Testes em `ReceiptImportIntegrationTest` (contrato, itens da 036 fora da consulta, falha sem efeito, isolamento por família, e descrição já confirmada que não volta ao normalizador: US3.3). Ajustar testes da 036 afetados, sem mudar o que verificam.
-- [ ] T003 [US1] [US2] **Revisão**: tipos e leitura do rascunho, nome e categoria da IA no produto novo, selo "Suggested by AI" e `fromAi` ([Solutions, Frontend](solutions.md#frontend)). Unitários de leitura do rascunho.
+- [x] T003 [US1] [US2] **Revisão**: tipos e leitura do rascunho, nome e categoria da IA no produto novo, selo "Suggested by AI" e `fromAi` ([Solutions, Frontend](solutions.md#frontend)). Unitários de leitura do rascunho.
 - [ ] T004 [US1] [US2] **Testes da revisão** em `frontend/tests/receipt-description-normalization.spec.ts` (360 px, mocks): casos da [Solutions, Validação](solutions.md#validação). Ajustar testes da 034 a 036 afetados, sem mudar o que verificam.
 
 ## Phase 3: Fechamento
