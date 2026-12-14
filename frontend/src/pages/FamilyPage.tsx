@@ -174,7 +174,7 @@ export function FamilyPage({
                               <Field label={`Edit member name ${member.id}`} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
                               <Field label={`Birth date ${member.id}`} type="date" min="1900-01-01" max={dayKey(new Date())} value={editedBirthDate}
                                 onChange={(event) => onEditedBirthDateChange(event.target.value)} />
-                              <Button type="button" variant="secondary" disabled={membersMutating || editedBirthDate === ''} aria-label={`Reset birth date ${member.id}`} onClick={() => onEditedBirthDateChange('')}>Clear</Button>
+                              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={`Reset birth date ${member.id}`} onClick={() => onEditedBirthDateChange('')}>Clear</Button>
                               <Button type="button" disabled={membersMutating} aria-label={`Save member ${member.id}`} onClick={() => onSaveMember(member)}>Save</Button>
                               <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${member.id}`} onClick={onCancelMemberEdit}>Cancel</Button>
                             </>

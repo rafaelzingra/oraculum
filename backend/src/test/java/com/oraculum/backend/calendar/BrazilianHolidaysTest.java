@@ -8,8 +8,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 class BrazilianHolidaysTest {
     /** SC-003: Páscoa conhecida de 2024 a 2030. */
     private static final Map<Integer, LocalDate> EASTER = Map.of(

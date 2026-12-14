@@ -95,6 +95,7 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .member-actions .field { flex: 1 1 100%; }
 .member-actions .button { min-height: 38px; padding: .45rem .7rem; font-size: .8rem; }
+.member-actions .member-birth-clear { min-height: 44px; }
 .binary-control { display: flex; align-items: center; gap: .45rem; color: var(--color-muted); font-size: .82rem; font-weight: 600; }
 .binary-control input { width: 1.05rem; height: 1.05rem; accent-color: var(--color-primary); }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--color-error); }
@@ -314,8 +315,8 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .calendar-bill-mark { width: .4rem; height: .4rem; border-radius: 1px; background: currentcolor; transform: rotate(45deg); }
 .calendar-birthday-mark { width: .4rem; height: .4rem; border-radius: 50%; border: 2px solid var(--color-accent, #be185d); box-sizing: border-box; }
 .calendar-holiday-mark { width: .5rem; height: 2px; background: var(--color-text, #1f2937); }
-.calendar-birthday { border-left-color: var(--color-accent, #be185d); }
-.calendar-holiday { border-left-color: var(--color-text, #1f2937); }
+.calendar-event.calendar-birthday { border-left-color: var(--color-accent, #be185d); }
+.calendar-event.calendar-holiday { border-left-color: var(--color-text, #1f2937); }
 .calendar-error { display: grid; gap: .5rem; }
 .calendar-error .button { min-height: 44px; }
 .calendar-day-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }

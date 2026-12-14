@@ -15,8 +15,10 @@ import java.util.UUID;
 
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyRepository;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 class FamilyMemberBirthDateServiceTest {
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 

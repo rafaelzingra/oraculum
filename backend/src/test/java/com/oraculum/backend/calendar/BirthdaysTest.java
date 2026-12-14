@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("unit")
 class BirthdaysTest {
     private static Birthdays.Person person(String name, String birth) {
         return new Birthdays.Person(name, birth == null ? null : LocalDate.parse(birth));
