@@ -51,6 +51,28 @@ test.describe('delete event', () => {
     expect(mock.eventRequests).toHaveLength(1)
   })
 
+  test('a read in flight when the event is deleted does not bring it back', async ({ page }) => {
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await setupCalendar(page, {
+      onEvents: async (route, count) => {
+        if (count > 1) await held
+        await route.fulfill({ json: [dentist] })
+      },
+    })
+    await page.goto('/#calendar')
+    await expect(page.getByRole('button', { name: 'Delete Dentist' })).toBeVisible()
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await page.getByRole('button', { name: 'Delete Dentist' }).click()
+    await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
+    await expect(page.getByText('No events on this day.')).toBeVisible()
+    const reread = page.waitForResponse((response) => response.url().includes('/calendar/events'))
+    release()
+    await reread
+    await expect(page.getByText('No events on this day.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete Dentist' })).toHaveCount(0)
+  })
+
   test('a multi-day event disappears from every day', async ({ page }) => {
     await setupCalendar(page, { events: { '2026-11-29': [trip] } })
     await page.goto('/#calendar')
