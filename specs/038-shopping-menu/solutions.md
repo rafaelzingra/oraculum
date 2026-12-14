@@ -46,7 +46,7 @@ Hoje ele carrega mercados e compras e renderiza três blocos. Passa a receber `s
 
 ### Cadastro de produto (Q5)
 
-Em `ProductCatalog`, botão "Add product" no cabeçalho da lista alterna a exibição do formulário atual (mesmos campos, validações e mensagens). Fecha após cadastro com sucesso; "Cancel product" limpa e fecha. Fechado, o botão fica com `aria-expanded="false"`.
+Em `ProductCatalog`, botão "Add product" no cabeçalho da lista alterna a exibição do formulário atual (mesmos campos, validações e mensagens). Fecha após cadastro com sucesso; "Cancel product" limpa e fecha. Fechado, o botão fica com `aria-expanded="false"`. O botão de envio do formulário passa a se chamar "Create product", para não repetir o nome do botão "Add product" quando o formulário está aberto.
 
 ### Botão flutuante (Q3)
 

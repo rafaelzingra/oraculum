@@ -18,7 +18,7 @@
 
 - [x] T002 [US1] **Menu e telas**: `ShoppingMenu`, cabeçalho de seção com foco no título, `ShoppingPage` renderizando só a seção, catálogo carregado no `ShoppingPage` e `ProductCatalog` por props ([Solutions, Estrutura e Catálogo](solutions.md#estrutura)).
 - [x] T003 [US1] **Compras**: `PurchaseRegistration` por `section` (cupom, compra manual, histórico) e "Register manually" navegando para a compra manual (via `navigateHash`), e `onCatalogChanged` recarregando `listProducts` no `ShoppingPage` ([Solutions, Divisão do PurchaseRegistration](solutions.md#divisão-do-purchaseregistration) e [Catálogo](solutions.md#catálogo-q6)). Teste de componente: cupom que cria produto atualiza `products` e `onProductsChange`.
-- [ ] T004 [US1] **Cadastro de produto**: botão "Add product" que abre e fecha o formulário em Products ([Solutions, Cadastro de produto](solutions.md#cadastro-de-produto-q5)).
+- [x] T004 [US1] **Cadastro de produto**: botão "Add product" que abre e fecha o formulário em Products ([Solutions, Cadastro de produto](solutions.md#cadastro-de-produto-q5)).
 
 ## Phase 3: User Story 3 - Ler cupom sempre à mão (Priority: P2)
 
