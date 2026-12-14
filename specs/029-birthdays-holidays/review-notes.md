@@ -45,3 +45,17 @@ Rodada 3. Os 2 achados da rodada 2 estão resolvidos (400 `MUTATION_REJECTED` al
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 3: aceito. Solutions ganhou "Convivência com as contas da 030" (estados independentes; marcas `.calendar-birthday-mark` e `.calendar-holiday-mark`; `aria-label` com os quatro tipos; painel na ordem aniversários, feriados, contas, eventos; vazio considera datas especiais); US2.3 e T005 alinhados, com o teste do dia com os quatro tipos.
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 8cf1b56
+
+Rodada 4. O achado da rodada 3 está resolvido e é implementável (estados independentes, `.calendar-marks`, `aria-label` só acrescenta sufixos, vazio). Novo:
+
+1. T005 não cobre `frontend/tests/calendar-support.ts`: sem rota para `special-dates`, os testes da 028 e da 030 mostrariam o aviso de falha. Acrescentar rota padrão `[]` e gancho `onSpecialDates`.
+
+Observação: marca de feriado (quadrado) e de conta (losango) diferem só pela cor.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 4: aceito; Solutions (Testes) e T005 incluem a rota padrão e o gancho em `calendar-support.ts`. Observação acatada: a marca de feriado passa a ser um traço horizontal, de forma diferente do losango.

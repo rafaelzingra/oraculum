@@ -52,9 +52,10 @@ Nenhuma resposta traz o `id` ou a data de nascimento de outros dados além do qu
 - `types/member.ts` e `services/member.ts`: `birthDate` e a chamada do `PATCH`. Campo "Birth date" (`input type=date`, com `max` hoje) na edição do membro em `FamilyPage`/`FamilyAccess`, com "Clear".
 - `services/calendar.ts` e `FamilyCalendar.tsx`: uma chamada `special-dates` por mês exibido, em paralelo com `events`, com os mesmos `from` e `to`; falha de uma não bloqueia a outra (US2.5). Marcas de cor por tipo na grade e itens "All day" no painel do dia, estilos em `App.css`.
 - **Convivência com as contas da 030** (mesma tela): o estado `special-dates` é separado do das contas e do de `events`; carregamento ou falha de um não esconde nem atrasa os outros (cada um com seu aviso e "Try again"; o de `special-dates` diz "Could not load birthdays and holidays.").
-  - **Grade:** além do ponto de evento (`.calendar-dot`) e do losango da conta (`.calendar-bill-mark`), duas marcas novas dentro de `.calendar-marks`, ambas `aria-hidden`: `.calendar-birthday-mark` (círculo vazado, cor de destaque) e `.calendar-holiday-mark` (quadrado, cor neutra escura). O `aria-label` do dia passa a contar também aniversários e feriados (ex.: "15, 1 event, 1 bill, 1 birthday, 1 holiday").
+  - **Grade:** além do ponto de evento (`.calendar-dot`) e do losango da conta (`.calendar-bill-mark`), duas marcas novas dentro de `.calendar-marks`, ambas `aria-hidden`: `.calendar-birthday-mark` (círculo vazado, cor de destaque) e `.calendar-holiday-mark` (traço horizontal curto, cor neutra escura; forma diferente do losango da conta, não só a cor). O `aria-label` do dia passa a contar também aniversários e feriados (ex.: "15, 1 event, 1 bill, 1 birthday, 1 holiday").
   - **Painel do dia:** ordem aniversários, feriados, contas, eventos. Aniversários e feriados com rótulo "All day" e o texto de `title`, só leitura (sem editar nem excluir).
   - **Vazio:** "No events on this day." só aparece se o dia não tiver eventos, contas nem datas especiais.
+  - **Testes:** `frontend/tests/calendar-support.ts` ganha uma rota padrão para `**/families/me/calendar/special-dates**` que responde `[]` e um gancho `onSpecialDates`, no padrão de `onEvents` e `onBills`, para os testes da 028 e da 030 não verem o aviso de falha e para o SC-002 contar as requisições por mês.
 
 ## Validação
 
