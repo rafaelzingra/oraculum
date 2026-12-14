@@ -52,3 +52,9 @@ Os três achados da rodada 1 foram resolvidos. Achado pendente (introduzido pela
 1. O SC-003 exige uma única chamada `events` ao backend por mês, uma `events.list` ao Google e nenhum evento gravado no banco, mas a Validação do `solutions.md` não lista esse teste e T004/T007 dizem só "Testes". Acrescentar à Validação (backend) que `GET events` faz exatamente uma `events.list` e não grava evento; citar o teste no T004 e a asserção Playwright de uma única requisição `events` por mês no T007.
 
 Observação (sem exigência): no SC-001 o "confirmar" do consentimento acontece no Google e não é verificável com mocks; reescrever como "um toque em Connect no app".
+
+## 2026-12-14 · Arquiteto (agente)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: feaf091
+
+Rodada 3, só o que mudou desde a rodada 2: SC-003 coberto na Validação do backend (uma `events.list`, nada gravado) e do Playwright (uma requisição `events` por mês), citado em T004 e T007; SC-001 reescrito como um toque em "Connect"; T010 como aceite do Rafael depois do merge (insumos locais feitos; produção com a 023), sem virar critério de conclusão do PR. Sem achados.
