@@ -53,3 +53,7 @@ export function withSummary<T extends { items: MockItem[] }>(purchase: T): T & {
 export async function openRecipes(page: Page) {
   await openSection(page, 'Recipes')
 }
+
+export async function openCalendar(page: Page) {
+  await openSection(page, 'Calendar')
+}

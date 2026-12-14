@@ -3,6 +3,7 @@ import { InvitationScreen } from './components/InvitationScreen'
 import { Button, Field, Message, Panel } from './components/Visual'
 import { ApplicationLayout, PublicLayout } from './layout/Layouts'
 import { FamilyPage, type Notice } from './pages/FamilyPage'
+import { CalendarPage } from './pages/CalendarPage'
 import { PantryPage } from './pages/PantryPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
@@ -28,12 +29,13 @@ function App() {
   const [pendingInvite, setPendingInvite] = useState<string | null>(() => capturePendingInvite())
   const [loginError] = useState(() => new URLSearchParams(window.location.search).get('federatedError'))
   const [family, setFamily] = useState<Family | null>(null)
-  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes'>(() =>
+  const [activeView, setActiveView] = useState<'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'>(() =>
     window.location.hash === '#shopping-list' ? 'shopping'
       : window.location.hash === '#pantry' ? 'pantry'
         : window.location.hash === '#markets' ? 'markets'
           : window.location.hash === '#insights' ? 'insights'
-            : window.location.hash === '#recipes' ? 'recipes' : 'family')
+            : window.location.hash === '#recipes' ? 'recipes'
+              : window.location.hash === '#calendar' ? 'calendar' : 'family')
   const [productCatalog, setProductCatalog] = useState<{ familyId: string; products: Product[] } | null>(null)
   const [familyName, setFamilyName] = useState('')
   const [editingFamily, setEditingFamily] = useState(false)
@@ -106,7 +108,8 @@ function App() {
         : window.location.hash === '#pantry' ? 'pantry'
           : window.location.hash === '#markets' ? 'markets'
             : window.location.hash === '#insights' ? 'insights'
-              : window.location.hash === '#recipes' ? 'recipes' : 'family')
+              : window.location.hash === '#recipes' ? 'recipes'
+                : window.location.hash === '#calendar' ? 'calendar' : 'family')
     }
 
     window.addEventListener('hashchange', updateView)
@@ -353,6 +356,8 @@ function App() {
         <InsightsPage key={family.id} />
       ) : activeView === 'recipes' && family ? (
         <RecipesPage key={family.id} />
+      ) : activeView === 'calendar' && family ? (
+        <CalendarPage key={family.id} />
       ) : (
         <FamilyPage
           family={family}

@@ -23,9 +23,9 @@
 
 ## Phase 3: Frontend
 
-- [ ] T006 [US1] **Rota, serviço e conexão**: item "Calendar" do menu, seção `#calendar`, leitura e limpeza de `calendarConnected`/`calendarError`, `services/calendar.ts`, convite, retorno do callback, reconectar e "Disconnect"; mensagem do 503 `CALENDAR_NOT_CONFIGURED` ([Solutions, Frontend](solutions.md#frontend)). Teste Playwright com mocks, incluindo o 503 e `calendarError`.
-- [ ] T007 [US2] **Mês e dia**: grade, "Today", navegação, marcas, painel do dia, estados vazio e erro, eventos de vários dias, a partir de `calendar.png`. Teste Playwright, com a asserção do SC-003: uma única requisição `events` por mês exibido.
-- [ ] T008 [US3] **Formulário "+ Event"** com dia inteiro, validações e erro do Google. Teste Playwright.
+- [x] T006 [US1] **Rota, serviço e conexão**: item "Calendar" do menu, seção `#calendar`, leitura e limpeza de `calendarConnected`/`calendarError`, `services/calendar.ts`, convite, retorno do callback, reconectar e "Disconnect"; mensagem do 503 `CALENDAR_NOT_CONFIGURED` ([Solutions, Frontend](solutions.md#frontend)). Teste Playwright com mocks, incluindo o 503 e `calendarError`.
+- [x] T007 [US2] **Mês e dia**: grade, "Today", navegação, marcas, painel do dia, estados vazio e erro, eventos de vários dias, a partir de `calendar.png`. Teste Playwright, com a asserção do SC-003: uma única requisição `events` por mês exibido.
+- [x] T008 [US3] **Formulário "+ Event"** com dia inteiro, validações e erro do Google. Teste Playwright.
 
 ## Phase 4: Fechamento
 

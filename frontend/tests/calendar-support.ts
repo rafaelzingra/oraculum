@@ -1,0 +1,96 @@
+import type { Page, Route } from '@playwright/test'
+
+export type MockEvent = { id: string; title: string; allDay: boolean; start: string; end: string }
+export type MockStatus = {
+  connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
+}
+
+export const connected: MockStatus = {
+  connected: true, reconnectRequired: false, calendarName: 'Oraculum - Family',
+  connectedByEmail: 'person@example.com', notShared: [],
+}
+export const disconnected: MockStatus = { connected: false, reconnectRequired: false, notShared: [] }
+
+export const GOOGLE_URL = 'https://accounts.example.test/auth?state=abc'
+
+export type CalendarMock = {
+  eventRequests: { from: string; to: string }[]
+  connectRequests: number
+  deletes: number
+  posts: unknown[]
+  status: MockStatus
+}
+
+type Options = {
+  status?: MockStatus
+  /** Resposta de `events` por mês (chave `from`); sem entrada, devolve lista vazia. */
+  events?: Record<string, MockEvent[]>
+  onEvents?: (route: Route, count: number) => Promise<void> | void
+  onConnect?: (route: Route) => Promise<void> | void
+  onPost?: (route: Route, body: Record<string, unknown>) => Promise<void> | void
+}
+
+/** Hoje fixo: domingo, 13/12/2026. A grade de dezembro de 2026 começa em 2026-11-29. */
+export const TODAY = new Date('2026-12-13T12:00:00')
+
+export async function setupCalendar(page: Page, options: Options = {}): Promise<CalendarMock> {
+  const mock: CalendarMock = {
+    eventRequests: [], connectRequests: 0, deletes: 0, posts: [], status: options.status ?? connected,
+  }
+  await page.clock.setFixedTime(TODAY)
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
+  await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
+  await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/users', (r) => r.fulfill({ json: [{ email: 'person@example.com' }] }))
+  await page.route('**/families/me/invitations/active', (r) => r.fulfill({ json: { invitation: null } }))
+  await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
+  await page.route('https://accounts.example.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>Google</p>' }))
+  await page.route('**/families/me/calendar', (r) => {
+    if (r.request().method() === 'DELETE') {
+      mock.deletes += 1
+      mock.status = disconnected
+      return r.fulfill({ status: 204 })
+    }
+    return r.fulfill({ json: mock.status })
+  })
+  await page.route('**/families/me/calendar/connect', (r) => {
+    mock.connectRequests += 1
+    if (options.onConnect) return options.onConnect(r)
+    return r.fulfill({ json: { url: GOOGLE_URL } })
+  })
+  await page.route('**/families/me/calendar/events**', (r) => {
+    if (r.request().method() === 'POST') {
+      const body = r.request().postDataJSON() as Record<string, unknown>
+      mock.posts.push(body)
+      if (options.onPost) return options.onPost(r, body)
+      return r.fulfill({ status: 201, json: created(body) })
+    }
+    const url = new URL(r.request().url())
+    const from = url.searchParams.get('from') ?? ''
+    mock.eventRequests.push({ from, to: url.searchParams.get('to') ?? '' })
+    if (options.onEvents) return options.onEvents(r, mock.eventRequests.length)
+    return r.fulfill({ json: options.events?.[from] ?? [] })
+  })
+  return mock
+}
+
+export function created(body: Record<string, unknown>): MockEvent {
+  const date = String(body.date)
+  const next = new Date(`${date}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  const allDay = body.allDay === true
+  return {
+    id: `created-${Math.random()}`, title: String(body.title), allDay,
+    start: allDay ? date : `${date}T${body.startTime}:00-03:00`,
+    end: allDay ? next.toISOString().slice(0, 10) : `${date}T${body.endTime}:00-03:00`,
+  }
+}
+
+export const noHorizontalScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)

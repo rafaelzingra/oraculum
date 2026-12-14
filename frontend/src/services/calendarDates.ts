@@ -1,0 +1,60 @@
+import type { CalendarEvent } from '../types/calendar'
+
+const MAX_DAYS = 62
+
+export const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+  'October', 'November', 'December']
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** YYYY-MM-DD da data local. */
+export function dayKey(date: Date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** Soma dias a um YYYY-MM-DD sem depender de fuso ou horário de verão. */
+export function addDays(key: string, days: number) {
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
+export function monthKey(year: number, month: number) {
+  return `${year}-${pad(month + 1)}-01`
+}
+
+/** Domingo em ou antes do dia 1 do mês (month de 0 a 11): primeiro dia da grade de seis semanas. */
+export function gridStart(year: number, month: number) {
+  const weekday = new Date(Date.UTC(year, month, 1)).getUTCDay()
+  return addDays(monthKey(year, month), -weekday)
+}
+
+/** Cada dia (YYYY-MM-DD) que o evento ocupa; fim exclusivo nos de dia inteiro. */
+export function eventDays(event: CalendarEvent): string[] {
+  const first = event.start.slice(0, 10)
+  let last = event.end.slice(0, 10)
+  if (event.allDay || (last > first && event.end.slice(11, 16) === '00:00')) last = addDays(last, -1)
+  if (last < first) last = first
+  const days: string[] = []
+  for (let day = first; day <= last && days.length < MAX_DAYS; day = addDays(day, 1)) days.push(day)
+  return days
+}
+
+export function groupByDay(events: CalendarEvent[]) {
+  const byDay = new Map<string, CalendarEvent[]>()
+  for (const event of events) {
+    for (const day of eventDays(event)) byDay.set(day, [...(byDay.get(day) ?? []), event])
+  }
+  for (const list of byDay.values()) {
+    list.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start))
+  }
+  return byDay
+}
+
+export function timeLabel(event: CalendarEvent) {
+  return event.allDay ? 'All day' : `${event.start.slice(11, 16)} - ${event.end.slice(11, 16)}`
+}
+
+export function dayLabel(key: string) {
+  const [year, month, day] = key.split('-').map(Number)
+  return `${day} ${monthNames[month - 1]} ${year}`
+}
