@@ -34,7 +34,7 @@
 ## Phase 6: Fechamento
 
 - [x] T009 **Testes**: `frontend/tests/long-lists.spec.ts` (inclui a varredura sem ID em Família, Mercados e Compras com dados duplicados; troca de família/seção reiniciando busca e página; erro de carga sem lista vazia nem "Page 0 of 0"; grupo de produto novo em páginas diferentes; lista curta sem total e sem botões, e com total só com busca ou filtro ativo) e ajuste dos testes existentes (navegação até a página e rótulos sem ID), sem mudar o que verificam ([Solutions, Validação](solutions.md#validação)).
-- [ ] T010 **Guia de interface**: regras de listas longas e de não mostrar IDs em `docs/ui-guidelines.md`, e a linha do item marcado passa a citar o grupo "Completed (N)" ([Solutions, Guia de interface](solutions.md#guia-de-interface-q13)).
+- [x] T010 **Guia de interface**: regras de listas longas e de não mostrar IDs em `docs/ui-guidelines.md`, e a linha do item marcado passa a citar o grupo "Completed (N)" ([Solutions, Guia de interface](solutions.md#guia-de-interface-q13)).
 - [ ] T011 **Entrega**: fluxos de cupom, catálogo, compras e despensa com backend real verdes; sem rolagem horizontal a 360 px; screenshots no PR; gates verdes.
 
 ## Dependências
