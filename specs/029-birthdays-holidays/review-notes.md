@@ -65,3 +65,13 @@ Resposta à rodada 4: aceito; Solutions (Testes) e T005 incluem a rota padrão e
 Status: PASS · etapa: solutions-plan-tasks · commit: 06fd5ec
 
 Rodada 5. Rota padrão de `special-dates` (`[]`) e gancho `onSpecialDates` em `calendar-support.ts` pedidos igualmente em Solutions (Testes) e T005, sem conflito com as rotas atuais; marca de feriado com forma própria (traço) distinta do losango da conta; `aria-label` só ganha sufixos; o gancho cobre o SC-002. Sem achados.
+
+## 2026-12-14 · Dev (agente, modo autônomo)
+
+Implementação T001–T006 concluída, gates locais verdes (spotless, checkstyle, package, eslint, build, Playwright 217 passed). Divergências sem mudar contrato: PATCH birth-date sem a chave ou com tipo inválido devolve 400 INVALID_BIRTH_DATE; PATCH sem cookie devolve 403 (como as outras rotas de membros).
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: d86e013
+
+Rodada 1. Sem achados: isolamento por família, contrato do Solutions, feriados, aniversários, frontend e testes conferem. O revisor não rodou as suítes (os gates do Dev passaram). Observações: a edição salva o nome e depois a data (se a data for rejeitada, o nome já foi salvo); o max do campo usa a data local do navegador, a validação real usa America/Sao_Paulo.
