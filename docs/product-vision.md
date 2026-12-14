@@ -110,6 +110,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Correção e exclusão de cadastros e compras
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
 - Sugestão automática de itens frequentes e de itens acabando na lista
+- Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
 
 ### Future Scenarios
 
@@ -263,9 +264,9 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
 | 037 | Receipt Description Normalization | ✅ Concluída | PR #121. |
 
-Features de 020 a 033 e a 037 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033 e de 038 a 042 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-13.
+Atualizado em 2026-12-14.
 
 ## Guardrails das features
 
@@ -376,6 +377,51 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 017, 019, 034, 035, 036.
 - **Decisões tomadas:** escolha do Rafael (2026-12-13): IA no momento da importação, pelo free tier do Gemini Flash (Google AI Studio), sem custo; provedor pago, consulta de EAN no Cosmos e normalização posterior por agente foram descartados. Só vão para a IA as descrições dos itens não reconhecidos pela 036 e os nomes e categorias dos produtos da família, nunca CPF, valores, estabelecimento ou dados de pessoas. O free tier permite ao Google usar as entradas, e o Rafael aceitou isso (2026-12-13), porque são só itens de compra. Uma chamada por cupom, com todos os itens não reconhecidos. Descrições já ligadas (017/036) não vão para a IA, então o uso cai à medida que o catálogo cresce. O resultado é sempre sugestão, nunca grava nada sem a confirmação única da 034, e não cria produto com nome repetido (036). A chave da API fica fora do código: variável de ambiente no desenvolvimento e SSM Parameter Store em produção (023). Isto não é um assistente em linguagem natural (Non Goals): não há conversa, só uma etapa automática do import revisada pela pessoa. Free tier: se o Google mudar ou encerrar o plano gratuito, a funcionalidade é desligada pela ausência da chave, sem afetar o import.
 - **Interface:** sem mock; tela de revisão do cupom da 017/034/035/036, seguindo `docs/ui-guidelines.md`.
+
+### Feature 038 - Shopping Menu
+
+- **Problema:** a tela de Shopping junta tudo numa página só: catálogo de produtos, cadastro de produto, lista de compras, leitura do cupom, compra manual e histórico de compras. Ela ficou longa demais, e no celular é preciso rolar muito para achar a seção certa.
+- **Resultado esperado:** ao entrar em Shopping, a pessoa vê um menu em grade de quadradinhos, um para cada seção: Lista de compras, Ler cupom, Produtos (lista e cadastro de produto), Compra manual e Histórico de compras. Um toque abre a seção na sua própria tela, com um caminho de volta ao menu. Cada tela tem endereço próprio, então o botão voltar do navegador e do celular volta ao menu, e um link pode abrir uma seção direto. O botão flutuante "Ler cupom" continua disponível.
+- **Fora de escopo:** submenu em Família, Despensa, Mercados ou outras telas; mudança no conteúdo e nas regras de cada seção; paginação (039); fotos e grade de produtos (041 e 042).
+- **Depende de:** 017, 019, 020, 021, 025.
+- **Decisões tomadas:** escolha do Rafael (2026-12-14): só Shopping ganha submenu agora; Família, Despensa e Mercados ficam numa tela só. O cadastro de produto fica dentro de Produtos, como ação da lista, para não ter dois quadradinhos para o mesmo assunto.
+- **Interface:** sem mock; grade de quadradinhos com ícone e nome, alvo de toque de 44 px, duas colunas a 360 px, seguindo `docs/ui-guidelines.md`.
+
+### Feature 039 - Long Lists
+
+- **Problema:** as listas cresceram com o uso real. A revisão de um cupom de 200 itens, o catálogo de produtos, a despensa e as compras realizadas obrigam a rolar muito a tela no celular para achar um item ou chegar ao fim. Além disso, várias telas mostram o ID técnico dos registros (mercado, produto, compra, membro, família), que não diz nada para a pessoa e ocupa espaço.
+- **Resultado esperado:** toda lista que pode passar de uma tela mostra uma página de tamanho fixo por vez, com página anterior e próxima, a indicação "página X de Y" e o total de itens. Vale para a revisão do cupom, o catálogo, a despensa, as compras realizadas, os itens de uma compra, os mercados e as demais listas longas do app. Catálogo, despensa e revisão do cupom ganham busca por nome. Busca e filtros que já existem (status da despensa, "Other" do cupom) se combinam com a paginação e voltam para a primeira página quando mudam. A lista de compras não é paginada: os itens marcados ficam recolhidos num grupo "Comprados (N)" no fim, que abre com um toque. Nenhuma tela mostra ID técnico, nem em listas, seletores, títulos ou textos lidos por leitor de tela. As regras de listas longas e de não mostrar IDs entram em `docs/ui-guidelines.md` para as próximas telas.
+- **Fora de escopo:** rolagem infinita, ordenação escolhida pela pessoa, paginação nas APIs, grade de produtos (042), fotos (041), mudança nas ações de cada lista.
+- **Depende de:** 019, 020, 025, 026, 035, 038.
+- **Decisões tomadas:** o volume de uma família cabe numa resposta da API, então a paginação é só na tela; paginar a API fica para quando o volume exigir. Na revisão do cupom, selecionar todos, aplicar em lote e confirmar valem para todos os itens do filtro atual, não só para a página visível, e nenhum item fica de fora da confirmação por estar em outra página. Todas as telas usam o mesmo controle de paginação e o mesmo tamanho de página. A lista de compras fica sem paginação porque é usada dentro do mercado, marcando item com um toque. Escolha do Rafael (2026-12-14): IDs não aparecem em nenhuma tela. Quando dois registros têm o mesmo nome (por exemplo, dois membros), a tela os diferencia por um dado que a pessoa entende, como data, mercado ou categoria. Os IDs continuam existindo nas APIs e nos endereços internos.
+- **Interface:** sem mock; controles de página com alvo de toque de 44 px, seguindo `docs/ui-guidelines.md`.
+
+### Feature 040 - Pantry Cleanup
+
+- **Problema:** a despensa estimada (026) mostra todo produto já comprado. Um produto que acabou e que a família não pretende comprar de novo fica para sempre como "sem estoque", e importar cupons antigos enche a despensa de itens que já saíram da rotina. A despensa só cresce.
+- **Resultado esperado:** a pessoa pode remover qualquer produto da despensa por gesto ou menu, com a opção de desfazer logo em seguida. Além disso, um produto sem estoque sai da despensa sozinho quando passa de três vezes o seu intervalo normal de recompra sem ser comprado (com o intervalo padrão de 30 dias da 026, isso dá 90 dias). Um produto removido, pela pessoa ou pela regra, volta para a despensa automaticamente se for comprado de novo, inclusive pelo cupom. Produto fora da despensa não entra nas sugestões da lista (027) nem conta como disponível nas receitas (033). O catálogo e o histórico de compras não mudam.
+- **Fora de escopo:** excluir o produto do catálogo ou suas compras, tela de produtos removidos para restaurar, prazo configurável pela pessoa, regra baseada em número de compras.
+- **Depende de:** 026, 027, 033.
+- **Decisões tomadas:** a despensa é estimada a partir das compras (026), então remover não apaga nada: só esconde o produto até a próxima compra dele. A regra automática usa o intervalo de recompra do próprio produto, e não um número de compras da família, porque um produto comprado uma vez por mês não deve sumir depois de três idas semanais ao mercado. O múltiplo de três vezes o intervalo é fixo nesta feature.
+- **Interface:** `pantry.png`; remover por gesto ou menu, conforme `docs/ui-guidelines.md`.
+
+### Feature 041 - Product Photos
+
+- **Problema:** as telas de produtos são só texto, e achar um produto de relance no catálogo, na despensa ou na lista de compras é lento.
+- **Resultado esperado:** cada produto aparece com uma foto ilustrativa, buscada pelo nome genérico do produto ("Linguiça toscana", "Papel higiênico") num banco gratuito de fotos, ou com um ícone da categoria do produto (lista padronizada da 019) quando não há foto. A busca acontece sozinha quando um produto é criado, por qualquer caminho (cadastro manual, cupom, normalização da 037), e uma vez para os produtos que já existem, sem atrasar o cadastro nem a importação; enquanto a foto não chega, aparece o ícone. A pessoa pode trocar a foto por outra das opções da mesma busca, ou remover a foto e voltar ao ícone; a escolha dela não é refeita automaticamente. Renomear o produto não troca a foto escolhida. A imagem aparece em miniatura no catálogo, na despensa, na lista de compras e na revisão do cupom.
+- **Fora de escopo:** URL de imagem pedida a um modelo de IA (incluindo a chamada da 037), busca pelo código de barras, foto enviada ou tirada pela pessoa, cópia das imagens para armazenamento próprio, outros bancos de imagem além do escolhido, dados nutricionais, grade de produtos (042), serviços pagos.
+- **Depende de:** 019, 037.
+- **Decisões tomadas:** escolha do Rafael (2026-12-14): o produto do app é genérico (036), então uma foto genérica do nome serve, e a busca pelo código de barras foi descartada porque raramente acharia a foto. A foto não vem do Gemini: um modelo de linguagem devolve URLs de imagem com aparência certa que muitas vezes não existem. A fonte é a API do Pexels: gratuita com chave, busca em português (`locale` pt-BR), 200 buscas por hora e 20.000 por mês, o que cobre com folga os produtos de uma família. Cada produto é buscado uma vez e o resultado (achou ou não) fica guardado; a carga inicial dos produtos existentes respeita o limite por hora. Só vai para o Pexels o nome do produto, nunca dados da família. Só a URL da foto é guardada, sem copiar a imagem. O Pexels exige crédito visível, então a tela mostra "Fotos: Pexels" com link. A chave fica fora do código, como a da 037: variável de ambiente no desenvolvimento e SSM Parameter Store em produção (023). Sem chave, ou com o Pexels fora do ar, tudo funciona com os ícones. Unsplash (50 buscas por hora sem aprovação), Wikimedia Commons (resultados pouco relevantes para produtos de mercado) e a busca textual do Open Food Facts (devolve produtos de marca, 10 buscas por minuto) foram avaliados e descartados.
+- **Interface:** sem mock; miniatura nas linhas atuais, seguindo `docs/ui-guidelines.md`.
+
+### Feature 042 - Product Grid
+
+- **Problema:** no catálogo e na despensa cada produto ocupa uma linha de ponta a ponta da tela; no celular cabem poucos produtos por vez e a tela é quase só texto.
+- **Resultado esperado:** a tela Produtos (038) e a despensa mostram os produtos em grade de cartões quadrados, com a imagem da 041 e o nome embaixo; na despensa o cartão mostra também o status (texto, não só cor). Um toque no cartão abre as ações que hoje ficam na linha: editar e excluir em Produtos; "acabou", "ainda tenho" e remover (040) na despensa. A grade tem duas colunas a 360 px e mais colunas em telas maiores, sem rolagem horizontal. Busca, filtros e paginação da 039 continuam valendo na grade.
+- **Fora de escopo:** grade na lista de compras, na revisão do cupom e no histórico de compras; alternar entre grade e linhas; arrastar para reordenar; novas ações nos produtos.
+- **Depende de:** 038, 039, 040, 041.
+- **Decisões tomadas:** a lista de compras continua em linhas, porque dentro do mercado marcar item com um toque é mais rápido que abrir um cartão; a revisão do cupom continua em linhas, porque cada item tem campos editáveis.
+- **Interface:** sem mock; o PR traz print de celular da grade, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 022 - Database Migrations
 
