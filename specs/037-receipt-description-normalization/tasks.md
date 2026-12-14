@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US3 da [Spec](spec.md).
 
-- [ ] T001 [US3] **Cliente de IA**: propriedades `app.ai.*` e variáveis de ambiente documentadas, interface `DescriptionNormalizer` e `GeminiDescriptionNormalizer` com entrada limitada, saída validada, tempo de 8 s, fallback total e logs sem conteúdo, limite injetável cobrindo o corpo e chave vazia no `application.properties` de teste ([Solutions, Cliente de IA](solutions.md#cliente-de-ia-backend-pacote-receipt)). Testes: `GeminiDescriptionNormalizerTest` com servidor HTTP local falso (inclui demora com limite curto e sem chave sem abrir conexão).
+- [x] T001 [US3] **Cliente de IA**: propriedades `app.ai.*` e variáveis de ambiente documentadas, interface `DescriptionNormalizer` e `GeminiDescriptionNormalizer` com entrada limitada, saída validada, tempo de 8 s, fallback total e logs sem conteúdo, limite injetável cobrindo o corpo e chave vazia no `application.properties` de teste ([Solutions, Cliente de IA](solutions.md#cliente-de-ia-backend-pacote-receipt)). Testes: `GeminiDescriptionNormalizerTest` com servidor HTTP local falso (inclui demora com limite curto e sem chave sem abrir conexão).
 
 ## Phase 2: User Stories 1 e 2 - Nome genérico e ligação (Priority: P1)
 
