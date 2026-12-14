@@ -31,3 +31,9 @@ Rodada 1: sem achados. Código confere com spec, tasks e solutions (chamada úni
 Status: PASS · etapa: implementacao · commit: 4abbd93
 
 Rodada 2, só o que mudou desde 48fe362: dois merges do develop, que não tocam arquivos da 037 (só as aspas do `-javaagent` no `pom.xml` e a regra de prints no `orquestrador.md`). Testes citados nas tasks e no Solutions continuam versionados (`GeminiDescriptionNormalizerTest`, `ReceiptImportIntegrationTest`, `receipt-description-normalization.spec.ts`). Suíte local neste HEAD: backend 230, Playwright 142, lint, build, Spotless e Checkstyle verdes. Sem achados.
+
+## 2026-12-14 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 62b6cbc
+
+Correção depois do merge, a partir do teste do Rafael com cupom real: modelo padrão `gemini-3.5-flash-lite` (o `gemini-2.5-flash` responde 404 para contas novas e os Flash não-Lite passam do limite de 8 s) e nome sugerido com inicial maiúscula, com teste. A ligação por `NameKey` ignora maiúsculas e acentos, a validação de tamanho roda antes, o frontend não depende da caixa do nome e os testes não chamam o Google. Sem achados.

@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -61,7 +62,7 @@ public class GeminiDescriptionNormalizer implements DescriptionNormalizer {
 
     @Autowired
     public GeminiDescriptionNormalizer(@Value("${app.ai.api-key:}") String apiKey,
-                                       @Value("${app.ai.model:gemini-2.5-flash}") String model,
+                                       @Value("${app.ai.model:gemini-3.5-flash-lite}") String model,
                                        @Value("${app.ai.base-url:https://generativelanguage.googleapis.com}") String baseUrl) {
         this(apiKey, model, baseUrl, TOTAL_BUDGET);
     }
@@ -159,8 +160,15 @@ public class GeminiDescriptionNormalizer implements DescriptionNormalizer {
             if (length < MIN_NAME || length > MAX_NAME) continue;
             String category = node.path("category").isTextual() ? node.get("category").asText() : null;
             if (category == null || !CATEGORIES.contains(category)) category = null;
-            result.put(keys.get(index), new Normalized(name, category));
+            result.put(keys.get(index), new Normalized(capitalized(name), category));
         }
         return result;
+    }
+
+    /** Primeira letra maiúscula, como os nomes do catálogo; a ligação por NameKey ignora maiúsculas. */
+    static String capitalized(String name) {
+        int first = name.codePointAt(0);
+        int end = Character.charCount(first);
+        return name.substring(0, end).toUpperCase(Locale.of("pt", "BR")) + name.substring(end);
     }
 }
