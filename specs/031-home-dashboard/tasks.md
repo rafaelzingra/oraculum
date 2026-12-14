@@ -23,7 +23,7 @@
 ## Phase 3: Fechamento
 
 - [x] T005 **Testes Playwright** com mocks cobrindo o Solutions, Validação: quatro valores, zero, variação, SC-002 (igual ao Insights), 404 e 409 do calendário, falha parcial e "Try again" (SC-003), uma requisição a cada rota (shopping-list, pantry, purchases, calendar/events) e nenhuma a `/calendar` ou `/connect` (SC-005), links, usuário sem família.
-- [ ] T006 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend (sem alteração) e do frontend verdes.
+- [x] T006 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, screenshots no PR, suítes do backend (sem alteração) e do frontend verdes.
 
 ## Dependências
 
