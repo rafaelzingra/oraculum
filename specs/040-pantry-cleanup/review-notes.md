@@ -59,3 +59,9 @@ Rodada 1. Sem vazamento entre famílias; regra de visibilidade num só lugar; mi
 ## 2026-12-14 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor: os dois achados aceitos e corrigidos. Achado 1: `PantryRemovalPurchaseIntegrationTest` (created_at por compra manual e por cupom via API, edição não altera, cupom antigo confirmado depois da remoção), `RecipeIntegrationTest.doesNotCountAHiddenProductAsAvailable` e `PantryIntegrationTest.queryCountStaysConstantWithRemovedAndHiddenProducts` (SC-002). Achado 2: o e2e com backend real agora clica em "Undo". Solutions e T001 sem mudança. A suíte completa não foi rodada de novo depois das correções.
+
+## 2026-12-14 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 03fbb98
+
+Rodada 2. Os dois achados da rodada 1 estão resolvidos (testes de created_at, receitas, contagem de consultas e cupom antigo; e2e clica em "Undo" com backend real). Rodou os 22 testes alterados e o e2e de integração, todos verdes. Sem achados novos.
