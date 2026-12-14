@@ -52,7 +52,7 @@ function Card<T>({ title, hash, block, onRetry, render }: CardProps<T>) {
       </a>
       {block?.state === 'error' && (
         <>
-          <span className="insight-note" role="alert">Could not load. {block.message}</span>
+          <span className="insight-note" role="alert">{block.message}</span>
           <Button type="button" variant="secondary" onClick={onRetry}>Try again</Button>
         </>
       )}
@@ -73,7 +73,7 @@ function NextEvents({ block, onRetry }: { block: Block<EventsSummary> | null; on
   else if (block.state === 'error') {
     body = (
       <>
-        <p className="insight-note" role="alert">Could not load. {block.message}</p>
+        <p className="insight-note" role="alert">{block.message}</p>
         <Button type="button" variant="secondary" onClick={onRetry}>Try again</Button>
       </>
     )
