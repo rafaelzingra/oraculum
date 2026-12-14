@@ -6,13 +6,14 @@ import { Button, Message } from './Visual'
 
 type Props = {
   event: CalendarEvent
+  confirming: boolean
+  onAskConfirm: (id: string | null) => void
   onDeleted: (id: string) => void
   onReconnect: () => void
 }
 
 /** Evento do dia com "Delete" e confirmação inline ("Delete" / "Keep"). */
-export function CalendarEventItem({ event, onDeleted, onReconnect }: Props) {
-  const [confirming, setConfirming] = useState(false)
+export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, onReconnect }: Props) {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -25,7 +26,7 @@ export function CalendarEventItem({ event, onDeleted, onReconnect }: Props) {
     if (result.ok) onDeleted(event.id)
     else if (result.reconnectRequired) onReconnect()
     else {
-      setConfirming(false)
+      onAskConfirm(null)
       setNotice(result.message)
     }
   }
@@ -39,12 +40,12 @@ export function CalendarEventItem({ event, onDeleted, onReconnect }: Props) {
         <div className="calendar-form-actions">
           <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${event.title}`}
             onClick={() => void remove()}>Delete</Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>Keep</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => onAskConfirm(null)}>Keep</Button>
         </div>
       ) : (
         <div className="calendar-form-actions">
           <Button type="button" variant="danger" aria-label={`Delete ${event.title}`}
-            onClick={() => { setNotice(null); setConfirming(true) }}>Delete</Button>
+            onClick={() => { setNotice(null); onAskConfirm(event.id) }}>Delete</Button>
         </div>
       )}
     </li>

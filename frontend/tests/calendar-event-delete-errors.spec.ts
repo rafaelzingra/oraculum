@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { setupCalendar, type MockEvent } from './calendar-support'
+import { GOOGLE_URL, setupCalendar, type MockEvent } from './calendar-support'
 
 const event: MockEvent = { id: 'evt_1', title: 'Dentist', allDay: false, start: '2026-12-13T10:00:00-03:00',
   end: '2026-12-13T11:00:00-03:00' }
@@ -43,15 +43,21 @@ test.describe('delete event errors', () => {
     await expect(page.getByText('No events on this day.')).toBeVisible()
   })
 
-  test('409 leads to reconnect and keeps the event', async ({ page }) => {
-    await setupCalendar(page, {
+  test('409 leads to reconnect, keeps the event and sends one delete', async ({ page }) => {
+    const mock = await setupCalendar(page, {
       events,
       onEventDelete: (route) => route.fulfill({ status: 409, json: { code: 'CALENDAR_RECONNECT_REQUIRED' } }),
     })
     await page.goto('/#calendar')
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
     await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
-    await expect(page.getByRole('button', { name: /reconnect/i }).first()).toBeVisible()
+    await expect(page.getByText('Reconnect Google Calendar to see and add events.')).toBeVisible()
+    expect(mock.eventDeletes).toEqual(['evt_1'])
+    expect(mock.deletes).toBe(0)
+    await page.getByRole('button', { name: 'Reconnect', exact: true }).click()
+    await page.waitForURL(GOOGLE_URL)
+    expect(mock.connectRequests).toBe(1)
+    expect(mock.eventDeletes).toEqual(['evt_1'])
   })
 
   test('401 asks to sign in again', async ({ page }) => {

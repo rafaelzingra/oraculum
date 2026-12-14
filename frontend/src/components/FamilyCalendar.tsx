@@ -28,6 +28,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const [byMonth, setByMonth] = useState<Record<string, CalendarEvent[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>(null)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [bills, setBills] = useState<BillReminder[] | null>(null)
   const [billsError, setBillsError] = useState<string | null>(null)
   const [billsAttempt, setBillsAttempt] = useState(0)
@@ -197,7 +198,8 @@ export function FamilyCalendar({ onReconnect }: Props) {
               </li>
             ))}
             {dayEvents.map((event) => (
-              <CalendarEventItem key={event.id} event={event} onDeleted={eventGone} onReconnect={onReconnect} />
+              <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
+                onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect} />
             ))}
           </ul>
         )}

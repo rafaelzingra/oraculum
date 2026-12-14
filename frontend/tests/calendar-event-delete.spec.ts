@@ -6,6 +6,19 @@ const dentist: MockEvent = { id: 'evt_1', title: 'Dentist', allDay: false, start
 const trip: MockEvent = { id: 'abc_20261214', title: 'Trip', allDay: true, start: '2026-12-14', end: '2026-12-17' }
 
 test.describe('delete event', () => {
+  test('only one item asks for confirmation at a time', async ({ page }) => {
+    const second: MockEvent = { id: 'evt_2', title: 'Lunch', allDay: false, start: '2026-12-13T12:00:00-03:00',
+      end: '2026-12-13T13:00:00-03:00' }
+    await setupCalendar(page, { events: { '2026-11-29': [dentist, second] } })
+    await page.goto('/#calendar')
+    await page.getByRole('button', { name: 'Delete Dentist' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm delete Dentist' })).toBeVisible()
+    await page.getByRole('button', { name: 'Delete Lunch' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm delete Lunch' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Confirm delete Dentist' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Delete Dentist' })).toBeVisible()
+  })
+
   test('Keep cancels the confirmation and sends nothing', async ({ page }) => {
     const mock = await setupCalendar(page, { events: { '2026-11-29': [dentist] } })
     await page.goto('/#calendar')
@@ -25,6 +38,12 @@ test.describe('delete event', () => {
     const box = await page.getByRole('button', { name: 'Delete Dentist' }).boundingBox()
     expect(box?.height).toBeGreaterThanOrEqual(44)
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
+    for (const name of ['Confirm delete Dentist', 'Keep']) {
+      const target = await page.getByRole('button', { name, exact: true }).boundingBox()
+      expect(target?.height, name).toBeGreaterThanOrEqual(44)
+      expect(target?.width, name).toBeGreaterThanOrEqual(44)
+    }
+    expect(await noHorizontalScroll(page)).toBe(true)
     await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
     await expect(page.getByText('No events on this day.')).toBeVisible()
     await expect(page.getByRole('button', { name: /^13 December 2026$/ })).toBeVisible()
