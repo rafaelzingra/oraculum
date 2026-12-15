@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { Pagination } from './Pagination'
+import { productLabel } from '../labels'
+import { matchesQuery, usePagination } from '../pagination'
 import { CategorySelect } from './CategorySelect'
 import { PhotoCredit, ProductThumb } from './ProductThumb'
 import { ProductPhotoDialog } from './ProductPhotoDialog'
@@ -8,6 +11,9 @@ import { createProduct, deleteProduct, listProducts, updateProduct } from '../se
 import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
+
+/** "Nome, Categoria, unidade": identifica o produto sem ID (Feature 039). */
+const productSummary = (product: Product) => productLabel(product).replaceAll(' — ', ', ')
 type Draft = { id: string; name: string; category: string; unit: string }
 type ProductCatalogProps = {
   /** Feature 038: o catálogo é carregado por quem renderiza a tela (Grill Q6). */
@@ -29,6 +35,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
   const [confirming, setConfirming] = useState<string | null>(null)
   const [photoFor, setPhotoFor] = useState<string | null>(null)
   const [working, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
   const busy = working || loading
   const pending = useRef(false)
 
@@ -159,10 +166,14 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
   // Feature 041: busca as fotos pendentes em lotes e recarrega o catálogo a cada lote.
   usePhotoSync(products.some((product) => product.photoPending === true), refresh)
 
+  const shown = products.filter((product) => matchesQuery(product.name, query))
+  const pagination = usePagination<Product, HTMLHeadingElement>(shown, query)
+  const searching = query.trim() !== ''
+
   return (
     <Panel id="products">
       <div className="panel-heading">
-        <h2>Products</h2>
+        <h2 tabIndex={-1} ref={pagination.headingRef}>Products</h2>
         <p className="subtitle">Your family's product catalog.</p>
         <Button type="button" variant="secondary" aria-expanded={showForm} aria-controls="product-form"
           onClick={() => setShowForm((open) => !open)}>Add product</Button>
@@ -185,9 +196,10 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
       {loading ? <Message>Loading products...</Message> : (
         <>
           {loadError && <Message tone="error">{loadError}</Message>}
-          {products.length === 0 ? !loadError && <EmptyState>No products yet.</EmptyState> : (
+          {products.length > 0 && <Field label="Search products" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}
+          {products.length === 0 ? !loadError && <EmptyState>No products yet.</EmptyState> : shown.length === 0 ? <EmptyState>No items match.</EmptyState> : (
           <List>
-            {products.map((product) => (
+            {pagination.pageItems.map((product) => (
               <ListItem key={product.id} className={`catalog-item${editing?.id === product.id ? '' : ' has-thumb'}`}>
                 {editing?.id === product.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
@@ -216,19 +228,19 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                       <div className="delete-confirmation">
                         <span>Delete {product.name}?</span>
                         <div className="item-actions">
-                          <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${product.name} ${product.id}`}
+                          <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${productSummary(product)}`}
                             onClick={() => void confirmDelete(product)}>Delete</Button>
-                          <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${product.name} ${product.id}`}
+                          <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${productSummary(product)}`}
                             onClick={() => setConfirming(null)}>Keep</Button>
                         </div>
                       </div>
                     ) : (
                       <div className="item-actions">
-                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${product.name} ${product.id}`}
+                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${productSummary(product)}`}
                           onClick={() => { setEditing({ ...product }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
-                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Photo ${product.name} ${product.id}`}
+                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Photo ${productSummary(product)}`}
                           onClick={() => { setPhotoFor(product.id); setItemNotice(null) }}>Photo</Button>
-                        <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${product.name} ${product.id}`}
+                        <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${productSummary(product)}`}
                           onClick={() => { setConfirming(product.id); setItemNotice(null) }}>Delete</Button>
                       </div>
                     )}
@@ -242,6 +254,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
             ))}
           </List>
           )}
+          {products.length > 0 && <Pagination pagination={pagination} showTotal={searching} />}
         </>
       )}
       <PhotoCredit visible={products.some((product) => Boolean(product.photoUrl))} />

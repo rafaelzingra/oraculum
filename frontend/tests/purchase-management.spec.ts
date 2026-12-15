@@ -11,6 +11,9 @@ const older = withSummary({ id: '00000000-0000-4000-8000-000000000021', date: '2
 const newer = withSummary({ id: '00000000-0000-4000-8000-000000000022', date: '2026-03-01', store: corner,
   items: [{ product: rice, quantity: '1.000', unitPrice: '24.90' }] })
 
+// Sem ID na tela (Feature 039): a compra é identificada por data, mercado e total.
+const olderLabel = '2026-01-05 — Market — R$ 7,14'
+
 type Purchase = typeof older
 type Options = { purchases?: Purchase[]; products?: typeof milk[]; put?: (route: Route) => Promise<void>; del?: (route: Route) => Promise<void> }
 
@@ -53,13 +56,13 @@ async function setup(page: Page, options: Options = {}) {
   await page.goto('/')
   await openShopping(page, 'Purchase history')
   const list = page.locator('#purchases')
-  await expect(list.getByText(older.id)).toBeVisible()
+  await expect(list.getByText('2026-01-05', { exact: true })).toBeVisible()
   return {
     list, writes,
     reads: () => reads,
     setPurchases: (value: Purchase[]) => { purchases = value },
     // O cartão é achado pelas ações e pelo formulário, que levam a identificação da compra no nome acessível.
-    item: (id: string) => list.getByRole('listitem').filter({ has: page.locator(`[aria-label$="purchase ${id}"]`) }).first(),
+    item: (label: string) => list.getByRole('listitem').filter({ has: page.locator(`[aria-label$="purchase ${label}"]`) }).first(),
   }
 }
 
@@ -79,7 +82,8 @@ test.describe('US1 — total and item count', () => {
     await expect(cards.nth(1)).toContainText('2026-01-05')
     await expect(cards.nth(1)).toContainText('2 items')
     await expect(cards.nth(1)).toContainText('R$ 7,14')
-    await expect(item(older.id).getByText(milk.id, { exact: false })).toHaveCount(2)
+    await expect(item(olderLabel).getByText('Milk —')).toHaveCount(2)
+    await expect(item(olderLabel).getByText(milk.id, { exact: false })).toHaveCount(0)
     await expectNoHorizontalScroll(page)
   })
 })
@@ -87,8 +91,8 @@ test.describe('US1 — total and item count', () => {
 test.describe('US2 — edit a purchase', () => {
   test('edits date, store and items, keeps the identity and reorders the list', async ({ page }) => {
     const { list, writes, item } = await setup(page)
-    await item(older.id).getByRole('button', { name: `Edit purchase ${older.id}` }).click()
-    const form = list.getByRole('form', { name: `Edit purchase ${older.id}` })
+    await item(olderLabel).getByRole('button', { name: `Edit purchase ${olderLabel}` }).click()
+    const form = list.getByRole('form', { name: `Edit purchase ${olderLabel}` })
     await expect(form.getByLabel('Edit purchase date', { exact: true })).toHaveValue('2026-01-05')
     await expect(form.getByLabel('Edit quantity 1', { exact: true })).toHaveValue('0,333')
     await expect(form.getByLabel('Edit unit price 2', { exact: true })).toHaveValue('3,40')
@@ -103,7 +107,7 @@ test.describe('US2 — edit a purchase', () => {
     await expectNoHorizontalScroll(page)
     await form.getByRole('button', { name: 'Save purchase changes' }).click()
 
-    await expect(item(older.id).getByText('Purchase updated.')).toBeVisible()
+    await expect(list.getByText('Purchase updated.')).toBeVisible()
     expect(writes).toEqual([{ method: 'PUT', url: expect.stringMatching(new RegExp(`/families/me/purchases/${older.id}$`)), body: {
       date: '2026-04-01', storeId: corner.id, items: [
         { productId: milk.id, quantity: '2.000', unitPrice: '3.10' },
@@ -121,19 +125,19 @@ test.describe('US2 — edit a purchase', () => {
 test.describe('US3 — delete a purchase', () => {
   test('asks in the item, keep sends nothing and delete removes the purchase', async ({ page }) => {
     const { list, writes, item } = await setup(page)
-    await item(older.id).getByRole('button', { name: `Delete purchase ${older.id}` }).click()
-    await expect(item(older.id).getByText('Delete this purchase?')).toBeVisible()
+    await item(olderLabel).getByRole('button', { name: `Delete purchase ${olderLabel}` }).click()
+    await expect(item(olderLabel).getByText('Delete this purchase?')).toBeVisible()
     await expectNoHorizontalScroll(page)
-    const keep = item(older.id).getByRole('button', { name: `Keep purchase ${older.id}` })
+    const keep = item(olderLabel).getByRole('button', { name: `Keep purchase ${olderLabel}` })
     expect((await keep.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await keep.click()
-    await expect(item(older.id).getByText('Delete this purchase?')).toHaveCount(0)
+    await expect(item(olderLabel).getByText('Delete this purchase?')).toHaveCount(0)
     expect(writes).toEqual([])
-    await item(older.id).getByRole('button', { name: `Delete purchase ${older.id}` }).click()
-    await item(older.id).getByRole('button', { name: `Confirm delete purchase ${older.id}` }).click()
+    await item(olderLabel).getByRole('button', { name: `Delete purchase ${olderLabel}` }).click()
+    await item(olderLabel).getByRole('button', { name: `Confirm delete purchase ${olderLabel}` }).click()
     await expect(list.getByText('Purchase deleted.')).toBeVisible()
-    await expect(list.getByText(older.id)).toHaveCount(0)
-    await expect(list.getByText(newer.id)).toBeVisible()
+    await expect(list.getByText('2026-01-05', { exact: true })).toHaveCount(0)
+    await expect(list.getByText('2026-03-01', { exact: true })).toBeVisible()
     expect(writes.map((write) => write.method)).toEqual(['DELETE'])
   })
 })

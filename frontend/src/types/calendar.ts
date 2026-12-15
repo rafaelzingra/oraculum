@@ -26,6 +26,13 @@ export type NewCalendarEvent = {
   description?: string
 }
 
+/** Aniversário de membro ou feriado nacional, só leitura; `date` é YYYY-MM-DD. */
+export type SpecialDate = {
+  date: string
+  kind: 'BIRTHDAY' | 'HOLIDAY'
+  title: string
+}
+
 /** Conta a pagar recorrente: vence todo mês no `dueDay` (1 a 31). */
 export type BillReminder = {
   id: string

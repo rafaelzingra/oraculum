@@ -12,6 +12,7 @@ type ShoppingListProps = { products: Product[] }
 
 export function ShoppingList({ products }: ShoppingListProps) {
   const [items, setItems] = useState<ShoppingListItem[]>([])
+  const [completedOpen, setCompletedOpen] = useState(false)
   const [selectedProductId, setSelectedProductId] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -211,11 +212,19 @@ export function ShoppingList({ products }: ShoppingListProps) {
 
   function renderItems(status: ShoppingListStatus, title: string) {
     const matchingItems = items.filter((item) => item.status === status)
+    const collapsible = status === 'completed' && matchingItems.length > 0
     return (
       <section aria-label={`${title} items`}>
-        <h3>{title}</h3>
-        {matchingItems.length === 0 ? <EmptyState>No {title.toLowerCase()} items.</EmptyState> : (
-          <List>
+        {collapsible ? (
+          <h3>
+            <Button type="button" variant="secondary" className="completed-toggle" aria-expanded={completedOpen}
+              aria-controls="completed-items" onClick={() => setCompletedOpen((open) => !open)}>
+              {title} ({matchingItems.length})
+            </Button>
+          </h3>
+        ) : <h3>{title}</h3>}
+        {matchingItems.length === 0 ? <EmptyState>No {title.toLowerCase()} items.</EmptyState> : collapsible && !completedOpen ? null : (
+          <List id={collapsible ? 'completed-items' : undefined}>
             {matchingItems.map((item) => (
               <ListItem key={item.id} className={`shopping-item has-thumb${status === 'completed' ? ' shopping-item--completed' : ''}`}>
                 <ProductThumb category={item.category} photoUrl={item.photoUrl} />

@@ -48,7 +48,7 @@ async function setup(page: Page, optionsStatus = 200) {
   return calls
 }
 
-const photoButton = (page: Page) => page.getByRole('button', { name: `Photo Rice ${rice.id}` })
+const photoButton = (page: Page) => page.getByRole('button', { name: /^Photo Rice, / })
 
 test.describe('photo dialog', () => {
   test('lists options with 44 px targets and swaps the photo', async ({ page }) => {

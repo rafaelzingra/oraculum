@@ -23,6 +23,8 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
     public boolean refreshInvalidGrant;
     public boolean listFails;
     public boolean insertFails;
+    public boolean deleteFails;
+    public final List<String> deletedEventIds = new CopyOnWriteArrayList<>();
     /** E-mails cujo compartilhamento falha de forma temporária (503). */
     public List<String> failShareFor = new ArrayList<>();
     /** Falha definitiva por e-mail, com status e motivo do Google. */
@@ -45,6 +47,8 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         refreshInvalidGrant = false;
         listFails = false;
         insertFails = false;
+        deleteFails = false;
+        deletedEventIds.clear();
         failShareFor = new ArrayList<>();
         shareErrors = new HashMap<>();
         shareScopeMissing = false;
@@ -140,5 +144,15 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         String end = event.allDay() ? event.date().plusDays(1).toString()
                 : event.date() + "T" + event.endTime() + ":00-03:00";
         return new CalendarEvent("evt-" + UUID.randomUUID(), event.title(), event.allDay(), start, end);
+    }
+
+    @Override
+    public void deleteEvent(String accessToken, String calendarId, String eventId) {
+        calls.add("events.delete");
+        lastCalendarId = calendarId;
+        if (deleteFails) {
+            throw new GoogleCalendarException("falha", false, 403, "forbidden");
+        }
+        deletedEventIds.add(eventId);
     }
 }

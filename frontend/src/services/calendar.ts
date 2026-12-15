@@ -1,4 +1,4 @@
-import type { CalendarEvent, CalendarStatus, NewCalendarEvent } from '../types/calendar'
+import type { CalendarEvent, CalendarStatus, NewCalendarEvent, SpecialDate } from '../types/calendar'
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/
@@ -93,6 +93,27 @@ export async function listCalendarEvents(from: string, to: string): Promise<Even
   return failure
 }
 
+function isSpecialDate(value: unknown): value is SpecialDate {
+  return record(value) && typeof value.date === 'string' && dateOnly.test(value.date)
+    && (value.kind === 'BIRTHDAY' || value.kind === 'HOLIDAY') && typeof value.title === 'string'
+}
+
+export type SpecialDatesResult = { ok: true; dates: SpecialDate[] } | { ok: false; message: string }
+
+/** Aniversários e feriados de [from, to): não depende da conexão com o Google. */
+export async function listSpecialDates(from: string, to: string): Promise<SpecialDatesResult> {
+  const failure = { ok: false, message: 'Could not load birthdays and holidays.' } as const
+  try {
+    const response = await fetch(`/families/me/calendar/special-dates?from=${from}&to=${to}`)
+    if (!response.ok) return failure
+    const value: unknown = await response.json()
+    if (Array.isArray(value) && value.every(isSpecialDate)) return { ok: true, dates: value }
+  } catch {
+    // Cai na falha genérica abaixo.
+  }
+  return failure
+}
+
 export type CreateResult =
   | { ok: true; event: CalendarEvent }
   | { ok: false; message: string; reconnectRequired?: boolean }
@@ -115,4 +136,18 @@ export async function createCalendarEvent(event: NewCalendarEvent): Promise<Crea
     // Cai na falha genérica abaixo.
   }
   return failure
+}
+
+export type DeleteResult = { ok: true } | { ok: false; message: string; reconnectRequired?: boolean }
+
+export async function deleteCalendarEvent(id: string): Promise<DeleteResult> {
+  try {
+    const response = await fetch(`/families/me/calendar/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    if (response.ok) return { ok: true }
+    if (response.status === 401 || response.status === 403) return signIn
+    if (response.status === 409) return { ok: false, message: 'Reconnect Google Calendar.', reconnectRequired: true }
+  } catch {
+    // Cai na falha genérica abaixo.
+  }
+  return { ok: false, message: 'Could not delete the event. Try again.' }
 }

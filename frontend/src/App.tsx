@@ -12,12 +12,13 @@ import { InsightsPage } from './pages/InsightsPage'
 import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
-import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberName, updateMemberResponsible } from './services/member'
+import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberName, updateMemberResponsible } from './services/member'
 import { startFederatedLogin } from './services/federatedAuth'
 import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
 import type { FamilyMember } from './types/member'
+import { disambiguate } from './labels'
 import type { Product } from './types/product'
 import './App.css'
 
@@ -42,6 +43,7 @@ function App() {
   const [memberName, setMemberName] = useState('')
   const [editingMember, setEditingMember] = useState<string | null>(null)
   const [editedMemberName, setEditedMemberName] = useState('')
+  const [editedBirthDate, setEditedBirthDate] = useState('')
   const [memberMessage, setMemberMessage] = useState<Notice | null>(null)
   const [membersLoading, setMembersLoading] = useState(false)
   const [membersLoadError, setMembersLoadError] = useState<string | null>(null)
@@ -254,10 +256,23 @@ function App() {
       setMemberMessage({ text: 'Member name must contain 2 to 50 characters.', tone: 'error' })
       return
     }
+    const birthDate = editedBirthDate === '' ? null : editedBirthDate
+    const birthChanged = birthDate !== (member.birthDate ?? null)
     const result = await updateMemberName(member.id, name)
     setMemberMessage({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
     if (result.outcome === 'success') {
       setMembers((current) => current.map((item) => item.id === member.id ? result.value : item))
+      if (birthChanged) {
+        const birth = await updateMemberBirthDate(member.id, birthDate)
+        setMemberMessage({ text: birth.message, tone: birth.outcome === 'success' ? 'success' : 'error' })
+        if (birth.outcome === 'success') {
+          setMembers((current) => current.map((item) => item.id === member.id ? birth.value : item))
+        } else if (birth.outcome === 'rejected') {
+          return
+        } else {
+          await refreshMembers()
+        }
+      }
       setEditingMember(null)
     } else if (result.outcome === 'unknown') {
       setEditingMember(null)
@@ -285,8 +300,7 @@ function App() {
     if (familyId) setProductCatalog({ familyId, products })
   }, [familyId])
   const products = familyId && productCatalog?.familyId === familyId ? productCatalog.products : []
-  const primaryLabel = primary && (members.filter((member) => member.name === primary.name).length > 1
-    ? `${primary.name} ${primary.id}` : primary.name)
+  const primaryLabel = primary && disambiguate(members, primary)
 
   if (pendingInvite && !checkingSession) {
     return (
@@ -363,6 +377,7 @@ function App() {
           memberName={memberName}
           editingMember={editingMember}
           editedMemberName={editedMemberName}
+          editedBirthDate={editedBirthDate}
           memberMessage={memberMessage}
           membersLoading={membersLoading}
           membersLoadError={membersLoadError}
@@ -384,11 +399,13 @@ function App() {
           onCreateMember={() => void runMemberMutation(handleCreateMember)}
           onBeginMemberEdit={(member) => {
             setEditedMemberName(member.name)
+            setEditedBirthDate(member.birthDate ?? '')
             setEditingMember(member.id)
           }}
           onCancelMemberEdit={() => setEditingMember(null)}
           onSaveMember={(member) => void runMemberMutation(() => handleUpdateMember(member))}
           onEditedMemberNameChange={setEditedMemberName}
+          onEditedBirthDateChange={setEditedBirthDate}
           onResponsibleChange={(member, responsible) => void runMemberMutation(() => handleResponsible(member, responsible))}
           onSetPrimary={(memberId) => void runMemberMutation(() => handlePrimary(memberId))}
           onRemoveMember={(member) => void runMemberMutation(() => handleRemoveMember(member))}

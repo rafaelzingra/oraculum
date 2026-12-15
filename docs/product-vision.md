@@ -259,6 +259,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
 | 028 | Family Calendar | ✅ Concluída | PR #128. |
+| 029 | Birthdays & Holidays | ✅ Concluída | PR #143. |
 | 030 | Bill Reminders | ✅ Concluída | PR #136. |
 | 031 | Home Dashboard | ✅ Concluída | PR #137. |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
@@ -268,7 +269,10 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
 | 037 | Receipt Description Normalization | ✅ Concluída | PR #121. |
 | 038 | Shopping Menu | ✅ Concluída | PR #131. |
+| 039 | Long Lists | ✅ Concluída | PR #141. |
+| 040 | Pantry Cleanup | ✅ Concluída | PR #140. |
 | 041 | Product Photos | ✅ Concluída | PR #142. |
+| 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
 
 Features de 020 a 033 e de 038 a 042 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 

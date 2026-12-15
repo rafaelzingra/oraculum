@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 
 export type MockEvent = { id: string; title: string; allDay: boolean; start: string; end: string }
+export type MockSpecial = { date: string; kind: 'BIRTHDAY' | 'HOLIDAY'; title: string }
 export type MockBill = { id: string; name: string; dueDay: number }
 export type MockStatus = {
   connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
@@ -17,8 +18,10 @@ export const GOOGLE_URL = 'https://accounts.example.test/auth?state=abc'
 
 export type CalendarMock = {
   eventRequests: { from: string; to: string }[]
+  specialRequests: { from: string; to: string }[]
   connectRequests: number
   deletes: number
+  eventDeletes: string[]
   posts: unknown[]
   status: MockStatus
   billListRequests: number
@@ -31,12 +34,17 @@ type Options = {
   status?: MockStatus
   /** Resposta de `events` por mês (chave `from`); sem entrada, devolve lista vazia. */
   events?: Record<string, MockEvent[]>
+  /** Resposta de `special-dates` por mês (chave `from`); sem entrada, devolve `[]`. */
+  special?: Record<string, MockSpecial[]>
+  onSpecialDates?: (route: Route, count: number) => Promise<void> | void
   onEvents?: (route: Route, count: number) => Promise<void> | void
   onConnect?: (route: Route) => Promise<void> | void
   bills?: MockBill[]
   /** Substitui a resposta de qualquer chamada de contas; recebe o método e o id (se houver). */
   onBills?: (route: Route, method: string, id: string | null) => Promise<void> | void
   onPost?: (route: Route, body: Record<string, unknown>) => Promise<void> | void
+  /** Substitui a resposta do DELETE de evento; recebe o id. */
+  onEventDelete?: (route: Route, id: string) => Promise<void> | void
 }
 
 /** Hoje fixo: domingo, 13/12/2026. A grade de dezembro de 2026 começa em 2026-11-29. */
@@ -44,7 +52,7 @@ export const TODAY = new Date('2026-12-13T12:00:00')
 
 export async function setupCalendar(page: Page, options: Options = {}): Promise<CalendarMock> {
   const mock: CalendarMock = {
-    eventRequests: [], connectRequests: 0, deletes: 0, posts: [], status: options.status ?? connected,
+    eventRequests: [], specialRequests: [], connectRequests: 0, deletes: 0, eventDeletes: [], posts: [], status: options.status ?? connected,
     billListRequests: 0, billPosts: [], billPuts: [], billDeletes: [],
   }
   await page.clock.setFixedTime(TODAY)
@@ -95,7 +103,20 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     if (method === 'DELETE') return r.fulfill({ status: 204 })
     return r.fulfill({ json: bills })
   })
+  await page.route('**/families/me/calendar/special-dates**', (r) => {
+    const url = new URL(r.request().url())
+    const from = url.searchParams.get('from') ?? ''
+    mock.specialRequests.push({ from, to: url.searchParams.get('to') ?? '' })
+    if (options.onSpecialDates) return options.onSpecialDates(r, mock.specialRequests.length)
+    return r.fulfill({ json: options.special?.[from] ?? [] })
+  })
   await page.route('**/families/me/calendar/events**', (r) => {
+    if (r.request().method() === 'DELETE') {
+      const id = decodeURIComponent(new URL(r.request().url()).pathname.split('/').pop() ?? '')
+      mock.eventDeletes.push(id)
+      if (options.onEventDelete) return options.onEventDelete(r, id)
+      return r.fulfill({ status: 204 })
+    }
     if (r.request().method() === 'POST') {
       const body = r.request().postDataJSON() as Record<string, unknown>
       mock.posts.push(body)
