@@ -43,7 +43,7 @@ public class PantryService {
     public PantryDtos.ItemResponse adjust(UUID userId, UUID productId, String action) {
         UUID familyId = requireFamily(userId).id();
         if (!PantryEstimator.RAN_OUT.equals(action) && !PantryEstimator.STILL_HAVE.equals(action)) {
-            throw new FamilyOperationException("Dados de despensa inválidos.", false);
+            throw new FamilyOperationException("pantry.invalid", false);
         }
         if (items(pantry.findRows(familyId, productId)).isEmpty()) {
             throw new PantryNotFoundException();
@@ -92,13 +92,13 @@ public class PantryService {
 
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 
     /** Produto de outra família, inexistente ou sem compra. */
     public static class PantryNotFoundException extends RuntimeException {
         public PantryNotFoundException() {
-            super("Produto não encontrado.");
+            super("product.not_found");
         }
     }
 }

@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/families/me/calendar")
 public class CalendarController {
     private static final long MAX_DAYS = 42;
-    private static final String INVALID_EVENT = "Dados do evento inválidos.";
+    private static final String INVALID_EVENT = "calendar.invalid_event";
     private static final Pattern EVENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,1024}");
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
@@ -72,7 +72,7 @@ public class CalendarController {
         LocalDate start = parseDate(from);
         LocalDate end = parseDate(to);
         if (start == null || end == null || !end.isAfter(start) || ChronoUnit.DAYS.between(start, end) > MAX_DAYS) {
-            throw CalendarException.invalid("Intervalo de datas inválido.");
+            throw CalendarException.invalid("calendar.invalid_range");
         }
         return ResponseEntity.ok(calendar.events(user, start, end));
     }
@@ -85,7 +85,7 @@ public class CalendarController {
         LocalDate start = parseDate(from);
         LocalDate end = parseDate(to);
         if (start == null || end == null || !end.isAfter(start) || ChronoUnit.DAYS.between(start, end) > MAX_DAYS) {
-            throw CalendarException.invalid("Intervalo de datas inválido.");
+            throw CalendarException.invalid("calendar.invalid_range");
         }
         return ResponseEntity.ok(specialDates.between(user, start, end));
     }
@@ -102,7 +102,7 @@ public class CalendarController {
     public ResponseEntity<Void> deleteEvent(Authentication authentication, @PathVariable String eventId) {
         UUID user = userId(authentication);
         if (!EVENT_ID.matcher(eventId).matches()) {
-            throw CalendarException.invalid("Identificador do evento inválido.");
+            throw CalendarException.invalid("calendar.invalid_event_id");
         }
         calendar.deleteEvent(user, eventId);
         return ResponseEntity.noContent().build();
@@ -178,7 +178,7 @@ public class CalendarController {
         try {
             return UUID.fromString(authentication.getPrincipal().toString());
         } catch (RuntimeException exception) {
-            throw new CalendarException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Não autenticado.");
+            throw new CalendarException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "auth.unauthenticated");
         }
     }
 }

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/pantry")
 public class PantryController {
-    private static final String INVALID = "Dados de despensa inválidos.";
+    private static final String INVALID = "pantry.invalid";
     private final PantryService pantry;
 
     public PantryController(PantryService pantry) {

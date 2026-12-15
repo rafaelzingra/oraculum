@@ -1,5 +1,7 @@
 package com.oraculum.backend.product;
 
+import com.oraculum.backend.i18n.Messages;
+
 public final class ProductDtos {
     private ProductDtos() {
     }
@@ -9,6 +11,10 @@ public final class ProductDtos {
     }
 
     public record ErrorResponse(String error, String code) {
+        public ErrorResponse {
+            error = Messages.text(error);
+        }
+
         public ErrorResponse(String error) {
             this(error, "MUTATION_REJECTED");
         }

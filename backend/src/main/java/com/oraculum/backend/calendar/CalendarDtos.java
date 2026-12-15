@@ -1,5 +1,6 @@
 package com.oraculum.backend.calendar;
 
+import com.oraculum.backend.i18n.Messages;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -23,5 +24,9 @@ public final class CalendarDtos {
     }
 
     public record ErrorResponse(String error, String code) {
+        public ErrorResponse {
+            error = Messages.text(error);
+        }
+
     }
 }

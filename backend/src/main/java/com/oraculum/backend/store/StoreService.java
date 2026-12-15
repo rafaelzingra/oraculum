@@ -19,7 +19,7 @@ public class StoreService {
     private static final Pattern OUTER_SPACES = Pattern.compile(
             "^[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+"
                     + "|[\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+$");
-    static final String NOT_FOUND = "Estabelecimento não encontrado.";
+    static final String NOT_FOUND = "store.not_found";
     private final StoreRepository stores;
     private final FamilyRepository families;
 
@@ -57,7 +57,7 @@ public class StoreService {
     }
 
     private static CatalogException inUse(int purchases) {
-        return new CatalogException(HttpStatus.CONFLICT, "IN_USE", "O estabelecimento está em uso e não pode ser excluído.",
+        return new CatalogException(HttpStatus.CONFLICT, "IN_USE", "store.in_use",
                 Map.of("purchases", purchases));
     }
 
@@ -65,7 +65,7 @@ public class StoreService {
         String normalized = name == null ? "" : OUTER_SPACES.matcher(name).replaceAll("");
         int length = normalized.codePointCount(0, normalized.length());
         if (length < 2 || length > 50) {
-            throw new FamilyOperationException("Nome deve conter de 2 a 50 caracteres.", false);
+            throw new FamilyOperationException("name.invalid_length", false);
         }
         return normalized;
     }
@@ -76,6 +76,6 @@ public class StoreService {
 
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 }

@@ -1,5 +1,6 @@
 package com.oraculum.backend.purchase;
 
+import com.oraculum.backend.i18n.Messages;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -28,6 +29,10 @@ public final class PurchaseDtos {
         }
     }
     public record ErrorResponse(String error, String code) {
+        public ErrorResponse {
+            error = Messages.text(error);
+        }
+
         public ErrorResponse(String error) {
             this(error, "MUTATION_REJECTED");
         }

@@ -1,5 +1,7 @@
 package com.oraculum.backend.shoppinglist;
 
+import com.oraculum.backend.i18n.Messages;
+
 public final class ShoppingListDtos {
     private ShoppingListDtos() {
     }
@@ -12,6 +14,10 @@ public final class ShoppingListDtos {
     }
 
     public record ErrorResponse(String error, String code) {
+        public ErrorResponse {
+            error = Messages.text(error);
+        }
+
         public ErrorResponse(String error) {
             this(error, "MUTATION_REJECTED");
         }

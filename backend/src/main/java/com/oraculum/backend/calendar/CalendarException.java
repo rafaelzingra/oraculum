@@ -23,21 +23,21 @@ public class CalendarException extends RuntimeException {
 
     public static CalendarException notConfigured() {
         return new CalendarException(HttpStatus.SERVICE_UNAVAILABLE, "CALENDAR_NOT_CONFIGURED",
-                "Google Calendar não configurado.");
+                "calendar.not_configured");
     }
 
     public static CalendarException notConnected() {
-        return new CalendarException(HttpStatus.NOT_FOUND, "CALENDAR_NOT_CONNECTED", "Calendário não conectado.");
+        return new CalendarException(HttpStatus.NOT_FOUND, "CALENDAR_NOT_CONNECTED", "calendar.not_connected");
     }
 
     public static CalendarException reconnectRequired() {
         return new CalendarException(HttpStatus.CONFLICT, "CALENDAR_RECONNECT_REQUIRED",
-                "Reconecte o calendário.");
+                "calendar.reconnect_required");
     }
 
     public static CalendarException unavailable() {
         return new CalendarException(HttpStatus.BAD_GATEWAY, "CALENDAR_UNAVAILABLE",
-                "Google Calendar indisponível.");
+                "calendar.unavailable");
     }
 
     public static CalendarException invalid(String message) {
@@ -45,6 +45,6 @@ public class CalendarException extends RuntimeException {
     }
 
     public static CalendarException noFamily() {
-        return new CalendarException(HttpStatus.CONFLICT, "FAMILY_NOT_FOUND", "Família não encontrada.");
+        return new CalendarException(HttpStatus.CONFLICT, "FAMILY_NOT_FOUND", "family.not_found");
     }
 }

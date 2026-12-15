@@ -23,7 +23,7 @@ public class ProductService {
     private static final String OUTER_SPACES =
             "^[\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+"
                     + "|[\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+$";
-    static final String NOT_FOUND = "Produto não encontrado.";
+    static final String NOT_FOUND = "product.not_found";
     private final ProductRepository products;
     private final FamilyRepository families;
 
@@ -66,19 +66,19 @@ public class ProductService {
     }
 
     private static CatalogException inUse(Map<String, Object> usage) {
-        return new CatalogException(HttpStatus.CONFLICT, "IN_USE", "O produto está em uso e não pode ser excluído.", usage);
+        return new CatalogException(HttpStatus.CONFLICT, "IN_USE", "product.in_use", usage);
     }
 
     private String validated(String name, String category, String unit) {
         String normalizedName = normalize(name);
         if (!validLength(normalizedName)) {
-            throw new FamilyOperationException("Nome deve conter de 2 a 50 caracteres.", false);
+            throw new FamilyOperationException("name.invalid_length", false);
         }
         if (category == null || !CATEGORIES.contains(category)) {
-            throw new FamilyOperationException("Categoria inválida.", false);
+            throw new FamilyOperationException("product.invalid_category", false);
         }
         if (unit == null || !UNITS.contains(unit)) {
-            throw new FamilyOperationException("Unidade inválida.", false);
+            throw new FamilyOperationException("product.invalid_unit", false);
         }
         return normalizedName;
     }
@@ -98,7 +98,7 @@ public class ProductService {
 
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 
     private String normalize(String value) {

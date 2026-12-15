@@ -18,10 +18,10 @@ public class FamilyService {
     public Family create(UUID userId, String requestedName) {
         String name = requestedName == null ? "" : requestedName.trim();
         if (name.length() < 2 || name.length() > 50) {
-            throw new FamilyOperationException("Nome de família inválido.", false);
+            throw new FamilyOperationException("family.invalid_name", false);
         }
         if (familyRepository.existsByUserId(userId)) {
-            throw new FamilyOperationException("Usuário já possui uma família.", true);
+            throw new FamilyOperationException("family.user_has_family", true);
         }
 
         UUID familyId = UUID.randomUUID();
@@ -40,10 +40,10 @@ public class FamilyService {
     public Family updateName(UUID userId, String requestedName) {
         String name = requestedName == null ? "" : requestedName.trim();
         if (name.length() < 2 || name.length() > 50) {
-            throw new FamilyOperationException("Nome de família inválido.", false);
+            throw new FamilyOperationException("family.invalid_name", false);
         }
         Family family = familyRepository.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
         if (!familyRepository.updateName(family.id(), name)) {
             throw new IllegalStateException("Falha ao atualizar a família.");
         }

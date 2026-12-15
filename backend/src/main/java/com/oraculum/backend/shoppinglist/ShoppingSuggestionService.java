@@ -79,13 +79,13 @@ public class ShoppingSuggestionService {
 
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 
     /** Produto de outra família ou inexistente. */
     public static class SuggestionProductNotFoundException extends RuntimeException {
         public SuggestionProductNotFoundException() {
-            super("Produto não encontrado.");
+            super("product.not_found");
         }
     }
 }

@@ -22,18 +22,18 @@ public class InvitationException extends RuntimeException {
     }
 
     static InvitationException familyNotFound() {
-        return new InvitationException("Família não encontrada.", "FAMILY_NOT_FOUND", HttpStatus.CONFLICT);
+        return new InvitationException("family.not_found", "FAMILY_NOT_FOUND", HttpStatus.CONFLICT);
     }
 
     static InvitationException familyFull() {
-        return new InvitationException("A família já tem o número máximo de usuários.", "FAMILY_FULL", HttpStatus.CONFLICT);
+        return new InvitationException("family.full", "FAMILY_FULL", HttpStatus.CONFLICT);
     }
 
     static InvitationException invalid() {
-        return new InvitationException("Convite inválido.", "INVITATION_INVALID", HttpStatus.NOT_FOUND);
+        return new InvitationException("invitation.invalid", "INVITATION_INVALID", HttpStatus.NOT_FOUND);
     }
 
     static InvitationException alreadyInFamily() {
-        return new InvitationException("Usuário já pertence a uma família.", "ALREADY_IN_FAMILY", HttpStatus.CONFLICT);
+        return new InvitationException("family.user_already_in", "ALREADY_IN_FAMILY", HttpStatus.CONFLICT);
     }
 }
