@@ -30,6 +30,10 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - As cores de status (sucesso, aviso, erro) e a secundária não passam como texto sobre branco. Elas ficam em bolinhas, ícones grandes e fundos; o texto usa o tom escuro (`--color-success-ink`, `--color-warning-ink`, `--color-error-ink`, `--color-primary-dark`).
 - Status nunca é indicado só por cor: sempre há texto junto.
 
+## Idioma
+
+A interface é em português por padrão, com opção de inglês (Feature 044). Até a 044 ser concluída, texto novo de tela segue o padrão das telas existentes. Depois dela, todo texto novo de tela, inclusive mensagem de erro exibida e vinda do backend, entra nos dois idiomas no mesmo PR; texto fixo no código, fora das traduções, não passa na revisão. Dados digitados ou importados pela família não são traduzidos.
+
 ## Estados
 
 Toda tela define estado vazio, carregando e erro, distintos entre si. Erro nunca aparece como lista vazia.
