@@ -36,3 +36,12 @@ Rodada 1. Achados:
 2. `product-grid.spec.ts:58`: asserção tautológica (filtro por `Item 01` + `toContainText('Item 01')`). Pedido: checar o texto de `.product-card-name` do primeiro cartão ou remover.
 3. `PantryPage.tsx` (~205-225, US2.6): erro de "Ran out"/"Still have" (`adjustError`) sem teste. Pedido: caso com resposta 500, mensagem no painel e painel aberto.
 4. `ProductCatalog.tsx:178-198`, `PantryPage.tsx:154-163` (US2.4): ao fechar o painel por troca de busca/filtro o foco se perde. Pedido: confirmar se `usePagination` trata; senão tratar ou registrar a exceção na spec e no Solutions.
+
+## 2026-12-15 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor (commit b9fa8cc):
+
+1. Aceito. `solutions.md` (Componentes) descreve `id?` do `ProductCard` e os DOM ids `product-card-<id>`/`pantry-card-<id>`, usados só para devolver o foco.
+2. Aceito. Asserção trocada por `cards.first().locator('.product-card-name')` com `toHaveText('Item 01')`.
+3. Aceito. Teste novo: PUT de ajuste com 500, mensagem "Could not save the adjustment. Try again." no painel, painel aberto, status inalterado.
+4. Recusado como bug, registrado: nesses casos o foco já está fora do painel (busca, filtro, paginação) e o `usePagination` leva o foco ao título na troca de página. Nada mudou no código; explicação na seção "Grade" do `solutions.md`.
