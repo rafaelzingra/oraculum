@@ -89,3 +89,9 @@ Rodada 2, depois do merge da develop (040, 039 e 043; conflitos em `FamilyCalend
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 2: achados 1 e 2 aceitos. Chaves de aniversário e feriado com o índice; testes novos em `calendar-special-dates.spec.ts` (apagar o evento mantém aniversário e feriado do dia; dois aniversários de mesmo título aparecem os dois). Achado 3 sem mudança. A suíte completa pegou um teste instável da 040 (`pantry-cleanup-integration.spec.ts` recarregava antes do PUT gravar); passou a esperar o aviso "Removed Rice". Suíte completa local verde (backend 331, Playwright 264).
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 82ff667
+
+Rodada 3. Chaves de aniversário e feriado com índice eliminam a colisão (lista estática e só leitura). Os testes novos afirmam o pretendido: apagar o evento mantém aniversário e feriado do dia, na ordem, sem estado vazio e sem reler as datas especiais; dois aniversários iguais aparecem os dois. A espera por "Removed Rice" fecha a corrida do e2e da 040 sem mudar produto. Achados 1 e 2 resolvidos; o 3 não exigia ação.
