@@ -62,3 +62,15 @@ Rodada 1.
 1. Erros e avisos de PantryPage, RecipesPage, StorePage, ShoppingList, FamilyCalendar (`errors[from]`, `billsError`), ProductCatalog, PurchaseRegistration e ReceiptImport ficam em estado já traduzido; só App, Dashboard, Insights e os feriados reagem à troca de idioma. Contradiz o Edge Case, a US2.1 e a "Troca imediata" do Solutions. Guardar chave e parâmetros e traduzir na renderização, ou limpar os avisos e refazer a carga que falhou na troca; cobrir com teste.
 2. `language-selection.spec.ts` não cobre por tela (despensa, receitas, mercados, compras, catálogo, cupom, análises) em `pt`, nem a troca com formulário, seleção ou mês abertos, nem contagem de requisições, nem descarte de aviso. O teste do backend só confere que as respostas diferem; deve conferir os textos em `pt` e `en`.
 3. Erro do login federado volta em português e é traduzido por tabela de textos exatos. Sem ação obrigatória; considerar código estável.
+
+## 2026-12-15 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor. Achado 1 aceito (9602c1d): hook `useLanguageChange` limpa avisos e erros em estado e refaz só a carga que falhou, nas telas listadas. Achado 2 aceito (17739ea): testes por tela em `pt` e `en`, formulário e mês mantidos, contagem de leituras, descarte de aviso e textos exatos no teste de backend. Seleção aberta não coberta por teste. Achado 3 não aplicado (sem ação obrigatória). Componentes menores (`BillReminderForm`, `CalendarEventForm`, `FamilyAccess`, `InvitationScreen`, `ProductPhotoDialog`) não tocados.
+
+## 2026-12-15 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 17739ea
+
+Rodada 2. Achados 2 e 3 da rodada 1 atendidos (12/12 testes de idioma verdes, tsc e eslint limpos). Pendente:
+1. `BillReminderForm`, `CalendarEventForm`, `ProductPhotoDialog`, `FamilyAccess` e `InvitationScreen` ainda guardam aviso/erro já traduzido em estado e nada o limpa na troca de idioma. Aplicar `useLanguageChange` neles, ou registrar a exceção em spec.md e solutions.md.
+2. Só a despensa tem teste de limpar e reler na troca; os demais usos do hook (mercados, lista, compras, calendário/contas etc.) não têm. Secundário.
