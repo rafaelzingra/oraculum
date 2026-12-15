@@ -39,7 +39,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Whole milk')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Dairy, Eggs & Deli — litro')).toBeVisible()
   await openPantry(page)
-  await expect(page.getByRole('listitem').filter({ hasText: 'Last purchase' }).getByText('Whole milk')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Whole milk, / })).toBeVisible()
 
   await openMarkets(page)
   await page.getByRole('button', { name: 'Edit Marked' }).click()

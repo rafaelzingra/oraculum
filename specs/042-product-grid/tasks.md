@@ -15,7 +15,7 @@
 ## Phase 2: Telas (US1, US2)
 
 - [x] T002 [US1] [US2] **Catálogo em grade** com painel de "Edit", "Photo" e "Delete" ([Solutions, Catálogo](solutions.md#catálogo-productcatalogtsx)); atualizar os testes que usam essas ações (`catalog-edit`, `catalog-integration`, `product-photo-dialog`, `product-photos` e afins); `openId` com chave `${query}|${page}`.
-- [ ] T003 [US1] [US2] **Despensa em grade** com painel de "Ran out", "Still have" e "Remove", sem o menu "More" ([Solutions, Despensa](solutions.md#despensa-pantrypagetsx)); atualizar `pantry-cleanup`, `pantry-cleanup-integration` e afins; painel fecha só se a remoção der certo.
+- [x] T003 [US1] [US2] **Despensa em grade** com painel de "Ran out", "Still have" e "Remove", sem o menu "More" ([Solutions, Despensa](solutions.md#despensa-pantrypagetsx)); atualizar `pantry-cleanup`, `pantry-cleanup-integration` e afins; painel fecha só se a remoção der certo.
 
 ## Phase 3: Fechamento
 
