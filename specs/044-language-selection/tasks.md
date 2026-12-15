@@ -29,7 +29,7 @@
 
 - [x] T009 **Testes Playwright**: por tela no padrão `pt`, troca para EN sem recarregar e sem perder formulário ou seleção, `Accept-Language`, `PUT` e falha, conta vence `localStorage`, datas e valores nos dois formatos (Solutions, Validação).
 - [x] T010 **Texto restante**: teste que falha com literal visível fora dos dicionários, com lista de exceções.
-- [ ] T011 **Celular e gates**: 360 px nos dois idiomas, sem rolagem horizontal, alvos de 44 px, prints de uma tela nos dois idiomas no PR, suítes do backend e do frontend verdes.
+- [x] T011 **Celular e gates**: 360 px nos dois idiomas, sem rolagem horizontal, alvos de 44 px, prints de uma tela nos dois idiomas no PR, suítes do backend e do frontend verdes.
 
 ## Dependências
 

@@ -40,6 +40,11 @@ Regra do cabeçalho: valor que comece com `en` vale `en`; qualquer outro, inclus
 - **Categorias da 019** (`types/product.ts`): o rótulo vira chave do dicionário; código desconhecido aparece como veio.
 - **Textos dos serviços**: `services/*.ts` usam `translate` em vez de literais; mensagens vindas de `{error}` do backend já chegam no idioma.
 - **Troca imediata**: os componentes leem `t` do provedor e re-renderizam sem remontar; formulários e seleções ficam. Na troca, o `App` limpa avisos e erros em estado e recarrega os de carregamento; o calendário descarta o cache de `byMonth` dos feriados e aniversários e relê os meses visíveis (Q5, Q6).
+- **Cadastro (ajuste da implementação)**: depois de `POST /auth/register` o idioma escolhido na tela vale e é gravado pelo `PUT` no primeiro login, em vez de a conta (ainda `pt`) vencer e desfazer a escolha.
+- **Dashboard e Insights (ajuste)**: o texto desses blocos nasce nos serviços; por isso o painel recarrega e as análises recalculam quando o idioma muda.
+- **Datas e valores (ajuste)**: em `en` a data curta é `MM/DD/YYYY` e valor com `.` decimal (`R$ 152.40`); quantidades de texto (`1.500`) trocam só o separador (`formatDecimalText`) e preço unitário de cupom mostra até 4 casas (`formatMoneyPrecise`). Campos de edição seguem aceitando vírgula.
+- **Login federado (ajuste)**: o redirecionamento do backend continua com o texto em português; `services/federatedAuth.ts` o mapeia para chaves do dicionário.
+- **Testes e2e existentes**: `playwright.config.ts` fixa `oraculum.language='en'` no `storageState` e os testes de integração gravam `en` na conta por `PUT /auth/me/language`; testes em `pt` sobrescrevem o `storageState`.
 - **Estilos**: `App.css` dá ao seletor alvos de 44 px; rótulos mais longos quebram linha a 360 px.
 
 ## Validação

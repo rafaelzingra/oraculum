@@ -83,3 +83,26 @@ test('dates and amounts follow the language format', () => {
   expect(formatDate('2026-03-25')).toBe('03/25/2026')
   expect(formatMoney(1234.5)).toBe('R$ 1,234.50')
 })
+
+for (const language of ['pt', 'en'] as const) {
+  test(`mobile 360 px in ${language}: no horizontal scroll and 44 px targets`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await signUp(page, language)
+    await page.goto('/')
+    await expect(nav(page, language === 'pt' ? 'Navegação principal' : 'Main navigation')).toBeVisible()
+    for (const hash of ['#family', '#dashboard', '#calendar', '#pantry', '#insights']) {
+      await page.goto(`/${hash}`)
+      await page.waitForTimeout(300)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), hash).toBe(true)
+    }
+    for (const option of ['PT', 'EN']) {
+      const box = await page.getByRole('button', { name: option, exact: true }).boundingBox()
+      expect(box?.width).toBeGreaterThanOrEqual(44)
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
+    for (const link of await nav(page, language === 'pt' ? 'Navegação principal' : 'Main navigation').getByRole('link').all()) {
+      const box = await link.boundingBox()
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
+  })
+}
