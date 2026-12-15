@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createBillReminder, updateBillReminder } from '../services/billReminders'
 import type { BillReminder } from '../types/calendar'
 import { Button, Field, Message } from './Visual'
+import { useI18n } from '../i18n/I18nContext'
 
 type Props = {
   /** Conta em edição; sem ela o formulário cria uma conta. */
@@ -15,17 +16,18 @@ type Props = {
 
 /** Formulário "+ Bill" e "Edit". Falhas mantêm o formulário aberto com os dados digitados. */
 export function BillReminderForm({ bill, initialDay, onSaved, onCancel, onMissing }: Props) {
+  const { t } = useI18n()
   const [name, setName] = useState(bill?.name ?? '')
   const [dueDay, setDueDay] = useState(String(bill?.dueDay ?? initialDay))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const title = bill ? 'Edit bill' : 'New bill'
+  const title = bill ? t('bill.edit') : t('bill.new')
 
   function validate(): string | null {
-    if (!name.trim()) return 'Enter a name.'
-    if (name.trim().length > 100) return 'The name can have up to 100 characters.'
+    if (!name.trim()) return t('bill.enter_name')
+    if (name.trim().length > 100) return t('bill.name_long')
     const day = Number(dueDay)
-    if (!dueDay.trim() || !Number.isInteger(day) || day < 1 || day > 31) return 'The due day must be from 1 to 31.'
+    if (!dueDay.trim() || !Number.isInteger(day) || day < 1 || day > 31) return t('bill.day_range')
     return null
   }
 
@@ -49,13 +51,13 @@ export function BillReminderForm({ bill, initialDay, onSaved, onCancel, onMissin
   return (
     <form className="panel calendar-form" onSubmit={(event) => void submit(event)} noValidate aria-label={title}>
       <h2>{title}</h2>
-      <Field label="Name" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
-      <Field label="Due day" type="number" inputMode="numeric" min={1} max={31} value={dueDay}
+      <Field label={t('bill.name')} value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+      <Field label={t('bill.due_day')} type="number" inputMode="numeric" min={1} max={31} value={dueDay}
         onChange={(event) => setDueDay(event.target.value)} />
       {error && <Message tone="error">{error}</Message>}
       <div className="calendar-form-actions">
-        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save bill'}</Button>
-        <Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={saving}>{saving ? t('bill.saving') : t('bill.save')}</Button>
+        <Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>{t('bill.cancel')}</Button>
       </div>
     </form>
   )

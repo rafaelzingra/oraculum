@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents, listSpecialDates } from '../services/calendar'
 import {
-  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthNames, specialByDay,
+  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthName, specialByDay,
 } from '../services/calendarDates'
 import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
 import { BillReminderForm } from './BillReminderForm'
@@ -10,8 +10,11 @@ import { BillReminderList } from './BillReminderList'
 import { CalendarEventForm } from './CalendarEventForm'
 import { CalendarEventItem } from './CalendarEventItem'
 import { Button, EmptyState, Message } from './Visual'
+import { useI18n } from '../i18n/I18nContext'
+import { getLanguage } from '../i18n/currentLanguage'
+import { translate, type TranslationKey } from '../i18n/translate'
 
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const weekdays: TranslationKey[] = ['weekday.sun', 'weekday.mon', 'weekday.tue', 'weekday.wed', 'weekday.thu', 'weekday.fri', 'weekday.sat']
 const GRID_DAYS = 42
 
 type Props = { onReconnect: () => void }
@@ -22,6 +25,7 @@ const sortBills = (bills: BillReminder[]) =>
 
 /** Mês e dia do calendário da família. Os eventos vêm do Google a cada mês exibido e não são guardados no app. */
 export function FamilyCalendar({ onReconnect }: Props) {
+  const { t, language } = useI18n()
   const today = dayKey(new Date())
   const [view, setView] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }))
   const [selected, setSelected] = useState(today)
@@ -52,7 +56,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
       inflight.current.delete(from)
       if (result.ok) setByMonth((current) => ({ ...current, [from]: keep(result.events) }))
       else if (result.reconnectRequired) onReconnect()
-      else setErrors((current) => ({ ...current, [from]: 'Could not load events. Try again.' }))
+      else setErrors((current) => ({ ...current, [from]: translate('calendar.events_failed') }))
     })
   }, [from, byMonth, errors, onReconnect])
 
@@ -60,12 +64,24 @@ export function FamilyCalendar({ onReconnect }: Props) {
   useEffect(() => {
     if (specialByMonth[from] || specialErrors[from] || specialInflight.current.has(from)) return
     specialInflight.current.add(from)
+    const requested = getLanguage()
     void listSpecialDates(from, addDays(from, GRID_DAYS)).then((result) => {
+      if (requested !== getLanguage()) return
       specialInflight.current.delete(from)
       if (result.ok) setSpecialByMonth((current) => ({ ...current, [from]: result.dates }))
       else setSpecialErrors((current) => ({ ...current, [from]: result.message }))
     })
   }, [from, specialByMonth, specialErrors])
+
+  // Troca de idioma: títulos de feriados e aniversários vêm do backend; descarta o cache e relê os meses visíveis (Q5).
+  const lastLanguage = useRef(language)
+  useEffect(() => {
+    if (lastLanguage.current === language) return
+    lastLanguage.current = language
+    specialInflight.current.clear()
+    setSpecialByMonth({})
+    setSpecialErrors({})
+  }, [language])
 
   // A lista de contas é lida uma vez ao abrir a tela (e de novo só em "Try again"); trocar de mês não a relê.
   useEffect(() => {
@@ -162,18 +178,18 @@ export function FamilyCalendar({ onReconnect }: Props) {
 
   return (
     <div className="calendar-layout">
-      <section className="panel calendar-month" aria-label="Month">
+      <section className="panel calendar-month" aria-label={t('calendar.month')}>
         <div className="calendar-toolbar">
-          <Button type="button" variant="secondary" aria-label="Previous month"
+          <Button type="button" variant="secondary" aria-label={t('calendar.previous_month')}
             onClick={() => showMonth(view.year, view.month - 1)}>&lt;</Button>
-          <h2 aria-live="polite">{monthNames[view.month]} {view.year}</h2>
-          <Button type="button" variant="secondary" aria-label="Next month"
+          <h2 aria-live="polite">{t('calendar.month_year', { month: monthName(view.month), year: view.year })}</h2>
+          <Button type="button" variant="secondary" aria-label={t('calendar.next_month')}
             onClick={() => showMonth(view.year, view.month + 1)}>&gt;</Button>
           <Button type="button" variant="secondary" className="calendar-today"
-            onClick={() => showMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, today)}>Today</Button>
+            onClick={() => showMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, today)}>{t('calendar.today')}</Button>
         </div>
-        <div className="calendar-grid" role="group" aria-label={`${monthNames[view.month]} ${view.year}`}>
-          {weekdays.map((name) => <span key={name} className="calendar-weekday">{name}</span>)}
+        <div className="calendar-grid" role="group" aria-label={t('calendar.month_year', { month: monthName(view.month), year: view.year })}>
+          {weekdays.map((name) => <span key={name} className="calendar-weekday">{t(name)}</span>)}
           {days.map((day) => {
             const count = byDay.get(day)?.length ?? 0
             const billCount = billDays.get(day)?.length ?? 0
@@ -186,7 +202,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
             if (day === today) classes.push('calendar-day--today')
             return (
               <button key={day} type="button" className={classes.join(' ')} aria-pressed={day === selected}
-                aria-label={`${dayLabel(day)}${count ? `, ${count} ${count === 1 ? 'event' : 'events'}` : ''}${billCount ? `, ${billCount} ${billCount === 1 ? 'bill' : 'bills'}` : ''}${birthdayCount ? `, ${birthdayCount} ${birthdayCount === 1 ? 'birthday' : 'birthdays'}` : ''}${holidayCount ? `, ${holidayCount} ${holidayCount === 1 ? 'holiday' : 'holidays'}` : ''}`}
+                aria-label={`${dayLabel(day)}${count ? `, ${count} ${t(count === 1 ? 'calendar.event_one' : 'calendar.event_other')}` : ''}${billCount ? `, ${billCount} ${t(billCount === 1 ? 'calendar.bill_one' : 'calendar.bill_other')}` : ''}${birthdayCount ? `, ${birthdayCount} ${t(birthdayCount === 1 ? 'calendar.birthday_one' : 'calendar.birthday_other')}` : ''}${holidayCount ? `, ${holidayCount} ${t(holidayCount === 1 ? 'calendar.holiday_one' : 'calendar.holiday_other')}` : ''}`}
                 onClick={() => setSelected(day)}>
                 <span>{Number(day.slice(8))}</span>
                 {(count > 0 || billCount > 0 || special.length > 0) && (
@@ -204,47 +220,47 @@ export function FamilyCalendar({ onReconnect }: Props) {
         {specialError && (
           <div className="calendar-error">
             <Message tone="error">{specialError}</Message>
-            <Button type="button" variant="secondary" onClick={retrySpecial}>Try again</Button>
+            <Button type="button" variant="secondary" onClick={retrySpecial}>{t('calendar.try_again')}</Button>
           </div>
         )}
-        {loading && <Message>Loading events...</Message>}
+        {loading && <Message>{t('calendar.loading_events')}</Message>}
         {error && (
           <div className="calendar-error">
             <Message tone="error">{error}</Message>
-            <Button type="button" variant="secondary" onClick={retry}>Try again</Button>
+            <Button type="button" variant="secondary" onClick={retry}>{t('calendar.try_again')}</Button>
           </div>
         )}
       </section>
-      <section className="panel calendar-day-panel" aria-label="Day">
+      <section className="panel calendar-day-panel" aria-label={t('calendar.day')}>
         <div className="calendar-day-heading">
           <h2>{dayLabel(selected)}</h2>
           <div className="calendar-day-actions">
-            <Button type="button" onClick={() => setForm({ kind: 'event' })} disabled={form !== null}>+ Event</Button>
+            <Button type="button" onClick={() => setForm({ kind: 'event' })} disabled={form !== null}>{t('calendar.add_event')}</Button>
             <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}
-              disabled={form !== null}>+ Bill</Button>
+              disabled={form !== null}>{t('calendar.add_bill')}</Button>
           </div>
         </div>
         {!loading && !error && dayEvents.length === 0 && dayBills.length === 0 && daySpecial.length === 0 && (
-          <EmptyState>No events on this day.</EmptyState>
+          <EmptyState>{t('calendar.empty_day')}</EmptyState>
         )}
         {(dayEvents.length > 0 || dayBills.length > 0 || daySpecial.length > 0) && (
           <ul className="calendar-events">
             {dayBirthdays.map((item, index) => (
               <li key={`birthday-${index}-${item.title}`} className="calendar-event calendar-birthday">
                 <strong>{item.title}</strong>
-                <span>All day</span>
+                <span>{t('calendar.all_day')}</span>
               </li>
             ))}
             {dayHolidays.map((item, index) => (
               <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday">
                 <strong>{item.title}</strong>
-                <span>All day</span>
+                <span>{t('calendar.all_day')}</span>
               </li>
             ))}
             {dayBills.map((bill) => (
               <li key={`bill-${bill.id}`} className="calendar-event calendar-bill">
                 <strong>{bill.name}</strong>
-                <span>Bill</span>
+                <span>{t('calendar.bill_label')}</span>
               </li>
             ))}
             {dayEvents.map((event) => (

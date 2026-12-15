@@ -22,7 +22,7 @@
 
 - [x] T005 [US1] **Login, layout e Família**: `App.tsx`, `Layouts.tsx`, `FamilyPage`, `FamilyAccess`, `InvitationScreen`, serviços `auth`, `family`, `member`, `invitation`, `federatedAuth`.
 - [x] T006 [US1] **Catálogo e Compras**: `ProductCatalog`, `CategorySelect`, categorias da 019, `PurchaseList`, `PurchaseRegistration`, `PurchaseFormFields`, `ReceiptImport`, `ShoppingList`, `ShoppingMenu`, `ProductPhotoDialog`, `ProductCard`, `ProductActions` (grade da 042: "Close" e os `aria-label` com nome, como `Actions for ${name}`, usam `t` com parâmetro), `StorePage` e serviços relacionados; valores com `formatMoney`.
-- [ ] T007 [US1] **Calendário e contas**: `FamilyCalendar`, `CalendarEventForm`, `CalendarEventItem`, `BillReminder*`, `calendarDates`; relê feriados e aniversários na troca (Q5).
+- [x] T007 [US1] **Calendário e contas**: `FamilyCalendar`, `CalendarEventForm`, `CalendarEventItem`, `BillReminder*`, `calendarDates`; relê feriados e aniversários na troca (Q5).
 - [ ] T008 [US1] **Painel, Despensa, Receitas, Insights**: `DashboardPage`, `PantryPage`, `RecipesPage`, `InsightsPage` e serviços; datas e números por idioma. Textos de receita do catálogo ficam como estão.
 
 ## Phase 4: Fechamento

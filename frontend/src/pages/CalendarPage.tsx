@@ -3,6 +3,8 @@ import { disconnectCalendar, getCalendarStatus, getConnectUrl } from '../service
 import type { CalendarStatus } from '../types/calendar'
 import { Button, Message, Panel, type MessageTone } from '../components/Visual'
 import { FamilyCalendar } from '../components/FamilyCalendar'
+import { useI18n } from '../i18n/I18nContext'
+import { translate } from '../i18n/translate'
 
 type Notice = { tone: MessageTone; text: string }
 
@@ -17,11 +19,12 @@ function takeCallbackNotice(): Notice | null {
   const query = params.toString()
   window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
   return failed
-    ? { tone: 'error', text: 'Could not connect Google Calendar. Try again.' }
-    : { tone: 'success', text: 'Google Calendar connected.' }
+    ? { tone: 'error', text: translate('calendar.callback_failed') }
+    : { tone: 'success', text: translate('calendar.connected') }
 }
 
 export function CalendarPage() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<CalendarStatus | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -69,62 +72,57 @@ export function CalendarPage() {
     setBusy(false)
     if (result.ok) {
       setStatus({ connected: false, reconnectRequired: false, notShared: [] })
-      setNotice({ tone: 'success', text: 'Google Calendar disconnected.' })
-    } else setNotice({ tone: 'error', text: result.message ?? 'Could not disconnect. Try again.' })
+      setNotice({ tone: 'success', text: t('calendar.disconnected') })
+    } else setNotice({ tone: 'error', text: result.message ?? t('calendar.disconnect_failed') })
   }
 
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>Calendar</h1>
-          <p className="subtitle">Your family's shared Google Calendar.</p>
+          <h1>{t('calendar.title')}</h1>
+          <p className="subtitle">{t('calendar.subtitle')}</p>
         </div>
       </div>
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}
-      {!status && !loadError && <Message>Loading calendar...</Message>}
+      {!status && !loadError && <Message>{t('calendar.loading')}</Message>}
       {loadError && (
         <div className="calendar-error">
           <Message tone="error">{loadError}</Message>
           <Button type="button" variant="secondary" onClick={() => { setLoadError(null); setAttempt((n) => n + 1) }}>
-            Try again
+            {t('calendar.try_again')}
           </Button>
         </div>
       )}
       {status && !status.connected && (
         <Panel>
-          <h2>Connect Google Calendar</h2>
-          <p className="subtitle">
-            Create a calendar for your family in your Google account and share it with everyone here.
-            Events stay in Google; Oraculum only reads and adds them.
-          </p>
-          <Button type="button" disabled={busy} onClick={() => void connect()}>Connect Google Calendar</Button>
+          <h2>{t('calendar.connect_title')}</h2>
+          <p className="subtitle">{t('calendar.connect_hint')}</p>
+          <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.connect')}</Button>
         </Panel>
       )}
       {status?.connected && status.reconnectRequired && (
         <Panel>
-          <Message tone="warning">Reconnect Google Calendar to see and add events.</Message>
-          <Button type="button" disabled={busy} onClick={() => void connect()}>Reconnect</Button>
+          <Message tone="warning">{t('calendar.reconnect_notice')}</Message>
+          <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
         </Panel>
       )}
       {status?.connected && !status.reconnectRequired && <FamilyCalendar onReconnect={markReconnect} />}
       {status?.connected && (
         <Panel className="calendar-connection">
-          <h2>Connection</h2>
-          {status.calendarName && <p>Calendar: <strong>{status.calendarName}</strong></p>}
-          {status.connectedByEmail && <p>Connected by {status.connectedByEmail}</p>}
+          <h2>{t('calendar.connection')}</h2>
+          {status.calendarName && <p>{t('calendar.calendar_name')} <strong>{status.calendarName}</strong></p>}
+          {status.connectedByEmail && <p>{t('calendar.connected_by', { email: status.connectedByEmail })}</p>}
           {status.notShared.length > 0 && (
-            <Message tone="warning">Not shared yet: {status.notShared.join(', ')}</Message>
+            <Message tone="warning">{t('calendar.not_shared', { names: status.notShared.join(', ') })}</Message>
           )}
           {!status.reconnectRequired && status.sharePermissionMissing && (
             <div className="calendar-error">
-              <Message tone="warning">
-                Google did not allow sharing. Reconnect and allow Oraculum to manage sharing of this calendar.
-              </Message>
-              <Button type="button" disabled={busy} onClick={() => void connect()}>Reconnect</Button>
+              <Message tone="warning">{t('calendar.share_denied')}</Message>
+              <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
             </div>
           )}
-          <Button type="button" variant="danger" disabled={busy} onClick={() => void disconnect()}>Disconnect</Button>
+          <Button type="button" variant="danger" disabled={busy} onClick={() => void disconnect()}>{t('calendar.disconnect')}</Button>
         </Panel>
       )}
     </>

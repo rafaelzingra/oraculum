@@ -1,3 +1,4 @@
+import { translate } from '../i18n/translate'
 import type { CalendarEvent, CalendarStatus, NewCalendarEvent, SpecialDate } from '../types/calendar'
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -25,7 +26,7 @@ async function errorCode(response: Response): Promise<string | null> {
   }
 }
 
-const signIn = { ok: false, message: 'Please sign in again.' } as const
+const signIn = { get ok() { return false as const }, get message() { return translate('calendar.svc_signin') } }
 
 export type StatusResult = { ok: true; status: CalendarStatus } | { ok: false; message: string }
 
@@ -33,23 +34,23 @@ export async function getCalendarStatus(): Promise<StatusResult> {
   try {
     const response = await fetch('/families/me/calendar')
     if (response.status === 401 || response.status === 403) return signIn
-    if (!response.ok) return { ok: false, message: 'Could not load the calendar.' }
+    if (!response.ok) return { ok: false, message: translate('calendar.svc_load_failed') }
     const value: unknown = await response.json()
-    return isStatus(value) ? { ok: true, status: value } : { ok: false, message: 'Invalid calendar response.' }
+    return isStatus(value) ? { ok: true, status: value } : { ok: false, message: translate('calendar.svc_invalid') }
   } catch {
-    return { ok: false, message: 'Could not load the calendar.' }
+    return { ok: false, message: translate('calendar.svc_load_failed') }
   }
 }
 
 export type ConnectResult = { ok: true; url: string } | { ok: false; message: string }
 
 export async function getConnectUrl(): Promise<ConnectResult> {
-  const failure = { ok: false, message: 'Could not connect Google Calendar. Try again.' } as const
+  const failure = { ok: false, message: translate('calendar.callback_failed') } as const
   try {
     const response = await fetch('/families/me/calendar/connect')
     if (response.status === 401 || response.status === 403) return signIn
     if (response.status === 503 && await errorCode(response) === 'CALENDAR_NOT_CONFIGURED') {
-      return { ok: false, message: 'Google Calendar is not set up yet. Ask the app admin.' }
+      return { ok: false, message: translate('calendar.svc_not_configured') }
     }
     if (!response.ok) return failure
     const value: unknown = await response.json()
@@ -70,7 +71,7 @@ export async function disconnectCalendar(): Promise<{ ok: boolean; message?: str
   } catch {
     // Cai na falha genérica abaixo.
   }
-  return { ok: false, message: 'Could not disconnect. Try again.' }
+  return { ok: false, message: translate('calendar.disconnect_failed') }
 }
 
 export type EventsResult =
@@ -78,12 +79,12 @@ export type EventsResult =
   | { ok: false; message: string; reconnectRequired?: boolean; notConnected?: boolean }
 
 export async function listCalendarEvents(from: string, to: string): Promise<EventsResult> {
-  const failure = { ok: false, message: 'Could not load events. Try again.' } as const
+  const failure = { ok: false, message: translate('calendar.events_failed') } as const
   try {
     const response = await fetch(`/families/me/calendar/events?from=${from}&to=${to}`)
     if (response.status === 401 || response.status === 403) return signIn
-    if (response.status === 409) return { ok: false, message: 'Reconnect Google Calendar.', reconnectRequired: true }
-    if (response.status === 404) return { ok: false, message: 'Google Calendar is not connected.', notConnected: true }
+    if (response.status === 409) return { ok: false, message: translate('calendar.svc_reconnect'), reconnectRequired: true }
+    if (response.status === 404) return { ok: false, message: translate('calendar.svc_not_connected'), notConnected: true }
     if (!response.ok) return failure
     const value: unknown = await response.json()
     if (Array.isArray(value) && value.every(isEvent)) return { ok: true, events: value }
@@ -102,7 +103,7 @@ export type SpecialDatesResult = { ok: true; dates: SpecialDate[] } | { ok: fals
 
 /** Aniversários e feriados de [from, to): não depende da conexão com o Google. */
 export async function listSpecialDates(from: string, to: string): Promise<SpecialDatesResult> {
-  const failure = { ok: false, message: 'Could not load birthdays and holidays.' } as const
+  const failure = { ok: false, message: translate('calendar.svc_special_failed') } as const
   try {
     const response = await fetch(`/families/me/calendar/special-dates?from=${from}&to=${to}`)
     if (!response.ok) return failure
@@ -119,7 +120,7 @@ export type CreateResult =
   | { ok: false; message: string; reconnectRequired?: boolean }
 
 export async function createCalendarEvent(event: NewCalendarEvent): Promise<CreateResult> {
-  const failure = { ok: false, message: 'Could not save the event. Try again.' } as const
+  const failure = { ok: false, message: translate('calendar.svc_save_failed') } as const
   try {
     const response = await fetch('/families/me/calendar/events', {
       method: 'POST',
@@ -127,8 +128,8 @@ export async function createCalendarEvent(event: NewCalendarEvent): Promise<Crea
       body: JSON.stringify(event),
     })
     if (response.status === 401 || response.status === 403) return signIn
-    if (response.status === 409) return { ok: false, message: 'Reconnect Google Calendar.', reconnectRequired: true }
-    if (response.status === 400) return { ok: false, message: 'Check the event data and try again.' }
+    if (response.status === 409) return { ok: false, message: translate('calendar.svc_reconnect'), reconnectRequired: true }
+    if (response.status === 400) return { ok: false, message: translate('calendar.svc_check_event') }
     if (!response.ok) return failure
     const value: unknown = await response.json()
     if (isEvent(value)) return { ok: true, event: value }
@@ -145,9 +146,9 @@ export async function deleteCalendarEvent(id: string): Promise<DeleteResult> {
     const response = await fetch(`/families/me/calendar/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
     if (response.ok) return { ok: true }
     if (response.status === 401 || response.status === 403) return signIn
-    if (response.status === 409) return { ok: false, message: 'Reconnect Google Calendar.', reconnectRequired: true }
+    if (response.status === 409) return { ok: false, message: translate('calendar.svc_reconnect'), reconnectRequired: true }
   } catch {
     // Cai na falha genérica abaixo.
   }
-  return { ok: false, message: 'Could not delete the event. Try again.' }
+  return { ok: false, message: translate('calendar.svc_delete_failed') }
 }
