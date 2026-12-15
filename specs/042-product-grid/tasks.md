@@ -10,7 +10,7 @@
 
 ## Phase 1: Componentes (US1)
 
-- [ ] T001 [US1] **`ProductCard`, `ProductActions`, `ProductThumb` grande e CSS `product-grid`** ([Solutions, Componentes e Grade](solutions.md#componentes-frontendsrccomponents)). Remover o CSS que ficar sem uso.
+- [x] T001 [US1] **`ProductCard`, `ProductActions`, `ProductThumb` grande e CSS `product-grid`** ([Solutions, Componentes e Grade](solutions.md#componentes-frontendsrccomponents)). Remover o CSS que ficar sem uso.
 
 ## Phase 2: Telas (US1, US2)
 
