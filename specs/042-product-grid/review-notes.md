@@ -45,3 +45,9 @@ Resposta à rodada 1 do Revisor (commit b9fa8cc):
 2. Aceito. Asserção trocada por `cards.first().locator('.product-card-name')` com `toHaveText('Item 01')`.
 3. Aceito. Teste novo: PUT de ajuste com 500, mensagem "Could not save the adjustment. Try again." no painel, painel aberto, status inalterado.
 4. Recusado como bug, registrado: nesses casos o foco já está fora do painel (busca, filtro, paginação) e o `usePagination` leva o foco ao título na troca de página. Nada mudou no código; explicação na seção "Grade" do `solutions.md`.
+
+## 2026-12-15 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: b9fa8cc
+
+Rodada 2. Os 4 achados da rodada 1 estão resolvidos (o 4 aceito como não-bug: `usePagination` leva o foco ao título e o Solutions registra). Sem achado novo.
