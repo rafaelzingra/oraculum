@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { goToShoppingTile, openMarkets, openShopping, withSummary } from './helpers'
+import { goToShoppingTile, openMarkets, openShopping, withSummary, openProductCard } from './helpers'
 
 const milk = { id: '00000000-0000-4000-8000-000000000021', name: 'Milk', category: 'other', unit: 'litro' }
 const rice = { id: '00000000-0000-4000-8000-000000000022', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' }
@@ -45,20 +45,21 @@ async function setup(page: Page, options: Options = {}) {
   return state
 }
 
-const productItem = (page: Page, name: string) => page.locator('#products').getByRole('listitem').filter({ hasText: name })
+const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
 test.describe('US1 — fix a product', () => {
   test('edits name, category and unit, and cancel keeps the product', async ({ page }) => {
     const state = await setup(page)
     await openShopping(page, 'Products')
+    await openProductCard(page, 'Milk, Other, litro')
     await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
     await expect(page.getByLabel('Edit product name')).toHaveValue('Milk')
     await expect(page.getByLabel('Edit product category')).toHaveValue('other')
     await expect(page.getByLabel('Edit product unit')).toHaveValue('litro')
     await page.getByLabel('Edit product name').fill('Changed')
     await page.getByRole('button', { name: 'Cancel product changes' }).click()
-    await expect(productItem(page, 'Milk')).toContainText('Other — litro')
+    await expect(panel(page)).toContainText('Other — litro')
     expect(state.productPuts).toHaveLength(0)
 
     await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
@@ -68,7 +69,7 @@ test.describe('US1 — fix a product', () => {
     expect(await noHorizontalScroll(page)).toBe(true)
     await page.getByRole('button', { name: 'Save product changes' }).click()
     await expect(page.getByText('Product updated.')).toBeVisible()
-    await expect(productItem(page, 'Whole milk')).toContainText('Dairy, Eggs & Deli — mililitro')
+    await expect(panel(page)).toContainText('Dairy, Eggs & Deli — mililitro')
     expect(state.productPuts).toEqual([{ name: 'Whole milk', category: 'dairy_eggs_deli', unit: 'mililitro' }])
     await goToShoppingTile(page, 'Shopping list')
     await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Whole milk' })).toHaveCount(1)

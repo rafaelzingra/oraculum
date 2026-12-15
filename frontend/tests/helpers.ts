@@ -39,6 +39,13 @@ export async function goToShoppingTile(page: Page, tile: ShoppingTile) {
   }).toPass()
 }
 
+/** Abre o painel de ações de um cartão da grade (Feature 042); se já estiver aberto, não faz nada. */
+export async function openProductCard(page: Page, label: string | RegExp) {
+  const card = page.getByRole('button', { name: label, exact: typeof label === 'string' })
+  if (await card.getAttribute('aria-expanded') !== 'true') await card.click()
+  await expect(page.getByRole('dialog', { name: /^Actions for / })).toBeVisible()
+}
+
 export async function openPantry(page: Page) {
   await openSection(page, 'Pantry')
 }

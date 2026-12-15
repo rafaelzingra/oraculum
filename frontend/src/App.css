@@ -250,19 +250,13 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .pantry-filters { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pantry-filters .button { min-height: 44px; }
 .pantry-showing { margin: 0; color: var(--color-muted); font-size: .875rem; }
-.pantry-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
-.pantry-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.pantry-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem; }
 .pantry-status { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 700; }
 .pantry-status::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: currentcolor; }
 .pantry-status--in_stock { color: var(--color-success-ink); }
 .pantry-status--running_low { color: var(--color-warning-ink); }
 .pantry-status--out_of_stock { color: var(--color-error-ink); }
-.pantry-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.pantry-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .5rem; }
 .pantry-actions .button { min-height: 44px; }
-.pantry-menu { display: none; }
-.pantry-menu--open { display: grid; }
-.pantry-menu .button { min-height: 44px; justify-self: stretch; }
 .pantry-removed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow-wrap: anywhere; }
 .pantry-removed .button { min-height: 44px; min-width: 44px; }
 
@@ -364,7 +358,7 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .product-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; background: var(--color-primary-soft); }
 .product-thumb--icon { display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; line-height: 1; }
 .has-thumb { position: relative; }
-.list-item.has-thumb, .pantry-card.has-thumb { padding-left: calc(.8rem + 40px + .7rem); }
+.list-item.has-thumb { padding-left: calc(.8rem + 40px + .7rem); }
 .has-thumb > .product-thumb { position: absolute; left: .8rem; top: .8rem; }
 .receipt-line > .product-thumb { justify-self: start; }
 .photo-credit { margin: .5rem 0 0; color: var(--color-muted); font-size: .8rem; }
@@ -383,3 +377,17 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .pagination-total { margin: 0; color: var(--color-muted, inherit); }
 
 .completed-toggle { width: 100%; justify-content: space-between; min-height: 44px; }
+
+/* Feature 042: grade de produtos (catálogo e despensa) com painel de ações. */
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .75rem; list-style: none; margin: 0; padding: 0; }
+.product-grid > li { min-width: 0; margin: 0; padding: 0; }
+.product-card { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; align-content: stretch; gap: .3rem; width: 100%; min-width: 0; min-height: 44px; aspect-ratio: 1; padding: .4rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; text-align: center; cursor: pointer; overflow: hidden; }
+.product-card[aria-expanded='true'] { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-soft); }
+.product-card .product-thumb--large { width: 100%; height: 100%; min-height: 0; }
+.product-thumb--large.product-thumb--icon { font-size: 2.5rem; }
+.product-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; min-width: 0; overflow: hidden; overflow-wrap: anywhere; font-size: .85rem; font-weight: 700; line-height: 1.2; }
+.product-actions { display: grid; gap: .6rem; width: 100%; box-sizing: border-box; padding: .8rem; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-background); overflow-wrap: anywhere; }
+.product-actions h3 { margin: 0; }
+.product-actions .form { width: 100%; }
+.product-actions .button, .product-actions .item-actions button { min-height: 44px; }
+.product-actions .photo-dialog { padding: 0; border: 0; }

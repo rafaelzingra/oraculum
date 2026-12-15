@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openPantry } from './helpers'
+import { openPantry, openProductCard } from './helpers'
 
 type Item = {
   productId: string; name: string; category: string; unit: string
@@ -46,6 +46,7 @@ async function setup(page: Page, items: Item[], options: Options = {}): Promise<
   return state
 }
 
+const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
 const card = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name })
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
@@ -56,8 +57,9 @@ test.describe('estimated pantry list', () => {
     await expect(page.getByText('Estimated from your purchases. It can be wrong.')).toBeVisible()
     await expect(page.getByRole('listitem')).toHaveCount(3)
     await expect(card(page, 'Rice')).toContainText('In stock')
-    await expect(card(page, 'Rice')).toContainText('Pantry Staples — quilograma')
-    await expect(card(page, 'Rice')).toContainText('Last purchase 01/12/2026')
+    await openProductCard(page, /^Rice, /)
+    await expect(panel(page)).toContainText('Pantry Staples — quilograma')
+    await expect(panel(page)).toContainText('Last purchase 01/12/2026')
     await expect(card(page, 'Beans')).toContainText('Running low')
     await expect(card(page, 'Coffee')).toContainText('Out of stock')
     await expect(page.getByText('Adjusted manually')).toHaveCount(0)
@@ -68,11 +70,13 @@ test.describe('estimated pantry list', () => {
 test.describe('manual adjustment', () => {
   test('"Ran out" marks the product as out of stock with one tap', async ({ page }) => {
     const state = await setup(page, [rice, beans])
-    await card(page, 'Rice').getByRole('button', { name: 'Ran out' }).click()
+    await openProductCard(page, /^Rice, /)
+    await panel(page).getByRole('button', { name: 'Ran out' }).click()
     await expect(card(page, 'Rice')).toContainText('Out of stock')
-    await expect(card(page, 'Rice')).toContainText('Adjusted manually')
+    await expect(panel(page)).toContainText('Adjusted manually')
     await expect(card(page, 'Beans')).toContainText('Running low')
-    await expect(card(page, 'Beans')).not.toContainText('Adjusted manually')
+    await openProductCard(page, /^Beans, /)
+    await expect(panel(page)).not.toContainText('Adjusted manually')
     expect(state.puts).toEqual([{ id: rice.productId, body: { action: 'ran_out' } }])
   })
 })
