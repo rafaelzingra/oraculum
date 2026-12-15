@@ -4,6 +4,8 @@
 
 **Inputs**: [spec.md](spec.md), [grill.md](grill.md) e [solutions.md](solutions.md).
 
+> **Provedor trocado para o Pixabay (2026-12-15).** O Pexels parou de emitir chaves. Onde este plano diz Pexels, vale o Pixabay; o teto passou a 90 buscas por minuto, com cache de 24 h por termo, e a miniatura escolhida é baixada e guardada (V12). O contrato atual está no [Solutions](solutions.md) e na seção "Mudança de provedor" da [Spec](spec.md).
+
 ## Summary
 
 Miniatura por produto (foto do Pexels ou ícone da categoria), buscada em lotes pequenos fora da criação, com troca e remoção pela pessoa. Detalhes e contrato no [Solutions](solutions.md).

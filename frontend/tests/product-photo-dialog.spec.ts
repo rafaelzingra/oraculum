@@ -3,14 +3,15 @@ import { openShopping, openProductCard } from './helpers'
 
 // Feature 041, US2: diálogo "Photo" do catálogo (trocar, usar o ícone, remover e erro), com mocks e celular.
 
-const photo = 'https://images.pexels.com/photos/1/rice.jpeg?w=130'
-const other = 'https://images.pexels.com/photos/2/rice.jpeg?w=130'
+const photo = '/families/me/products/00000000-0000-4000-8000-000000000011/photo/image?v=1'
+const other = 'https://cdn.pixabay.com/photo/2/rice_150.jpg'
+const stored = '/families/me/products/00000000-0000-4000-8000-000000000011/photo/image?v=2'
 const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'pantry_staples', unit: 'unidade',
-  photoUrl: photo, photoPending: false, photographer: 'Ann', photographerUrl: 'https://www.pexels.com/@ann' }
+  photoUrl: photo, photoPending: false, photographer: 'Ann', photographerUrl: 'https://pixabay.com/users/ann-1/' }
 const options = [
-  { pexelsId: '2', url: other, photographer: 'Bob', photographerUrl: 'https://www.pexels.com/@bob', pexelsUrl: 'https://www.pexels.com/photo/2/' },
-  { pexelsId: '3', url: 'https://images.pexels.com/photos/3/rice.jpeg?w=130', photographer: 'Cy',
-    photographerUrl: 'https://www.pexels.com/@cy', pexelsUrl: 'https://www.pexels.com/photo/3/' },
+  { sourceId: '2', url: other, photographer: 'Bob', photographerUrl: 'https://pixabay.com/users/bob-1/', sourceUrl: 'https://pixabay.com/photos/2/' },
+  { sourceId: '3', url: 'https://cdn.pixabay.com/photo/3/rice_150.jpg', photographer: 'Cy',
+    photographerUrl: 'https://pixabay.com/users/cy-1/', sourceUrl: 'https://pixabay.com/photos/3/' },
 ]
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
 
@@ -28,7 +29,7 @@ async function setup(page: Page, optionsStatus = 200) {
   await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [rice] }))
-  await page.route('https://images.pexels.com/**', (r) => r.fulfill({ contentType: 'image/png', body: png }))
+  await page.route(/\/photo\/image|cdn\.pixabay\.com/, (r) => r.fulfill({ contentType: 'image/png', body: png }))
   await page.route('**/families/me/products/*/photo-options', (r) => {
     calls.optionGets++
     return optionsStatus === 200 ? r.fulfill({ json: options })
@@ -38,7 +39,7 @@ async function setup(page: Page, optionsStatus = 200) {
     if (r.request().method() === 'PUT') {
       const body = r.request().postDataJSON() as { url: string; photographer: string; photographerUrl: string }
       calls.puts.push(body)
-      return r.fulfill({ json: { photoUrl: body.url, photographer: body.photographer, photographerUrl: body.photographerUrl } })
+      return r.fulfill({ json: { photoUrl: stored, photographer: body.photographer, photographerUrl: body.photographerUrl } })
     }
     calls.deletes++
     return r.fulfill({ status: 204 })
@@ -59,15 +60,16 @@ test.describe('photo dialog', () => {
     const dialog = page.getByRole('dialog', { name: 'Photo for Rice' })
     await expect(dialog.getByRole('button', { name: 'Use photo by Bob' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Use icon' })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'Pixabay' })).toHaveAttribute('href', 'https://pixabay.com')
     for (const button of await dialog.getByRole('button').all()) {
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
     expect(await noHorizontalScroll(page)).toBe(true)
     await dialog.getByRole('button', { name: 'Use photo by Bob' }).click()
     await expect(dialog).toHaveCount(0)
-    expect(calls.puts).toEqual([{ url: other, photographer: 'Bob', photographerUrl: 'https://www.pexels.com/@bob',
-      pexelsUrl: 'https://www.pexels.com/photo/2/' }])
-    await expect(page.locator('#products img.product-thumb')).toHaveAttribute('src', other)
+    expect(calls.puts).toEqual([{ url: other, photographer: 'Bob', photographerUrl: 'https://pixabay.com/users/bob-1/',
+      sourceUrl: 'https://pixabay.com/photos/2/' }])
+    await expect(page.locator('#products img.product-thumb')).toHaveAttribute('src', stored)
   })
 
   test('"Use icon" and "Remove photo" remove the photo and show the category icon', async ({ page }) => {

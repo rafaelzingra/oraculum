@@ -17,6 +17,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ProductPhotoRepository {
     public record Claimed(UUID productId, String name) {}
 
+    /** Miniatura guardada (Pixabay proíbe hotlink permanente). */
+    public record StoredImage(byte[] bytes, String contentType) {}
+
     private static final long QUOTA_LOCK = 41_041L;
 
     private final JdbcTemplate jdbc;
@@ -57,8 +60,8 @@ public class ProductPhotoRepository {
     }
 
     /**
-     * Reserva atômica de uma chamada ao Pexels: sob um lock consultivo da transação, conta a última hora e só grava a
-     * tentativa se ainda há cota. Devolve se reservou; só então o Pexels pode ser chamado (cota da chave inteira).
+     * Reserva atômica de uma chamada ao Pixabay: sob um lock consultivo da transação, conta a janela e só grava a
+     * tentativa se ainda há cota. Devolve se reservou; só então o Pixabay pode ser chamado (cota da chave inteira).
      */
     public boolean tryRecordAttempt(UUID productId, Instant now, Instant since, int limit) {
         return Boolean.TRUE.equals(transaction.execute(status -> {
@@ -76,12 +79,18 @@ public class ProductPhotoRepository {
                 UUID.randomUUID(), productId, at(now));
     }
 
+    /** Rota do backend que serve a miniatura; o {@code v} muda a cada foto nova para o navegador não usar a antiga. */
+    static String localUrl(UUID productId) {
+        return "/families/me/products/" + productId + "/photo/image?v=" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
     /** Só resolve linha ainda pendente: uma escolha ou remoção do usuário no meio do lote não é sobrescrita. */
-    public boolean found(UUID familyId, UUID productId, PhotoSearchClient.Photo photo) {
+    public boolean found(UUID familyId, UUID productId, PhotoSearchClient.Photo photo, PhotoSearchClient.Image image) {
         return jdbc.update("UPDATE product_photo SET status = 'FOUND', photo_url = ?, photographer = ?,"
-                        + " photographer_url = ?, pexels_url = ?, claimed_until = NULL"
+                        + " photographer_url = ?, source_url = ?, image = ?, image_type = ?, claimed_until = NULL"
                         + " WHERE family_id = ? AND product_id = ? AND status = 'PENDING'",
-                photo.url(), photo.photographer(), photo.photographerUrl(), photo.pexelsUrl(), familyId, productId) == 1;
+                localUrl(productId), photo.photographer(), photo.photographerUrl(), photo.sourceUrl(), image.bytes(),
+                image.contentType(), familyId, productId) == 1;
     }
 
     public boolean notFound(UUID familyId, UUID productId) {
@@ -89,7 +98,7 @@ public class ProductPhotoRepository {
                 + " WHERE family_id = ? AND product_id = ? AND status = 'PENDING'", familyId, productId) == 1;
     }
 
-    /** Erro do Pexels: continua pendente, com espera antes de nova tentativa. */
+    /** Erro do Pixabay: continua pendente, com espera antes de nova tentativa. */
     public void defer(UUID familyId, UUID productId, Instant until) {
         jdbc.update("UPDATE product_photo SET claimed_until = ? WHERE family_id = ? AND product_id = ?"
                 + " AND status = 'PENDING'", at(until), familyId, productId);
@@ -106,20 +115,44 @@ public class ProductPhotoRepository {
                 familyId, productId).stream().findFirst();
     }
 
-    public void choose(UUID familyId, UUID productId, String url, String photographer, String photographerUrl,
-                       String pexelsUrl) {
+    /** Devolve a URL local da miniatura gravada. */
+    public String choose(UUID familyId, UUID productId, String photographer, String photographerUrl, String sourceUrl,
+                         PhotoSearchClient.Image image) {
+        String url = localUrl(productId);
         jdbc.update("INSERT INTO product_photo (product_id, family_id, status, photo_url, photographer,"
-                + " photographer_url, pexels_url, chosen_by_user) VALUES (?, ?, 'FOUND', ?, ?, ?, ?, TRUE)"
+                + " photographer_url, source_url, image, image_type, chosen_by_user)"
+                + " VALUES (?, ?, 'FOUND', ?, ?, ?, ?, ?, ?, TRUE)"
                 + " ON CONFLICT (product_id) DO UPDATE SET status = 'FOUND', photo_url = EXCLUDED.photo_url,"
                 + " photographer = EXCLUDED.photographer, photographer_url = EXCLUDED.photographer_url,"
-                + " pexels_url = EXCLUDED.pexels_url, chosen_by_user = TRUE, claimed_until = NULL",
-                productId, familyId, url, photographer, photographerUrl, pexelsUrl);
+                + " source_url = EXCLUDED.source_url, image = EXCLUDED.image, image_type = EXCLUDED.image_type,"
+                + " chosen_by_user = TRUE, claimed_until = NULL",
+                productId, familyId, url, photographer, photographerUrl, sourceUrl, image.bytes(), image.contentType());
+        return url;
+    }
+
+    public Optional<StoredImage> image(UUID familyId, UUID productId) {
+        return jdbc.query("SELECT image, image_type FROM product_photo WHERE family_id = ? AND product_id = ?"
+                        + " AND status = 'FOUND' AND image IS NOT NULL",
+                (rs, n) -> new StoredImage(rs.getBytes("image"), rs.getString("image_type")), familyId, productId)
+                .stream().findFirst();
+    }
+
+    /** Resultado guardado da busca pelo termo, se feito depois de {@code since} (cache de 24 h do Pixabay). */
+    public Optional<String> cachedSearch(String query, Instant since) {
+        return jdbc.query("SELECT photos FROM photo_search_cache WHERE query = ? AND fetched_at > ?",
+                (rs, n) -> rs.getString("photos"), query, at(since)).stream().findFirst();
+    }
+
+    public void cacheSearch(String query, String photosJson, Instant now) {
+        jdbc.update("INSERT INTO photo_search_cache (query, photos, fetched_at) VALUES (?, ?, ?)"
+                + " ON CONFLICT (query) DO UPDATE SET photos = EXCLUDED.photos, fetched_at = EXCLUDED.fetched_at",
+                query, photosJson, at(now));
     }
 
     public void remove(UUID familyId, UUID productId) {
         jdbc.update("INSERT INTO product_photo (product_id, family_id, status) VALUES (?, ?, 'REMOVED')"
                 + " ON CONFLICT (product_id) DO UPDATE SET status = 'REMOVED', photo_url = NULL, photographer = NULL,"
-                + " photographer_url = NULL, pexels_url = NULL, chosen_by_user = FALSE, claimed_until = NULL",
+                + " photographer_url = NULL, source_url = NULL, image = NULL, image_type = NULL, chosen_by_user = FALSE, claimed_until = NULL",
                 productId, familyId);
     }
 }
