@@ -111,8 +111,12 @@ abstract class ProductPhotoIntegrationSupport {
 
     /** Cria o produto pela API, como a tela faz. */
     UUID product(UUID who, String name) throws Exception {
+        return product(who, name, "other");
+    }
+
+    UUID product(UUID who, String name, String category) throws Exception {
         String body = mockMvc.perform(as(who, post("/families/me/products")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"category\":\"other\",\"unit\":\"unidade\"}"))
+                        .content("{\"name\":\"" + name + "\",\"category\":\"" + category + "\",\"unit\":\"unidade\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode node = json.readTree(body);
         return UUID.fromString(node.get("id").asText());

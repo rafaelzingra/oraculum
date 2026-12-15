@@ -32,7 +32,7 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
 
     @Test
     void perMinuteLimitComesFromTheConfiguredProperty() {
-        assertEquals(90, ReflectionTestUtils.getField(service, "perMinuteLimit"));
+        assertEquals(45, ReflectionTestUtils.getField(service, "perMinuteLimit"));
     }
 
     @Test
@@ -118,6 +118,21 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
         clock.advance(Duration.ofHours(24).plusSeconds(1));
         assertEquals(3, service.options(user, mine).size());
         assertEquals(3, fake.queries.size());
+    }
+
+    @Test
+    void foodCategoriesSearchWithTheFoodFilterAndKeepASeparateCache() throws Exception {
+        UUID apple = product(user, "Apple", "produce");
+        UUID theirs = product(otherUser, "Apple");
+        ProductPhotoService service = service(150);
+
+        assertEquals(1, service.sync(user).processed());
+        assertEquals(1, service.sync(otherUser).processed());
+
+        assertEquals(List.of("Apple"), fake.foodQueries);
+        assertEquals(List.of("Apple", "Apple"), fake.queries);
+        assertEquals("FOUND", photoStatus(apple));
+        assertEquals("FOUND", photoStatus(theirs));
     }
 
     @Test
