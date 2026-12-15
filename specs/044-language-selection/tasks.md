@@ -16,7 +16,7 @@
 
 ## Phase 2: Base do frontend (US2)
 
-- [ ] T004 [US2] **i18n e seletor**: `src/i18n` (dicionários tipados, provedor, `translate`, `format.ts`), `installApiLanguage`, `LanguageSwitch` no cabeçalho e no login, `<html lang>`, `PUT` ao trocar com aviso de falha, descarte de avisos na troca; resposta sem `language` mantém o idioma local; helper Playwright que grava `en` no `localStorage` nos testes atuais ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T004 [US2] **i18n e seletor**: `src/i18n` (dicionários tipados, provedor, `translate`, `format.ts`), `installApiLanguage`, `LanguageSwitch` no cabeçalho e no login, `<html lang>`, `PUT` ao trocar com aviso de falha, descarte de avisos na troca; resposta sem `language` mantém o idioma local; helper Playwright que grava `en` no `localStorage` nos testes atuais ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 3: Telas em PT e EN (US1)
 

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
 import { navigateHash, shoppingRoute } from '../shoppingRoute'
+import { LanguageSwitch } from '../components/LanguageSwitch'
+import { useI18n } from '../i18n/I18nContext'
 
 type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'settings' | 'search' | 'notifications' | 'user' | 'menu' | 'chevron'
 
@@ -54,7 +56,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <main className="public-layout" data-layout="public">
       <div className="public-content">
-        <Brand />
+        <div className="public-header">
+          <Brand />
+          <LanguageSwitch />
+        </div>
         {children}
       </div>
     </main>
@@ -70,6 +75,7 @@ type ApplicationLayoutProps = {
 }
 
 export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
+  const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<ViewName>(() => viewFromHash(window.location.hash))
   const currentSection = activeSection === 'dashboard' && !hasFamily ? 'family' : activeSection
@@ -102,42 +108,42 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     <div className="application-layout" onKeyDown={closeOnEscape}>
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} id="application-navigation">
         <Brand />
-        <nav aria-label="Main navigation">
+        <nav aria-label={t('nav.main')}>
           {hasFamily ? <a href="#dashboard" aria-current={currentSection === 'dashboard' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('dashboard', '#dashboard')
-          }}><Icon name="dashboard" />Dashboard</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="dashboard" />Dashboard</span>}
+          }}><Icon name="dashboard" />{t('nav.dashboard')}</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="dashboard" />{t('nav.dashboard')}</span>}
           <a href="#family" aria-current={currentSection === 'family' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('family', '#family')
-          }}><Icon name="family" />Family</a>
+          }}><Icon name="family" />{t('nav.family')}</a>
           {hasFamily && <a href="#shopping-list" aria-current={currentSection === 'shopping' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('shopping', '#shopping-list')
-          }}><Icon name="shopping" />Shopping</a>}
+          }}><Icon name="shopping" />{t('nav.shopping')}</a>}
           {hasFamily && <a href="#pantry" aria-current={currentSection === 'pantry' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('pantry', '#pantry')
-          }}><Icon name="pantry" />Pantry</a>}
+          }}><Icon name="pantry" />{t('nav.pantry')}</a>}
           {hasFamily && <a href="#markets" aria-current={currentSection === 'markets' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('markets', '#markets')
-          }}><Icon name="market" />Markets</a>}
+          }}><Icon name="market" />{t('nav.markets')}</a>}
           {hasFamily ? <a href="#insights" aria-current={currentSection === 'insights' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('insights', '#insights')
-          }}><Icon name="insights" />Insights</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="insights" />Insights</span>}
+          }}><Icon name="insights" />{t('nav.insights')}</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="insights" />{t('nav.insights')}</span>}
           {hasFamily ? <a href="#calendar" aria-current={currentSection === 'calendar' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('calendar', '#calendar')
-          }}><Icon name="calendar" />Calendar</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="calendar" />Calendar</span>}
+          }}><Icon name="calendar" />{t('nav.calendar')}</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="calendar" />{t('nav.calendar')}</span>}
           {hasFamily ? <a href="#recipes" aria-current={currentSection === 'recipes' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('recipes', '#recipes')
-          }}><Icon name="recipes" />Recipes</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="recipes" />Recipes</span>}
+          }}><Icon name="recipes" />{t('nav.recipes')}</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="recipes" />{t('nav.recipes')}</span>}
         </nav>
         <div className="sidebar-footer">
-          <span className="navigation-unavailable" aria-disabled="true"><Icon name="settings" />Settings</span>
+          <span className="navigation-unavailable" aria-disabled="true"><Icon name="settings" />{t('nav.settings')}</span>
         </div>
       </aside>
       <div className="application-body">
@@ -147,28 +153,29 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             className="menu-toggle"
             type="button"
             variant="secondary"
-            aria-label="Navigation menu"
+            aria-label={t('nav.menu_label')}
             aria-controls="application-navigation"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
-          ><Icon name="menu" /><span>Menu</span></Button>
+          ><Icon name="menu" /><span>{t('nav.menu')}</span></Button>
           <div className="topbar-brand"><Brand /></div>
-          <div className="topbar-search" role="search" aria-label="Search unavailable">
+          <div className="topbar-search" role="search" aria-label={t('nav.search_unavailable')}>
             <Icon name="search" />
-            <input type="search" aria-label="Search unavailable" placeholder="Search Oraculum..." disabled />
+            <input type="search" aria-label={t('nav.search_unavailable')} placeholder={t('nav.search_placeholder')} disabled />
           </div>
           <div className="topbar-actions">
-            <Button type="button" variant="secondary" className="topbar-icon" aria-label="Notifications unavailable" disabled>
+            <LanguageSwitch />
+            <Button type="button" variant="secondary" className="topbar-icon" aria-label={t('nav.notifications_unavailable')} disabled>
               <Icon name="notifications" />
             </Button>
             <details className="profile-menu">
-              <summary aria-label={`Account options for ${email}`}>
+              <summary aria-label={t('nav.account_options', { email })}>
                 <span className="profile-avatar"><Icon name="user" /></span>
                 <span className="profile-email">{email}</span>
                 <Icon name="chevron" />
               </summary>
               <div className="profile-actions">
-                <Button type="button" variant="secondary" onClick={onExpire}>Expire cookie</Button>
+                <Button type="button" variant="secondary" onClick={onExpire}>{t('nav.expire_cookie')}</Button>
               </div>
             </details>
           </div>
