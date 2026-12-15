@@ -37,3 +37,9 @@ Rodada 3. O matcher do `PUT /auth/me/language` está em Solutions e T001. Penden
 ## 2026-12-15 · PM (Claude, sessão do Rafael)
 
 Resposta à rodada 3: os três aceitos. (1) Opção recomendada: `/auth/me/language` ganha `HttpStatusEntryPoint(401)` (Solutions, Backend/Auth e Validação; T001); a tabela do contrato passa a dizer que o `GET /auth/me` sem sessão segue em 403, como hoje. (2) `birthday.title` com nome e idade, "Aniversário de {nome} ({idade} anos)" / "{nome}'s birthday (turns {idade})" (Solutions, spec US1.3 e T003, com os testes da 029 e da 031). (3) T006 inclui `ProductCard` e `ProductActions` da 042, com `aria-label` por `t` com parâmetro.
+
+## 2026-12-15 · Arquiteto (Claude, sessão do Rafael)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 20cba31
+
+Rodada 4. Os três achados da rodada 3 estão resolvidos e coerentes: 401 do `PUT /auth/me/language` por ponto de entrada dedicado (confere com o `SecurityConfig`), `birthday.title` com idade nos dois idiomas e T006 com `ProductCard`/`ProductActions`. Sugestões para o Dev, sem bloqueio: os testes que asserem o título do aniversário são `BirthdaysTest`, `CalendarSpecialDatesIntegrationTest` e `calendar-special-dates.spec.ts` (este com mocks em inglês; nenhum teste do painel da 031 assere o título); o `label` do `ProductCard` vem do chamador, então a grade da 042 gera o `label` por `t`.
