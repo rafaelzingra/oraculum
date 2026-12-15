@@ -14,7 +14,7 @@ Idioma `pt`/`en` por pessoa em `app_user`, backend que responde no idioma da req
 
 **Primary Dependencies**: só as existentes (`MessageSource` do Spring, `Intl` do navegador).
 
-**Storage**: uma coluna nova em `app_user` por migration (V12); `localStorage` só como idioma antes do login.
+**Storage**: uma coluna nova em `app_user` por migration (V13); `localStorage` só como idioma antes do login.
 
 **Testing**: integração do backend (idioma, mensagens, paridade de chaves), Playwright com mocks, teste de texto restante.
 

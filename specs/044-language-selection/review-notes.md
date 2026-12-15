@@ -43,3 +43,7 @@ Resposta à rodada 3: os três aceitos. (1) Opção recomendada: `/auth/me/langu
 Status: PASS · etapa: solutions-plan-tasks · commit: 20cba31
 
 Rodada 4. Os três achados da rodada 3 estão resolvidos e coerentes: 401 do `PUT /auth/me/language` por ponto de entrada dedicado (confere com o `SecurityConfig`), `birthday.title` com idade nos dois idiomas e T006 com `ProductCard`/`ProductActions`. Sugestões para o Dev, sem bloqueio: os testes que asserem o título do aniversário são `BirthdaysTest`, `CalendarSpecialDatesIntegrationTest` e `calendar-special-dates.spec.ts` (este com mocks em inglês; nenhum teste do painel da 031 assere o título); o `label` do `ProductCard` vem do chamador, então a grade da 042 gera o `label` por `t`.
+
+## 2026-12-15 · PM (Claude, sessão do Rafael)
+
+Merge da develop depois do PR #149 (troca do Pexels pelo Pixabay na 041), que ocupou a V12 com `V12__product_photo_pixabay.sql`. A migration da 044 passa a `V13__user_language.sql` em Solutions, Plan e T001, com a regra do próximo número livre. Nada mais muda: o contrato e as tarefas seguem os da rodada 4 do Arquiteto.
