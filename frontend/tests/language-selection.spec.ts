@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { setupCalendar } from './calendar-support'
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { formatDate, formatMoney } from '../src/i18n/format'
 
@@ -72,7 +73,77 @@ test('backend messages follow the chosen language', async ({ page }) => {
   const pt = await page.request.post('/auth/login', { data: { email: 'nobody@example.test', password: 'x' }, headers: { 'Accept-Language': 'pt-BR' } })
   const en = await page.request.post('/auth/login', { data: { email: 'nobody@example.test', password: 'x' }, headers: { 'Accept-Language': 'en' } })
   expect(pt.ok()).toBe(false)
-  expect((await pt.json()).error).not.toBe((await en.json()).error)
+  expect((await pt.json()).error).toBe('Credenciais inválidas.')
+  expect((await en.json()).error).toBe('Invalid credentials.')
+})
+
+const screens = [
+  { hash: '#pantry', pt: 'Despensa', en: 'Pantry' },
+  { hash: '#recipes', pt: 'Receitas', en: 'Recipes' },
+  { hash: '#markets', pt: 'Mercados', en: 'Markets' },
+  { hash: '#shopping-list/list', pt: 'Lista de compras', en: 'Shopping list' },
+  { hash: '#shopping-list/products', pt: 'Produtos', en: 'Products' },
+  { hash: '#shopping-list/receipt', pt: 'Importar cupom', en: 'Import receipt' },
+  { hash: '#insights', pt: 'Análises', en: 'Insights' },
+]
+
+test('each screen shows its texts in Portuguese and, after the switch, in English', async ({ page }) => {
+  await signUp(page, 'pt')
+  for (const screen of screens) {
+    await page.goto(`/${screen.hash}`)
+    await expect(page.getByRole('heading', { name: screen.pt, exact: true }).first(), screen.hash).toBeVisible()
+    await page.getByRole('button', { name: 'EN', exact: true }).click()
+    await expect(page.getByRole('heading', { name: screen.en, exact: true }).first(), screen.hash).toBeVisible()
+    await expect(page.getByRole('heading', { name: screen.pt, exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'PT', exact: true }).click()
+    await expect(page.getByRole('heading', { name: screen.pt, exact: true }).first()).toBeVisible()
+  }
+})
+
+test('switching keeps the typed form and does not reload what already loaded', async ({ page }) => {
+  await signUp(page, 'pt')
+  const reads: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && /\/families\/me\/(stores|pantry)$/.test(new URL(request.url()).pathname)) reads.push(request.url())
+  })
+  await page.goto('/#markets')
+  await expect(page.getByRole('heading', { name: 'Mercados', exact: true })).toBeVisible()
+  await page.getByLabel('Nome do mercado').fill('Mercado do bairro')
+  await expect.poll(() => reads.length).toBe(1)
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByLabel('Store name')).toHaveValue('Mercado do bairro')
+  await page.waitForTimeout(300)
+  expect(reads.length).toBe(1)
+
+})
+
+test('switching keeps the open month and does not reload the events already read', async ({ page }) => {
+  const mock = await setupCalendar(page)
+  await page.goto('/#calendar')
+  await expect(page.getByRole('heading', { name: 'Calendário', level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: 'Próximo mês', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'janeiro de 2027', exact: true })).toBeVisible()
+  await expect.poll(() => mock.eventRequests.length).toBe(2)
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'January 2027', exact: true })).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(mock.eventRequests.length).toBe(2)
+})
+
+test('a load error in state is discarded on the switch and the read is retried', async ({ page }) => {
+  await signUp(page, 'pt')
+  let reads = 0
+  await page.route('**/families/me/pantry', (route) => {
+    reads += 1
+    if (reads === 1) return route.fulfill({ status: 500, json: { error: 'x' } })
+    return route.continue()
+  })
+  await page.goto('/#pantry')
+  await expect(page.getByText('Não foi possível carregar a despensa.')).toBeVisible()
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByText('Não foi possível carregar a despensa.')).toHaveCount(0)
+  await expect(page.getByText('Could not load pantry.')).toHaveCount(0)
+  await expect.poll(() => reads).toBe(2)
 })
 
 test('dates and amounts follow the language format', () => {
