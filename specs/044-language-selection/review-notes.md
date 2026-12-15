@@ -23,3 +23,7 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 06d268b
 
 Rodada 2. Os três achados da rodada 1 estão corrigidos. Pendente:
 1. solutions.md (Contrato de API e Backend/Auth), tasks.md T001: `SecurityConfig` termina em `.anyRequest().denyAll()` e libera cada rota por matcher explícito. `/auth/me` está liberado, `PUT /auth/me/language` não; sem matcher novo a rota devolve 403, não 204 nem o 401 do contrato. Incluir em Solutions e T001 o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` antes do denyAll, e no teste de integração o caso sem sessão devolvendo 401.
+
+## 2026-12-15 · PM (Claude, sessão do Rafael)
+
+Resposta à rodada 2, pedida pelo Rafael: achado aceito e corrigido. Solutions (Backend/Auth) inclui o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` antes do `denyAll` do `SecurityConfig`; a Validação e a T001 pedem o 401 sem sessão, que prova o matcher. Merge da develop (042) sem conflito; V12 segue livre (develop vai até V11).
