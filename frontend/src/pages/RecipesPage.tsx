@@ -5,15 +5,17 @@ import type { RecipeSuggestion } from '../types/recipes'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
 import { usePagination } from '../pagination'
+import { useI18n } from '../i18n/I18nContext'
+import type { TranslationKey } from '../i18n/translate'
 
 type Emptiness = 'no-products' | 'no-matches'
 type Tab = 'all' | 'ready' | 'missing' | 'quick'
 
-const tabs: { value: Tab; label: string; matches: (recipe: RecipeSuggestion) => boolean }[] = [
-  { value: 'all', label: 'All', matches: () => true },
-  { value: 'ready', label: 'With what I have', matches: (recipe) => recipe.missingCount === 0 },
-  { value: 'missing', label: 'Missing ingredients', matches: (recipe) => recipe.missingCount > 0 },
-  { value: 'quick', label: 'Quick', matches: (recipe) => recipe.prepMinutes <= 30 },
+const tabs: { value: Tab; label: TranslationKey; matches: (recipe: RecipeSuggestion) => boolean }[] = [
+  { value: 'all', label: 'recipes.all', matches: () => true },
+  { value: 'ready', label: 'recipes.ready', matches: (recipe) => recipe.missingCount === 0 },
+  { value: 'missing', label: 'recipes.missing', matches: (recipe) => recipe.missingCount > 0 },
+  { value: 'quick', label: 'recipes.quick', matches: (recipe) => recipe.prepMinutes <= 30 },
 ]
 
 /** Mesma normalização do backend: minúsculas, sem acento, não alfanumérico vira espaço. */
@@ -22,6 +24,7 @@ function normalize(value: string) {
 }
 
 export function RecipesPage() {
+  const { t } = useI18n()
   const [recipes, setRecipes] = useState<RecipeSuggestion[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -63,61 +66,61 @@ export function RecipesPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1 tabIndex={-1} ref={pagination.headingRef}>Recipes</h1>
-          <p className="subtitle">Ideas based on what you probably have at home.</p>
+          <h1 tabIndex={-1} ref={pagination.headingRef}>{t('recipes.title')}</h1>
+          <p className="subtitle">{t('recipes.subtitle')}</p>
         </div>
       </div>
-      <Message>Suggestions are estimated from your pantry and product names.</Message>
-      {loading && <Message>Loading recipes...</Message>}
+      <Message>{t('recipes.estimated')}</Message>
+      {loading && <Message>{t('recipes.loading')}</Message>}
       {!loading && error && <Message tone="error">{error}</Message>}
       {!loading && !error && recipes.length === 0 && (
         <EmptyState>{emptiness === 'no-products'
-          ? 'Register purchases to get recipe suggestions.'
-          : 'No recipes match your pantry yet.'}</EmptyState>
+          ? t('recipes.no_products')
+          : t('recipes.no_matches_pantry')}</EmptyState>
       )}
       {!loading && !error && recipes.length > 0 && (
         <>
-          <Field label="Search recipes" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <div className="recipe-tabs" role="group" aria-label="Filter recipes">
+          <Field label={t('recipes.search')} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="recipe-tabs" role="group" aria-label={t('recipes.filter')}>
             {tabs.map((option) => (
               <Button key={option.value} type="button" variant={tab === option.value ? 'primary' : 'secondary'}
                 aria-pressed={tab === option.value} onClick={() => setTab(option.value)}>
-                {option.label} ({recipes.filter(option.matches).length})
+                {t(option.label)} ({recipes.filter(option.matches).length})
               </Button>
             ))}
           </div>
-          <p className="pantry-showing" role="status">Showing {visible.length} of {recipes.length} recipes</p>
-          {visible.length === 0 ? <EmptyState>No recipes match.</EmptyState> : (
+          <p className="pantry-showing" role="status">{t('recipes.showing', { shown: visible.length, total: recipes.length })}</p>
+          {visible.length === 0 ? <EmptyState>{t('recipes.no_match')}</EmptyState> : (
             <ul className="recipe-list">
               {pagination.pageItems.map((recipe) => {
                 const expanded = open === recipe.id
                 return (
                   <li key={recipe.id} className="panel recipe-card">
                     <strong>{recipe.name}</strong>
-                    <span>{recipe.prepMinutes} min — {recipe.difficulty}</span>
+                    <span>{t('recipes.minutes', { minutes: recipe.prepMinutes, difficulty: t(`recipes.difficulty_${recipe.difficulty}` as const) })}</span>
                     <span className={`recipe-badge recipe-badge--${recipe.missingCount === 0 ? 'ready' : 'missing'}`}>
-                      {recipe.missingCount === 0 ? 'You have everything' : `${recipe.missingCount} missing`}
+                      {recipe.missingCount === 0 ? t('recipes.have_everything') : t('recipes.missing_count', { count: recipe.missingCount })}
                     </span>
                     <Button type="button" variant="secondary" aria-expanded={expanded} aria-controls={`recipe-${recipe.id}`}
-                      aria-label={`${expanded ? 'Hide' : 'Show'} details of ${recipe.name}`}
+                      aria-label={t(expanded ? 'recipes.hide_aria' : 'recipes.show_aria', { name: recipe.name })}
                       onClick={() => setOpen(expanded ? null : recipe.id)}>
-                      {expanded ? 'Hide details' : 'Show details'}
+                      {t(expanded ? 'recipes.hide' : 'recipes.show')}
                     </Button>
                     {expanded && (
                       <div className="recipe-detail" id={`recipe-${recipe.id}`}>
-                        <p>Serves {recipe.servings}</p>
-                        <h2>Ingredients</h2>
+                        <p>{t('recipes.serves', { count: recipe.servings })}</p>
+                        <h2>{t('recipes.ingredients')}</h2>
                         <ul>
                           {recipe.ingredients.map((ingredient) => (
                             <li key={ingredient.name}>
                               {ingredient.name} — {ingredient.quantity}{' '}
                               <span className={`recipe-badge recipe-badge--${ingredient.available ? 'ready' : 'missing'}`}>
-                                {ingredient.basic ? 'Basic' : ingredient.available ? 'Have' : 'Missing'}
+                                {ingredient.basic ? t('recipes.basic') : ingredient.available ? t('recipes.have') : t('recipes.lacking')}
                               </span>
                             </li>
                           ))}
                         </ul>
-                        <h2>Steps</h2>
+                        <h2>{t('recipes.steps')}</h2>
                         <ol>{recipe.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
                       </div>
                     )}

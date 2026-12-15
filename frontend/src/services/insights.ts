@@ -1,4 +1,7 @@
 import { categoryLabel } from '../types/product'
+import { translate } from '../i18n/translate'
+import { monthName } from './calendarDates'
+import { formatMoney } from '../i18n/format'
 import type { Purchase } from '../types/purchase'
 
 /** Resumo do mês (Spec US1). Valores em centavos inteiros; variação em % inteira. */
@@ -68,8 +71,7 @@ export function shiftMonth(month: string, delta: number): string {
 }
 
 export function formatCents(cents: number): string {
-  const whole = Math.floor(cents / 100)
-  return `R$ ${whole.toLocaleString('pt-BR')},${String(cents % 100).padStart(2, '0')}`
+  return formatMoney(cents / 100)
 }
 
 export function purchaseCents(purchase: Purchase): number {
@@ -115,11 +117,9 @@ export function buildInsights(purchases: Purchase[], month: string): Insights {
   }
 }
 
-const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
 export function monthLabel(month: string): string {
   const [year, number] = month.split('-').map(Number)
-  return `${monthNames[number - 1]} ${year}`
+  return translate('calendar.month_year', { month: monthName(number - 1), year })
 }
 
 /** Quantidade em milésimos como texto curto ("2", "1.5", "0.333"). */

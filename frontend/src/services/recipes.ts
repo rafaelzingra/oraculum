@@ -1,5 +1,6 @@
 import type { RecipeSuggestion } from '../types/recipes'
 import { sessionStatus } from './auth'
+import { translate } from '../i18n/translate'
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const count = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0
@@ -22,19 +23,19 @@ export type RecipesResult = { ok: true; recipes: RecipeSuggestion[] } | { ok: fa
 export async function listRecipeSuggestions(): Promise<RecipesResult> {
   try {
     const response = await fetch('/families/me/recipes/suggestions')
-    if (response.status === 401) return { ok: false, message: 'Please sign in again.', authExpired: true }
+    if (response.status === 401) return { ok: false, message: translate('recipes.svc_signin'), authExpired: true }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      if (session === 'expired') return { ok: false, message: translate('recipes.svc_signin'), authExpired: true }
       return { ok: false, message: session === 'authenticated'
-        ? 'Could not load recipes. Access unavailable.' : 'Could not load recipes. Could not verify your session.' }
+        ? translate('recipes.svc_access') : translate('recipes.svc_session') }
     }
-    if (response.status === 409) return { ok: false, message: 'Family not found.' }
-    if (!response.ok) return { ok: false, message: 'Could not load recipes.' }
+    if (response.status === 409) return { ok: false, message: translate('recipes.svc_family') }
+    if (!response.ok) return { ok: false, message: translate('recipes.svc_load') }
     const value: unknown = await response.json()
     if (Array.isArray(value) && value.every(isSuggestion)) return { ok: true, recipes: value }
-    return { ok: false, message: 'Invalid recipes response.' }
+    return { ok: false, message: translate('recipes.svc_invalid') }
   } catch {
-    return { ok: false, message: 'Could not load recipes.' }
+    return { ok: false, message: translate('recipes.svc_load') }
   }
 }
