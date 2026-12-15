@@ -29,6 +29,8 @@ class PixabayPhotoSearchClientTest {
     private String baseUrl;
     private final AtomicInteger calls = new AtomicInteger();
     private final AtomicReference<String> rawQuery = new AtomicReference<>();
+    private final List<String> rawQueries = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile String strictBody = null;
     private volatile int status = 200;
     private volatile String body = "{\"hits\":[]}";
     private volatile String imageType = "image/jpeg";
@@ -40,7 +42,9 @@ class PixabayPhotoSearchClientTest {
         server.createContext("/api/", exchange -> {
             calls.incrementAndGet();
             rawQuery.set(exchange.getRequestURI().getRawQuery());
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            rawQueries.add(exchange.getRequestURI().getRawQuery());
+            boolean strict = exchange.getRequestURI().getRawQuery().contains("colors=white");
+            byte[] bytes = (strict && strictBody != null ? strictBody : body).getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, bytes.length);
             exchange.getResponseBody().write(bytes);
             exchange.close();
@@ -69,7 +73,7 @@ class PixabayPhotoSearchClientTest {
     void withoutKeyItNeverCallsTheNetwork() {
         var client = new PixabayPhotoSearchClient("", baseUrl);
 
-        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Rice"));
+        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Rice", false));
         assertThrows(PhotoSearchClient.Unavailable.class, () -> client.download(baseUrl + "/photo/x.jpg"));
         assertEquals(0, calls.get());
     }
@@ -84,12 +88,14 @@ class PixabayPhotoSearchClientTest {
                 """;
         var client = new PixabayPhotoSearchClient(KEY, baseUrl);
 
-        List<PhotoSearchClient.Photo> photos = client.search("Arroz & feijão");
+        List<PhotoSearchClient.Photo> photos = client.search("Arroz & feijão", true);
 
+        assertEquals(1, rawQueries.size());
         assertTrue(rawQuery.get().contains("key=" + KEY), rawQuery.get());
-        assertTrue(rawQuery.get().contains("q=Arroz%20%26%20feij%C3%A3o"), rawQuery.get());
+        assertTrue(rawQuery.get().contains("q=Arroz%20%26%20feij%C3%A3o%20isolado"), rawQuery.get());
         assertTrue(rawQuery.get().contains("lang=pt") && rawQuery.get().contains("per_page=8")
-                && rawQuery.get().contains("image_type=photo") && rawQuery.get().contains("safesearch=true"));
+                && rawQuery.get().contains("image_type=photo") && rawQuery.get().contains("safesearch=true")
+                && rawQuery.get().contains("category=food") && rawQuery.get().contains("colors=white"));
         assertEquals(1, photos.size());
         assertEquals(new PhotoSearchClient.Photo("11", "https://cdn.pixabay.com/photo/11/a_150.jpg", "Ann",
                 "https://pixabay.com/users/Ann-42/", "https://pixabay.com/photos/rice-11/"), photos.get(0));
@@ -101,13 +107,31 @@ class PixabayPhotoSearchClientTest {
         body = "boom " + KEY;
         var client = new PixabayPhotoSearchClient(KEY, baseUrl);
 
-        var error = assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Rice"));
+        var error = assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Rice", false));
 
         assertFalse(error.getMessage().contains(KEY));
         assertFalse(error.getMessage().contains("boom"));
         status = 200;
         body = "not json";
-        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Rice"));
+        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Rice", false));
+    }
+
+    @Test
+    void withoutIsolatedResultsItFallsBackToTheNameOnlyAndKeepsTheFoodFilterChoice() {
+        strictBody = "{\"hits\":[]}";
+        body = """
+                {"hits":[{"id":5,"pageURL":"https://pixabay.com/photos/soap-5/",
+                  "previewURL":"https://cdn.pixabay.com/photo/5/s_150.jpg","user":"Bo","user_id":7}]}
+                """;
+        var client = new PixabayPhotoSearchClient(KEY, baseUrl);
+
+        List<PhotoSearchClient.Photo> photos = client.search("Sabonete", false);
+
+        assertEquals(1, photos.size());
+        assertEquals(2, rawQueries.size());
+        assertTrue(rawQueries.get(0).contains("q=Sabonete%20isolado") && rawQueries.get(0).contains("colors=white"));
+        assertTrue(rawQueries.get(1).contains("q=Sabonete&") && !rawQueries.get(1).contains("colors="));
+        assertFalse(rawQueries.get(0).contains("category=") || rawQueries.get(1).contains("category="));
     }
 
     @Test

@@ -14,6 +14,7 @@ public class FakePhotoSearchClient implements PhotoSearchClient {
     final List<String> queries = new CopyOnWriteArrayList<>();
     static final byte[] IMAGE_BYTES = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
     final List<String> downloads = new CopyOnWriteArrayList<>();
+    final List<String> foodQueries = new CopyOnWriteArrayList<>();
     volatile Function<String, List<Photo>> handler = FakePhotoSearchClient::defaultPhotos;
     volatile Function<String, Image> downloader = url -> new Image(IMAGE_BYTES, "image/jpeg");
 
@@ -34,13 +35,15 @@ public class FakePhotoSearchClient implements PhotoSearchClient {
     void reset() {
         queries.clear();
         downloads.clear();
+        foodQueries.clear();
         handler = FakePhotoSearchClient::defaultPhotos;
         downloader = url -> new Image(IMAGE_BYTES, "image/jpeg");
     }
 
     @Override
-    public List<Photo> search(String query) {
+    public List<Photo> search(String query, boolean food) {
         queries.add(query);
+        if (food) foodQueries.add(query);
         return handler.apply(query);
     }
 
