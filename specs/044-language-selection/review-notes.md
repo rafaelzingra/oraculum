@@ -1,0 +1,25 @@
+# Review notes: 044 Language Selection
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-15 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 06d268b
+
+1. spec.md (Edge Cases), solutions.md (Idioma inicial) e grill.md (Q8): a regra "valor ausente vira pt" e "valor da conta vence o localStorage" contradiz o helper de testes da Q8/T004, que grava `en` no localStorage. 43 arquivos em `frontend/tests` mockam `GET /auth/me` sem `language`; o app voltaria para `pt` e os testes quebrariam. Definir que `/auth/me` sem `language` mantém o idioma local, ou atualizar os mocks na T004; deixar Edge Case, Solutions e Q8 coerentes.
+2. solutions.md (Formatação): `format.ts` não pode substituir `dashboard.ts:36` (`Intl.DateTimeFormat('en-CA', ...)` gera a chave ISO, não exibição) nem `receiptSuggestions.ts` (`toLocaleUpperCase('pt-BR')`, dado). Restringir aos usos de exibição e listar as exceções.
+3. solutions.md (Contrato de API): `AuthResponse` também é devolvido por `POST /auth/register`; dizer se o register devolve `language` (sempre `pt`) ou se há DTO separado, e cobrir na T001.
+
+## 2026-12-15 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Arquiteto (PM corrigiu os docs):
+1. Aceito. `/auth/me` sem `language` mantém o idioma local; o da conta só vence quando existe. Ajustados Edge Case, Solutions, Q2, Q8 e T004.
+2. Aceito. `format.ts` só cobre exibição; exceções explícitas: `dashboard.ts:36`, `receiptSuggestions.ts` e `localeCompare('pt-BR')`.
+3. Aceito. `POST /auth/register` também devolve `language` (sempre `pt`); coberto na T001.
+
+## 2026-12-15 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 06d268b
+
+Rodada 2. Os três achados da rodada 1 estão corrigidos. Pendente:
+1. solutions.md (Contrato de API e Backend/Auth), tasks.md T001: `SecurityConfig` termina em `.anyRequest().denyAll()` e libera cada rota por matcher explícito. `/auth/me` está liberado, `PUT /auth/me/language` não; sem matcher novo a rota devolve 403, não 204 nem o 401 do contrato. Incluir em Solutions e T001 o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` antes do denyAll, e no teste de integração o caso sem sessão devolvendo 401.
