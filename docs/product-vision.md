@@ -275,6 +275,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 041 | Product Photos | ✅ Concluída | PR #142. |
 | 042 | Product Grid | ✅ Concluída | PR #147. |
 | 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
+| 044 | Language Selection | ✅ Concluída | PR #150. |
 
 Features de 020 a 033, de 038 a 042 e a 044 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
