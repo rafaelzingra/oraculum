@@ -74,4 +74,7 @@ public interface GoogleCalendarClient {
     List<CalendarEvent> listEvents(String accessToken, String calendarId, LocalDate from, LocalDate to);
 
     CalendarEvent insertEvent(String accessToken, String calendarId, NewEvent event);
+
+    /** {@code events.delete} sem notificar convidados; 404 e 410 (evento já apagado) são sucesso silencioso. */
+    void deleteEvent(String accessToken, String calendarId, String eventId);
 }
