@@ -13,7 +13,7 @@ const pantry = Array.from({ length: 25 }, (_, index) => ({
   status: status[index % 3], adjusted: false, lastPurchaseDate: '2026-12-01',
 }))
 
-async function setup(page: Page, options: { removalStatus?: number; width?: number } = {}) {
+async function setup(page: Page, options: { removalStatus?: number; adjustStatus?: number; width?: number } = {}) {
   await page.setViewportSize({ width: options.width ?? 360, height: 740 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
@@ -31,6 +31,8 @@ async function setup(page: Page, options: { removalStatus?: number; width?: numb
     return r.fulfill({ status: 204 })
   })
   await page.route('**/families/me/pantry', (r) => r.fulfill({ json: pantry }))
+  await page.route('**/families/me/pantry/products/*/adjustment', (r) =>
+    r.fulfill({ status: options.adjustStatus ?? 500, json: {} }))
   await page.route('**/families/me/pantry/products/*/removal', (r) =>
     r.fulfill({ status: options.removalStatus ?? 204, json: {} }))
   await page.goto('/')
@@ -55,7 +57,7 @@ test.describe('catalog grid', () => {
     expect(await columns(cards)).toBe(2)
     expect(await noHorizontalScroll(page)).toBe(true)
     for (const card of await cards.all()) expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    await expect(page.getByRole('listitem').filter({ hasText: 'Item 01' })).toContainText('Item 01')
+    await expect(cards.first().locator('.product-card-name')).toHaveText('Item 01')
 
     await page.setViewportSize({ width: 1024, height: 740 })
     expect(await columns(cards)).toBeGreaterThan(3)
@@ -162,6 +164,18 @@ test.describe('pantry grid', () => {
     await panel(page).getByRole('button', { name: 'Remove Item 01 from pantry' }).click()
     await expect(page.getByText('Removed Item 01')).toBeVisible()
     await expect(panel(page)).toHaveCount(0)
+  })
+
+  test('a failed "Ran out" or "Still have" keeps the panel open with the error', async ({ page }) => {
+    await setup(page)
+    await openPantry(page)
+    await openProductCard(page, /^Item 01, /)
+    await panel(page).getByRole('button', { name: 'Ran out of Item 01' }).click()
+    await expect(panel(page)).toContainText('Could not save the adjustment. Try again.')
+    await expect(grid(page).getByRole('button', { name: /^Item 01, / })).toContainText('In stock')
+    await panel(page).getByRole('button', { name: 'Still have Item 01' }).click()
+    await expect(panel(page)).toContainText('Could not save the adjustment. Try again.')
+    await expect(panel(page)).toHaveCount(1)
   })
 
   test('a failed removal keeps the panel open with the error', async ({ page }) => {
