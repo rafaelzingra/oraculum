@@ -2,6 +2,7 @@ import type { Store } from '../types/store'
 import { sessionStatus } from './auth'
 import { catalogMutation } from './catalog'
 import { mutate, type MutationResult } from './mutation'
+import { translate } from '../i18n/translate'
 
 // eslint-disable-next-line no-control-regex -- The specified whitespace set includes control characters.
 const outerSpaces = /^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$/g
@@ -29,22 +30,22 @@ export async function listStores(): Promise<
   try {
     const response = await fetch('/families/me/stores')
     if (response.status === 401) {
-      return { ok: false, message: 'Please sign in again.', authExpired: true }
+      return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      if (session === 'expired') return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
       return { ok: false, message: session === 'authenticated'
-        ? 'Could not load stores. Access unavailable.'
-        : 'Could not load stores. Could not verify your session.' }
+        ? translate('store.load_access')
+        : translate('store.load_session') }
     }
-    if (response.status === 409) return { ok: false, message: 'Family not found.' }
-    if (!response.ok) return { ok: false, message: 'Could not load stores.' }
+    if (response.status === 409) return { ok: false, message: translate('catalog.family_missing') }
+    if (!response.ok) return { ok: false, message: translate('store.load_failed') }
     const stores: unknown = await response.json()
     if (Array.isArray(stores) && stores.every(isStore)) return { ok: true, stores }
-    return { ok: false, message: 'Invalid store response.' }
+    return { ok: false, message: translate('store.invalid_response') }
   } catch {
-    return { ok: false, message: 'Could not load stores.' }
+    return { ok: false, message: translate('store.load_failed') }
   }
 }
 
@@ -53,13 +54,13 @@ export async function createStore(name: string): Promise<MutationResult<Store>> 
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
-  }, (value): value is Store => isStore(value) && value.name === name, 'Store created.', 201)
+  }, (value): value is Store => isStore(value) && value.name === name, translate('store.created'), 201)
   if (result.outcome === 'unknown' && result.authExpired) {
     const session = await sessionStatus()
     if (session !== 'expired') {
       return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
-        ? 'Outcome unknown. Access to stores is unavailable.'
-        : 'Outcome unknown. Could not verify your session.' }
+        ? translate('store.unknown_access')
+        : translate('purchase.unknown_session') }
     }
   }
   return result

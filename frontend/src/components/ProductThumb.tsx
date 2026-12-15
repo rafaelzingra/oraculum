@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { categoryEmoji } from '../types/product'
+import { useI18n } from '../i18n/I18nContext'
 
 type ProductThumbProps = { category: string; photoUrl?: string | null; size?: 'small' | 'large' }
 
@@ -17,10 +18,11 @@ export function ProductThumb({ category, photoUrl, size = 'small' }: ProductThum
 
 /** Crédito exigido pelo Pixabay; aparece quando alguma foto ou resultado de busca está na tela. */
 export function PhotoCredit({ visible }: { visible: boolean }) {
+  const { t } = useI18n()
   if (!visible) return null
   return (
     <p className="photo-credit">
-      Photos: <a href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a>
+      {t('photo.credit')} <a href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a>
     </p>
   )
 }

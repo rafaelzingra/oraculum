@@ -4,12 +4,14 @@ import type { Product } from '../types/product'
 import type { PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { Button, Field, Message } from './Visual'
+import { useI18n } from '../i18n/I18nContext'
+import { translate } from '../i18n/translate'
 
 /** {@code unitChangedTo}: unidade nova do produto, quando a do item gravado era outra (Feature 020, Grill Q4). */
 export type DraftItem = { productId: string; quantity: string; unitPrice: string; unitChangedTo?: string }
 export type PurchaseDraft = { date: string; storeId: string; items: DraftItem[] }
 export const blankItem = (): DraftItem => ({ productId: '', quantity: '', unitPrice: '' })
-export const invalidPurchaseMessage = 'Enter a valid date, store, product, quantity and unit price.'
+export const invalidPurchaseMessage = () => translate('purchase.invalid')
 
 /** Regras da Feature 014 sobre o rascunho; {@code null} quando algum campo é inválido. */
 export function draftToInput(draft: PurchaseDraft, stores: Store[], products: Product[]): PurchaseInput | null {
@@ -39,8 +41,7 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
   busy: boolean
   editing?: boolean
 }) {
-  const label = (text: string) => editing ? `Edit ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text
-  const item = (index: number) => editing ? `edited item ${index + 1}` : `item ${index + 1}`
+  const { t } = useI18n()
 
   function changeItem(index: number, patch: Partial<DraftItem>) {
     onChange({ ...draft, items: draft.items.map((entry, i) => i === index ? { ...entry, ...patch } : entry) })
@@ -48,39 +49,39 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
 
   return (
     <>
-      <Field label={label('Purchase date')} type="date" value={draft.date}
+      <Field label={t(editing ? 'purchase.date_edit' : 'purchase.date')} type="date" value={draft.date}
         onChange={(event) => onChange({ ...draft, date: event.target.value })} />
-      <label className="field"><span>{label('Purchase store')}</span>
+      <label className="field"><span>{t(editing ? 'purchase.store_edit' : 'purchase.store')}</span>
         <select value={draft.storeId} onChange={(event) => onChange({ ...draft, storeId: event.target.value })}>
-          <option value="">Select a store</option>
+          <option value="">{t('purchase.select_store')}</option>
           {stores.map((store) => <option key={store.id} value={store.id}>{disambiguate(stores, store)}</option>)}
         </select>
       </label>
       {draft.items.map((entry, index) => (
         <div className="form purchase-item-card" key={index}>
-          <label className="field"><span>{label(`Purchase product ${index + 1}`)}</span>
+          <label className="field"><span>{t(editing ? 'purchase.product_edit' : 'purchase.product', { n: index + 1 })}</span>
             <select value={entry.productId}
               onChange={(event) => changeItem(index, { productId: event.target.value, unitChangedTo: undefined })}>
-              <option value="">Select a product</option>
+              <option value="">{t('purchase.select_product')}</option>
               {products.map((product) => <option key={product.id} value={product.id}>
                 {productLabel(product)}
               </option>)}
             </select>
           </label>
           {entry.unitChangedTo && (
-            <Message tone="warning">Unit changed to {entry.unitChangedTo}. Enter quantity and price again.</Message>
+            <Message tone="warning">{t('purchase.unit_changed', { unit: entry.unitChangedTo })}</Message>
           )}
-          <Field label={label(`Quantity ${index + 1}`)} inputMode="decimal" value={entry.quantity}
+          <Field label={t(editing ? 'purchase.quantity_edit' : 'purchase.quantity', { n: index + 1 })} inputMode="decimal" value={entry.quantity}
             onChange={(event) => changeItem(index, { quantity: event.target.value })} />
-          <Field label={label(`Unit price ${index + 1}`)} inputMode="decimal" value={entry.unitPrice}
+          <Field label={t(editing ? 'purchase.unit_price_edit' : 'purchase.unit_price', { n: index + 1 })} inputMode="decimal" value={entry.unitPrice}
             onChange={(event) => changeItem(index, { unitPrice: event.target.value })} />
           {draft.items.length > 1 && <Button type="button" variant="secondary" disabled={busy}
             onClick={() => onChange({ ...draft, items: draft.items.filter((_, i) => i !== index) })}>
-            Remove {item(index)}</Button>}
+            {t(editing ? 'purchase.remove_item_edit' : 'purchase.remove_item', { n: index + 1 })}</Button>}
         </div>
       ))}
       <Button type="button" variant="secondary" disabled={busy}
-        onClick={() => onChange({ ...draft, items: [...draft.items, blankItem()] })}>{editing ? 'Add edited item' : 'Add item'}</Button>
+        onClick={() => onChange({ ...draft, items: [...draft.items, blankItem()] })}>{t(editing ? 'purchase.add_item_edit' : 'purchase.add_item')}</Button>
     </>
   )
 }
