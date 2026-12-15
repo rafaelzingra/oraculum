@@ -21,6 +21,7 @@ A plataforma evolui gradualmente de um modelo baseado em entrada manual para rec
 - Construir recursos incrementais com valor imediato para os usuários.
 - Manter a família como principal boundary de segurança do sistema.
 - Projetar toda tela para uso no celular, além do desktop (ver `docs/ui-guidelines.md`).
+- Interface em português por padrão, com opção de inglês (Feature 044).
 - Manter o custo de operação perto de zero, com teto de R$ 5 por mês em produção (serviços grátis, sem APIs pagas).
 
 ---
@@ -274,9 +275,9 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 041 | Product Photos | ✅ Concluída | PR #142. |
 | 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
 
-Features de 020 a 033 e de 038 a 042 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033 , de 038 a 042 e a 044 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-14.
+Atualizado em 2026-12-15.
 
 ## Guardrails das features
 
@@ -432,6 +433,15 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 038, 039, 040, 041.
 - **Decisões tomadas:** a lista de compras continua em linhas, porque dentro do mercado marcar item com um toque é mais rápido que abrir um cartão; a revisão do cupom continua em linhas, porque cada item tem campos editáveis.
 - **Interface:** sem mock; o PR traz print de celular da grade, seguindo `docs/ui-guidelines.md`.
+
+### Feature 044 - Language Selection
+
+- **Problema:** a interface mistura inglês e português: telas, botões, categorias, feriados e datas em inglês; mensagens de erro do backend, receitas e textos do cupom em português. A família fala português e nenhum documento define o idioma das telas.
+- **Resultado esperado:** todo texto da interface (telas, botões, rótulos, categorias padronizadas da 019, nomes dos feriados da 029, estados vazio/carregando/erro e mensagens de erro, inclusive as que vêm do backend) existe em português e em inglês. Um seletor PT/EN troca o idioma na hora, sem perder o que está na tela, e a escolha fica guardada para a pessoa. Datas, horas e números seguem o idioma escolhido; valores continuam em reais (R$) nos dois idiomas.
+- **Fora de escopo:** traduzir dados digitados ou importados (nomes de produtos, mercados, membros, compromissos, descrições do cupom); traduzir o catálogo de receitas da 033; outros idiomas; tradução automática; detectar o idioma pelo navegador.
+- **Depende de:** nenhuma pendente.
+- **Decisões tomadas:** pedido do Rafael (2026-12-15). Português é o idioma padrão, inclusive no primeiro acesso e na tela de login. A escolha é de cada pessoa, não da família. O catálogo de receitas continua só em português. Onde guardar a escolha e onde fica o seletor são definidos no Grill.
+- **Interface:** sem mock; seletor PT/EN seguindo `docs/ui-guidelines.md`; o PR traz prints de celular de uma tela nos dois idiomas.
 
 ### Feature 022 - Database Migrations
 
