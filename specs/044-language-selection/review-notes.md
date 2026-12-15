@@ -47,3 +47,9 @@ Rodada 4. Os três achados da rodada 3 estão resolvidos e coerentes: 401 do `PU
 ## 2026-12-15 · PM (Claude, sessão do Rafael)
 
 Merge da develop depois do PR #149 (troca do Pexels pelo Pixabay na 041), que ocupou a V12 com `V12__product_photo_pixabay.sql`. A migration da 044 passa a `V13__user_language.sql` em Solutions, Plan e T001, com a regra do próximo número livre. Nada mais muda: o contrato e as tarefas seguem os da rodada 4 do Arquiteto.
+
+## 2026-12-15 · Arquiteto (Claude, sessão do Rafael)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 63adc7d
+
+Rodada 5. A renumeração para V13 vale em Solutions, Plan e T001, e a V13 está livre na develop. O PR #149 não muda o plano: o `SecurityConfig` só ganhou o matcher da rota da imagem, no mesmo padrão em que entra o `PUT /auth/me/language`; as duas mensagens do pacote `productphoto` ("Fotos indisponíveis.", "Dados inválidos.") entram em `messages_pt`/`messages_en` pela regra do Solutions e pelo teste de paridade. Para o Dev, sem bloqueio: o crédito "Photos: Pixabay" do `PhotoCredit` (em `ProductThumb.tsx`) não está citado nas tarefas; traduzir "Photos:" ou manter literal é decisão da implementação.
