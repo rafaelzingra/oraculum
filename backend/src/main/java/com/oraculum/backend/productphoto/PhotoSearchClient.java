@@ -17,8 +17,11 @@ public interface PhotoSearchClient {
         }
     }
 
-    /** Até 8 fotos para o nome (pt). Lista vazia significa "nada encontrado". */
-    List<Photo> search(String query);
+    /**
+     * Até 8 fotos para o nome (pt), com cara de catálogo: primeiro o produto isolado em fundo branco e, se nada vier,
+     * a busca só pelo nome. {@code food} restringe à categoria de comida do Pixabay. Lista vazia é "nada encontrado".
+     */
+    List<Photo> search(String query, boolean food);
 
     /**
      * Baixa a miniatura para guardar no banco: o Pixabay proíbe hotlink permanente. Quem chama já validou a URL

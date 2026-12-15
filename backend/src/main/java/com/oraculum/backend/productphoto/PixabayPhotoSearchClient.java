@@ -53,16 +53,28 @@ public class PixabayPhotoSearchClient implements PhotoSearchClient {
         this.restTemplate = new RestTemplate(factory);
     }
 
+    /** Termo acrescentado na busca estrita: fotos de produto isolado, que no Pixabay costumam ter fundo branco. */
+    static final String ISOLATED = " isolado";
+
     @Override
-    public List<Photo> search(String query) {
+    public List<Photo> search(String query, boolean food) {
         if (apiKey.isEmpty()) throw new Unavailable(UNAVAILABLE);
+        String name = query.strip();
+        String strict = name + ISOLATED;
+        List<Photo> found = request(strict.length() > MAX_QUERY ? name : strict, food, true);
+        return found.isEmpty() ? request(name, food, false) : found;
+    }
+
+    private List<Photo> request(String query, boolean food, boolean whiteBackground) {
         String q = query.length() > MAX_QUERY ? query.substring(0, MAX_QUERY) : query;
         try {
-            var uri = UriComponentsBuilder.fromUriString(baseUrl + "/api/")
+            var builder = UriComponentsBuilder.fromUriString(baseUrl + "/api/")
                     .queryParam("key", "{key}").queryParam("q", "{q}").queryParam("lang", "pt")
                     .queryParam("image_type", "photo").queryParam("safesearch", "true")
-                    .queryParam("per_page", PER_PAGE).encode().build(apiKey, q);
-            return parse(restTemplate.getForObject(uri, String.class));
+                    .queryParam("per_page", PER_PAGE);
+            if (food) builder.queryParam("category", "food");
+            if (whiteBackground) builder.queryParam("colors", "white");
+            return parse(restTemplate.getForObject(builder.encode().build(apiKey, q), String.class));
         } catch (RestClientException | IllegalArgumentException | IOException exception) {
             throw new Unavailable(UNAVAILABLE);
         }

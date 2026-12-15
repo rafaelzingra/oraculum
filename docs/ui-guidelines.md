@@ -12,7 +12,8 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 
 - Desktop: sidebar persistente, barra superior e conteúdo em cartões (Feature 006).
 - Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (Dashboard, Compras, Despensa, Calendário); a barra superior mantém só identidade e ações essenciais.
-- Busca global e sino de notificações permanecem visuais até uma feature defini-los.
+- Sem busca global no cabeçalho nem tela de configurações (Feature 045). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
+- O sino de notificações fica visual até a Feature 047.
 
 ## Padrões no celular
 
@@ -29,6 +30,10 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - Texto e ícones que transmitem informação têm contraste de pelo menos 4,5:1 com o fundo (WCAG AA). Texto grande (24 px, ou 19 px em negrito) pode ter 3:1.
 - As cores de status (sucesso, aviso, erro) e a secundária não passam como texto sobre branco. Elas ficam em bolinhas, ícones grandes e fundos; o texto usa o tom escuro (`--color-success-ink`, `--color-warning-ink`, `--color-error-ink`, `--color-primary-dark`).
 - Status nunca é indicado só por cor: sempre há texto junto.
+
+## Tema
+
+Tema claro por padrão, com opção de escuro (Feature 046). Depois dela, toda cor nova de tela usa os tokens do tema, nunca cor fixa, e o contraste acima vale nos dois temas.
 
 ## Idioma
 

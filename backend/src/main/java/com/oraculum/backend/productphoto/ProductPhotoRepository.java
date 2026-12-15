@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Repository
 public class ProductPhotoRepository {
-    public record Claimed(UUID productId, String name) {}
+    public record Claimed(UUID productId, String name, String category) {}
 
     /** Miniatura guardada (Pixabay proíbe hotlink permanente). */
     public record StoredImage(byte[] bytes, String contentType) {}
@@ -47,8 +47,9 @@ public class ProductPhotoRepository {
                 UPDATE product_photo pp SET claimed_until = ?
                 FROM picked, product p
                 WHERE pp.product_id = picked.product_id AND p.family_id = pp.family_id AND p.id = pp.product_id
-                RETURNING pp.product_id, p.name
-                """, (rs, n) -> new Claimed(rs.getObject("product_id", UUID.class), rs.getString("name")),
+                RETURNING pp.product_id, p.name, p.category
+                """, (rs, n) -> new Claimed(rs.getObject("product_id", UUID.class), rs.getString("name"),
+                        rs.getString("category")),
                 familyId, at(now), limit, at(until));
     }
 
@@ -110,8 +111,10 @@ public class ProductPhotoRepository {
         return count == null ? 0 : count;
     }
 
-    public Optional<String> productName(UUID familyId, UUID productId) {
-        return jdbc.query("SELECT name FROM product WHERE family_id = ? AND id = ?", (rs, n) -> rs.getString("name"),
+    /** Nome e categoria do produto da família (a categoria decide o filtro de comida na busca). */
+    public Optional<Claimed> product(UUID familyId, UUID productId) {
+        return jdbc.query("SELECT id, name, category FROM product WHERE family_id = ? AND id = ?",
+                (rs, n) -> new Claimed(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("category")),
                 familyId, productId).stream().findFirst();
     }
 
