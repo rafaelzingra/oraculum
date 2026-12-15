@@ -4,6 +4,8 @@ import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
+import { PhotoCredit, ProductThumb } from '../components/ProductThumb'
+import { usePhotoSync } from '../components/usePhotoSync'
 import { matchesQuery, usePagination } from '../pagination'
 
 type Filter = 'all' | 'running_low' | 'out_of_stock'
@@ -39,6 +41,8 @@ export function PantryPage() {
   const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
   const pending = useRef(false)
+  // Sobe ao começar e ao terminar cada remover, desfazer ou ajustar: uma recarga de fotos enviada antes ou durante não sobrescreve a lista (041 com 040).
+  const version = useRef(0)
   const initial = useRef<ReturnType<typeof listPantry> | null>(null)
 
   useEffect(() => {
@@ -53,6 +57,14 @@ export function PantryPage() {
     return () => { active.current = false }
   }, [])
 
+  /** Feature 041: recarrega a despensa para mostrar as fotos novas, sem tocar em ajuste em andamento. */
+  async function refreshPhotos() {
+    const sent = version.current
+    const result = await listPantry()
+    if (result.ok && active.current && !pending.current && version.current === sent) setItems(result.items)
+  }
+  usePhotoSync(items.some((item) => item.photoPending === true), refreshPhotos)
+
   useEffect(() => {
     if (!removed) return undefined
     const timer = window.setTimeout(() => setRemoved(null), 8000)
@@ -62,6 +74,7 @@ export function PantryPage() {
   async function remove(item: PantryItem) {
     if (pending.current) return
     pending.current = true
+    version.current += 1
     setOpenMenu(null)
     setAdjusting(item.productId)
     setAdjustError(null)
@@ -78,6 +91,7 @@ export function PantryPage() {
       }
     } finally {
       pending.current = false
+      version.current += 1
       if (active.current) setAdjusting(null)
     }
   }
@@ -85,6 +99,7 @@ export function PantryPage() {
   async function undo(entry: { id: string; name: string }) {
     if (pending.current) return
     pending.current = true
+    version.current += 1
     setAdjusting(entry.id)
     setRemovalError(null)
     try {
@@ -101,6 +116,7 @@ export function PantryPage() {
       else setRemovalError({ id: null, text: list.message })
     } finally {
       pending.current = false
+      version.current += 1
       if (active.current) setAdjusting(null)
     }
   }
@@ -108,6 +124,7 @@ export function PantryPage() {
   async function adjust(item: PantryItem, action: 'ran_out' | 'still_have') {
     if (pending.current) return
     pending.current = true
+    version.current += 1
     setAdjusting(item.productId)
     setAdjustError(null)
     setRemovalError(null)
@@ -123,6 +140,7 @@ export function PantryPage() {
       }
     } finally {
       pending.current = false
+      version.current += 1
       if (active.current) setAdjusting(null)
     }
   }
@@ -176,7 +194,8 @@ export function PantryPage() {
           {visible.length === 0 ? <EmptyState>{searching ? 'No items match.' : 'No products in this status.'}</EmptyState> : (
             <ul className="pantry-list">
               {pagination.pageItems.map((item) => (
-                <li key={item.productId} className="panel pantry-card">
+                <li key={item.productId} className="panel pantry-card has-thumb">
+                  <ProductThumb category={item.category} photoUrl={item.photoUrl} />
                   <div className="pantry-card-head">
                     <strong>{item.name}</strong>
                     <span className={`pantry-status pantry-status--${item.status}`}>{statusLabel[item.status]}</span>
@@ -212,6 +231,7 @@ export function PantryPage() {
             </ul>
           )}
           <Pagination pagination={pagination} showTotal={searching || filter !== 'all'} />
+          <PhotoCredit visible={items.some((item) => Boolean(item.photoUrl))} />
         </>
       )}
     </>

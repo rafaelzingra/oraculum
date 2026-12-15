@@ -41,6 +41,8 @@ const env = {
   DB_PASSWORD: 'oraculum_test',
   // Sem chave, os testes nunca chamam a IA (Feature 037).
   GEMINI_API_KEY: '',
+  // Sem chave, os testes nunca chamam o Pexels (Feature 041).
+  PEXELS_API_KEY: '',
   JWT_SECRET: 'local-test-secret-at-least-thirty-two-characters',
   SPRING_SECURITY_USER_PASSWORD: 'local-test-security-password',
   // Banco descartável também para o comando de migrations.

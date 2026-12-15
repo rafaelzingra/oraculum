@@ -42,7 +42,7 @@ public class ProductController {
         try {
             Product product = products.create(userId, request.get("name").textValue(),
                     request.get("category").textValue(), request.get("unit").textValue());
-            return ResponseEntity.status(HttpStatus.CREATED).body(response(product));
+            return ResponseEntity.status(HttpStatus.CREATED).body(response(product, PhotoView.PENDING));
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
                     exception.getMessage());
@@ -63,7 +63,7 @@ public class ProductController {
         try {
             Product product = products.update(userId, productUuid(productId), request.get("name").textValue(),
                     request.get("category").textValue(), request.get("unit").textValue());
-            return ResponseEntity.ok(response(product));
+            return ResponseEntity.ok(response(product, products.photoView(product)));
         } catch (CatalogException exception) {
             return exception.response();
         } catch (FamilyOperationException exception) {
@@ -98,7 +98,8 @@ public class ProductController {
             return rejected(HttpStatus.BAD_REQUEST, "Parâmetros de produto inválidos.");
         }
         try {
-            return ResponseEntity.ok(products.list(userId).stream().map(this::response).toList());
+            return ResponseEntity.ok(products.listWithPhotos(userId).stream()
+                    .map(row -> response(row.product(), row.photo())).toList());
         } catch (FamilyOperationException exception) {
             return rejected(HttpStatus.CONFLICT, exception.getMessage());
         }
@@ -131,8 +132,8 @@ public class ProductController {
         }
     }
 
-    private ProductDtos.ProductResponse response(Product product) {
-        return new ProductDtos.ProductResponse(
-                product.id().toString(), product.name(), product.category(), product.unit());
+    private ProductDtos.ProductResponse response(Product product, PhotoView photo) {
+        return new ProductDtos.ProductResponse(product.id().toString(), product.name(), product.category(),
+                product.unit(), photo.photoUrl(), photo.photoPending(), photo.photographer(), photo.photographerUrl());
     }
 }

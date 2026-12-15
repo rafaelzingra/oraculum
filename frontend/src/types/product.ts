@@ -6,6 +6,11 @@ export type Product = {
   name: string
   category: string
   unit: ProductUnit
+  /** Feature 041: foto do produto (Pexels); ausente em respostas antigas. */
+  photoUrl?: string | null
+  photoPending?: boolean
+  photographer?: string | null
+  photographerUrl?: string | null
 }
 
 export function isProductUnit(value: string): value is ProductUnit {
@@ -37,4 +42,25 @@ export function isProductCategory(value: string): value is ProductCategory {
 /** Rótulo da categoria; um código desconhecido aparece como veio, sem quebrar a tela. */
 export function categoryLabel(code: string): string {
   return productCategories.find((category) => category.code === code)?.label ?? code
+}
+
+/** Feature 041, Grill Q8: ícone de cada categoria quando o produto não tem foto. */
+const categoryEmojis: Record<string, string> = {
+  produce: '🥬',
+  meat_seafood: '🥩',
+  dairy_eggs_deli: '🧀',
+  bakery: '🍞',
+  pantry_staples: '🍚',
+  beverages: '🥤',
+  frozen: '🧊',
+  snacks_sweets: '🍪',
+  cleaning: '🧽',
+  personal_care: '🧴',
+  baby: '🍼',
+  pet: '🐾',
+  other: '🛒',
+}
+
+export function categoryEmoji(code: string): string {
+  return categoryEmojis[code] ?? categoryEmojis.other
 }

@@ -5,7 +5,7 @@ public final class ShoppingListDtos {
     }
 
     public record ItemResponse(String id, String productId, String name, String category, String unit, String status,
-                              boolean fixed) {
+                              boolean fixed, String photoUrl, boolean photoPending) {
     }
 
     public record DeleteResponse(String id, boolean deleted) {

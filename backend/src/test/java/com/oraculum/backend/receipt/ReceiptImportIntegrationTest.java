@@ -124,6 +124,21 @@ class ReceiptImportIntegrationTest {
     }
 
     @Test
+    void suggestedProductCarriesPhotoOrPendingAndMissingRowMeansNoPhoto() throws Exception {
+        jdbc.update("INSERT INTO product_photo (product_id, family_id, status, photo_url) VALUES (?, ?, 'FOUND', ?)",
+                rice, family, "https://images.pexels.com/photos/1/a.jpeg");
+
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").value("https://images.pexels.com/photos/1/a.jpeg"))
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(false));
+        jdbc.update("UPDATE product_photo SET status = 'PENDING', photo_url = NULL WHERE product_id = ?", rice);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").isEmpty())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(true));
+        jdbc.update("DELETE FROM product_photo WHERE product_id = ?", rice);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(false));
+    }
+
+    @Test
     void confirmsAnImportedPurchaseAndRemembersItForTheSameFamilyOnly() throws Exception {
         confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY + "\",\"items\":["
                 + item(rice, "1", "24.90", "ARROZ TIPO 1 5KG") + "," + item(beans, "2", "18.45", "cafe  torrado 500g") + "]}")

@@ -8,4 +8,6 @@ export type PantryItem = {
   status: PantryStatus
   adjusted: boolean
   lastPurchaseDate: string
+  photoUrl?: string | null
+  photoPending?: boolean
 }
