@@ -33,7 +33,8 @@ export function PantryPage() {
   const [query, setQuery] = useState('')
   const [adjusting, setAdjusting] = useState<string | null>(null)
   const [adjustError, setAdjustError] = useState<{ id: string; text: string } | null>(null)
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  // O menu pertence à página em que foi aberto: trocar de página, filtro ou busca o fecha (039 com 040).
+  const [openMenu, setOpenMenu] = useState<{ id: string; key: string } | null>(null)
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null)
   const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
@@ -61,7 +62,7 @@ export function PantryPage() {
   async function remove(item: PantryItem) {
     if (pending.current) return
     pending.current = true
-    setOpenMenuId(null)
+    setOpenMenu(null)
     setAdjusting(item.productId)
     setAdjustError(null)
     setRemovalError(null)
@@ -111,7 +112,7 @@ export function PantryPage() {
     setAdjustError(null)
     setRemovalError(null)
     setRemoved(null)
-    setOpenMenuId(null)
+    setOpenMenu(null)
     try {
       const result = await adjustPantry(item.productId, action)
       if (!active.current) return
@@ -131,6 +132,10 @@ export function PantryPage() {
   const visible = items.filter((item) => (filter === 'all' || item.status === filter) && matchesQuery(item.name, query))
   const searching = query.trim() !== ''
   const pagination = usePagination<PantryItem, HTMLHeadingElement>(visible, `${filter}|${query}`)
+  const menuKey = `${filter}|${query}|${pagination.page}`
+  // Mesmo padrão do usePagination: acerta o estado durante o render, sem efeito.
+  if (openMenu && openMenu.key !== menuKey) setOpenMenu(null)
+  const openMenuId = openMenu?.key === menuKey ? openMenu.id : null
 
   return (
     <>
@@ -189,14 +194,14 @@ export function PantryPage() {
                     <Button type="button" variant="secondary" id={`pantry-more-${item.productId}`}
                       aria-label={`More actions for ${item.name}`} aria-expanded={openMenuId === item.productId}
                       aria-controls={`pantry-menu-${item.productId}`}
-                      onClick={() => setOpenMenuId((open) => open === item.productId ? null : item.productId)}
-                      onKeyDown={(event) => { if (event.key === 'Escape') setOpenMenuId(null) }}>More</Button>
+                      onClick={() => setOpenMenu(openMenuId === item.productId ? null : { id: item.productId, key: menuKey })}
+                      onKeyDown={(event) => { if (event.key === 'Escape') setOpenMenu(null) }}>More</Button>
                   </div>
                   <div id={`pantry-menu-${item.productId}`}
                     className={`pantry-menu${openMenuId === item.productId ? ' pantry-menu--open' : ''}`}
                     onKeyDown={(event) => {
                       if (event.key !== 'Escape') return
-                      setOpenMenuId(null)
+                      setOpenMenu(null)
                       document.getElementById(`pantry-more-${item.productId}`)?.focus()
                     }}>
                     <Button type="button" variant="secondary" disabled={adjusting !== null}

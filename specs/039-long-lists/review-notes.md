@@ -68,3 +68,17 @@ Rodada 4. Os dois achados da rodada 3 estão resolvidos e coerentes: a 030 nas A
 Status: PASS · etapa: implementacao · commit: 3f4eed0
 
 Rodada 1. Sem achados. Código confere com o Solutions; a feature só toca frontend, testes, docs/ui-guidelines.md e specs. As 2 falhas de backend do gate completo (PurchaseSchemaIntegrationTest:59 e ProductSchemaIntegrationTest:132) não vêm desta feature (backend sem diff); o revisor não as reproduziu.
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: eebb24e
+
+Rodada 2, depois do merge da develop (040, conflito só em product-vision; `PantryPage.tsx` e `App.css` mesclados sem conflito). Backend sem diff (as 2 falhas do gate do modo autônomo não vêm da 039). Achados menores:
+
+1. `PantryPage.tsx`: o menu "More" aberto segue aberto ao trocar de página, filtro ou busca e voltar.
+2. Falta teste da combinação 039 + 040: remover o único item da última página (a página recua) e desfazer.
+3. Sem ação: o "Undo" pode devolver o item em outra página; vários `role="status"` na tela (os testes filtram por texto); dashboard e calendário em "Sem paginação", de acordo com o Solutions.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 2: achados 1 e 2 aceitos. O menu guarda a chave (filtro, busca, página) em que foi aberto e fecha quando ela muda, acertado durante o render como no `usePagination`. Dois testes novos em `pantry-cleanup.spec.ts` (remover o item 21 na página 2 volta à página 1 e o Undo o traz de volta; trocar de página fecha o menu). Achado 3 sem mudança. Suíte completa local verde (backend 313, Playwright 256).

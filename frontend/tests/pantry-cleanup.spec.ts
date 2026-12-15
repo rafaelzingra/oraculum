@@ -16,11 +16,11 @@ const beans = item(2, 'Beans', 'running_low')
 const coffee = item(3, 'Coffee', 'out_of_stock')
 
 type Handler = (route: Route) => Promise<void> | void
-type Options = { put?: Handler; del?: Handler }
+type Options = { put?: Handler; del?: Handler; items?: Item[] }
 type State = { items: Item[]; hidden: Item[]; calls: string[] }
 
 async function setup(page: Page, options: Options = {}): Promise<State> {
-  const state: State = { items: [rice, beans, coffee], hidden: [], calls: [] }
+  const state: State = { items: options.items ?? [rice, beans, coffee], hidden: [], calls: [] }
   await page.setViewportSize({ width: 360, height: 740 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
@@ -144,5 +144,33 @@ test.describe('pantry cleanup', () => {
       expect(box!.width).toBeGreaterThanOrEqual(44)
     }
     expect(await noHorizontalScroll(page)).toBe(true)
+  })
+})
+
+test.describe('pantry cleanup with pages (039)', () => {
+  const many = Array.from({ length: 21 }, (_, index) => item(index + 10, `Product ${String(index + 1).padStart(2, '0')}`, 'in_stock'))
+
+  test('removing the only item of the last page goes back a page and Undo brings it back', async ({ page }) => {
+    await setup(page, { items: many })
+    await expect(page.getByText('Page 1 of 2')).toBeVisible()
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await expect(page.getByText('Page 2 of 2')).toBeVisible()
+    await removeProduct(page, 'Product 21')
+    await expect(page.getByText('Showing 20 of 20 products')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
+    await expect(card(page, 'Product 01')).toBeVisible()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByText('Showing 21 of 21 products')).toBeVisible()
+    await expect(page.getByText('Page 1 of 2')).toBeVisible()
+  })
+
+  test('changing page closes an open More menu', async ({ page }) => {
+    await setup(page, { items: many })
+    const more = page.getByRole('button', { name: 'More actions for Product 01' })
+    await more.click()
+    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await page.getByRole('button', { name: 'Previous page' }).click()
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
   })
 })
