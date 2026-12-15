@@ -10,8 +10,8 @@
 
 ## Phase 1: Cabeçalho e menu (US1, US2)
 
-- [ ] T001 [US1] **Remoções e logo**: tirar busca, Settings, ícones e CSS sem uso; `Brand` como link à home (Dashboard, ou Família sem família) no menu e no cabeçalho; ajustar o grid do celular ([Solutions, Cabeçalho e menu](solutions.md#cabeçalho-e-menu-layoutlayoutstsx-appcss)).
-- [ ] T002 [US2] **Avatar e Sair**: avatar com inicial, menu com e-mail e "Sair", fechamento por clique fora e Esc, `expireCookie` vira `signOut`, textos nos dois idiomas, remover `nav.expire_cookie` e `auth.cookie_expired` (sucesso sem aviso), alvo de 44 px no avatar e em "Sair" ([Solutions](solutions.md)).
+- [x] T001 [US1] **Remoções e logo**: tirar busca, Settings, ícones e CSS sem uso; `Brand` como link à home (Dashboard, ou Família sem família) no menu e no cabeçalho; ajustar o grid do celular ([Solutions, Cabeçalho e menu](solutions.md#cabeçalho-e-menu-layoutlayoutstsx-appcss)).
+- [x] T002 [US2] **Avatar e Sair**: avatar com inicial, menu com e-mail e "Sair", fechamento por clique fora e Esc, `expireCookie` vira `signOut`, textos nos dois idiomas, remover `nav.expire_cookie` e `auth.cookie_expired` (sucesso sem aviso), alvo de 44 px no avatar e em "Sair" ([Solutions](solutions.md)).
 
 ## Phase 2: Compras (US3)
 
