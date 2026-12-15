@@ -19,8 +19,8 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T004 **Teste novo `product-grid.spec.ts`** (SC-001, SC-003, SC-004, painel, foco, fechar ao mudar chave no catálogo, remoção com sucesso e com falha na despensa) e ajuste de `mobile-experience.spec.ts`.
-- [ ] T005 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, prints de celular do catálogo e da despensa no PR, suítes do frontend e do backend verdes (SC-002).
+- [x] T004 **Teste novo `product-grid.spec.ts`** (SC-001, SC-003, SC-004, painel, foco, fechar ao mudar chave no catálogo, remoção com sucesso e com falha na despensa) e ajuste de `mobile-experience.spec.ts`.
+- [x] T005 **Celular e gates**: 360 px sem rolagem horizontal, alvos de 44 px, prints de celular do catálogo e da despensa no PR, suítes do frontend e do backend verdes (SC-002).
 
 ## Dependências
 
