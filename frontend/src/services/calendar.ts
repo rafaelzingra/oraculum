@@ -1,4 +1,4 @@
-import type { CalendarEvent, CalendarStatus, NewCalendarEvent } from '../types/calendar'
+import type { CalendarEvent, CalendarStatus, NewCalendarEvent, SpecialDate } from '../types/calendar'
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/
@@ -87,6 +87,27 @@ export async function listCalendarEvents(from: string, to: string): Promise<Even
     if (!response.ok) return failure
     const value: unknown = await response.json()
     if (Array.isArray(value) && value.every(isEvent)) return { ok: true, events: value }
+  } catch {
+    // Cai na falha genérica abaixo.
+  }
+  return failure
+}
+
+function isSpecialDate(value: unknown): value is SpecialDate {
+  return record(value) && typeof value.date === 'string' && dateOnly.test(value.date)
+    && (value.kind === 'BIRTHDAY' || value.kind === 'HOLIDAY') && typeof value.title === 'string'
+}
+
+export type SpecialDatesResult = { ok: true; dates: SpecialDate[] } | { ok: false; message: string }
+
+/** Aniversários e feriados de [from, to): não depende da conexão com o Google. */
+export async function listSpecialDates(from: string, to: string): Promise<SpecialDatesResult> {
+  const failure = { ok: false, message: 'Could not load birthdays and holidays.' } as const
+  try {
+    const response = await fetch(`/families/me/calendar/special-dates?from=${from}&to=${to}`)
+    if (!response.ok) return failure
+    const value: unknown = await response.json()
+    if (Array.isArray(value) && value.every(isSpecialDate)) return { ok: true, dates: value }
   } catch {
     // Cai na falha genérica abaixo.
   }

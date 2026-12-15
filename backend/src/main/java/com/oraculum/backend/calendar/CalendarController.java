@@ -35,11 +35,13 @@ public class CalendarController {
             DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private final CalendarService calendar;
+    private final SpecialDatesService specialDates;
     private final String frontendUrl;
 
-    public CalendarController(CalendarService calendar,
+    public CalendarController(CalendarService calendar, SpecialDatesService specialDates,
                               @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.calendar = calendar;
+        this.specialDates = specialDates;
         this.frontendUrl = frontendUrl;
     }
 
@@ -73,6 +75,19 @@ public class CalendarController {
             throw CalendarException.invalid("Intervalo de datas inválido.");
         }
         return ResponseEntity.ok(calendar.events(user, start, end));
+    }
+
+    @GetMapping("/special-dates")
+    public ResponseEntity<?> specialDates(Authentication authentication,
+                                          @RequestParam(required = false) String from,
+                                          @RequestParam(required = false) String to) {
+        UUID user = userId(authentication);
+        LocalDate start = parseDate(from);
+        LocalDate end = parseDate(to);
+        if (start == null || end == null || !end.isAfter(start) || ChronoUnit.DAYS.between(start, end) > MAX_DAYS) {
+            throw CalendarException.invalid("Intervalo de datas inválido.");
+        }
+        return ResponseEntity.ok(specialDates.between(user, start, end));
     }
 
     @PostMapping("/events")

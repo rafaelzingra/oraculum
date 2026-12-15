@@ -1,4 +1,4 @@
-import type { BillReminder, CalendarEvent } from '../types/calendar'
+import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
 
 const MAX_DAYS = 62
 
@@ -47,6 +47,13 @@ export function groupByDay(events: CalendarEvent[]) {
   for (const list of byDay.values()) {
     list.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start))
   }
+  return byDay
+}
+
+/** Datas especiais por dia, na ordem recebida (aniversários antes de feriados). */
+export function specialByDay(dates: SpecialDate[]) {
+  const byDay = new Map<string, SpecialDate[]>()
+  for (const item of dates) byDay.set(item.date, [...(byDay.get(item.date) ?? []), item])
   return byDay
 }
 

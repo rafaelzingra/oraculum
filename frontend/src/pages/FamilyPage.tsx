@@ -1,6 +1,7 @@
 import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
+import { dayKey } from '../services/calendarDates'
 import type { FamilyMember } from '../types/member'
 import { Pagination } from '../components/Pagination'
 import { disambiguate } from '../labels'
@@ -20,6 +21,7 @@ type FamilyPageProps = {
   memberName: string
   editingMember: string | null
   editedMemberName: string
+  editedBirthDate: string
   memberMessage: Notice | null
   membersLoading: boolean
   membersLoadError: string | null
@@ -38,6 +40,7 @@ type FamilyPageProps = {
   onCancelMemberEdit: () => void
   onSaveMember: (member: FamilyMember) => void
   onEditedMemberNameChange: (name: string) => void
+  onEditedBirthDateChange: (date: string) => void
   onResponsibleChange: (member: FamilyMember, responsible: boolean) => void
   onSetPrimary: (memberId?: string) => void
   onRemoveMember: (member: FamilyMember) => void
@@ -55,6 +58,7 @@ export function FamilyPage({
   memberName,
   editingMember,
   editedMemberName,
+  editedBirthDate,
   memberMessage,
   membersLoading,
   membersLoadError,
@@ -73,6 +77,7 @@ export function FamilyPage({
   onCancelMemberEdit,
   onSaveMember,
   onEditedMemberNameChange,
+  onEditedBirthDateChange,
   onResponsibleChange,
   onSetPrimary,
   onRemoveMember,
@@ -158,6 +163,7 @@ export function FamilyPage({
                           <span className="member-avatar" aria-hidden="true">{member.name.trim().slice(0, 1).toUpperCase()}</span>
                           <div className="member-copy">
                             <strong className="member-name">{label}</strong>
+                            {member.birthDate && <span className="member-birth">Born {member.birthDate}</span>}
                             <span className={`member-role${member.primary ? ' member-role--primary' : member.responsible ? ' member-role--responsible' : ''}`}>
                               {member.primary ? 'Primary responsible' : member.responsible ? 'Responsible' : 'Family member'}
                             </span>
@@ -167,6 +173,9 @@ export function FamilyPage({
                           {editingMember === member.id ? (
                             <>
                               <Field label={`Edit member name ${label}`} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
+                              <Field label={`Birth date ${label}`} type="date" min="1900-01-01" max={dayKey(new Date())} value={editedBirthDate}
+                                onChange={(event) => onEditedBirthDateChange(event.target.value)} />
+                              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={`Reset birth date ${label}`} onClick={() => onEditedBirthDateChange('')}>Clear</Button>
                               <Button type="button" disabled={membersMutating} aria-label={`Save member ${label}`} onClick={() => onSaveMember(member)}>Save</Button>
                               <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${label}`} onClick={onCancelMemberEdit}>Cancel</Button>
                             </>

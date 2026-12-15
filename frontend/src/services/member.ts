@@ -6,6 +6,7 @@ function isMember(value: unknown): value is FamilyMember {
     && 'name' in value && typeof value.name === 'string'
     && 'responsible' in value && typeof value.responsible === 'boolean'
     && 'primary' in value && typeof value.primary === 'boolean'
+    && (!('birthDate' in value) || value.birthDate === null || typeof value.birthDate === 'string')
 }
 
 async function readError(response: Response): Promise<string> {
@@ -58,6 +59,15 @@ export async function updateMemberName(id: string, name: string) {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
+  }, (value): value is FamilyMember => isMember(value) && value.id === id, 'Member updated.')
+}
+
+/** birthDate em YYYY-MM-DD, ou null para limpar. */
+export async function updateMemberBirthDate(id: string, birthDate: string | null) {
+  return mutate(`/families/me/members/${id}/birth-date`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ birthDate }),
   }, (value): value is FamilyMember => isMember(value) && value.id === id, 'Member updated.')
 }
 

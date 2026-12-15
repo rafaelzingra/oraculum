@@ -13,7 +13,8 @@ public final class FamilyMemberDtos {
     public record UpdateNameRequest(String name) {
     }
 
-    public record FamilyMemberResponse(String id, String name, boolean responsible, boolean primary) {
+    public record FamilyMemberResponse(String id, String name, boolean responsible, boolean primary,
+                                       String birthDate) {
     }
 
     public record ErrorResponse(String error, String code) {

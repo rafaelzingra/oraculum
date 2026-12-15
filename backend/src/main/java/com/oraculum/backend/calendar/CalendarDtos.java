@@ -19,6 +19,9 @@ public final class CalendarDtos {
     public record EventResponse(String id, String title, boolean allDay, String start, String end) {
     }
 
+    public record SpecialDateResponse(String date, String kind, String title) {
+    }
+
     public record ErrorResponse(String error, String code) {
     }
 }
