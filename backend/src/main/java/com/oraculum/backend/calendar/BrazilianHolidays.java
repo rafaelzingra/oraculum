@@ -9,7 +9,7 @@ import java.util.List;
 final class BrazilianHolidays {
     private static final int BLACK_CONSCIOUSNESS_FROM_YEAR = 2024;
 
-    record Holiday(LocalDate date, String title) {
+    record Holiday(LocalDate date, String key) {
     }
 
     private BrazilianHolidays() {
@@ -31,18 +31,18 @@ final class BrazilianHolidays {
 
     static List<Holiday> ofYear(int year) {
         List<Holiday> holidays = new ArrayList<>();
-        holidays.add(new Holiday(LocalDate.of(year, 1, 1), "New Year's Day"));
-        holidays.add(new Holiday(easter(year).minusDays(2), "Good Friday"));
-        holidays.add(new Holiday(LocalDate.of(year, 4, 21), "Tiradentes' Day"));
-        holidays.add(new Holiday(LocalDate.of(year, 5, 1), "Labour Day"));
-        holidays.add(new Holiday(LocalDate.of(year, 9, 7), "Independence Day"));
-        holidays.add(new Holiday(LocalDate.of(year, 10, 12), "Our Lady of Aparecida"));
-        holidays.add(new Holiday(LocalDate.of(year, 11, 2), "All Souls' Day"));
-        holidays.add(new Holiday(LocalDate.of(year, 11, 15), "Republic Day"));
+        holidays.add(new Holiday(LocalDate.of(year, 1, 1), "holiday.new_year"));
+        holidays.add(new Holiday(easter(year).minusDays(2), "holiday.good_friday"));
+        holidays.add(new Holiday(LocalDate.of(year, 4, 21), "holiday.tiradentes"));
+        holidays.add(new Holiday(LocalDate.of(year, 5, 1), "holiday.labour_day"));
+        holidays.add(new Holiday(LocalDate.of(year, 9, 7), "holiday.independence_day"));
+        holidays.add(new Holiday(LocalDate.of(year, 10, 12), "holiday.aparecida"));
+        holidays.add(new Holiday(LocalDate.of(year, 11, 2), "holiday.all_souls"));
+        holidays.add(new Holiday(LocalDate.of(year, 11, 15), "holiday.republic_day"));
         if (year >= BLACK_CONSCIOUSNESS_FROM_YEAR) {
-            holidays.add(new Holiday(LocalDate.of(year, 11, 20), "Black Consciousness Day"));
+            holidays.add(new Holiday(LocalDate.of(year, 11, 20), "holiday.black_consciousness"));
         }
-        holidays.add(new Holiday(LocalDate.of(year, 12, 25), "Christmas Day"));
+        holidays.add(new Holiday(LocalDate.of(year, 12, 25), "holiday.christmas"));
         holidays.sort(Comparator.comparing(Holiday::date));
         return holidays;
     }

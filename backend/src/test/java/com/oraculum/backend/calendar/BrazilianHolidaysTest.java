@@ -25,7 +25,7 @@ class BrazilianHolidaysTest {
         for (var entry : EASTER.entrySet()) {
             assertEquals(entry.getValue(), BrazilianHolidays.easter(entry.getKey()));
             var holidays = BrazilianHolidays.ofYear(entry.getKey());
-            assertTrue(holidays.contains(new BrazilianHolidays.Holiday(entry.getValue().minusDays(2), "Good Friday")));
+            assertTrue(holidays.contains(new BrazilianHolidays.Holiday(entry.getValue().minusDays(2), "holiday.good_friday")));
         }
     }
 
@@ -35,12 +35,16 @@ class BrazilianHolidaysTest {
         assertEquals(9, BrazilianHolidays.ofYear(2023).size());
         assertFalse(BrazilianHolidays.ofYear(2023).stream().anyMatch(h -> h.date().equals(LocalDate.of(2023, 11, 20))));
         assertTrue(BrazilianHolidays.ofYear(2026).stream().anyMatch(h -> h.date().equals(LocalDate.of(2026, 11, 20))
-                && h.title().equals("Black Consciousness Day")));
+                && h.key().equals("holiday.black_consciousness")));
     }
 
     @Test
     void usesTheContractTitles() {
-        List<String> titles = BrazilianHolidays.ofYear(2025).stream().map(BrazilianHolidays.Holiday::title).toList();
+        var messages = new org.springframework.context.support.ResourceBundleMessageSource();
+        messages.setBasename("messages");
+        messages.setDefaultEncoding("UTF-8");
+        List<String> titles = BrazilianHolidays.ofYear(2025).stream()
+                .map(h -> messages.getMessage(h.key(), null, java.util.Locale.ENGLISH)).toList();
         assertEquals(List.of("New Year's Day", "Good Friday", "Tiradentes' Day", "Labour Day", "Independence Day",
                 "Our Lady of Aparecida", "All Souls' Day", "Republic Day", "Black Consciousness Day",
                 "Christmas Day"), titles);

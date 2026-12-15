@@ -49,14 +49,27 @@ class CalendarSpecialDatesIntegrationTest extends CalendarIntegrationSupport {
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[0].date").value("2026-12-20"))
                 .andExpect(jsonPath("$[0].kind").value("BIRTHDAY"))
-                .andExpect(jsonPath("$[0].title").value("Bia's birthday (turns 16)"))
+                .andExpect(jsonPath("$[0].title").value("Aniversário de Bia (16 anos)"))
                 .andExpect(jsonPath("$[1].kind").value("BIRTHDAY"))
-                .andExpect(jsonPath("$[1].title").value("Ana's birthday (turns 8)"))
+                .andExpect(jsonPath("$[1].title").value("Aniversário de Ana (8 anos)"))
                 .andExpect(jsonPath("$[2].kind").value("HOLIDAY"))
-                .andExpect(jsonPath("$[2].title").value("Christmas Day"))
+                .andExpect(jsonPath("$[2].title").value("Natal"))
                 .andExpect(jsonPath("$[3].date").value("2027-01-01"))
-                .andExpect(jsonPath("$[3].title").value("New Year's Day"));
+                .andExpect(jsonPath("$[3].title").value("Confraternização Universal"));
         assertEquals(0, google.calls.size());
+    }
+
+    @Test
+    void titlesFollowAcceptLanguage() throws Exception {
+        member(family, "Ana", "2018-12-25");
+
+        mockMvc.perform(as(user, list("2026-12-01", "2027-01-10")).header("Accept-Language", "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Ana's birthday (turns 8)"))
+                .andExpect(jsonPath("$[1].title").value("Christmas Day"))
+                .andExpect(jsonPath("$[2].title").value("New Year's Day"));
+        mockMvc.perform(as(user, list("2026-12-01", "2027-01-10")).header("Accept-Language", "fr"))
+                .andExpect(jsonPath("$[1].title").value("Natal"));
     }
 
     @Test
