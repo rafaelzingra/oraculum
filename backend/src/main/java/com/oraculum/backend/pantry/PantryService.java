@@ -45,17 +45,42 @@ public class PantryService {
         if (!PantryEstimator.RAN_OUT.equals(action) && !PantryEstimator.STILL_HAVE.equals(action)) {
             throw new FamilyOperationException("Dados de despensa inválidos.", false);
         }
-        if (pantry.findRows(familyId, productId).isEmpty()) {
+        if (items(pantry.findRows(familyId, productId)).isEmpty()) {
             throw new PantryNotFoundException();
         }
         pantry.saveAdjustment(familyId, productId, action, LocalDate.now(clock));
         return items(pantry.findRows(familyId, productId)).get(0);
     }
 
+    /** Esconde o produto da despensa (idempotente); aceita produto já escondido, mas exige ao menos uma compra. */
+    @Transactional
+    public void remove(UUID userId, UUID productId) {
+        UUID familyId = requireFamily(userId).id();
+        requirePurchased(familyId, productId);
+        pantry.saveRemoval(familyId, productId);
+    }
+
+    /** Desfaz a remoção do produto (idempotente). */
+    @Transactional
+    public void undoRemoval(UUID userId, UUID productId) {
+        UUID familyId = requireFamily(userId).id();
+        requirePurchased(familyId, productId);
+        pantry.deleteRemoval(familyId, productId);
+    }
+
+    private void requirePurchased(UUID familyId, UUID productId) {
+        if (pantry.findRows(familyId, productId).isEmpty()) {
+            throw new PantryNotFoundException();
+        }
+    }
+
     private List<PantryDtos.ItemResponse> items(List<PantryRepository.Row> rows) {
         LocalDate today = LocalDate.now(clock);
         List<PantryDtos.ItemResponse> result = new ArrayList<>();
         for (PantryGroups.Group<PantryRepository.Row> group : PantryGroups.group(rows, row -> row)) {
+            if (group.hidden(today)) {
+                continue;
+            }
             PantryRepository.Row first = group.row();
             PantryEstimator.Estimate estimate = group.estimate(today);
             result.add(new PantryDtos.ItemResponse(first.productId().toString(), first.name(), first.category(),

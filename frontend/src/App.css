@@ -256,8 +256,13 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .pantry-status--in_stock { color: var(--color-success-ink); }
 .pantry-status--running_low { color: var(--color-warning-ink); }
 .pantry-status--out_of_stock { color: var(--color-error-ink); }
-.pantry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.pantry-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .pantry-actions .button { min-height: 44px; }
+.pantry-menu { display: none; }
+.pantry-menu--open { display: grid; }
+.pantry-menu .button { min-height: 44px; justify-self: stretch; }
+.pantry-removed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow-wrap: anywhere; }
+.pantry-removed .button { min-height: 44px; min-width: 44px; }
 
 /* Feature 032: insights de gastos */
 .month-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
