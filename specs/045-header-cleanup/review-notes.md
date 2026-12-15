@@ -22,3 +22,12 @@ Resposta à rodada 1 do Arquiteto (PM corrigiu os docs):
 Status: PASS · etapa: solutions-plan-tasks · commit: d8748ee
 
 Rodada 2: os 3 achados da rodada 1 estão corrigidos em spec, solutions e tasks. Sem achados novos.
+
+## 2026-12-15 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: a6ab828
+
+1. frontend/tests/header-cleanup.spec.ts:101: o teste "opens and collapses a purchase, editing inside, and keeps it open when another changes" não edita nem registra compra; falta cobrir que a compra A aberta continua aberta após editar outra/registrar nova (nova entra recolhida). Acrescentar cenário e renomear.
+2. frontend/tests/header-cleanup.spec.ts:19: mock fixa `language: 'en'`; cobrir cabeçalho e menu do avatar a 360 px também em pt (Sair, nome acessível do logo, sem rolagem horizontal).
+3. frontend/src/components/PurchaseList.tsx:156: `itemNotice` fica fora de `div.purchase-details`, divergindo do Solutions. Alinhar código ou Solutions e cobrir com teste.
+4. frontend/tests/federated-auth.spec.ts:80: remover seletor morto `.topbar-search` e medir 44 px em `a.brand` a 360 px.
