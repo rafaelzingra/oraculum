@@ -65,3 +65,9 @@ Rodada 3, depois do merge da develop (correção do `goToShoppingTile` e docs da
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 3: os três aceitos. `aria-controls` no cartão aberto apontando para o painel (`pantry-actions`, `product-actions`); foco no título da lista depois de remover ou excluir; `product-grid.spec.ts` confere o foco nos dois casos, o `aria-controls` e o Undo pelo painel (os testes novos falhavam sem a correção). Playwright com mocks verde (257; 4 testes que pedem o backend real não rodaram aqui, o CI cobre).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 1d8b92d
+
+Rodada 4. Os três achados da rodada 3 estão resolvidos: `aria-controls` só com o cartão aberto, apontando para o painel com `id`; depois de remover ou excluir o foco vai ao título da lista por `requestAnimationFrame` (ref estável, nulo se desmontado, sem roubo de foco); sem conflito com o aviso Undo nem com o foco da paginação. Testes cobrem foco, `aria-controls` e Undo pelo painel. Sem achados novos.
