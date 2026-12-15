@@ -24,10 +24,10 @@ public class AuthService {
     public User register(String email, String password) {
         String normalizedEmail = validator.normalizeEmail(email);
         if (!validator.isValidEmail(normalizedEmail) || !validator.isValidPassword(password)) {
-            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+            throw new IllegalArgumentException("auth.invalid_registration");
         }
         if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+            throw new IllegalArgumentException("auth.invalid_registration");
         }
 
         UUID id = UUID.randomUUID();
@@ -35,7 +35,7 @@ public class AuthService {
         try {
             userRepository.create(id, normalizedEmail, hash);
         } catch (DataIntegrityViolationException exception) {
-            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+            throw new IllegalArgumentException("auth.invalid_registration");
         }
         return userRepository.findById(id).orElseThrow();
     }
@@ -45,9 +45,15 @@ public class AuthService {
         var user = userRepository.findByEmail(normalizedEmail);
         if (user.isEmpty() || user.get().passwordHash() == null
                 || !passwordEncoder.matches(password, user.get().passwordHash())) {
-            throw new IllegalArgumentException("Credenciais inválidas.");
+            throw new IllegalArgumentException("auth.invalid_credentials");
         }
         return jwtService.generateToken(user.get().id());
+    }
+
+    public void updateLanguage(UUID id, String language) {
+        if (!userRepository.updateLanguage(id, language)) {
+            throw new IllegalArgumentException("auth.unauthenticated");
+        }
     }
 
     public User findById(UUID id) {

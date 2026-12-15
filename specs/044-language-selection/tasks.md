@@ -10,7 +10,7 @@
 
 ## Phase 1: Backend (US1, US2)
 
-- [ ] T001 [US2] **Idioma na conta**: migration `V13`, `User`/`UserRepository`/`AuthDtos`, `GET /auth/me` e `POST /auth/register` com `language` (`pt` em conta nova) e `PUT /auth/me/language`, com o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` no `SecurityConfig`, antes do `denyAll` ([Solutions, Contrato e Backend](solutions.md#contrato-de-api)). Ponto de entrada 401 (`HttpStatusEntryPoint`) para `/auth/me/language`, como o calendário e as fotos. Testes de integração, incluindo 401 sem sessão.
+- [x] T001 [US2] **Idioma na conta**: migration `V13`, `User`/`UserRepository`/`AuthDtos`, `GET /auth/me` e `POST /auth/register` com `language` (`pt` em conta nova) e `PUT /auth/me/language`, com o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` no `SecurityConfig`, antes do `denyAll` ([Solutions, Contrato e Backend](solutions.md#contrato-de-api)). Ponto de entrada 401 (`HttpStatusEntryPoint`) para `/auth/me/language`, como o calendário e as fotos. Testes de integração, incluindo 401 sem sessão.
 - [ ] T002 [US1] **Idioma da requisição e mensagens**: `LocaleResolver`, `messages_pt`/`messages_en`, componente `Messages`; mover as mensagens de erro de todos os módulos para os pacotes, mantendo `code` e status; testes de idioma e de paridade de chaves.
 - [ ] T003 [US1] **Feriados e aniversários**: títulos por chave e idioma em `BrazilianHolidays` e `SpecialDatesService`, com o aniversário em `birthday.title` com nome e idade ([Solutions](solutions.md)); ajustar os testes da 029 e do painel (031), que hoje esperam "{nome}'s birthday (turns N)".
 
