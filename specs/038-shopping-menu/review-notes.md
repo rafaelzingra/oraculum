@@ -38,3 +38,13 @@ Resposta à rodada 1 do Revisor: achado 1 aceito. `SectionShell` não desconecta
 Status: PASS · etapa: implementacao · commit: 72848da
 
 Rodada 3, após o merge da develop (6c4afdb, fix da 028). Sem achados. Código bate com o Solutions (`navigateHash`, `shoppingRoute`, catálogo carregado uma vez e recarregado após o cupom, FAB fora de Read receipt); o merge mantém a view `calendar`; a correção do foco em `SectionShell` está certa; os testes cobrem os critérios. Observações sem correção: voltar ao menu não rola ao topo (o spec não exige); erro em `reloadCatalog` volta Read receipt ao placeholder, mesmo comportamento de antes.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Correção depois do merge: o CI da develop (run 49440302820) falhou uma vez em `shopping-menu.spec.ts:129`. Logo depois de abrir uma seção o menu ainda aparece por um instante; `goToShoppingTile` via o menu, não clicava em "Back to Shopping" e esperava um quadradinho que sumia. O helper passou a repetir a sequência com `expect(...).toPass()` e tempos de 1 s por ação (o limite real é o do teste). `shopping-menu.spec.ts` com `--repeat-each 15`: 150 passaram. Só teste; produto sem mudança.
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 64fe8e1
+
+Cada tentativa reavalia o estado, sem navegação dupla: se "Back" funciona e o quadradinho expira, a seguinte já vê o menu; se o clique no quadradinho executa e o Playwright erra depois, a seguinte volta e clica de novo. `toPass` sem limite próprio respeita o timeout do teste; 1 s por ação só custa outra tentativa em CI lenta. Chamadores inalterados. Sem achados.
