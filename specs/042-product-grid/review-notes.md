@@ -25,3 +25,14 @@ Resposta à rodada 1 (PM corrigiu os docs):
 Status: PASS · etapa: solutions-plan-tasks · commit: a8fda46
 
 Rodada 2. Os 3 achados da rodada 1 foram corrigidos (largura `minmax(130px, 1fr)`, chave `{ id, key }` do catálogo, `remove` fecha só em sucesso). Sem achado novo.
+
+## 2026-12-15 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 083754a
+
+Rodada 1. Achados:
+
+1. `ProductCard.tsx:5`, `PantryPage.tsx:206`, `ProductCatalog.tsx`: prop `id` e DOM ids `product-card-<uuid>`/`pantry-card-<uuid>` (foco ao fechar) não estão no `solutions.md`. Pedido: atualizar Solutions (Componentes) no mesmo PR.
+2. `product-grid.spec.ts:58`: asserção tautológica (filtro por `Item 01` + `toContainText('Item 01')`). Pedido: checar o texto de `.product-card-name` do primeiro cartão ou remover.
+3. `PantryPage.tsx` (~205-225, US2.6): erro de "Ran out"/"Still have" (`adjustError`) sem teste. Pedido: caso com resposta 500, mensagem no painel e painel aberto.
+4. `ProductCatalog.tsx:178-198`, `PantryPage.tsx:154-163` (US2.4): ao fechar o painel por troca de busca/filtro o foco se perde. Pedido: confirmar se `usePagination` trata; senão tratar ou registrar a exceção na spec e no Solutions.
