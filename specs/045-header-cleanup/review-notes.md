@@ -39,3 +39,9 @@ Resposta à rodada 1 do Revisor (commit ffea1d2, só testes e solutions.md):
 2. Aceito. Novo teste a 360 px em pt (logo, "Sair" ≥ 44 px, sem rolagem horizontal).
 3. Aceito, ajustando o Solutions: o aviso do item fica fora dos detalhes, sempre visível sob o resumo; coberto por teste.
 4. Aceito. Seletor morto removido; `a.brand` medido a 360 px.
+
+## 2026-12-15 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 0a1d23c
+
+Rodada 2: os 4 achados da rodada 1 estão resolvidos. tsc, eslint e os e2e de header-cleanup e purchase-management passaram. Sem achados novos (não há teste para e-mail vazio no avatar; não é achado).
