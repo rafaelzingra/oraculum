@@ -53,3 +53,12 @@ Merge da develop depois do PR #149 (troca do Pexels pelo Pixabay na 041), que oc
 Status: PASS · etapa: solutions-plan-tasks · commit: 63adc7d
 
 Rodada 5. A renumeração para V13 vale em Solutions, Plan e T001, e a V13 está livre na develop. O PR #149 não muda o plano: o `SecurityConfig` só ganhou o matcher da rota da imagem, no mesmo padrão em que entra o `PUT /auth/me/language`; as duas mensagens do pacote `productphoto` ("Fotos indisponíveis.", "Dados inválidos.") entram em `messages_pt`/`messages_en` pela regra do Solutions e pelo teste de paridade. Para o Dev, sem bloqueio: o crédito "Photos: Pixabay" do `PhotoCredit` (em `ProductThumb.tsx`) não está citado nas tarefas; traduzir "Photos:" ou manter literal é decisão da implementação.
+
+## 2026-12-15 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 035002a
+
+Rodada 1.
+1. Erros e avisos de PantryPage, RecipesPage, StorePage, ShoppingList, FamilyCalendar (`errors[from]`, `billsError`), ProductCatalog, PurchaseRegistration e ReceiptImport ficam em estado já traduzido; só App, Dashboard, Insights e os feriados reagem à troca de idioma. Contradiz o Edge Case, a US2.1 e a "Troca imediata" do Solutions. Guardar chave e parâmetros e traduzir na renderização, ou limpar os avisos e refazer a carga que falhou na troca; cobrir com teste.
+2. `language-selection.spec.ts` não cobre por tela (despensa, receitas, mercados, compras, catálogo, cupom, análises) em `pt`, nem a troca com formulário, seleção ou mês abertos, nem contagem de requisições, nem descarte de aviso. O teste do backend só confere que as respostas diferem; deve conferir os textos em `pt` e `en`.
+3. Erro do login federado volta em português e é traduzido por tabela de textos exatos. Sem ação obrigatória; considerar código estável.
