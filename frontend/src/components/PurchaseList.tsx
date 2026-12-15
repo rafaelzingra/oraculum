@@ -54,6 +54,19 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const busy = actions?.busy ?? false
   const pagination = usePagination<Purchase, HTMLHeadingElement>(purchases)
+  // Compras abertas (US3): zeradas só na troca de página; compra nova tem id novo e entra recolhida.
+  const [open, setOpen] = useState<{ page: number; ids: Set<string> }>({ page: pagination.page, ids: new Set() })
+  let openIds = open.ids
+  if (open.page !== pagination.page) {
+    openIds = new Set()
+    setOpen({ page: pagination.page, ids: openIds })
+  }
+
+  function toggle(id: string) {
+    const ids = new Set(openIds)
+    if (!ids.delete(id)) ids.add(id)
+    setOpen({ page: pagination.page, ids })
+  }
 
   async function save() {
     if (!actions || !editing || busy) return
@@ -64,6 +77,8 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
     }
     if (await actions.onSave(editing.id, input)) setEditing(null)
   }
+
+  const isOpen = (id: string) => openIds.has(id) || editing?.id === id || confirming === id
 
   async function remove(id: string) {
     if (!actions || busy) return
@@ -95,12 +110,15 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                   </form>
                 ) : (
                   <>
-                    <div className="purchase-summary">
+                    <button type="button" className="purchase-summary" aria-expanded={isOpen(purchase.id)} aria-controls={`purchase-details-${purchase.id}`}
+                      aria-label={t(isOpen(purchase.id) ? 'purchase.collapse' : 'purchase.expand', { date: formatDate(purchase.date), store: purchase.store.name })}
+                      disabled={confirming === purchase.id}
+                      onClick={() => toggle(purchase.id)}>
                       <strong>{formatDate(purchase.date)}</strong>
                       <span>{purchase.store.name}</span>
-                      <span>{purchase.itemCount === 1 ? t('purchase.items_one') : t('purchase.items_other', { count: purchase.itemCount })}</span>
                       <strong>{formatPurchaseTotal(purchase.total)}</strong>
-                    </div>
+                    </button>
+                    {isOpen(purchase.id) && <div className="purchase-details" id={`purchase-details-${purchase.id}`}>
                     <PagedList items={purchase.items} className="" render={(item) => (
                       <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
                         {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
@@ -128,6 +146,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                           onClick={() => { setConfirming(purchase.id); setEditing(null); actions.onItemNotice(null) }}>{t('purchase.delete')}</Button>
                       </div>
                     ))}
+                    </div>}
                   </>
                 )}
                 {actions?.itemNotice?.id === purchase.id && <Message tone={actions.itemNotice.tone}>{actions.itemNotice.text}</Message>}

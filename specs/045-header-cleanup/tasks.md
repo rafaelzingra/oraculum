@@ -15,7 +15,7 @@
 
 ## Phase 2: Compras (US3)
 
-- [ ] T003 [US3] **Compra recolhida**: resumo como botão com `aria-expanded`, detalhes e ações só na compra aberta, "aberta" calculada na renderização (`openIds` + edição/confirmação), `openIds` zerado só na troca de página ([Solutions, Compras recolhidas](solutions.md#compras-recolhidas-componentspurchaselisttsx)).
+- [x] T003 [US3] **Compra recolhida**: resumo como botão com `aria-expanded`, detalhes e ações só na compra aberta, "aberta" calculada na renderização (`openIds` + edição/confirmação), `openIds` zerado só na troca de página ([Solutions, Compras recolhidas](solutions.md#compras-recolhidas-componentspurchaselisttsx)).
 
 ## Phase 3: Fechamento
 
