@@ -5,12 +5,13 @@ import {
 import type { FamilyUser, GeneratedInvitation, Loaded } from '../types/invitation'
 import { Button, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
+import type { TranslationKey, TranslationParams } from '../i18n/translate'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 
 /** Grill Q4: no máximo 2 usuários por família. */
 const MAX_USERS = 2
 
-type Notice = { text: string; tone: MessageTone }
+type Notice = { tone: MessageTone } & ({ key: TranslationKey; params?: TranslationParams } | { text: string })
 
 /** Quem tem acesso à família e o convite por link (Spec US1, FR-014; Solutions, Interface). */
 export function FamilyAccess() {
@@ -38,9 +39,10 @@ export function FamilyAccess() {
     return () => { cancelled = true }
   }, [])
 
-  // Troca de idioma (044): o aviso já traduzido sai e o que falhou ao carregar é relido.
+  // Troca de idioma (044): o aviso do app acompanha (guarda a chave); a mensagem do backend sai e o que falhou ao
+  // carregar é relido.
   useLanguageChange(() => {
-    setNotice(null)
+    setNotice((current) => current && 'text' in current ? null : current)
     if (users?.ok === false || active?.ok === false) void refresh()
   })
 
@@ -63,7 +65,7 @@ export function FamilyAccess() {
     if (result.ok) {
       setGenerated(null)
       setActive({ ok: true, value: null })
-      setNotice({ text: t('access.revoked'), tone: 'success' })
+      setNotice({ key: 'access.revoked', tone: 'success' })
     } else {
       setNotice({ text: result.message, tone: 'error' })
       setGenerated(null)
@@ -80,7 +82,7 @@ export function FamilyAccess() {
     } else {
       setGenerated(null)
       setNotice(result.outcome === 'full'
-        ? { text: t('access.family_full', { max: MAX_USERS }), tone: 'error' }
+        ? { key: 'access.family_full', params: { max: MAX_USERS }, tone: 'error' }
         : { text: result.message, tone: 'error' })
       await refresh()
     }
@@ -89,9 +91,9 @@ export function FamilyAccess() {
   async function copy(link: string) {
     try {
       await navigator.clipboard.writeText(link)
-      setNotice({ text: t('access.copied'), tone: 'success' })
+      setNotice({ key: 'access.copied', tone: 'success' })
     } catch {
-      setNotice({ text: t('access.copy_failed'), tone: 'error' })
+      setNotice({ key: 'access.copy_failed', tone: 'error' })
     }
   }
 
@@ -151,7 +153,7 @@ export function FamilyAccess() {
             <Button type="button" disabled={busy || users === null || !users.ok} onClick={() => void generate()}>{t('access.invite')}</Button>
           </div>
         )}
-        {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+        {notice && <Message tone={notice.tone}>{'key' in notice ? t(notice.key, notice.params) : notice.text}</Message>}
       </div>
     </Panel>
   )

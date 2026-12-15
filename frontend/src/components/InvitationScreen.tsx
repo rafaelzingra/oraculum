@@ -5,6 +5,7 @@ import { acceptInvitation, formatExpiry, lookupInvitation, type LookupResult } f
 import type { Family } from '../types/family'
 import { Button, Message, Panel } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
+import type { TranslationKey } from '../i18n/translate'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 
 type Props = {
@@ -24,7 +25,7 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
   const [lookup, setLookup] = useState<LookupResult | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [joining, setJoining] = useState(false)
-  const [notice, setNotice] = useState<{ text: string; final: boolean } | null>(null)
+  const [notice, setNotice] = useState<{ final: true; text: string } | { final: false; key: TranslationKey } | null>(null)
   const pending = useRef(false)
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
       // A resposta se perdeu: se a pessoa agora tem família, o aceite foi gravado (Solutions, Interface).
       const current = await getCurrentFamily()
       if (current.ok && current.family) return onJoined(current.family)
-      setNotice({ text: t('invite.unconfirmed'), final: false })
+      setNotice({ key: 'invite.unconfirmed', final: false })
     } finally {
       pending.current = false
       setJoining(false)
@@ -61,9 +62,9 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
   }
 
   useLanguageChange(() => {
-    if (!notice) return
+    if (!notice?.final) return
     setNotice(null)
-    if (notice.final) retry()
+    retry()
   })
 
   return (
@@ -112,7 +113,7 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
                 </>
               ) : (
                 <>
-                  {notice && <Message tone="error">{notice.text}</Message>}
+                  {notice && !notice.final && <Message tone="error">{t(notice.key)}</Message>}
                   <div className="invitation-actions">
                     <Button type="button" disabled={joining} onClick={() => void join()}>{joining ? t('invite.joining') : t('invite.join')}</Button>
                     <Button type="button" variant="secondary" disabled={joining} onClick={onDismiss}>{t('invite.not_now')}</Button>

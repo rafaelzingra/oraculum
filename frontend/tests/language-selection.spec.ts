@@ -160,6 +160,18 @@ test('a photo dialog error follows the switch without closing the dialog', async
   await expect(page.getByText('Não foi possível carregar as fotos. Tente de novo.')).toHaveCount(0)
 })
 
+test('an app notice on the family access follows the switch', async ({ page, context }) => {
+  await signUp(page, 'pt')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#family')
+  await page.getByRole('button', { name: 'Convidar pessoa' }).click()
+  await page.getByRole('button', { name: 'Copiar link' }).click()
+  await expect(page.getByText('Link copiado.')).toBeVisible()
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByText('Link copied.')).toBeVisible()
+  await expect(page.getByText('Link copiado.')).toHaveCount(0)
+})
+
 test('dates and amounts follow the language format', () => {
   applyLanguage('pt')
   expect(formatDate('2026-03-25')).toBe('25/03/2026')
