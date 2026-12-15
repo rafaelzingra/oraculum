@@ -102,3 +102,9 @@ Rodada 4. Achados 1 e 3 da rodada 3 resolvidos em 29a6037; o 2 segue sem ação,
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Merge da develop depois do PR #151 (busca de catálogo das fotos da 041), que ocupou a V13 com `V13__product_photo_catalog_search.sql`. A migration da 044 passa a `V14__user_language.sql` (Solutions, Plan e T001). Conflito em `ProductPhotoService`: mantidos o `FOOD_CATEGORIES` da develop e o `NOT_FOUND` como chave de mensagem da 044; o #151 não traz textos novos em português no backend nem muda o frontend. Suíte completa verde (backend 374, Playwright 299).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 68b49c7
+
+Rodada 5. Merge da develop (f1590f4) limpo: fora do pacote `productphoto`, só a renomeação pura para `V14__user_language.sql` e a documentação (Plan, Solutions e T001 citam a V14; a V13 antiga só aparece em registro histórico destas notas), além do que veio do #151. A resolução em `ProductPhotoService` mantém o `FOOD_CATEGORIES` da develop e o `NOT_FOUND` como chave de mensagem; nenhum texto em português chega ao cliente pelo pacote `productphoto`. Migrations V1 a V14 em sequência, sem número duplicado.
