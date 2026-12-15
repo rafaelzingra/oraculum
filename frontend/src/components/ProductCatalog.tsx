@@ -11,6 +11,7 @@ import { ProductPhotoDialog } from './ProductPhotoDialog'
 import { usePhotoSync } from './usePhotoSync'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
@@ -44,6 +45,12 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
   const [query, setQuery] = useState('')
   const busy = working || loading
   const pending = useRef(false)
+
+  // Troca de idioma: avisos em estado voltam no idioma antigo.
+  useLanguageChange(() => {
+    setNotice(null)
+    setItemNotice(null)
+  })
 
   function resetForm() {
     setName('')

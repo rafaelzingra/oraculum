@@ -20,6 +20,7 @@ import type { Store } from '../types/store'
 import { PhotoCredit, ProductThumb } from './ProductThumb'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate, type TranslationKey } from '../i18n/translate'
 import { formatMoneyPrecise } from '../i18n/format'
 
@@ -336,6 +337,15 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setDate(draft.issueDate)
     setPhase({ name: 'review', draft })
   }
+
+  // Troca de idioma: avisos e erros em estado voltam no idioma antigo; limpa e refaz a consulta que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    setBulkNotice(null)
+    setProductForm((current) => (current ? { ...current, error: null } : current))
+    setStoreForm((current) => (current ? { ...current, error: null } : current))
+    if (phase.name === 'failed' && phase.kind === 'error' && phase.qr && !busy) void lookup(phase.qr)
+  })
 
   async function lookup(qr: string) {
     setPhase({ name: 'consulting', qr })

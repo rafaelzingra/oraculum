@@ -7,6 +7,7 @@ import { listProducts } from '../services/product'
 import { shoppingRoute, type ShoppingSection } from '../shoppingRoute'
 import type { Product } from '../types/product'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
 
 type ShoppingPageProps = {
@@ -73,6 +74,11 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
     })
     return () => { active = false }
   }, [onProductsChange])
+
+  // Troca de idioma: o erro do catálogo em estado volta no idioma antigo; relê.
+  useLanguageChange(() => {
+    if (catalogState.error) void reloadCatalog()
+  })
 
   /** Produtos criados pela importação de cupom: recarrega o catálogo do servidor. */
   async function reloadCatalog() {

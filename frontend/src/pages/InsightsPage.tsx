@@ -4,6 +4,7 @@ import { buildInsights, type Share, currentMonth, formatCents, monthLabel, month
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 
 function ShareList({ title, shares }: { title: string; shares: Share[] }) {
   const { t } = useI18n()
@@ -42,6 +43,18 @@ export function InsightsPage() {
     })
     return () => { active = false }
   }, [])
+
+  // Troca de idioma: o erro em estado volta no idioma antigo; limpa e relê.
+  useLanguageChange(() => {
+    if (!error) return
+    setError(null)
+    setLoading(true)
+    void listPurchases().then((result) => {
+      if (result.ok) setPurchases(result.purchases)
+      else setError(result.message)
+      setLoading(false)
+    })
+  })
 
   const insights = useMemo(() => buildInsights(purchases, month), [purchases, month, language]) // eslint-disable-line react-hooks/exhaustive-deps
   const lastMonth = useMemo(() => purchases.reduce((max, purchase) => monthOf(purchase.date) > max ? monthOf(purchase.date) : max,

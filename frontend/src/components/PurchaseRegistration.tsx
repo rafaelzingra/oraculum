@@ -10,6 +10,7 @@ import { PurchaseList, type ItemNotice, type Notice } from './PurchaseList'
 import { ReceiptImport } from './ReceiptImport'
 import { navigateHash } from '../shoppingRoute'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
 
 const blankDraft = (): PurchaseDraft => ({ date: '', storeId: '', items: [blankItem()] })
@@ -54,6 +55,29 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     })
     return () => { active.current = false }
   }, [])
+
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    setListNotice(null)
+    setItemNotice(null)
+    if (dependencyError) {
+      setDependencyError(null)
+      void listStores().then((result) => {
+        if (!active.current) return
+        if (result.ok) setStores(result.stores)
+        else setDependencyError(result.message)
+      })
+    }
+    if (purchaseError) {
+      setPurchaseError(null)
+      void listPurchases().then((result) => {
+        if (!active.current) return
+        if (result.ok) setPurchases(result.purchases)
+        else setPurchaseError(result.message)
+      })
+    }
+  })
 
   function resetForm() {
     setDraft(blankDraft())

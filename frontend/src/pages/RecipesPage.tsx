@@ -6,6 +6,7 @@ import { Button, EmptyState, Field, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import type { TranslationKey } from '../i18n/translate'
 
 type Emptiness = 'no-products' | 'no-matches'
@@ -55,6 +56,21 @@ export function RecipesPage() {
     })
     return () => { active.current = false }
   }, [])
+
+  // Troca de idioma: o erro em estado volta no idioma antigo; limpa e relê.
+  useLanguageChange(() => {
+    if (!error) return
+    setError(null)
+    setLoading(true)
+    void load().then(({ result, emptiness: kind }) => {
+      if (!active.current) return
+      if (result.ok) {
+        setRecipes(result.recipes)
+        setEmptiness(kind)
+      } else setError(result.message)
+      setLoading(false)
+    })
+  })
 
   const needle = normalize(query)
   const visible = recipes.filter((recipe) => tabs.find((entry) => entry.value === tab)!.matches(recipe)

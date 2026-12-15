@@ -9,6 +9,7 @@ import { Pagination } from '../components/Pagination'
 import { disambiguate, purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
 import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
@@ -59,6 +60,22 @@ export function StorePage() {
     })
     return () => { active = false }
   }, [])
+
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    setItemNotice(null)
+    if (loadError || purchaseError) {
+      setLoadError(null)
+      setPurchaseError(null)
+      void Promise.all([listStores(), listPurchases()]).then(([storeResult, purchaseResult]) => {
+        if (storeResult.ok) setStores(storeResult.stores)
+        else setLoadError(storeResult.message)
+        if (purchaseResult.ok) setPurchases(purchaseResult.purchases)
+        else setPurchaseError(purchaseResult.message)
+      })
+    }
+  })
 
   async function submit() {
     if (pending.current) return

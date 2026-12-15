@@ -81,6 +81,10 @@ export function FamilyCalendar({ onReconnect }: Props) {
     specialInflight.current.clear()
     setSpecialByMonth({})
     setSpecialErrors({})
+    // Erros dos eventos e das contas ficam no idioma antigo: limpa e relê (o efeito dos eventos relê o mês sem erro).
+    setErrors({})
+    if (billsError) retryBills()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language])
 
   // A lista de contas é lida uma vez ao abrir a tela (e de novo só em "Try again"); trocar de mês não a relê.

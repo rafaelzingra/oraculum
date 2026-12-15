@@ -10,6 +10,7 @@ import { ProductCard } from '../components/ProductCard'
 import { usePhotoSync } from '../components/usePhotoSync'
 import { matchesQuery, usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { formatDate } from '../i18n/format'
 import type { TranslationKey } from '../i18n/translate'
 
@@ -57,6 +58,21 @@ export function PantryPage() {
     })
     return () => { active.current = false }
   }, [])
+
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só a carga que falhou.
+  useLanguageChange(() => {
+    setAdjustError(null)
+    setRemovalError(null)
+    if (!error) return
+    setError(null)
+    setLoading(true)
+    void listPantry().then((result) => {
+      if (!active.current) return
+      if (result.ok) setItems(result.items)
+      else setError(result.message)
+      setLoading(false)
+    })
+  })
 
   /** Feature 041: recarrega a despensa para mostrar as fotos novas, sem tocar em ajuste em andamento. */
   async function refreshPhotos() {

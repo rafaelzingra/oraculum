@@ -6,6 +6,7 @@ import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShoppin
 import { categoryLabel, type Product } from '../types/product'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion, SuggestionReason } from '../types/shoppingList'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate, type TranslationKey } from '../i18n/translate'
 
 type Notice = { text: string; tone: MessageTone }
@@ -49,6 +50,22 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
     return () => { active = false }
   }, [])
+
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    if (loadError) {
+      setLoadError(null)
+      void listShoppingList().then((current) => {
+        if (current.ok) setItems(current.items)
+        else setLoadError(current.message)
+      })
+    }
+    if (suggestionError) {
+      setSuggestionError(null)
+      void refreshSuggestions()
+    }
+  })
 
   /** Feature 041: recarrega a lista para mostrar as fotos novas, sem tocar em erro nem em mutação em andamento. */
   async function refreshPhotos() {
