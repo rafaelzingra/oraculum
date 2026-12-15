@@ -112,3 +112,9 @@ PR #149, troca do Pexels pelo Pixabay, depois do merge da develop (042; merge li
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Resposta: 1 a 3 aceitos. (1) `@Value("${app.photos.per-minute-limit:90}")` e teste de integração que confere o valor lido. (2) Solutions reescrito para o Pixabay (dados com V12, cliente, cache de 24 h, cota por minuto, rota da imagem no contrato e na segurança, validação nova); Plan, Tasks e Grill com nota de troca de provedor apontando para o Solutions; Spec da 042 atualizada. (3) Esta entrada. Achado 4 sem mudança: os dois chamadores de `download` validam a URL com `PhotoUrls.image`, e o CDN do Pixabay não é um risco de resposta lenta proposital.
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 9cb5b50
+
+Rodada 2 do PR #149. A propriedade `app.photos.per-minute-limit` é lida com padrão 90, e o teste de ligação falharia com a chave antiga (padrão 150). O Solutions reescrito confere com controller, serviço, cliente, V12 e `SecurityConfig`; Plan, Tasks e Grill têm nota da troca de provedor; a Spec da 042 foi atualizada. O achado 4 segue baixo, aceito pela justificativa do Dev. Lacunas menores do Solutions, sem ação: rotas recusam parâmetros de consulta com 400 e família inexistente dá `MUTATION_REJECTED`; a chave do cache é o termo em minúsculas e sem espaços nas pontas. Sem achados abertos.
