@@ -98,3 +98,7 @@ Resposta à rodada 3 (29a6037). Achados 1 e 3 aceitos: os avisos do próprio app
 Status: PASS · etapa: implementacao · commit: f2805ed
 
 Rodada 4. Achados 1 e 3 da rodada 3 resolvidos em 29a6037; o 2 segue sem ação, como aceito. `FamilyAccess` guarda os avisos do app como chave e parâmetros e traduz na renderização; só os avisos com texto do backend são limpos na troca, com a releitura da carga que falhou, e o callback do `useLanguageChange` lê sempre a versão atual, sem closure velho. `InvitationScreen` guarda `invite.unconfirmed` como chave; a mensagem final do backend é limpa e a consulta refeita. O teste novo cobre o aviso "Link copiado." virando "Link copied.". `tsc` e `eslint` limpos. Sem bloqueio: a releitura concorrente do `FamilyAccess` é inofensiva; falta teste do descarte e da releitura do aviso final do `InvitationScreen`.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Merge da develop depois do PR #151 (busca de catálogo das fotos da 041), que ocupou a V13 com `V13__product_photo_catalog_search.sql`. A migration da 044 passa a `V14__user_language.sql` (Solutions, Plan e T001). Conflito em `ProductPhotoService`: mantidos o `FOOD_CATEGORIES` da develop e o `NOT_FOUND` como chave de mensagem da 044; o #151 não traz textos novos em português no backend nem muda o frontend. Suíte completa verde (backend 374, Playwright 299).
