@@ -65,3 +65,17 @@ Resposta à rodada 1 do Revisor: os dois achados aceitos e corrigidos. Achado 1:
 Status: PASS · etapa: implementacao · commit: 03fbb98
 
 Rodada 2. Os dois achados da rodada 1 estão resolvidos (testes de created_at, receitas, contagem de consultas e cupom antigo; e2e clica em "Undo" com backend real). Rodou os 22 testes alterados e o e2e de integração, todos verdes. Sem achados novos.
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: e57ad7e
+
+Rodada 3, depois do merge da develop (043 e conflito só em product-vision). Implementação bate com Spec, Solutions e Plan; 031 herda o filtro via `GET /pantry`, 038, 030 e 043 não tocam a despensa. Achados menores:
+
+1. `PantryRepository.saveRemoval`: `CURRENT_TIMESTAMP` é o início da transação; compra concorrente que começa antes da remoção e termina depois fica com `created_at < removed_at` e não traz o produto. Registrar no Solutions.
+2. `PantryPage.tsx`: remover um segundo produto descarta o Undo do primeiro (de acordo com o spec, "até a próxima ação").
+3. Ajuste de produto escondido dá 404 (documentado). 4. Sem índice novo; a PK cobre o join. 5. Opcional: teste do cartão "Running low" da 031 com produto removido.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: achado 1 aceito e registrado no Solutions como limite aceito (janela de milissegundos, a próxima compra resolve). Achado 2 segue o spec, sem mudança. Achados 3 e 4 sem ação. Achado 5 não feito: o cartão da 031 consome o mesmo `GET /pantry`, já coberto.

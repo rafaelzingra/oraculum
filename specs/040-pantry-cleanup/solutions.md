@@ -14,7 +14,7 @@ Autenticação e erros como na 026 (403 sem sessão, 409 sem família).
 
 ### `PUT /families/me/pantry/products/{productId}/removal`
 
-Sem corpo (corpo ou parâmetro de consulta: 400). Cria ou substitui a remoção do produto com o instante atual, tomado do banco: o upsert do `PantryRepository` grava `removed_at = CURRENT_TIMESTAMP`, a mesma fonte do `purchase.created_at` (DEFAULT), e não do `Clock` Java, para a comparação `purchasedAt > removedAt` não misturar relógios. 204. `productId` inválido: 400; produto de outra família, inexistente ou sem compra: 404. Idempotente.
+Sem corpo (corpo ou parâmetro de consulta: 400). Cria ou substitui a remoção do produto com o instante atual, tomado do banco: o upsert do `PantryRepository` grava `removed_at = CURRENT_TIMESTAMP`, a mesma fonte do `purchase.created_at` (DEFAULT), e não do `Clock` Java, para a comparação `purchasedAt > removedAt` não misturar relógios. Limite aceito: `CURRENT_TIMESTAMP` é o início da transação, então uma compra cuja transação começou antes da remoção e terminou depois fica com `created_at` anterior e não traz o produto de volta; a janela é de milissegundos e a próxima compra resolve. 204. `productId` inválido: 400; produto de outra família, inexistente ou sem compra: 404. Idempotente.
 
 ### `DELETE /families/me/pantry/products/{productId}/removal`
 
