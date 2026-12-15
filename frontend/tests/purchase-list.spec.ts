@@ -5,7 +5,7 @@ const productId = '00000000-0000-4000-8000-000000000001'
 const storeId = '00000000-0000-4000-8000-000000000002'
 const purchaseId = '00000000-0000-4000-8000-000000000003'
 
-test('displays stored identities and repeated items', async ({ page }) => {
+test('displays repeated items without technical IDs', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
@@ -24,7 +24,9 @@ test('displays stored identities and repeated items', async ({ page }) => {
   })] }))
   await page.goto('/')
   await openShopping(page, 'Purchase history')
-  await expect(page.getByText(purchaseId)).toBeVisible()
-  await expect(page.getByText(productId, { exact: false })).toHaveCount(2)
-  await expect(page.getByText(storeId, { exact: false })).toBeVisible()
+  await expect(page.getByText('Milk —')).toHaveCount(2)
+  await expect(page.getByText('Market', { exact: true })).toBeVisible()
+  await expect(page.getByText(purchaseId)).toHaveCount(0)
+  await expect(page.getByText(productId, { exact: false })).toHaveCount(0)
+  await expect(page.getByText(storeId, { exact: false })).toHaveCount(0)
 })

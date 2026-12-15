@@ -52,7 +52,7 @@ test.describe('US1 — fix a product', () => {
   test('edits name, category and unit, and cancel keeps the product', async ({ page }) => {
     const state = await setup(page)
     await openShopping(page, 'Products')
-    await page.getByRole('button', { name: `Edit Milk ${milk.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
     await expect(page.getByLabel('Edit product name')).toHaveValue('Milk')
     await expect(page.getByLabel('Edit product category')).toHaveValue('other')
     await expect(page.getByLabel('Edit product unit')).toHaveValue('litro')
@@ -61,7 +61,7 @@ test.describe('US1 — fix a product', () => {
     await expect(productItem(page, 'Milk')).toContainText('Other — litro')
     expect(state.productPuts).toHaveLength(0)
 
-    await page.getByRole('button', { name: `Edit Milk ${milk.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
     await page.getByLabel('Edit product name').fill('  Whole milk ')
     await page.getByLabel('Edit product category').selectOption({ label: 'Dairy, Eggs & Deli' })
     await page.getByLabel('Edit product unit').selectOption('mililitro')
@@ -79,12 +79,12 @@ test.describe('US3 — fix a store', () => {
   test('edits the name, also in the purchase history, and cancel keeps it', async ({ page }) => {
     const state = await setup(page)
     await openMarkets(page)
-    await page.getByRole('button', { name: `Edit Marked ${market.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Marked' }).click()
     await page.getByLabel('Edit store name').fill('Other')
     await page.getByRole('button', { name: 'Cancel store changes' }).click()
     await expect(page.getByRole('heading', { name: 'Marked', level: 3 })).toBeVisible()
 
-    await page.getByRole('button', { name: `Edit Marked ${market.id}` }).click()
+    await page.getByRole('button', { name: 'Edit Marked' }).click()
     await page.getByLabel('Edit store name').fill(' Market ')
     await page.getByRole('button', { name: 'Save store changes' }).click()
     await expect(page.getByText('Store updated.')).toBeVisible()

@@ -268,6 +268,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
 | 037 | Receipt Description Normalization | ✅ Concluída | PR #121. |
 | 038 | Shopping Menu | ✅ Concluída | PR #131. |
+| 039 | Long Lists | ✅ Concluída | PR #141. |
 | 040 | Pantry Cleanup | ✅ Concluída | PR #140. |
 | 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
 

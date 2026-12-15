@@ -2,6 +2,9 @@ import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
 import type { FamilyMember } from '../types/member'
+import { Pagination } from '../components/Pagination'
+import { disambiguate } from '../labels'
+import { usePagination } from '../pagination'
 
 export type Notice = { text: string; tone: MessageTone }
 
@@ -74,6 +77,7 @@ export function FamilyPage({
   onSetPrimary,
   onRemoveMember,
 }: FamilyPageProps) {
+  const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
   return (
     <>
       <div className="page-heading">
@@ -109,7 +113,6 @@ export function FamilyPage({
                 {!membersLoading && !membersLoadError && (
                   <span className="family-members-count">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
                 )}
-                <span className="family-id">Family ID: {family.id}</span>
               </div>
               <Button type="button" variant="secondary" onClick={onBeginFamilyEdit}>Edit family</Button>
             </div>
@@ -126,7 +129,7 @@ export function FamilyPage({
       {family && (
         <Panel id="members">
           <div className="panel-heading">
-            <h2>Family members</h2>
+            <h2 tabIndex={-1} ref={pagination.headingRef}>Family members</h2>
             <p className="subtitle">People in your family.</p>
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
@@ -147,16 +150,14 @@ export function FamilyPage({
             <>
               {members.length > 0 ? (
                 <List className="member-grid">
-                  {members.map((member) => {
-                    const duplicate = members.filter((item) => item.name === member.name).length > 1
-                    const label = duplicate ? `${member.name} ${member.id}` : member.name
+                  {pagination.pageItems.map((member) => {
+                    const label = disambiguate(members, member)
                     return (
                       <ListItem key={member.id} className="member-card">
                         <div className="member-identity">
                           <span className="member-avatar" aria-hidden="true">{member.name.trim().slice(0, 1).toUpperCase()}</span>
                           <div className="member-copy">
-                            <strong className="member-name">{member.name}</strong>
-                            {duplicate && <span className="family-id">{member.id}</span>}
+                            <strong className="member-name">{label}</strong>
                             <span className={`member-role${member.primary ? ' member-role--primary' : member.responsible ? ' member-role--responsible' : ''}`}>
                               {member.primary ? 'Primary responsible' : member.responsible ? 'Responsible' : 'Family member'}
                             </span>
@@ -165,9 +166,9 @@ export function FamilyPage({
                         <div className="member-actions">
                           {editingMember === member.id ? (
                             <>
-                              <Field label={`Edit member name ${member.id}`} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
-                              <Button type="button" disabled={membersMutating} aria-label={`Save member ${member.id}`} onClick={() => onSaveMember(member)}>Save</Button>
-                              <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${member.id}`} onClick={onCancelMemberEdit}>Cancel</Button>
+                              <Field label={`Edit member name ${label}`} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
+                              <Button type="button" disabled={membersMutating} aria-label={`Save member ${label}`} onClick={() => onSaveMember(member)}>Save</Button>
+                              <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${label}`} onClick={onCancelMemberEdit}>Cancel</Button>
                             </>
                           ) : (
                             <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Edit ${label}`} onClick={() => onBeginMemberEdit(member)}>Edit</Button>
@@ -184,6 +185,7 @@ export function FamilyPage({
                   })}
                 </List>
               ) : !membersLoadError && <EmptyState>No family members yet.</EmptyState>}
+              {members.length > 0 && !membersLoadError && <Pagination pagination={pagination} />}
             </>
           )}
           {membersLoadError && <Message tone="error">{membersLoadError}</Message>}

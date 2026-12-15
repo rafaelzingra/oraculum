@@ -37,6 +37,7 @@ test('changes status in both directions and removes only the list item', async (
   const needed = page.getByRole('region', { name: 'Needed items' })
   await expect(needed.getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Complete Milk' }).click()
+  await page.getByRole('button', { name: 'Completed (1)' }).click()
   const completed = page.getByRole('region', { name: 'Completed items' })
   await expect(completed.getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Mark necessary Milk' }).click()

@@ -18,6 +18,7 @@ import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
 import type { FamilyMember } from './types/member'
+import { disambiguate } from './labels'
 import type { Product } from './types/product'
 import './App.css'
 
@@ -285,8 +286,7 @@ function App() {
     if (familyId) setProductCatalog({ familyId, products })
   }, [familyId])
   const products = familyId && productCatalog?.familyId === familyId ? productCatalog.products : []
-  const primaryLabel = primary && (members.filter((member) => member.name === primary.name).length > 1
-    ? `${primary.name} ${primary.id}` : primary.name)
+  const primaryLabel = primary && disambiguate(members, primary)
 
   if (pendingInvite && !checkingSession) {
     return (

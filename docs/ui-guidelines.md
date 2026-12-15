@@ -19,7 +19,8 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - Tabelas viram listas de cartões (ex.: Compras Realizadas).
 - Lista de compras usável com uma mão: alvo de toque de pelo menos 44 px, marcar item com um toque, adicionar item sem sair da tela.
 - Ação principal da tela em botão flutuante no canto inferior direito, acima da barra inferior (ex.: "Ler cupom", "Registrar compra").
-- Apagar item de lista por gesto (deslizar) ou menu, sem lixeira em cada linha. Item marcado fica riscado e vai para o fim da lista.
+- Apagar item de lista por gesto (deslizar) ou menu, sem lixeira em cada linha. Item marcado fica riscado e vai para o grupo recolhido "Completed (N)" no fim da lista.
+- Lista que pode passar de 20 itens usa o controle de páginas único (`Pagination`, 20 por página) e busca por nome quando a pessoa precisa achar um item.
 - Formulários em uma coluna, teclado numérico para quantidade e preço.
 - Cupom entra pela leitura do QR Code da NFC-e com a câmera do celular, pelo próprio navegador. Foto e OCR do cupom estão fora de escopo (Product Vision).
 
@@ -32,6 +33,8 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 ## Estados
 
 Toda tela define estado vazio, carregando e erro, distintos entre si. Erro nunca aparece como lista vazia.
+
+Tela nunca mostra ID técnico, nem em `aria-label`; registros de mesmo nome se diferenciam por dado que a pessoa entende.
 
 ## Seção "Interface" na spec
 
