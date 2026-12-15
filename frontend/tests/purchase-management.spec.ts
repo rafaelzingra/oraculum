@@ -12,7 +12,7 @@ const newer = withSummary({ id: '00000000-0000-4000-8000-000000000022', date: '2
   items: [{ product: rice, quantity: '1.000', unitPrice: '24.90' }] })
 
 // Sem ID na tela (Feature 039): a compra é identificada por data, mercado e total.
-const olderLabel = '2026-01-05 — Market — R$ 7,14'
+const olderLabel = '01/05/2026 — Market — R$ 7.14'
 
 type Purchase = typeof older
 type Options = { purchases?: Purchase[]; products?: typeof milk[]; put?: (route: Route) => Promise<void>; del?: (route: Route) => Promise<void> }
@@ -56,7 +56,7 @@ async function setup(page: Page, options: Options = {}) {
   await page.goto('/')
   await openShopping(page, 'Purchase history')
   const list = page.locator('#purchases')
-  await expect(list.getByText('2026-01-05', { exact: true })).toBeVisible()
+  await expect(list.getByText('01/05/2026', { exact: true })).toBeVisible()
   return {
     list, writes,
     reads: () => reads,
@@ -75,13 +75,13 @@ test.describe('US1 — total and item count', () => {
     const { list, item } = await setup(page)
     const cards = list.locator('.purchase-summary')
     await expect(cards).toHaveCount(2)
-    await expect(cards.nth(0)).toContainText('2026-03-01')
+    await expect(cards.nth(0)).toContainText('03/01/2026')
     await expect(cards.nth(0)).toContainText('Corner Shop')
     await expect(cards.nth(0)).toContainText('1 item')
-    await expect(cards.nth(0)).toContainText('R$ 24,90')
-    await expect(cards.nth(1)).toContainText('2026-01-05')
+    await expect(cards.nth(0)).toContainText('R$ 24.90')
+    await expect(cards.nth(1)).toContainText('01/05/2026')
     await expect(cards.nth(1)).toContainText('2 items')
-    await expect(cards.nth(1)).toContainText('R$ 7,14')
+    await expect(cards.nth(1)).toContainText('R$ 7.14')
     await expect(item(olderLabel).getByText('Milk —')).toHaveCount(2)
     await expect(item(olderLabel).getByText(milk.id, { exact: false })).toHaveCount(0)
     await expectNoHorizontalScroll(page)
@@ -115,9 +115,9 @@ test.describe('US2 — edit a purchase', () => {
       ],
     } }])
     const cards = list.locator('.purchase-summary')
-    await expect(cards.nth(0)).toContainText('2026-04-01')
+    await expect(cards.nth(0)).toContainText('04/01/2026')
     await expect(cards.nth(0)).toContainText('2 items')
-    await expect(cards.nth(0)).toContainText('R$ 21,20')
+    await expect(cards.nth(0)).toContainText('R$ 21.20')
     await expect(list.getByRole('form')).toHaveCount(0)
   })
 })
@@ -136,8 +136,8 @@ test.describe('US3 — delete a purchase', () => {
     await item(olderLabel).getByRole('button', { name: `Delete purchase ${olderLabel}` }).click()
     await item(olderLabel).getByRole('button', { name: `Confirm delete purchase ${olderLabel}` }).click()
     await expect(list.getByText('Purchase deleted.')).toBeVisible()
-    await expect(list.getByText('2026-01-05', { exact: true })).toHaveCount(0)
-    await expect(list.getByText('2026-03-01', { exact: true })).toBeVisible()
+    await expect(list.getByText('01/05/2026', { exact: true })).toHaveCount(0)
+    await expect(list.getByText('03/01/2026', { exact: true })).toBeVisible()
     expect(writes.map((write) => write.method)).toEqual(['DELETE'])
   })
 })

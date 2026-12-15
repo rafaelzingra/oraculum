@@ -2,6 +2,7 @@ import { isProductUnit, type Product, type ProductUnit } from '../types/product'
 import { sessionStatus } from './auth'
 import { catalogMutation } from './catalog'
 import { mutate } from './mutation'
+import { translate } from '../i18n/translate'
 
 function isProduct(value: unknown): value is Product {
   return typeof value === 'object' && value !== null
@@ -18,21 +19,21 @@ export async function listProducts(): Promise<
   try {
     const response = await fetch('/families/me/products')
     if (response.status === 401) {
-      return { ok: false, message: 'Please sign in again.', authExpired: true }
+      return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      if (session === 'expired') return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
       return { ok: false, message: session === 'authenticated'
-        ? 'Could not load products. Access unavailable.' : 'Could not load products. Could not verify your session.' }
+        ? translate('catalog.load_access') : translate('catalog.load_session') }
     }
-    if (response.status === 409) return { ok: false, message: 'Family not found.' }
-    if (!response.ok) return { ok: false, message: 'Could not load products.' }
+    if (response.status === 409) return { ok: false, message: translate('catalog.family_missing') }
+    if (!response.ok) return { ok: false, message: translate('catalog.load_failed') }
     const products: unknown = await response.json()
     if (Array.isArray(products) && products.every(isProduct)) return { ok: true, products }
-    return { ok: false, message: 'Invalid product response.' }
+    return { ok: false, message: translate('catalog.invalid_response') }
   } catch {
-    return { ok: false, message: 'Could not load products.' }
+    return { ok: false, message: translate('catalog.load_failed') }
   }
 }
 
@@ -42,7 +43,7 @@ export function createProduct(name: string, category: string, unit: ProductUnit)
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, category, unit }),
   }, (value): value is Product => isProduct(value)
-    && value.name === name && value.category === category && value.unit === unit, 'Product created.', 201)
+    && value.name === name && value.category === category && value.unit === unit, translate('product.created'), 201)
 }
 
 export function updateProduct(id: string, name: string, category: string, unit: ProductUnit) {

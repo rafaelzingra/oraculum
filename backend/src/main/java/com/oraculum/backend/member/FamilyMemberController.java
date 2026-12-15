@@ -129,9 +129,9 @@ public class FamilyMemberController {
     public ResponseEntity<FamilyMemberDtos.ErrorResponse> malformed(HttpServletRequest request) {
         if (request.getRequestURI().endsWith("/birth-date")) {
             return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse(
-                    "Data de nascimento inválida.", "INVALID_BIRTH_DATE"));
+                    "member.invalid_birth_date", "INVALID_BIRTH_DATE"));
         }
-        return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse("Requisição inválida."));
+        return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse("request.invalid"));
     }
 
     @PutMapping("/{memberId}/primary")

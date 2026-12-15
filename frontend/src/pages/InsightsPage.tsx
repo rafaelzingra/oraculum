@@ -3,12 +3,15 @@ import { Button, EmptyState, Message, Panel } from '../components/Visual'
 import { buildInsights, type Share, currentMonth, formatCents, monthLabel, monthOf, shiftMonth } from '../services/insights'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
+import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 
 function ShareList({ title, shares }: { title: string; shares: Share[] }) {
+  const { t } = useI18n()
   return (
     <Panel>
       <div className="panel-heading"><h2>{title}</h2></div>
-      {shares.length === 0 ? <EmptyState>Nothing to show for this month.</EmptyState> : (
+      {shares.length === 0 ? <EmptyState>{t('insights.nothing')}</EmptyState> : (
         <ul className="list">
           {shares.map((share) => (
             <li key={share.key} className="insight-row">
@@ -24,6 +27,7 @@ function ShareList({ title, shares }: { title: string; shares: Share[] }) {
 
 /** Só leitura: tudo é derivado de `GET /families/me/purchases` (Feature 032). */
 export function InsightsPage() {
+  const { t, language } = useI18n()
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +44,19 @@ export function InsightsPage() {
     return () => { active = false }
   }, [])
 
-  const insights = useMemo(() => buildInsights(purchases, month), [purchases, month])
+  // Troca de idioma: o erro em estado volta no idioma antigo; limpa e relê.
+  useLanguageChange(() => {
+    if (!error) return
+    setError(null)
+    setLoading(true)
+    void listPurchases().then((result) => {
+      if (result.ok) setPurchases(result.purchases)
+      else setError(result.message)
+      setLoading(false)
+    })
+  })
+
+  const insights = useMemo(() => buildInsights(purchases, month), [purchases, month, language]) // eslint-disable-line react-hooks/exhaustive-deps
   const lastMonth = useMemo(() => purchases.reduce((max, purchase) => monthOf(purchase.date) > max ? monthOf(purchase.date) : max,
     currentMonth()), [purchases])
   const variation = insights.variationPercent
@@ -49,71 +65,71 @@ export function InsightsPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Insights</h1>
-          <p className="subtitle">Where your family's money goes, month by month.</p>
+          <h1>{t('insights.title')}</h1>
+          <p className="subtitle">{t('insights.subtitle')}</p>
         </div>
       </div>
-      {loading ? <Message>Loading insights...</Message> : error ? <Message tone="error">{error}</Message> : purchases.length === 0 ? (
-        <EmptyState>No purchases yet.</EmptyState>
+      {loading ? <Message>{t('insights.loading')}</Message> : error ? <Message tone="error">{error}</Message> : purchases.length === 0 ? (
+        <EmptyState>{t('insights.empty')}</EmptyState>
       ) : (
         <>
-          <div className="month-selector" role="group" aria-label="Month">
-            <Button type="button" variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))}>Previous month</Button>
+          <div className="month-selector" role="group" aria-label={t('insights.month')}>
+            <Button type="button" variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))}>{t('insights.previous_month')}</Button>
             <strong aria-live="polite">{monthLabel(month)}</strong>
-            <Button type="button" variant="secondary" disabled={month >= lastMonth} onClick={() => setMonth(shiftMonth(month, 1))}>Next month</Button>
+            <Button type="button" variant="secondary" disabled={month >= lastMonth} onClick={() => setMonth(shiftMonth(month, 1))}>{t('insights.next_month')}</Button>
           </div>
           <div className="insight-cards">
             <Panel className="insight-card">
-              <span className="insight-label">Total spent</span>
+              <span className="insight-label">{t('insights.total')}</span>
               <strong className="insight-value">{formatCents(insights.totalCents)}</strong>
               <span className="insight-note">
-                {variation === null ? 'No purchases in the previous month.'
-                  : variation === 0 ? 'Same as the previous month.'
-                    : `${variation > 0 ? '+' : ''}${variation}% vs previous month`}
+                {variation === null ? t('insights.no_previous')
+                  : variation === 0 ? t('dashboard.same_month')
+                    : t('dashboard.vs_previous', { percent: `${variation > 0 ? '+' : ''}${variation}` })}
               </span>
             </Panel>
             <Panel className="insight-card">
-              <span className="insight-label">Top category</span>
+              <span className="insight-label">{t('insights.top_category')}</span>
               <strong className="insight-value">{insights.categories[0]?.label ?? '-'}</strong>
             </Panel>
             <Panel className="insight-card">
-              <span className="insight-label">Most bought product</span>
+              <span className="insight-label">{t('insights.top_product')}</span>
               <strong className="insight-value">{insights.topProduct?.name ?? '-'}</strong>
-              {insights.topProduct && <span className="insight-note">{insights.topProduct.purchases} {insights.topProduct.purchases === 1 ? 'purchase' : 'purchases'}</span>}
+              {insights.topProduct && <span className="insight-note">{t(insights.topProduct.purchases === 1 ? 'insights.purchase_one' : 'insights.purchase_other', { count: insights.topProduct.purchases })}</span>}
             </Panel>
             <Panel className="insight-card">
-              <span className="insight-label">Most used market</span>
+              <span className="insight-label">{t('insights.top_market')}</span>
               <strong className="insight-value">{insights.topMarket?.name ?? '-'}</strong>
-              {insights.topMarket && <span className="insight-note">{insights.topMarket.purchases} {insights.topMarket.purchases === 1 ? 'purchase' : 'purchases'}</span>}
+              {insights.topMarket && <span className="insight-note">{t(insights.topMarket.purchases === 1 ? 'insights.purchase_one' : 'insights.purchase_other', { count: insights.topMarket.purchases })}</span>}
             </Panel>
           </div>
-          {!insights.hasPurchases && <EmptyState>No purchases in this month.</EmptyState>}
+          {!insights.hasPurchases && <EmptyState>{t('insights.no_month')}</EmptyState>}
           <div className="insight-sections">
-            <ShareList title="Spending by category" shares={insights.categories} />
-            <ShareList title="Spending by market" shares={insights.markets} />
+            <ShareList title={t('insights.by_category')} shares={insights.categories} />
+            <ShareList title={t('insights.by_market')} shares={insights.markets} />
           </div>
           <div className="insight-sections">
             <Panel>
-              <div className="panel-heading"><h2>Price trends</h2></div>
-              {insights.trends.length === 0 ? <EmptyState>No price changes to show.</EmptyState> : (
+              <div className="panel-heading"><h2>{t('insights.trends')}</h2></div>
+              {insights.trends.length === 0 ? <EmptyState>{t('insights.no_trends')}</EmptyState> : (
                 <ul className="list">
                   {insights.trends.map((trend) => (
                     <li key={trend.id} className="insight-row">
-                      <div className="insight-row-head"><span>{trend.name}</span><strong>{trend.percent > 0 ? '+' : ''}{trend.percent}% {trend.direction}</strong></div>
-                      <span className="insight-note">{formatCents(trend.previousCents)} to {formatCents(trend.currentCents)}</span>
+                      <div className="insight-row-head"><span>{trend.name}</span><strong>{trend.percent > 0 ? '+' : ''}{trend.percent}% {t(`insights.trend_${trend.direction}` as const)}</strong></div>
+                      <span className="insight-note">{t('insights.trend_range', { from: formatCents(trend.previousCents), to: formatCents(trend.currentCents) })}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </Panel>
             <Panel>
-              <div className="panel-heading"><h2>Bought above usual</h2></div>
-              {insights.aboveUsual.length === 0 ? <EmptyState>Nothing above your usual.</EmptyState> : (
+              <div className="panel-heading"><h2>{t('insights.above_usual')}</h2></div>
+              {insights.aboveUsual.length === 0 ? <EmptyState>{t('insights.none_above')}</EmptyState> : (
                 <ul className="list">
                   {insights.aboveUsual.map((entry) => (
                     <li key={entry.id} className="insight-row">
                       <div className="insight-row-head"><span>{entry.name}</span><strong>{entry.quantity} {entry.unit}</strong></div>
-                      <span className="insight-note">Usual: {entry.average} {entry.unit} per month</span>
+                      <span className="insight-note">{t('insights.usual', { average: entry.average, unit: entry.unit })}</span>
                     </li>
                   ))}
                 </ul>

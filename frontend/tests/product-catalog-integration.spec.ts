@@ -6,6 +6,7 @@ async function createFamily(page: Page, suffix: string) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: `Family ${suffix}` } })).ok()).toBe(true)
   await page.goto('/')
   await openShopping(page, 'Products')

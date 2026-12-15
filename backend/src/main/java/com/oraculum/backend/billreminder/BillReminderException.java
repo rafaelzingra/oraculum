@@ -22,19 +22,19 @@ public class BillReminderException extends RuntimeException {
     }
 
     public static BillReminderException invalid() {
-        return new BillReminderException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Dados da conta inválidos.");
+        return new BillReminderException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "bill.invalid");
     }
 
     public static BillReminderException limitReached() {
         return new BillReminderException(HttpStatus.CONFLICT, "BILL_LIMIT_REACHED",
-                "Limite de 100 contas atingido.");
+                "bill.limit_reached");
     }
 
     public static BillReminderException notFound() {
-        return new BillReminderException(HttpStatus.NOT_FOUND, "BILL_NOT_FOUND", "Conta não encontrada.");
+        return new BillReminderException(HttpStatus.NOT_FOUND, "BILL_NOT_FOUND", "bill.not_found");
     }
 
     public static BillReminderException noFamily() {
-        return new BillReminderException(HttpStatus.CONFLICT, "FAMILY_NOT_FOUND", "Família não encontrada.");
+        return new BillReminderException(HttpStatus.CONFLICT, "FAMILY_NOT_FOUND", "family.not_found");
     }
 }

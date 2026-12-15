@@ -59,7 +59,7 @@ test.describe('estimated pantry list', () => {
     await expect(card(page, 'Rice')).toContainText('In stock')
     await openProductCard(page, /^Rice, /)
     await expect(panel(page)).toContainText('Pantry Staples — quilograma')
-    await expect(panel(page)).toContainText('Last purchase 01/12/2026')
+    await expect(panel(page)).toContainText('Last purchase 12/01/2026')
     await expect(card(page, 'Beans')).toContainText('Running low')
     await expect(card(page, 'Coffee')).toContainText('Out of stock')
     await expect(page.getByText('Adjusted manually')).toHaveCount(0)

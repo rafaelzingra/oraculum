@@ -5,6 +5,7 @@ async function createFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Store family' } })).ok()).toBe(true)
   await page.goto('/')
   await page.getByRole('link', { name: 'Markets', exact: true }).click()
@@ -19,12 +20,12 @@ test('persists duplicate stores independently and isolates families', async ({ p
     await expect(page.getByText('Store created.')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(count)
   }
-  await expect(page.getByText('Market (1 de 2)', { exact: true })).toBeVisible()
-  await expect(page.getByText('Market (2 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (1 of 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (2 of 2)', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(2)
-  await expect(page.getByText('Market (1 de 2)', { exact: true })).toBeVisible()
-  await expect(page.getByText('Market (2 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (1 of 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (2 of 2)', { exact: true })).toBeVisible()
 
   const other = await browser.newContext({ baseURL })
   try {

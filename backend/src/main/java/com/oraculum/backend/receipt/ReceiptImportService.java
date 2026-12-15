@@ -63,7 +63,7 @@ public class ReceiptImportService {
 
     public Draft draft(UUID user, String qrText) {
         UUID family = families.findByUserId(user)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true)).id();
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true)).id();
         QrCode qr = QrCode.parse(qrText);
         SefazClient.Page page = sefaz.fetch(qr.uri());
         SefazSpReceiptParser.Receipt receipt = parser.parse(page.body(), page.charset());

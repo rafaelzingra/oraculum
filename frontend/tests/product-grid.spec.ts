@@ -161,7 +161,7 @@ test.describe('pantry grid', () => {
     await setup(page)
     await openPantry(page)
     await openProductCard(page, /^Item 01, /)
-    await expect(panel(page)).toContainText('Last purchase 01/12/2026')
+    await expect(panel(page)).toContainText('Last purchase 12/01/2026')
     const card = page.getByRole('button', { name: /^Item 01, / })
     await expect(card).toHaveAttribute('aria-controls', 'pantry-actions')
     await expect(panel(page)).toHaveAttribute('id', 'pantry-actions')

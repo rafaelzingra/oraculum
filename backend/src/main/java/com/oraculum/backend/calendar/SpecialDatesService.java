@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyRepository;
+import com.oraculum.backend.i18n.Messages;
 import com.oraculum.backend.member.FamilyMemberRepository;
 import org.springframework.stereotype.Service;
 
@@ -30,9 +31,10 @@ public class SpecialDatesService {
         var people = members.findByFamilyId(family.id()).stream()
                 .map(member -> new Birthdays.Person(member.name(), member.birthDate())).toList();
         List<CalendarDtos.SpecialDateResponse> birthdays = Birthdays.between(people, from, to).stream()
-                .map(b -> new CalendarDtos.SpecialDateResponse(b.date().toString(), BIRTHDAY, b.title())).toList();
+                .map(b -> new CalendarDtos.SpecialDateResponse(b.date().toString(), BIRTHDAY,
+                        Messages.text("birthday.title", b.name(), b.age()))).toList();
         List<CalendarDtos.SpecialDateResponse> holidays = BrazilianHolidays.between(from, to).stream()
-                .map(h -> new CalendarDtos.SpecialDateResponse(h.date().toString(), HOLIDAY, h.title())).toList();
+                .map(h -> new CalendarDtos.SpecialDateResponse(h.date().toString(), HOLIDAY, Messages.text(h.key()))).toList();
         List<CalendarDtos.SpecialDateResponse> result = new ArrayList<>(birthdays.size() + holidays.size());
         int b = 0;
         int h = 0;

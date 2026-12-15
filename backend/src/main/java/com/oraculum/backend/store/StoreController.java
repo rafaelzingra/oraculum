@@ -36,7 +36,7 @@ public class StoreController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
                 || request.size() != 1 || !request.has("name") || !request.get("name").isTextual()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de estabelecimento inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "store.invalid");
         }
         try {
             return ResponseEntity.status(HttpStatus.CREATED).body(response(stores.create(userId, request.get("name").textValue())));
@@ -52,7 +52,7 @@ public class StoreController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
                 || request.size() != 1 || !request.has("name") || !request.get("name").isTextual()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de estabelecimento inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "store.invalid");
         }
         try {
             return ResponseEntity.ok(response(stores.update(userId, storeUuid(storeId), request.get("name").textValue())));
@@ -69,7 +69,7 @@ public class StoreController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || (body != null && !body.isBlank())) {
-            return rejected(HttpStatus.BAD_REQUEST, "Requisição inválida.");
+            return rejected(HttpStatus.BAD_REQUEST, "request.invalid");
         }
         try {
             stores.delete(userId, storeUuid(storeId));
@@ -86,7 +86,7 @@ public class StoreController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Parâmetros de estabelecimento inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "store.invalid_params");
         }
         try {
             return ResponseEntity.ok(stores.list(userId).stream().map(this::response).toList());
@@ -97,7 +97,7 @@ public class StoreController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<StoreDtos.ErrorResponse> malformedRequest() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados de estabelecimento inválidos.");
+        return rejected(HttpStatus.BAD_REQUEST, "store.invalid");
     }
 
     private ResponseEntity<StoreDtos.ErrorResponse> rejected(HttpStatus status, String message) {

@@ -32,7 +32,7 @@ public class ShoppingListController {
     public ResponseEntity<?> list(Authentication authentication, HttpServletRequest request) {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        if (!request.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "Parâmetros inválidos.");
+        if (!request.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "request.invalid_params");
         try {
             return ResponseEntity.ok(shoppingList.list(userId).stream().map(this::response).toList());
         } catch (FamilyOperationException exception) {
@@ -46,7 +46,7 @@ public class ShoppingListController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         UUID productId = productId(request, body);
-        if (productId == null) return rejected(HttpStatus.BAD_REQUEST, "Dados do item inválidos.");
+        if (productId == null) return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_item");
         try {
             ShoppingListService.AddResult result = shoppingList.add(userId, productId);
             return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
@@ -65,7 +65,7 @@ public class ShoppingListController {
         UUID parsedItemId = parseUuid(itemId);
         ShoppingListStatus parsedStatus = statusFrom(request, body);
         if (parsedItemId == null || parsedStatus == null) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados do status inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_status");
         }
         try {
             return ResponseEntity.ok(response(shoppingList.updateStatus(userId, parsedItemId, parsedStatus)));
@@ -84,7 +84,7 @@ public class ShoppingListController {
         boolean valid = request.getParameterMap().isEmpty() && body != null && body.isObject()
                 && body.size() == 1 && body.has("fixed") && body.get("fixed").isBoolean();
         if (parsedItemId == null || !valid) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados do item fixo inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_fixed");
         }
         try {
             return ResponseEntity.ok(response(
@@ -101,7 +101,7 @@ public class ShoppingListController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!request.getParameterMap().isEmpty() || body != null) {
-            return rejected(HttpStatus.BAD_REQUEST, "A finalização não aceita dados.");
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.finish_no_data");
         }
         try {
             return ResponseEntity.ok(shoppingList.finish(userId).stream().map(this::response).toList());
@@ -117,7 +117,7 @@ public class ShoppingListController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         UUID parsedItemId = parseUuid(itemId);
         if (parsedItemId == null || !request.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Identificador do item inválido.");
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_item_id");
         }
         try {
             shoppingList.remove(userId, parsedItemId);
@@ -129,7 +129,7 @@ public class ShoppingListController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ShoppingListDtos.ErrorResponse> malformedRequest() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados da lista inválidos.");
+        return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_list");
     }
 
     private UUID productId(HttpServletRequest request, JsonNode body) {

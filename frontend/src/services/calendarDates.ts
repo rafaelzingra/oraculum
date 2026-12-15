@@ -1,9 +1,15 @@
 import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
+import { translate, type TranslationKey } from '../i18n/translate'
 
 const MAX_DAYS = 62
 
-export const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-  'October', 'November', 'December']
+const monthKeys: TranslationKey[] = ['month.january', 'month.february', 'month.march', 'month.april', 'month.may',
+  'month.june', 'month.july', 'month.august', 'month.september', 'month.october', 'month.november', 'month.december']
+
+/** Nome do mês (índice de 0 a 11) no idioma atual. */
+export function monthName(index: number) {
+  return translate(monthKeys[index])
+}
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -58,12 +64,12 @@ export function specialByDay(dates: SpecialDate[]) {
 }
 
 export function timeLabel(event: CalendarEvent) {
-  return event.allDay ? 'All day' : `${event.start.slice(11, 16)} - ${event.end.slice(11, 16)}`
+  return event.allDay ? translate('calendar.all_day') : `${event.start.slice(11, 16)} - ${event.end.slice(11, 16)}`
 }
 
 export function dayLabel(key: string) {
   const [year, month, day] = key.split('-').map(Number)
-  return `${day} ${monthNames[month - 1]} ${year}`
+  return translate('calendar.day_label', { day, month: monthName(month - 1), year })
 }
 
 /** Dia do mês (month de 0 a 11) em que a conta vence: `min(dueDay, último dia do mês)`. */

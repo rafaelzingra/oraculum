@@ -6,6 +6,7 @@ async function createFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Insights family' } })).ok()).toBe(true)
 }
 
@@ -32,11 +33,11 @@ test('shows totals and category from real purchases in two months', async ({ pag
   await page.goto('/#insights')
   await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible()
   const total = page.locator('.insight-card').filter({ hasText: 'Total spent' })
-  await expect(total).toContainText('R$ 15,00')
+  await expect(total).toContainText('R$ 15.00')
   await expect(total).toContainText('+50% vs previous month')
   await expect(page.locator('.insight-card').filter({ hasText: 'Top category' })).toContainText('Dairy, Eggs & Deli')
   await expect(page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Spending by market' }) })).toContainText('Market')
   await page.getByRole('button', { name: 'Previous month' }).click()
-  await expect(total).toContainText('R$ 10,00')
+  await expect(total).toContainText('R$ 10.00')
   expect(writes).toEqual([])
 })

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/shopping-list/suggestions")
 public class ShoppingSuggestionController {
-    private static final String INVALID = "Dados de sugestão inválidos.";
+    private static final String INVALID = "shopping.invalid_suggestion";
     private final ShoppingSuggestionService suggestions;
 
     public ShoppingSuggestionController(ShoppingSuggestionService suggestions) {

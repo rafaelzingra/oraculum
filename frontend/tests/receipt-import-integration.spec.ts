@@ -8,6 +8,7 @@ async function createFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Receipt family' } })).ok()).toBe(true)
 }
 
@@ -48,8 +49,8 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
   await goToShoppingTile(page, 'Purchase history')
-  await expect(page.getByText(/2,000 unidade — R\$ 24,90/)).toBeVisible()
-  await expect(page.getByText(/1,234 quilograma — R\$ 5,99/)).toBeVisible()
+  await expect(page.getByText(/2.000 unidade — R\$ 24.90/)).toBeVisible()
+  await expect(page.getByText(/1.234 quilograma — R\$ 5.99/)).toBeVisible()
 
   const purchases = await (await page.request.get('/families/me/purchases')).json() as { store: { name: string } }[]
   expect(purchases).toHaveLength(1)

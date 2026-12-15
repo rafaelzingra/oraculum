@@ -51,7 +51,7 @@ public class PurchaseService {
         }
     }
 
-    static final String NOT_FOUND = "Compra não encontrada.";
+    static final String NOT_FOUND = "purchase.not_found";
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
     private static final int MAX_NEW_PRODUCT_KEY = 64;
     private final FamilyRepository families;
@@ -100,7 +100,7 @@ public class PurchaseService {
     }
 
     private static FamilyOperationException invalid() {
-        return new FamilyOperationException("Dados de compra inválidos.", false);
+        return new FamilyOperationException("purchase.invalid", false);
     }
 
     /**
@@ -117,7 +117,7 @@ public class PurchaseService {
         }
         if (request.accessKey() != null && !AccessKey.isValidSaoPauloNfce(request.accessKey())) throw invalid();
         String storeName = newStore ? null : purchases.findStore(family, request.storeId())
-                .orElseThrow(() -> new FamilyOperationException("Referências indisponíveis.", false));
+                .orElseThrow(() -> new FamilyOperationException("purchase.references_unavailable", false));
         Map<String, NewProduct> newProducts = newProducts(request.newProducts());
         refuseRepeatedNames(user, newProducts.values());
         Set<String> usedKeys = new HashSet<>();
@@ -136,7 +136,7 @@ public class PurchaseService {
                 existing.add(null);
             } else {
                 existing.add(purchases.findProduct(family, requestItem.productId())
-                        .orElseThrow(() -> new FamilyOperationException("Referências indisponíveis.", false)));
+                        .orElseThrow(() -> new FamilyOperationException("purchase.references_unavailable", false)));
             }
         }
         if (!usedKeys.equals(newProducts.keySet())) throw invalid();
@@ -221,7 +221,7 @@ public class PurchaseService {
     }
 
     private static FamilyOperationException repeatedName() {
-        return new FamilyOperationException("Já existe um produto com este nome.", false);
+        return new FamilyOperationException("purchase.duplicate_product", false);
     }
 
     private static String gtin(String value) {
@@ -279,7 +279,7 @@ public class PurchaseService {
     }
 
     private static FamilyOperationException unavailable() {
-        return new FamilyOperationException("Referências indisponíveis.", false);
+        return new FamilyOperationException("purchase.references_unavailable", false);
     }
 
     public List<PurchaseDtos.PurchaseResponse> list(UUID user) {
@@ -288,6 +288,6 @@ public class PurchaseService {
 
     private UUID family(UUID user) {
         return families.findByUserId(user)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true)).id();
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true)).id();
     }
 }

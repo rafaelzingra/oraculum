@@ -2,7 +2,8 @@ import type { CalendarEvent } from '../types/calendar'
 import type { PantryItem } from '../types/pantry'
 import type { ShoppingListItem } from '../types/shoppingList'
 import type { Purchase } from '../types/purchase'
-import { addDays, eventDays, monthNames } from './calendarDates'
+import { addDays, eventDays, monthName } from './calendarDates'
+import { translate } from '../i18n/translate'
 import { listCalendarEvents } from './calendar'
 import { buildInsights, currentMonth, formatCents } from './insights'
 import { listPantry } from './pantry'
@@ -46,14 +47,14 @@ function effectiveDay(event: CalendarEvent, today: string): string | null {
 }
 
 export function dayLabelFor(day: string, today: string): string {
-  if (day === today) return 'Today'
-  if (day === addDays(today, 1)) return 'Tomorrow'
+  if (day === today) return translate('dashboard.today')
+  if (day === addDays(today, 1)) return translate('dashboard.tomorrow')
   const [, month, number] = day.split('-').map(Number)
-  return `${number} ${monthNames[month - 1].slice(0, 3)}`
+  return `${number} ${monthName(month - 1).slice(0, 3)}`
 }
 
 export function timeLabelFor(event: CalendarEvent): string {
-  return event.allDay ? 'All day' : event.start.slice(11, 16)
+  return event.allDay ? translate('calendar.all_day') : event.start.slice(11, 16)
 }
 
 export function summarizeEvents(events: CalendarEvent[], today: string): EventsSummary {

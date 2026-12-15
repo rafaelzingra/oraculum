@@ -14,7 +14,7 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 
 .public-layout { display: grid; min-height: 100vh; place-items: center; padding: 2rem 1rem; }
 .public-content { display: grid; gap: 1.25rem; width: min(100%, 460px); }
-.public-content > .brand { justify-content: center; }
+.public-content > .public-header .brand { justify-content: flex-start; }
 .auth-panel { padding: 2rem; }
 
 .application-layout { display: grid; min-height: 100vh; grid-template-columns: 220px minmax(0, 1fr); }
@@ -391,3 +391,12 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .product-actions .form { width: 100%; }
 .product-actions .button, .product-actions .item-actions button { min-height: 44px; }
 .product-actions .photo-dialog { padding: 0; border: 0; }
+
+/* Feature 044: seletor de idioma "PT | EN" (alvos de 44 px; o aviso de falha flutua para não empurrar o cabeçalho). */
+.public-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.language-switch { position: relative; display: inline-flex; flex: 0 0 auto; border: 1px solid var(--color-border); border-radius: 9px; }
+.language-switch__button:first-child { border-radius: 8px 0 0 8px; }
+.language-switch__button:last-of-type { border-radius: 0 8px 8px 0; }
+.language-switch__button { min-width: 44px; min-height: 44px; padding: 0 .55rem; border: 0; background: var(--color-surface); color: var(--color-text); font-size: .8rem; font-weight: 700; cursor: pointer; }
+.language-switch__button[aria-pressed="true"] { background: var(--color-primary-dark); color: #fff; }
+.language-switch__warning { position: absolute; z-index: 20; top: calc(100% + .35rem); right: 0; width: max-content; max-width: min(16rem, 80vw); padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow); font-size: .75rem; font-weight: 500; white-space: normal; }

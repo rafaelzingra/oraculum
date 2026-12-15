@@ -9,6 +9,9 @@ import { blankItem, draftToInput, invalidPurchaseMessage, PurchaseFormFields, ty
 import { PurchaseList, type ItemNotice, type Notice } from './PurchaseList'
 import { ReceiptImport } from './ReceiptImport'
 import { navigateHash } from '../shoppingRoute'
+import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
+import { translate } from '../i18n/translate'
 
 const blankDraft = (): PurchaseDraft => ({ date: '', storeId: '', items: [blankItem()] })
 
@@ -21,6 +24,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
   /** Criar compra encerra o ciclo da lista de compras (Feature 025): quem exibe a lista deve recarregá-la. */
   onListChanged?: () => void
 }) {
+  const { t } = useI18n()
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [draft, setDraft] = useState<PurchaseDraft>(blankDraft)
@@ -52,6 +56,29 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     return () => { active.current = false }
   }, [])
 
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    setListNotice(null)
+    setItemNotice(null)
+    if (dependencyError) {
+      setDependencyError(null)
+      void listStores().then((result) => {
+        if (!active.current) return
+        if (result.ok) setStores(result.stores)
+        else setDependencyError(result.message)
+      })
+    }
+    if (purchaseError) {
+      setPurchaseError(null)
+      void listPurchases().then((result) => {
+        if (!active.current) return
+        if (result.ok) setPurchases(result.purchases)
+        else setPurchaseError(result.message)
+      })
+    }
+  })
+
   function resetForm() {
     setDraft(blankDraft())
   }
@@ -76,7 +103,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
       setPurchases(current.purchases)
       setPurchaseError(null)
     } else {
-      setPurchaseError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+      setPurchaseError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
     }
   }
 
@@ -84,7 +111,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     if (pending.current) return
     const input = draftToInput(draft, stores, products)
     if (!input) {
-      setNotice({ text: invalidPurchaseMessage, tone: 'error' })
+      setNotice({ text: invalidPurchaseMessage(), tone: 'error' })
       return
     }
     await exclusive(async () => {
@@ -92,7 +119,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
       const result = await createPurchase(input, products, stores)
       if (!active.current) return
       setNotice({
-        text: result.outcome === 'rejected' ? `Purchase was not created. ${result.message}` : result.message,
+        text: result.outcome === 'rejected' ? translate('purchase.not_created', { message: result.message }) : result.message,
         tone: result.outcome === 'success' ? 'success' : 'error',
       })
       if (result.outcome === 'success') {
@@ -114,17 +141,17 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     if (!active.current) return true
     if (result.outcome === 'success') {
       setPurchases((current) => sortPurchases(current.map((purchase) => purchase.id === id ? result.value : purchase)))
-      setItemNotice({ id, text: 'Purchase updated.', tone: 'success' })
+      setItemNotice({ id, text: translate('purchase.updated'), tone: 'success' })
       return true
     }
     if (result.outcome === 'rejected') {
-      setItemNotice({ id, text: `Purchase was not changed. ${result.message}`, tone: 'error' })
+      setItemNotice({ id, text: translate('purchase.not_changed', { message: result.message }), tone: 'error' })
       return false
     }
     setItemNotice(null)
     setListNotice(result.outcome === 'missing'
-      ? { text: 'This purchase no longer exists.', tone: 'error' }
-      : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+      ? { text: translate('purchase.gone'), tone: 'error' }
+      : { text: translate(result.authExpired ? 'mutation.unknown_sign_in' : 'mutation.unknown'), tone: 'error' })
     await reload()
     return true
   }, false)
@@ -137,13 +164,13 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     setItemNotice(null)
     if (result.outcome === 'success') {
       setPurchases((current) => current.filter((purchase) => purchase.id !== id))
-      setListNotice({ text: 'Purchase deleted.', tone: 'success' })
+      setListNotice({ text: translate('purchase.deleted'), tone: 'success' })
     } else if (result.outcome === 'rejected') {
-      setItemNotice({ id, text: `Purchase was not deleted. ${result.message}`, tone: 'error' })
+      setItemNotice({ id, text: translate('purchase.not_deleted', { message: result.message }), tone: 'error' })
     } else {
       setListNotice(result.outcome === 'missing'
-        ? { text: 'This purchase no longer exists.', tone: 'error' }
-        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+        ? { text: translate('purchase.gone'), tone: 'error' }
+        : { text: translate(result.authExpired ? 'mutation.unknown_sign_in' : 'mutation.unknown'), tone: 'error' })
       await reload()
     }
   }, undefined)
@@ -154,10 +181,10 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     if (!ready) {
       return (
         <Panel>
-          <div className="panel-heading"><h2>Import receipt</h2></div>
-          {(loading || catalogState.loading) && !dependencyError && !catalogState.error && <Message>Loading...</Message>}
+          <div className="panel-heading"><h2>{t('purchase.import_title')}</h2></div>
+          {(loading || catalogState.loading) && !dependencyError && !catalogState.error && <Message>{t('purchase.loading_short')}</Message>}
           {dependencyError && <Message tone="error">{dependencyError}</Message>}
-          {catalogState.error && <Message tone="error">Purchase product selection unavailable. See Products for details.</Message>}
+          {catalogState.error && <Message tone="error">{t('purchase.selection_unavailable')}</Message>}
         </Panel>
       )
     }
@@ -183,17 +210,17 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
 
   return (
     <Panel id="register-purchase">
-      <div className="panel-heading"><h2>Register purchase</h2></div>
+      <div className="panel-heading"><h2>{t('purchase.register_title')}</h2></div>
       {dependencyError && <Message tone="error">{dependencyError}</Message>}
-      {catalogState.error && <Message tone="error">Purchase product selection unavailable. See Products for details.</Message>}
-      {ready && products.length === 0 && <Message>Add a product before registering a purchase.</Message>}
-      {!loading && !dependencyError && stores.length === 0 && <Message>Add a store before registering a purchase.</Message>}
+      {catalogState.error && <Message tone="error">{t('purchase.selection_unavailable')}</Message>}
+      {ready && products.length === 0 && <Message>{t('purchase.need_product')}</Message>}
+      {!loading && !dependencyError && stores.length === 0 && <Message>{t('purchase.need_store')}</Message>}
       <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <PurchaseFormFields draft={draft} onChange={setDraft} stores={stores} products={products} busy={busy} />
-        {uncertain && <Message tone="warning">Another submission may create an additional purchase; the previous outcome remains unknown.</Message>}
+        {uncertain && <Message tone="warning">{t('purchase.uncertain')}</Message>}
         <div className="form-actions">
-          <Button type="submit" disabled={busy || catalogState.loading || !!catalogState.error || !!dependencyError || products.length === 0 || stores.length === 0}>Register purchase</Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={resetForm}>Cancel purchase</Button>
+          <Button type="submit" disabled={busy || catalogState.loading || !!catalogState.error || !!dependencyError || products.length === 0 || stores.length === 0}>{t('purchase.register_title')}</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={resetForm}>{t('purchase.cancel_form')}</Button>
         </div>
       </form>
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}

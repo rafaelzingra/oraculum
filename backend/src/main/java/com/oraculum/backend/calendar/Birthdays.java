@@ -10,7 +10,7 @@ final class Birthdays {
     record Person(String name, LocalDate birthDate) {
     }
 
-    record Birthday(LocalDate date, String title) {
+    record Birthday(LocalDate date, String name, int age) {
     }
 
     private Birthdays() {
@@ -30,12 +30,11 @@ final class Birthdays {
             for (int year = Math.max(from.getYear(), birth.getYear() + 1); year <= to.minusDays(1).getYear(); year++) {
                 LocalDate date = anniversary(birth, year);
                 if (!date.isBefore(from) && date.isBefore(to)) {
-                    result.add(new Birthday(date,
-                            person.name() + "'s birthday (turns " + (year - birth.getYear()) + ")"));
+                    result.add(new Birthday(date, person.name(), year - birth.getYear()));
                 }
             }
         }
-        result.sort(Comparator.comparing(Birthday::date).thenComparing(Birthday::title));
+        result.sort(Comparator.comparing(Birthday::date).thenComparing(Birthday::name));
         return result;
     }
 

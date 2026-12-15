@@ -17,6 +17,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Feature 044: o padrão da tela agora é português; os testes da UI em inglês gravam "en" no localStorage (Q8).
+    // Testes do padrão pt sobrescrevem com `test.use({ storageState: { cookies: [], origins: [] } })`.
+    storageState: { cookies: [], origins: [{ origin: baseURL, localStorage: [{ name: 'oraculum.language', value: 'en' }] }] },
   },
   webServer: {
     // Build de produção servido pelo `vite preview` (mesmo proxy do dev server): evita compilar cada tela sob demanda.

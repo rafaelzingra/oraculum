@@ -9,6 +9,8 @@ import { PagedList } from './PagedList'
 import { Pagination } from './Pagination'
 import { purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
+import { useI18n } from '../i18n/I18nContext'
+import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
 export type Notice = { text: string; tone: MessageTone }
 export type ItemNotice = Notice & { id: string }
@@ -47,6 +49,7 @@ function editDraft(purchase: Purchase, products: Product[]): PurchaseDraft {
 }
 
 export function PurchaseList({ purchases, loading, error, actions }: Props) {
+  const { t } = useI18n()
   const [editing, setEditing] = useState<{ id: string; draft: PurchaseDraft } | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const busy = actions?.busy ?? false
@@ -56,7 +59,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
     if (!actions || !editing || busy) return
     const input = draftToInput(editing.draft, actions.stores, actions.products)
     if (!input) {
-      actions.onItemNotice({ id: editing.id, text: invalidPurchaseMessage, tone: 'error' })
+      actions.onItemNotice({ id: editing.id, text: invalidPurchaseMessage(), tone: 'error' })
       return
     }
     if (await actions.onSave(editing.id, input)) setEditing(null)
@@ -70,60 +73,59 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
 
   return (
     <Panel id="purchases">
-      <div className="panel-heading"><h2 tabIndex={-1} ref={pagination.headingRef}>Purchases</h2></div>
+      <div className="panel-heading"><h2 tabIndex={-1} ref={pagination.headingRef}>{t('purchase.title')}</h2></div>
       {actions?.notice && <Message tone={actions.notice.tone}>{actions.notice.text}</Message>}
-      {loading ? <Message>Loading purchases...</Message> : (
+      {loading ? <Message>{t('purchase.loading')}</Message> : (
         <>
           {error && <Message tone="error">{error}</Message>}
-          {purchases.length === 0 ? !error && <EmptyState>No purchases yet.</EmptyState> : (
+          {purchases.length === 0 ? !error && <EmptyState>{t('purchase.empty')}</EmptyState> : (
           <List>
             {pagination.pageItems.map((purchase) => (
               <ListItem key={purchase.id} className="catalog-item purchase-item">
                 {actions && editing?.id === purchase.id ? (
-                  <form className="form" aria-label={`Edit purchase ${purchaseLabel(purchase)}`}
+                  <form className="form" aria-label={t('purchase.edit_aria', { label: purchaseLabel(purchase) })}
                     onSubmit={(event) => { event.preventDefault(); void save() }}>
                     <PurchaseFormFields editing draft={editing.draft} stores={actions.stores} products={actions.products}
                       busy={busy} onChange={(draft) => setEditing({ id: purchase.id, draft })} />
                     <div className="form-actions">
-                      <Button type="submit" disabled={busy} aria-label="Save purchase changes">Save</Button>
-                      <Button type="button" variant="secondary" disabled={busy} aria-label="Cancel purchase changes"
-                        onClick={() => { setEditing(null); actions.onItemNotice(null) }}>Cancel</Button>
+                      <Button type="submit" disabled={busy} aria-label={t('purchase.save_changes')}>{t('purchase.save')}</Button>
+                      <Button type="button" variant="secondary" disabled={busy} aria-label={t('purchase.cancel_changes')}
+                        onClick={() => { setEditing(null); actions.onItemNotice(null) }}>{t('purchase.cancel')}</Button>
                     </div>
                   </form>
                 ) : (
                   <>
                     <div className="purchase-summary">
-                      <strong>{purchase.date}</strong>
+                      <strong>{formatDate(purchase.date)}</strong>
                       <span>{purchase.store.name}</span>
-                      <span>{purchase.itemCount === 1 ? '1 item' : `${purchase.itemCount} items`}</span>
+                      <span>{purchase.itemCount === 1 ? t('purchase.items_one') : t('purchase.items_other', { count: purchase.itemCount })}</span>
                       <strong>{formatPurchaseTotal(purchase.total)}</strong>
                     </div>
                     <PagedList items={purchase.items} className="" render={(item) => (
                       <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
-                        {item.product.name} — {item.quantity.replace('.', ',')} {item.product.unit}
-                        {' — R$ '}{item.unitPrice.replace('.', ',')} / {item.product.unit}
+                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
                       </li>
                     )} />
                     {actions && (confirming === purchase.id ? (
                       <div className="delete-confirmation">
-                        <span>Delete this purchase?</span>
+                        <span>{t('purchase.delete_question')}</span>
                         <div className="item-actions">
-                          <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete purchase ${purchaseLabel(purchase)}`}
-                            onClick={() => void remove(purchase.id)}>Delete</Button>
-                          <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep purchase ${purchaseLabel(purchase)}`}
-                            onClick={() => setConfirming(null)}>Keep</Button>
+                          <Button type="button" variant="danger" disabled={busy} aria-label={t('purchase.confirm_delete', { label: purchaseLabel(purchase) })}
+                            onClick={() => void remove(purchase.id)}>{t('purchase.delete')}</Button>
+                          <Button type="button" variant="secondary" disabled={busy} aria-label={t('purchase.keep_aria', { label: purchaseLabel(purchase) })}
+                            onClick={() => setConfirming(null)}>{t('purchase.keep')}</Button>
                         </div>
                       </div>
                     ) : (
                       <div className="item-actions">
-                        <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit purchase ${purchaseLabel(purchase)}`}
+                        <Button type="button" variant="secondary" disabled={busy} aria-label={t('purchase.edit_aria', { label: purchaseLabel(purchase) })}
                           onClick={() => {
                             setEditing({ id: purchase.id, draft: editDraft(purchase, actions.products) })
                             setConfirming(null)
                             actions.onItemNotice(null)
-                          }}>Edit</Button>
-                        <Button type="button" variant="danger" disabled={busy} aria-label={`Delete purchase ${purchaseLabel(purchase)}`}
-                          onClick={() => { setConfirming(purchase.id); setEditing(null); actions.onItemNotice(null) }}>Delete</Button>
+                          }}>{t('purchase.edit')}</Button>
+                        <Button type="button" variant="danger" disabled={busy} aria-label={t('purchase.delete_aria', { label: purchaseLabel(purchase) })}
+                          onClick={() => { setConfirming(purchase.id); setEditing(null); actions.onItemNotice(null) }}>{t('purchase.delete')}</Button>
                       </div>
                     ))}
                   </>

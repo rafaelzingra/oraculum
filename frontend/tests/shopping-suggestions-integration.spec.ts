@@ -15,6 +15,7 @@ async function familyWithOldPurchases(page: Page, prefix: string) {
   const email = `${prefix}-${crypto.randomUUID()}@example.test`
   expect((await page.request.post('/auth/register', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Suggestion family' } })).ok()).toBe(true)
   const rice = await created(page, '/families/me/products', { name: 'Rice', category: 'pantry_staples', unit: 'quilograma' })
   const beans = await created(page, '/families/me/products', { name: 'Beans', category: 'pantry_staples', unit: 'quilograma' })

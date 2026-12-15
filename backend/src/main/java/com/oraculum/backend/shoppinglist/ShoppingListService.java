@@ -28,7 +28,7 @@ public class ShoppingListService {
     public AddResult add(UUID userId, UUID productId) {
         UUID familyId = requireFamily(userId).id();
         if (!items.productBelongsToFamily(familyId, productId)) {
-            throw new FamilyOperationException("Produto não encontrado.", true);
+            throw new FamilyOperationException("product.not_found", true);
         }
         boolean created = items.insertIfMissing(UUID.randomUUID(), familyId, productId);
         ShoppingListItem item = items.findByFamilyAndProduct(familyId, productId)
@@ -40,7 +40,7 @@ public class ShoppingListService {
     public ShoppingListItem updateStatus(UUID userId, UUID itemId, ShoppingListStatus status) {
         UUID familyId = requireFamily(userId).id();
         if (!items.updateStatus(familyId, itemId, status)) {
-            throw new FamilyOperationException("Item da lista não encontrado.", true);
+            throw new FamilyOperationException("shopping.item_not_found", true);
         }
         return items.findByFamilyAndId(familyId, itemId)
                 .orElseThrow(() -> new IllegalStateException("Updated shopping list item was not found."));
@@ -50,7 +50,7 @@ public class ShoppingListService {
     public ShoppingListItem updateFixed(UUID userId, UUID itemId, boolean fixed) {
         UUID familyId = requireFamily(userId).id();
         if (!items.updateFixed(familyId, itemId, fixed)) {
-            throw new FamilyOperationException("Item da lista não encontrado.", true);
+            throw new FamilyOperationException("shopping.item_not_found", true);
         }
         return items.findByFamilyAndId(familyId, itemId)
                 .orElseThrow(() -> new IllegalStateException("Updated shopping list item was not found."));
@@ -67,13 +67,13 @@ public class ShoppingListService {
     public void remove(UUID userId, UUID itemId) {
         UUID familyId = requireFamily(userId).id();
         if (!items.delete(familyId, itemId)) {
-            throw new FamilyOperationException("Item da lista não encontrado.", true);
+            throw new FamilyOperationException("shopping.item_not_found", true);
         }
     }
 
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 
     public record AddResult(ShoppingListItem item, boolean created) {

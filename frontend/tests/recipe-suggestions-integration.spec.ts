@@ -7,6 +7,7 @@ test('suggests recipes from real purchases and shows the missing ingredients', a
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Recipes family' } })).ok()).toBe(true)
   const store = await (await page.request.post('/families/me/stores', { data: { name: 'Market' } })).json() as { id: string }
   const date = new Date().toLocaleDateString('en-CA')

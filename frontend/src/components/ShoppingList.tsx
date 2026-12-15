@@ -5,12 +5,16 @@ import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } 
 import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion, SuggestionReason } from '../types/shoppingList'
+import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
+import { translate, type TranslationKey } from '../i18n/translate'
 
 type Notice = { text: string; tone: MessageTone }
-const reasonLabels: Record<SuggestionReason, string> = { running_low: 'Running low', out_of_stock: 'Out of stock' }
+const reasonLabels: Record<SuggestionReason, TranslationKey> = { running_low: 'shopping.reason_running_low', out_of_stock: 'shopping.reason_out_of_stock' }
 type ShoppingListProps = { products: Product[] }
 
 export function ShoppingList({ products }: ShoppingListProps) {
+  const { t } = useI18n()
   const [items, setItems] = useState<ShoppingListItem[]>([])
   const [completedOpen, setCompletedOpen] = useState(false)
   const [selectedProductId, setSelectedProductId] = useState('')
@@ -47,6 +51,22 @@ export function ShoppingList({ products }: ShoppingListProps) {
     return () => { active = false }
   }, [])
 
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    if (loadError) {
+      setLoadError(null)
+      void listShoppingList().then((current) => {
+        if (current.ok) setItems(current.items)
+        else setLoadError(current.message)
+      })
+    }
+    if (suggestionError) {
+      setSuggestionError(null)
+      void refreshSuggestions()
+    }
+  })
+
   /** Feature 041: recarrega a lista para mostrar as fotos novas, sem tocar em erro nem em mutação em andamento. */
   async function refreshPhotos() {
     const current = await listShoppingList()
@@ -60,7 +80,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
       setItems(current.items)
       setLoadError(null)
     } else {
-      setLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+      setLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
     }
   }
 
@@ -187,21 +207,21 @@ export function ShoppingList({ products }: ShoppingListProps) {
     if (suggestionError) return <Message tone="error">{suggestionError}</Message>
     if (suggestions.length === 0) return null
     return (
-      <section aria-label="Suggested items" className="suggestions">
-        <h3>Suggested</h3>
-        <p className="subtitle">Suggested from your pantry. It can be wrong.</p>
+      <section aria-label={t('shopping.suggested_label')} className="suggestions">
+        <h3>{t('shopping.suggested')}</h3>
+        <p className="subtitle">{t('shopping.suggested_hint')}</p>
         <List>
           {suggestions.map((suggestion) => (
             <ListItem key={suggestion.productId} className="suggestion-item">
               <strong>{suggestion.name}</strong>
               <span>{categoryLabel(suggestion.category)} — {suggestion.unit}</span>
-              <span className={`pantry-status pantry-status--${suggestion.reason}`}>{reasonLabels[suggestion.reason]}</span>
+              <span className={`pantry-status pantry-status--${suggestion.reason}`}>{t(reasonLabels[suggestion.reason])}</span>
               <div className="suggestion-actions">
-                <Button type="button" disabled={busy} aria-label={`Keep ${suggestion.name} on the list`}
-                  onClick={() => void keepSuggestion(suggestion)}>Keep</Button>
+                <Button type="button" disabled={busy} aria-label={t('shopping.keep_aria', { name: suggestion.name })}
+                  onClick={() => void keepSuggestion(suggestion)}>{t('shopping.keep')}</Button>
                 <Button type="button" variant="secondary" disabled={busy}
-                  aria-label={`Remove ${suggestion.name} from suggestions`}
-                  onClick={() => void removeSuggestion(suggestion)}>Remove</Button>
+                  aria-label={t('shopping.remove_suggestion_aria', { name: suggestion.name })}
+                  onClick={() => void removeSuggestion(suggestion)}>{t('shopping.remove')}</Button>
               </div>
             </ListItem>
           ))}
@@ -214,7 +234,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
     const matchingItems = items.filter((item) => item.status === status)
     const collapsible = status === 'completed' && matchingItems.length > 0
     return (
-      <section aria-label={`${title} items`}>
+      <section aria-label={t('shopping.items_section', { title })}>
         {collapsible ? (
           <h3>
             <Button type="button" variant="secondary" className="completed-toggle" aria-expanded={completedOpen}
@@ -223,7 +243,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
             </Button>
           </h3>
         ) : <h3>{title}</h3>}
-        {matchingItems.length === 0 ? <EmptyState>No {title.toLowerCase()} items.</EmptyState> : collapsible && !completedOpen ? null : (
+        {matchingItems.length === 0 ? <EmptyState>{t(status === 'necessary' ? 'shopping.empty_needed' : 'shopping.empty_completed')}</EmptyState> : collapsible && !completedOpen ? null : (
           <List id={collapsible ? 'completed-items' : undefined}>
             {matchingItems.map((item) => (
               <ListItem key={item.id} className={`shopping-item has-thumb${status === 'completed' ? ' shopping-item--completed' : ''}`}>
@@ -231,27 +251,27 @@ export function ShoppingList({ products }: ShoppingListProps) {
                 <strong>{item.name}</strong>
                 <span>{categoryLabel(item.category)} — {item.unit}</span>
                 <span>{title}</span>
-                {item.fixed && <span className="badge badge--fixed">Fixed</span>}
+                {item.fixed && <span className="badge badge--fixed">{t('shopping.fixed')}</span>}
                 <Button type="button" variant="secondary" className="item-status" disabled={busy}
-                  aria-label={`${status === 'necessary' ? 'Complete' : 'Mark necessary'} ${item.name}`}
+                  aria-label={t(status === 'necessary' ? 'shopping.complete_aria' : 'shopping.mark_necessary_aria', { name: item.name })}
                   onClick={() => void changeStatus(item, status === 'necessary' ? 'completed' : 'necessary')}>
-                  {status === 'necessary' ? 'Mark completed' : 'Mark necessary'}
+                  {t(status === 'necessary' ? 'shopping.mark_completed' : 'shopping.mark_necessary')}
                 </Button>
                 <Button type="button" variant="secondary" className="item-more" id={`item-more-${item.id}`}
-                  aria-label={`More actions for ${item.name}`} aria-expanded={openMenuId === item.id}
+                  aria-label={t('shopping.more_aria', { name: item.name })} aria-expanded={openMenuId === item.id}
                   aria-controls={`item-menu-${item.id}`}
                   onClick={() => setOpenMenuId((open) => open === item.id ? null : item.id)}
-                  onKeyDown={(event) => { if (event.key === 'Escape' && openMenuId === item.id) closeMenu(item) }}>More</Button>
+                  onKeyDown={(event) => { if (event.key === 'Escape' && openMenuId === item.id) closeMenu(item) }}>{t('shopping.more')}</Button>
                 <div id={`item-menu-${item.id}`} className={`item-menu${openMenuId === item.id ? ' item-menu--open' : ''}`}
                   onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(item) }}>
                   <Button type="button" variant="secondary" disabled={busy} aria-pressed={item.fixed}
-                    aria-label={`${item.fixed ? 'Remove fixed mark from' : 'Mark as fixed'} ${item.name}`}
+                    aria-label={t(item.fixed ? 'shopping.unfix_aria' : 'shopping.fix_aria', { name: item.name })}
                     onClick={() => { setOpenMenuId(null); void changeFixed(item) }}>
-                    {item.fixed ? 'Remove fixed mark' : 'Mark as fixed'}
+                    {t(item.fixed ? 'shopping.unfix' : 'shopping.fix')}
                   </Button>
                   <Button type="button" variant="danger" disabled={busy}
-                    aria-label={`Remove ${item.name} from shopping list`}
-                    onClick={() => { setOpenMenuId(null); void removeItem(item) }}>Remove</Button>
+                    aria-label={t('shopping.remove_item_aria', { name: item.name })}
+                    onClick={() => { setOpenMenuId(null); void removeItem(item) }}>{t('shopping.remove')}</Button>
                 </div>
               </ListItem>
             ))}
@@ -264,48 +284,48 @@ export function ShoppingList({ products }: ShoppingListProps) {
   return (
     <Panel id="shopping-list">
       <div className="panel-heading">
-        <h2>Shopping list</h2>
-        <p className="subtitle">Items your family needs to get.</p>
+        <h2>{t('shopping.title')}</h2>
+        <p className="subtitle">{t('shopping.subtitle')}</p>
       </div>
       <form className="form inline-form" onSubmit={(event) => { event.preventDefault(); void addItem() }}>
         <label className="field">
-          <span>Product</span>
-          <select aria-label="Product" value={selectedProductId} disabled={loading || busy || products.length === 0}
+          <span>{t('shopping.product')}</span>
+          <select aria-label={t('shopping.product')} value={selectedProductId} disabled={loading || busy || products.length === 0}
             onChange={(event) => setSelectedProductId(event.target.value)}>
-            <option value="">Select a product</option>
+            <option value="">{t('shopping.select_product')}</option>
             {products.map((product) => (
               <option key={product.id} value={product.id}>{product.name} — {categoryLabel(product.category)} — {product.unit}</option>
             ))}
           </select>
         </label>
         <div className="form-actions">
-          <Button type="submit" disabled={loading || busy || !selectedProductId}>Add to list</Button>
+          <Button type="submit" disabled={loading || busy || !selectedProductId}>{t('shopping.add')}</Button>
           <Button type="button" variant="secondary" disabled={loading || busy || !selectedProductId}
-            onClick={() => { setSelectedProductId(''); setNotice(null) }}>Cancel</Button>
+            onClick={() => { setSelectedProductId(''); setNotice(null) }}>{t('shopping.cancel')}</Button>
         </div>
       </form>
-      {loading ? <Message>Loading shopping list...</Message> : (
+      {loading ? <Message>{t('shopping.loading')}</Message> : (
         <>
           {renderSuggestions()}
           {loadError && <Message tone="error">{loadError}</Message>}
-          {!loadError && items.length === 0 ? <EmptyState>No shopping list items yet.</EmptyState> : (
-            !loadError && <>{renderItems('necessary', 'Needed')}{renderItems('completed', 'Completed')}</>
+          {!loadError && items.length === 0 ? <EmptyState>{t('shopping.empty')}</EmptyState> : (
+            !loadError && <>{renderItems('necessary', t('shopping.needed'))}{renderItems('completed', t('shopping.completed'))}</>
           )}
           {!loadError && items.length > 0 && (confirmingFinish ? (
             <div className="delete-confirmation finish-shopping">
-              <span>Finish shopping? Items not marked as fixed leave the list; fixed items are needed again.</span>
+              <span>{t('shopping.finish_question')}</span>
               <div className="item-actions">
-                <Button type="button" variant="danger" disabled={busy} onClick={() => void finish()}>Finish</Button>
+                <Button type="button" variant="danger" disabled={busy} onClick={() => void finish()}>{t('shopping.finish')}</Button>
                 <Button type="button" variant="secondary" disabled={busy}
                   onClick={() => { setConfirmingFinish(false); document.getElementById('finish-shopping')?.focus() }}>
-                  Keep shopping
+                  {t('shopping.keep_shopping')}
                 </Button>
               </div>
             </div>
           ) : (
             <div className="item-actions finish-shopping">
               <Button type="button" id="finish-shopping" disabled={busy}
-                onClick={() => { setConfirmingFinish(true); setNotice(null) }}>Finish shopping</Button>
+                onClick={() => { setConfirmingFinish(true); setNotice(null) }}>{t('shopping.finish_shopping')}</Button>
             </div>
           ))}
         </>

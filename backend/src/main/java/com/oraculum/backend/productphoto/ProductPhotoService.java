@@ -34,7 +34,7 @@ public class ProductPhotoService {
     static final Duration QUOTA_WINDOW = Duration.ofMinutes(1);
     static final java.util.Set<String> FOOD_CATEGORIES = java.util.Set.of("produce", "meat_seafood",
             "dairy_eggs_deli", "bakery", "pantry_staples", "beverages", "frozen", "snacks_sweets");
-    static final String NOT_FOUND = "Produto não encontrado.";
+    static final String NOT_FOUND = "product.not_found";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<PhotoSearchClient.Photo>> PHOTOS = new TypeReference<>() {};
 
@@ -48,13 +48,13 @@ public class ProductPhotoService {
     /** Sem chave, falha do Pixabay ou teto do minuto atingido. */
     public static class Unavailable extends RuntimeException {
         public Unavailable() {
-            super("Fotos indisponíveis.");
+            super("photo.unavailable");
         }
     }
 
     public static class InvalidPhoto extends RuntimeException {
         public InvalidPhoto() {
-            super("Foto inválida.");
+            super("photo.invalid");
         }
     }
 
@@ -205,6 +205,6 @@ public class ProductPhotoService {
 
     private UUID requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true)).id();
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true)).id();
     }
 }

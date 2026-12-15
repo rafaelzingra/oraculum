@@ -13,16 +13,22 @@ import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberName, updateMemberResponsible } from './services/member'
-import { startFederatedLogin } from './services/federatedAuth'
+import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
 import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
 import type { FamilyMember } from './types/member'
 import { disambiguate } from './labels'
+import { useI18n } from './i18n/I18nContext'
+import { translate } from './i18n/translate'
+import { getLanguage, isLanguage, type Language } from './i18n/currentLanguage'
+import { saveAccountLanguage } from './services/language'
 import type { Product } from './types/product'
 import './App.css'
 
 function App() {
+  const { t, language, applyAccountLanguage, setSessionActive } = useI18n()
+  const registeredLanguage = useRef<Language | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -85,10 +91,11 @@ function App() {
 
     async function checkStatus() {
       const federatedError = new URLSearchParams(window.location.search).get('federatedError')
-      if (federatedError) setMessage({ text: federatedError, tone: 'error' })
+      if (federatedError) setMessage({ text: federatedErrorText(federatedError), tone: 'error' })
 
       const authStatus = await getCurrentUser()
       if (cancelled) return
+      if (isLanguage(authStatus.user?.language)) applyAccountLanguage(authStatus.user.language)
       setUser(authStatus.user ?? null)
       setCheckingSession(false)
       if (authStatus.user) await loadFamily(() => cancelled)
@@ -96,7 +103,22 @@ function App() {
 
     void checkStatus()
     return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => setSessionActive(user !== null), [user, setSessionActive])
+
+  // Troca de idioma: avisos e erros em estado voltam no idioma antigo; limpa e relê só o que falhou ou ficou vazio (Q5, Q6).
+  const lastLanguage = useRef(language)
+  useEffect(() => {
+    if (lastLanguage.current === language) return
+    lastLanguage.current = language
+    setMessage(null)
+    setFamilyMessage(null)
+    setMemberMessage(null)
+    if (user && (familyLoadError || membersLoadError || !family)) void loadFamily()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language])
 
   useEffect(() => {
     function updateView() {
@@ -110,6 +132,8 @@ function App() {
 
   async function handleRegister() {
     const result = await register(email, password)
+    // Conta nova ainda não tem preferência: o idioma escolhido na tela vale e é gravado no primeiro login.
+    if (result.ok) registeredLanguage.current = getLanguage()
     setMessage({ text: result.message, tone: result.ok ? 'success' : 'error' })
   }
 
@@ -122,6 +146,10 @@ function App() {
         setMessage({ text: currentUser.message, tone: 'error' })
         return
       }
+      if (registeredLanguage.current) {
+        void saveAccountLanguage(registeredLanguage.current)
+        registeredLanguage.current = null
+      } else if (isLanguage(currentUser.user.language)) applyAccountLanguage(currentUser.user.language)
       setUser(currentUser.user)
       setActiveView('dashboard')
       await loadFamily()
@@ -139,7 +167,7 @@ function App() {
     setPendingInvite(null)
     setFamily(joined)
     setActiveView('family')
-    setMessage({ text: `You joined ${joined.name}.`, tone: 'success' })
+    setMessage({ text: translate('app.joined', { name: joined.name }), tone: 'success' })
     void loadFamily()
   }
 
@@ -177,7 +205,7 @@ function App() {
         setFamilyLoadError(null)
         if (current.family) await refreshMembers()
       } else {
-        setFamilyLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+        setFamilyLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
       }
     }
   }
@@ -188,7 +216,7 @@ function App() {
       setMembers(current.members)
       setMembersLoadError(null)
     } else {
-      setMembersLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+      setMembersLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
     }
   }
 
@@ -207,7 +235,7 @@ function App() {
   async function handleUpdateFamily() {
     const name = editedFamilyName.trim()
     if (name.length < 2 || name.length > 50) {
-      setFamilyMessage({ text: 'Family name must contain 2 to 50 characters.', tone: 'error' })
+      setFamilyMessage({ text: translate('app.family_name_length'), tone: 'error' })
       return
     }
     const result = await updateFamilyName(name)
@@ -222,7 +250,7 @@ function App() {
         setFamily(current.family ?? null)
         setFamilyLoadError(null)
       } else {
-        setFamilyLoadError(current.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.')
+        setFamilyLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
       }
     }
   }
@@ -253,7 +281,7 @@ function App() {
   async function handleUpdateMember(member: FamilyMember) {
     const name = editedMemberName.trim()
     if (name.length < 2 || name.length > 50) {
-      setMemberMessage({ text: 'Member name must contain 2 to 50 characters.', tone: 'error' })
+      setMemberMessage({ text: translate('app.member_name_length'), tone: 'error' })
       return
     }
     const birthDate = editedBirthDate === '' ? null : editedBirthDate
@@ -309,7 +337,7 @@ function App() {
           token={pendingInvite}
           email={user?.email ?? null}
           hasFamily={familyLoading ? undefined : Boolean(family)}
-          loginError={loginError}
+          loginError={loginError ? federatedErrorText(loginError) : null}
           onJoined={handleJoined}
           onAuthExpired={() => {
             setUser(null)
@@ -326,19 +354,19 @@ function App() {
       <PublicLayout>
         <Panel className="auth-panel">
           <div className="panel-heading">
-            <p className="eyebrow">Welcome to Oraculum</p>
-            <h1>{checkingSession ? 'Checking session' : 'Create or sign in'}</h1>
-            <p className="subtitle">Your family, organized in one place.</p>
+            <p className="eyebrow">{t('login.welcome')}</p>
+            <h1>{checkingSession ? t('login.checking_title') : t('login.title')}</h1>
+            <p className="subtitle">{t('login.subtitle')}</p>
           </div>
-          {checkingSession ? <Message>Checking your session...</Message> : (
+          {checkingSession ? <Message>{t('login.checking')}</Message> : (
             <form className="form" onSubmit={(event) => event.preventDefault()}>
-              <Field label="Email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-              <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <Field label={t('login.email')} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+              <Field label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
               <div className="form-actions">
-                <Button type="button" onClick={() => void handleLogin()}>Sign in</Button>
-                <Button type="button" variant="secondary" onClick={() => void handleRegister()}>Register</Button>
+                <Button type="button" onClick={() => void handleLogin()}>{t('login.sign_in')}</Button>
+                <Button type="button" variant="secondary" onClick={() => void handleRegister()}>{t('login.register')}</Button>
               </div>
-              <Button type="button" variant="secondary" onClick={() => startFederatedLogin('google')}>Sign in with Google</Button>
+              <Button type="button" variant="secondary" onClick={() => startFederatedLogin('google')}>{t('login.google')}</Button>
             </form>
           )}
           {message && <Message tone={message.tone}>{message.text}</Message>}

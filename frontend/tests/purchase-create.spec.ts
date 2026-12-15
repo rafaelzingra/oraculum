@@ -49,7 +49,7 @@ test('registers a purchase and cancels without sending', async ({ page }) => {
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
   await goToShoppingTile(page, 'Purchase history')
-  await expect(page.locator('#purchases').getByText('2026-01-01', { exact: true })).toBeVisible()
+  await expect(page.locator('#purchases').getByText('01/01/2026', { exact: true })).toBeVisible()
   await expect(page.getByText(purchaseId)).toHaveCount(0)
   await goToShoppingTile(page, 'Manual purchase')
   await fillPurchase(page)

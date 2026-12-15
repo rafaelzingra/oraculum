@@ -104,7 +104,7 @@ test.describe('US1 — import a receipt by its QR code', () => {
 
     await expect(page.getByLabel('Receipt purchase date')).toHaveValue('2026-12-12')
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
-    await expect(line(page, 0).getByText('Receipt: 1 UN × R$ 24,90')).toBeVisible()
+    await expect(line(page, 0).getByText('Receipt: 1 UN × R$ 24.90')).toBeVisible()
     await unmark(page, 0, 1, 2)
 
     // Unidade equivalente: valores do cupom preenchidos.
@@ -122,7 +122,7 @@ test.describe('US1 — import a receipt by its QR code', () => {
     await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('')
     await expect(page.getByLabel('Receipt item 3 unit price')).toHaveValue('')
     await expect(line(page, 2).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
-    await expect(line(page, 2).getByText('Receipt: 2 PCT × R$ 18,4567')).toBeVisible()
+    await expect(line(page, 2).getByText('Receipt: 2 PCT × R$ 18.4567')).toBeVisible()
 
     // Linha repetida continua como item separado; a confirmação não sai com campos inválidos.
     await page.getByLabel('Receipt item 4 product').selectOption(`p:${rice.id}`)

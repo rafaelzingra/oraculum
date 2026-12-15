@@ -1,6 +1,7 @@
 import { isProductCategory, isProductUnit, type Product, type ProductUnit } from '../types/product'
 import type { AiSuggestion, ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
 import { sessionStatus } from './auth'
+import { translate } from '../i18n/translate'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -133,20 +134,20 @@ export async function requestReceiptDraft(qrCode: string): Promise<ReceiptDraftR
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ qrCode }),
     })
-    if (response.status === 422) return { ok: false, kind: 'unsupported', message: 'This receipt is not supported.' }
-    if (response.status === 502) return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
-    if (response.status === 401) return { ok: false, kind: 'error', message: 'Please sign in again.', authExpired: true }
+    if (response.status === 422) return { ok: false, kind: 'unsupported', message: translate('receipt.svc_unsupported') }
+    if (response.status === 502) return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
+    if (response.status === 401) return { ok: false, kind: 'error', message: translate('family.please_sign_in'), authExpired: true }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, kind: 'error', message: 'Please sign in again.', authExpired: true }
-      return { ok: false, kind: 'error', message: 'Could not import the receipt. Access unavailable.' }
+      if (session === 'expired') return { ok: false, kind: 'error', message: translate('family.please_sign_in'), authExpired: true }
+      return { ok: false, kind: 'error', message: translate('receipt.svc_access') }
     }
-    if (response.status === 409) return { ok: false, kind: 'error', message: 'Family not found.' }
-    if (!response.ok) return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    if (response.status === 409) return { ok: false, kind: 'error', message: translate('catalog.family_missing') }
+    if (!response.ok) return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
     const value: unknown = await response.json()
     if (isDraft(value)) return { ok: true, draft: value }
-    return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
   } catch {
-    return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
   }
 }

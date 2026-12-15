@@ -19,7 +19,7 @@ class BirthdaysTest {
     void turnsIsYearMinusBirthYear() {
         var result = Birthdays.between(List.of(person("Ana", "2018-03-05")),
                 LocalDate.of(2026, 3, 1), LocalDate.of(2026, 4, 1));
-        assertEquals(List.of(new Birthdays.Birthday(LocalDate.of(2026, 3, 5), "Ana's birthday (turns 8)")), result);
+        assertEquals(List.of(new Birthdays.Birthday(LocalDate.of(2026, 3, 5), "Ana", 8)), result);
     }
 
     @Test
@@ -36,7 +36,7 @@ class BirthdaysTest {
         var leap = Birthdays.between(List.of(person("Leo", "2020-02-29")),
                 LocalDate.of(2028, 2, 1), LocalDate.of(2028, 3, 1));
         assertEquals(LocalDate.of(2028, 2, 29), leap.get(0).date());
-        assertEquals("Leo's birthday (turns 8)", leap.get(0).title());
+        assertEquals(8, leap.get(0).age());
     }
 
     @Test
@@ -44,7 +44,7 @@ class BirthdaysTest {
         var result = Birthdays.between(List.of(person("Zoe", "2000-01-01"), person("Ana", "2000-01-01"),
                         person("Bia", "2010-12-31")),
                 LocalDate.of(2026, 12, 30), LocalDate.of(2027, 1, 3));
-        assertEquals(List.of("Bia's birthday (turns 16)", "Ana's birthday (turns 27)", "Zoe's birthday (turns 27)"),
-                result.stream().map(Birthdays.Birthday::title).toList());
+        assertEquals(List.of("Bia", "Ana", "Zoe"), result.stream().map(Birthdays.Birthday::name).toList());
+        assertEquals(List.of(16, 27, 27), result.stream().map(Birthdays.Birthday::age).toList());
     }
 }

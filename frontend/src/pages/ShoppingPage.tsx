@@ -6,6 +6,9 @@ import { PurchaseRegistration } from '../components/PurchaseRegistration'
 import { listProducts } from '../services/product'
 import { shoppingRoute, type ShoppingSection } from '../shoppingRoute'
 import type { Product } from '../types/product'
+import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
+import { translate } from '../i18n/translate'
 
 type ShoppingPageProps = {
   familyId: string
@@ -15,6 +18,7 @@ type ShoppingPageProps = {
 
 /** Cabeçalho comum das seções (Feature 038): link de volta ao menu; o título da seção recebe o foco ao abrir (Grill Q9). */
 function SectionShell({ section, children }: { section: ShoppingSection; children: ReactNode }) {
+  const { t } = useI18n()
   const container = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -41,13 +45,14 @@ function SectionShell({ section, children }: { section: ShoppingSection; childre
 
   return (
     <div ref={container}>
-      <a className="section-back" href="#shopping-list">Back to Shopping</a>
+      <a className="section-back" href="#shopping-list">{t('shopping_page.back')}</a>
       {children}
     </div>
   )
 }
 
 export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingPageProps) {
+  const { t } = useI18n()
   const [section, setSection] = useState<ShoppingSection>(() => shoppingRoute(window.location.hash) ?? 'menu')
   const [catalogState, setCatalogState] = useState<{ loading: boolean; error: string | null }>({ loading: true, error: null })
   const initialRequest = useRef<ReturnType<typeof listProducts> | null>(null)
@@ -70,6 +75,11 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
     return () => { active = false }
   }, [onProductsChange])
 
+  // Troca de idioma: o erro do catálogo em estado volta no idioma antigo; relê.
+  useLanguageChange(() => {
+    if (catalogState.error) void reloadCatalog()
+  })
+
   /** Produtos criados pela importação de cupom: recarrega o catálogo do servidor. */
   async function reloadCatalog() {
     const result = await listProducts()
@@ -77,7 +87,7 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
       onProductsChange(result.products)
       setCatalogState({ loading: false, error: null })
     } else {
-      setCatalogState({ loading: false, error: result.authExpired ? 'Current state is unknown. Please sign in again.' : 'Current state is unknown.' })
+      setCatalogState({ loading: false, error: translate(result.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown') })
     }
   }
 
@@ -85,8 +95,8 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
     <>
       <div className="page-heading">
         <div>
-          <h1>Shopping</h1>
-          <p className="subtitle">{section === 'menu' ? 'Choose what you want to do.' : "Manage your family's product catalog and shopping list."}</p>
+          <h1>{t('shopping_page.title')}</h1>
+          <p className="subtitle">{section === 'menu' ? t('shopping_page.menu_subtitle') : t('shopping_page.subtitle')}</p>
         </div>
       </div>
       {section === 'menu' && <ShoppingMenu />}
@@ -111,7 +121,7 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
             <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
             <rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
           </svg>
-          Read receipt
+          {t('shopping_page.receipt')}
         </a>
       )}
     </>

@@ -1,5 +1,6 @@
 package com.oraculum.backend.receipt;
 
+import com.oraculum.backend.i18n.Messages;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -18,7 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/receipt-imports")
 public class ReceiptImportController {
-    public record ErrorResponse(String error, String code) {}
+    public record ErrorResponse(String error, String code) {
+        public ErrorResponse {
+            error = Messages.text(error);
+        }
+    }
 
     private final ReceiptImportService imports;
 
@@ -42,10 +47,10 @@ public class ReceiptImportController {
                     .body(new ErrorResponse(exception.getMessage(), "MUTATION_REJECTED"));
         } catch (ReceiptExceptions.Unsupported exception) {
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
-                    .body(new ErrorResponse("Cupom não suportado.", "RECEIPT_UNSUPPORTED"));
+                    .body(new ErrorResponse("receipt.unsupported", "RECEIPT_UNSUPPORTED"));
         } catch (ReceiptExceptions.LookupFailed exception) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(new ErrorResponse("Não foi possível consultar o cupom.", "RECEIPT_LOOKUP_FAILED"));
+                    .body(new ErrorResponse("receipt.lookup_failed", "RECEIPT_LOOKUP_FAILED"));
         }
     }
 
@@ -55,7 +60,7 @@ public class ReceiptImportController {
     }
 
     private static ResponseEntity<ErrorResponse> invalid() {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("Dados inválidos.", "INVALID_REQUEST"));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("request.invalid_data", "INVALID_REQUEST"));
     }
 
     private UUID authenticatedUserId(Authentication authentication) {

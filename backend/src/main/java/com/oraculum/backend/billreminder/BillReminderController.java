@@ -90,7 +90,7 @@ public class BillReminderController {
         try {
             return UUID.fromString(authentication.getPrincipal().toString());
         } catch (RuntimeException exception) {
-            throw new BillReminderException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Não autenticado.");
+            throw new BillReminderException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "auth.unauthenticated");
         }
     }
 }

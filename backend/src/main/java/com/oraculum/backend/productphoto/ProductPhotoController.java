@@ -1,5 +1,6 @@
 package com.oraculum.backend.productphoto;
 
+import com.oraculum.backend.i18n.Messages;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class ProductPhotoController {
-    public record ErrorResponse(String error, String code) {}
+    public record ErrorResponse(String error, String code) {
+        public ErrorResponse {
+            error = Messages.text(error);
+        }
+    }
 
     public record OptionResponse(String sourceId, String url, String photographer, String photographerUrl,
                                  String sourceUrl) {}
@@ -147,12 +152,12 @@ public class ProductPhotoController {
 
     private static ResponseEntity<ErrorResponse> unavailable() {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                .body(new ErrorResponse("Fotos indisponíveis.", "PHOTOS_UNAVAILABLE"));
+                .body(new ErrorResponse("photo.unavailable", "PHOTOS_UNAVAILABLE"));
     }
 
     private static ResponseEntity<ErrorResponse> invalid() {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse("Dados inválidos.", "INVALID_REQUEST"));
+                .body(new ErrorResponse("request.invalid_data", "INVALID_REQUEST"));
     }
 
     private static ResponseEntity<ErrorResponse> family(FamilyOperationException exception) {

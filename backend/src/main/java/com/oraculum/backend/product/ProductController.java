@@ -37,7 +37,7 @@ public class ProductController {
                 || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
                 || !request.has("category") || !request.get("category").isTextual()
                 || !request.has("unit") || !request.get("unit").isTextual()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
         }
         try {
             Product product = products.create(userId, request.get("name").textValue(),
@@ -58,7 +58,7 @@ public class ProductController {
                 || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
                 || !request.has("category") || !request.get("category").isTextual()
                 || !request.has("unit") || !request.get("unit").isTextual()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
         }
         try {
             Product product = products.update(userId, productUuid(productId), request.get("name").textValue(),
@@ -78,7 +78,7 @@ public class ProductController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || (body != null && !body.isBlank())) {
-            return rejected(HttpStatus.BAD_REQUEST, "Requisição inválida.");
+            return rejected(HttpStatus.BAD_REQUEST, "request.invalid");
         }
         try {
             products.delete(userId, productUuid(productId));
@@ -95,7 +95,7 @@ public class ProductController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Parâmetros de produto inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid_params");
         }
         try {
             return ResponseEntity.ok(products.listWithPhotos(userId).stream()
@@ -107,7 +107,7 @@ public class ProductController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ProductDtos.ErrorResponse> malformedRequest() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+        return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
     }
 
     private ResponseEntity<ProductDtos.ErrorResponse> rejected(HttpStatus status, String message) {

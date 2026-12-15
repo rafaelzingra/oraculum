@@ -30,7 +30,7 @@ public class PixabayPhotoSearchClient implements PhotoSearchClient {
     static final int MAX_IMAGE_BYTES = 300 * 1024;
     static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
-    private static final String UNAVAILABLE = "Fotos indisponíveis.";
+    private static final String UNAVAILABLE = "photo.unavailable";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final RestTemplate restTemplate;

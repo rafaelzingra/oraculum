@@ -1,8 +1,9 @@
+import { translate } from '../i18n/translate'
 import type { BillReminder, NewBillReminder } from '../types/calendar'
 
 const URL = '/families/me/bill-reminders'
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
-const signIn = { ok: false, message: 'Please sign in again.' } as const
+const signIn = { get ok() { return false as const }, get message() { return translate('calendar.svc_signin') } }
 
 function isBill(value: unknown): value is BillReminder {
   return record(value) && typeof value.id === 'string' && typeof value.name === 'string'
@@ -21,7 +22,7 @@ async function errorCode(response: Response): Promise<string | null> {
 export type BillListResult = { ok: true; bills: BillReminder[] } | { ok: false; message: string }
 
 export async function listBillReminders(): Promise<BillListResult> {
-  const failure = { ok: false, message: 'Could not load bills.' } as const
+  const failure = { ok: false, message: translate('bill.svc_load_failed') } as const
   try {
     const response = await fetch(URL)
     if (response.status === 401 || response.status === 403) return signIn
@@ -39,7 +40,7 @@ export type BillSaveResult =
   | { ok: false; message: string; notFound?: boolean }
 
 async function save(url: string, method: 'POST' | 'PUT', bill: NewBillReminder): Promise<BillSaveResult> {
-  const failure = { ok: false, message: 'Could not save the bill. Try again.' } as const
+  const failure = { ok: false, message: translate('bill.svc_save_failed') } as const
   try {
     const response = await fetch(url, {
       method,
@@ -47,10 +48,10 @@ async function save(url: string, method: 'POST' | 'PUT', bill: NewBillReminder):
       body: JSON.stringify(bill),
     })
     if (response.status === 401 || response.status === 403) return signIn
-    if (response.status === 400) return { ok: false, message: 'Check the bill data and try again.' }
-    if (response.status === 404) return { ok: false, message: 'This bill no longer exists.', notFound: true }
+    if (response.status === 400) return { ok: false, message: translate('bill.svc_check') }
+    if (response.status === 404) return { ok: false, message: translate('bill.svc_missing'), notFound: true }
     if (response.status === 409 && await errorCode(response) === 'BILL_LIMIT_REACHED') {
-      return { ok: false, message: 'Bill limit reached (100)' }
+      return { ok: false, message: translate('bill.svc_limit') }
     }
     if (!response.ok) return failure
     const value: unknown = await response.json()
@@ -71,9 +72,9 @@ export async function deleteBillReminder(id: string): Promise<{ ok: boolean; mes
     const response = await fetch(`${URL}/${encodeURIComponent(id)}`, { method: 'DELETE' })
     if (response.ok) return { ok: true }
     if (response.status === 401 || response.status === 403) return signIn
-    if (response.status === 404) return { ok: false, message: 'This bill no longer exists.', notFound: true }
+    if (response.status === 404) return { ok: false, message: translate('bill.svc_missing'), notFound: true }
   } catch {
     // Cai na falha genérica abaixo.
   }
-  return { ok: false, message: 'Could not delete the bill. Try again.' }
+  return { ok: false, message: translate('bill.delete_failed') }
 }

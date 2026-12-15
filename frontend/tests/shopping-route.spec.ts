@@ -1,5 +1,9 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
 import { shoppingRoute } from '../src/shoppingRoute'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 test('shoppingRoute maps the Shopping addresses to sections', () => {
   expect(shoppingRoute('#shopping-list')).toBe('menu')

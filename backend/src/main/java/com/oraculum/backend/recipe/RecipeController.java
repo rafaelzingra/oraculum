@@ -27,7 +27,7 @@ public class RecipeController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         if (!httpRequest.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de receitas inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "recipe.invalid");
         }
         try {
             return ResponseEntity.ok(recipes.suggestions(user));
