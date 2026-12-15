@@ -41,6 +41,8 @@ export function PantryPage() {
   const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
   const pending = useRef(false)
+  // Sobe a cada remover, desfazer ou ajustar: uma recarga de fotos enviada antes não sobrescreve a lista (041 com 040).
+  const version = useRef(0)
   const initial = useRef<ReturnType<typeof listPantry> | null>(null)
 
   useEffect(() => {
@@ -57,8 +59,9 @@ export function PantryPage() {
 
   /** Feature 041: recarrega a despensa para mostrar as fotos novas, sem tocar em ajuste em andamento. */
   async function refreshPhotos() {
+    const sent = version.current
     const result = await listPantry()
-    if (result.ok && active.current && !pending.current) setItems(result.items)
+    if (result.ok && active.current && !pending.current && version.current === sent) setItems(result.items)
   }
   usePhotoSync(items.some((item) => item.photoPending === true), refreshPhotos)
 
@@ -71,6 +74,7 @@ export function PantryPage() {
   async function remove(item: PantryItem) {
     if (pending.current) return
     pending.current = true
+    version.current += 1
     setOpenMenu(null)
     setAdjusting(item.productId)
     setAdjustError(null)
@@ -94,6 +98,7 @@ export function PantryPage() {
   async function undo(entry: { id: string; name: string }) {
     if (pending.current) return
     pending.current = true
+    version.current += 1
     setAdjusting(entry.id)
     setRemovalError(null)
     try {
@@ -117,6 +122,7 @@ export function PantryPage() {
   async function adjust(item: PantryItem, action: 'ran_out' | 'still_have') {
     if (pending.current) return
     pending.current = true
+    version.current += 1
     setAdjusting(item.productId)
     setAdjustError(null)
     setRemovalError(null)

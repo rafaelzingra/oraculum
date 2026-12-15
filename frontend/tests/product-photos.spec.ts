@@ -144,3 +144,34 @@ test.describe('photo sync loop', () => {
     expect(syncs).toBe(1)
   })
 })
+
+test('a photo refresh sent before a removal does not bring the product back (040)', async ({ page }) => {
+  await base(page)
+  const pending = { productId: rice.id, name: 'Rice', category: 'pantry_staples', unit: 'unidade', status: 'in_stock',
+    adjusted: false, lastPurchaseDate: '2026-12-01', photoUrl: null, photoPending: true }
+  const beans = { ...pending, productId: '00000000-0000-4000-8000-000000000013', name: 'Beans', photoPending: false }
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  // A leitura da despensa depois do lote de fotos é a recarga (a do painel e a da tela vêm antes).
+  let synced = false
+  await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/product-photos/sync', (r) => { synced = true; return r.fulfill({ json: { processed: 1, pending: 0 } }) })
+  await page.route('**/families/me/pantry/products/*/removal', (r) => r.fulfill({ status: 204 }))
+  await page.route('**/families/me/pantry', async (r) => {
+    if (synced) await held
+    await r.fulfill({ json: [pending, beans] })
+  })
+  const refresh = page.waitForRequest((request) => request.url().endsWith('/families/me/pantry') && synced)
+  await page.goto('/')
+  await openPantry(page)
+  await refresh
+  await page.getByRole('button', { name: 'More actions for Rice' }).click()
+  await page.getByRole('button', { name: 'Remove Rice from pantry' }).click()
+  await expect(page.getByText('Removed Rice')).toBeVisible()
+  const answered = page.waitForResponse((response) => response.url().endsWith('/families/me/pantry'))
+  release()
+  await answered
+  await expect(page.locator('.pantry-card').filter({ hasText: 'Beans' })).toBeVisible()
+  await expect(page.locator('.pantry-card').filter({ hasText: 'Rice' })).toHaveCount(0)
+})

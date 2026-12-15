@@ -68,3 +68,16 @@ Resposta à rodada 1 do Revisor: aceito (commit c61131f). `ProductPhotoRepositor
 Status: PASS · etapa: implementacao · commit: 74af14d
 
 Rodada 2. Reserva atômica da cota (tryRecordAttempt sob pg_advisory_xact_lock) confirmada no diff; sync e photo-options só chamam o Pexels se reservou; teste concorrente presente. Sem achados novos.
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: 0a2f831
+
+Rodada 3, depois do merge da develop (040, 039, 029 e 043; conflitos em `PantryRepository`, `ProductCatalog`, `ReceiptImport`, `PantryPage`, `App.css` e product-vision). Merge correto: `Row` da despensa com remoção (040) e foto (041), sugestões seguem sem foto pelo construtor de 9 argumentos; botão "Photo" com o rótulo da 039, sem UUID; V11 depois da V10. Achados:
+
+1. Média: `PantryPage.tsx`, `refreshPhotos` confere `pending` só na resposta; uma recarga enviada antes de remover (ou ajustar) chega depois e traz o produto de volta na tela, com o aviso de Undo ainda visível.
+2. Baixa, sem ação: produto removido da despensa ainda entra no lote de fotos por outras telas (a foto é do produto; volta com foto ao desfazer).
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: achado 1 aceito. Contador de versão em `PantryPage` (sobe a cada remover, desfazer ou ajustar); a recarga de fotos descarta a resposta se a versão mudou desde o envio. Teste novo em `product-photos.spec.ts` que segura a recarga, remove e solta a resposta antiga: falhava sem a correção e passa com ela. Achado 2 sem mudança. Suíte completa local verde (backend 357, Playwright 275).
