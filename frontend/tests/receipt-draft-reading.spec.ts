@@ -1,5 +1,9 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
 import { requestReceiptDraft } from '../src/services/receipt'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 // Feature 037: leitura do rascunho com `aiSuggestion` e `matchSource = 'ai'`. Sem `page`: não abre navegador.
 

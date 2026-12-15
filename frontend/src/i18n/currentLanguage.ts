@@ -8,6 +8,7 @@ export function isLanguage(value: unknown): value is Language {
 }
 
 function readStored(): Language {
+  if (typeof window === 'undefined') return 'pt'
   try {
     const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
     if (isLanguage(stored)) return stored
@@ -26,6 +27,7 @@ export function getLanguage(): Language {
 /** Muda o idioma atual, guarda no localStorage e acompanha `<html lang>` (Q9). */
 export function applyLanguage(language: Language) {
   current = language
+  if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
   } catch {
@@ -34,4 +36,4 @@ export function applyLanguage(language: Language) {
   document.documentElement.lang = language
 }
 
-document.documentElement.lang = current
+if (typeof document !== 'undefined') document.documentElement.lang = current

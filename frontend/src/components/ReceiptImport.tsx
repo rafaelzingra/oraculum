@@ -21,7 +21,7 @@ import { PhotoCredit, ProductThumb } from './ProductThumb'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
 import { translate, type TranslationKey } from '../i18n/translate'
-import { formatMoney } from '../i18n/format'
+import { formatMoneyPrecise } from '../i18n/format'
 
 type Phase =
   | { name: 'idle' }
@@ -657,7 +657,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 })()}
                 <strong>{line.description}</strong>
                 <span className="receipt-reference">
-                  {t('receipt.reference', { quantity: receiptDecimalToInput(line.quantity), unit: line.unit, price: formatMoney(Number(line.unitPrice)) })}
+                  {t('receipt.reference', { quantity: receiptDecimalToInput(line.quantity), unit: line.unit, price: formatMoneyPrecise(Number(line.unitPrice)) })}
                 </span>
                 {line.source !== null && <span className="receipt-badge">{t(sourceBadge[line.source])}</span>}
                 {first === index && (

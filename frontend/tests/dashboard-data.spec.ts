@@ -1,3 +1,4 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
 import { countNecessary, dayLabelFor, summarizeEvents, summarizePantry, summarizeSpent, timeLabelFor } from '../src/services/dashboard'
 import type { CalendarEvent } from '../src/types/calendar'
@@ -5,6 +6,9 @@ import type { PantryItem } from '../src/types/pantry'
 import type { ShoppingListItem } from '../src/types/shoppingList'
 import type { Purchase } from '../src/types/purchase'
 import { withSummary } from './helpers'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
 const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
@@ -53,6 +57,6 @@ test('counts running low and out of stock products', () => {
 
 test('spent this month matches the insights total', () => {
   const all = [purchase('2026-11-10', [{ quantity: '1.000', unitPrice: '100.00' }]), purchase('2026-12-10', [{ quantity: '2.000', unitPrice: '75.50' }])]
-  expect(summarizeSpent(all, '2026-12')).toEqual({ total: 'R$ 151,00', variationPercent: 51 })
-  expect(summarizeSpent([], '2026-12')).toEqual({ total: 'R$ 0,00', variationPercent: null })
+  expect(summarizeSpent(all, '2026-12')).toEqual({ total: 'R$ 151.00', variationPercent: 51 })
+  expect(summarizeSpent([], '2026-12')).toEqual({ total: 'R$ 0.00', variationPercent: null })
 })

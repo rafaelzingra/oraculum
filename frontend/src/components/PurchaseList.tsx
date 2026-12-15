@@ -10,7 +10,7 @@ import { Pagination } from './Pagination'
 import { purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
-import { formatDate, formatMoney } from '../i18n/format'
+import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
 export type Notice = { text: string; tone: MessageTone }
 export type ItemNotice = Notice & { id: string }
@@ -103,7 +103,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                     </div>
                     <PagedList items={purchase.items} className="" render={(item) => (
                       <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
-                        {t('purchase.item_line', { name: item.product.name, quantity: item.quantity.replace('.', ','), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
                       </li>
                     )} />
                     {actions && (confirming === purchase.id ? (

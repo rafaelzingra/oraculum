@@ -1,6 +1,10 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { withSummary } from './helpers'
 import type { Purchase } from '../src/types/purchase'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
 const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
@@ -85,7 +89,7 @@ test('opens on the dashboard with the four values and the next events', async ({
   await expect(card(page, 'Items on list')).toContainText('2 items')
   await expect(card(page, 'Running low')).toContainText('2 products')
   await expect(card(page, 'Running low')).toContainText('1 out of stock')
-  await expect(card(page, 'Spent this month')).toContainText('R$ 175,50')
+  await expect(card(page, 'Spent this month')).toContainText('R$ 175.50')
   await expect(card(page, 'Spent this month')).toContainText('+76% vs previous month')
 
   const next = page.locator('.dashboard-event')
@@ -113,7 +117,7 @@ test('the month total equals the one on Insights', async ({ page }) => {
   await setup(page, { purchases: (r) => r.fulfill({ json: purchases }) })
   await page.goto('/')
   const total = (await card(page, 'Spent this month').locator('.insight-value').textContent())?.trim()
-  expect(total).toBe('R$ 175,50')
+  expect(total).toBe('R$ 175.50')
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
   await expect(page.locator('.insight-card', { hasText: 'Total spent' }).locator('.insight-value')).toHaveText(total!)
 })
@@ -125,7 +129,7 @@ test('shows zeros and no variation without data', async ({ page }) => {
   await expect(card(page, 'Items on list')).toContainText('0 items')
   await expect(card(page, 'Running low')).toContainText('0 products')
   await expect(card(page, 'Running low')).not.toContainText('out of stock')
-  await expect(card(page, 'Spent this month')).toContainText('R$ 0,00')
+  await expect(card(page, 'Spent this month')).toContainText('R$ 0.00')
   await expect(card(page, 'Spent this month')).not.toContainText('vs previous month')
   await expect(page.getByText('No events in the next 7 days.')).toBeVisible()
 })
@@ -158,7 +162,7 @@ test('one failing source keeps the others and Try again reloads only it', async 
   await page.goto('/')
   await expect(card(page, 'Running low')).toContainText('Could not load pantry.')
   await expect(card(page, 'Items on list')).toContainText('1 item')
-  await expect(card(page, 'Spent this month')).toContainText('R$ 175,50')
+  await expect(card(page, 'Spent this month')).toContainText('R$ 175.50')
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(1)
 
   await page.getByRole('button', { name: 'Try again' }).click()

@@ -13,6 +13,7 @@ test('keeps only the fixed item after a purchase and readds without duplicating'
   const email = `cycle-${crypto.randomUUID()}@example.test`
   expect((await page.request.post('/auth/register', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Cycle family' } })).ok()).toBe(true)
   const rice = await created(page, '/families/me/products', { name: 'Rice', category: 'pantry_staples', unit: 'quilograma' })
   const milk = await created(page, '/families/me/products', { name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' })
@@ -53,6 +54,7 @@ test('finishes shopping from the button without registering a purchase', async (
   const email = `finish-${crypto.randomUUID()}@example.test`
   expect((await page.request.post('/auth/register', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Finish family' } })).ok()).toBe(true)
   const rice = await created(page, '/families/me/products', { name: 'Rice', category: 'pantry_staples', unit: 'quilograma' })
   const milk = await created(page, '/families/me/products', { name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' })

@@ -6,6 +6,7 @@ async function createFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Purchase family' } })).ok()).toBe(true)
 }
 
@@ -48,11 +49,11 @@ test('registers exact values and isolates another family', async ({ page, browse
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
   await goToShoppingTile(page, 'Purchase history')
-  await expect(page.getByText(/1,500 litro — R\$ 2,50/)).toBeVisible()
-  await expect(page.getByText(/999999,999 litro — R\$ 999999,99/)).toBeVisible()
-  await expect(page.getByText(/1,000 litro — R\$ 0,00/)).toBeVisible()
+  await expect(page.getByText(/1.500 litro — R\$ 2.50/)).toBeVisible()
+  await expect(page.getByText(/999999.999 litro — R\$ 999,999.99/)).toBeVisible()
+  await expect(page.getByText(/1.000 litro — R\$ 0.00/)).toBeVisible()
   await page.reload()
-  await expect(page.getByText(/1,500 litro — R\$ 2,50/)).toBeVisible()
+  await expect(page.getByText(/1.500 litro — R\$ 2.50/)).toBeVisible()
 
   const other = await browser.newContext({ baseURL })
   try {

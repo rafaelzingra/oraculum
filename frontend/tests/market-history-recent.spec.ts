@@ -39,9 +39,9 @@ test('shows every store tied for the most recent recorded purchase date', async 
   await openMarkets(page, purchases)
 
   const summary = page.locator('.recent-market')
-  await expect(summary.getByText('Most recent purchase date: 2026-03-03')).toBeVisible()
-  await expect(summary.getByText('Market (1 de 2)', { exact: true })).toBeVisible()
-  await expect(summary.getByText('Market (2 de 2)', { exact: true })).toBeVisible()
+  await expect(summary.getByText('Most recent purchase date: 03/03/2026')).toBeVisible()
+  await expect(summary.getByText('Market (1 of 2)', { exact: true })).toBeVisible()
+  await expect(summary.getByText('Market (2 of 2)', { exact: true })).toBeVisible()
   await expect(summary.getByText('Corner Shop', { exact: true })).toHaveCount(0)
   await expect(summary.getByText(stores[0].id)).toHaveCount(0)
 })

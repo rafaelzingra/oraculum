@@ -38,7 +38,7 @@ test('sets, rejects and clears a member birth date', async ({ page }) => {
 
   await field.fill('2018-03-05')
   await page.getByRole('button', { name: 'Save member Ana' }).click()
-  await expect(page.getByText('Born 2018-03-05')).toBeVisible()
+  await expect(page.getByText('Born 03/05/2018')).toBeVisible()
   expect(bodies).toEqual([{ birthDate: '2018-03-06' }, { birthDate: '2018-03-05' }])
 
   await page.getByRole('button', { name: 'Edit Ana' }).click()
@@ -46,6 +46,6 @@ test('sets, rejects and clears a member birth date', async ({ page }) => {
   await page.getByRole('button', { name: 'Reset birth date Ana' }).click()
   await expect(field).toHaveValue('')
   await page.getByRole('button', { name: 'Save member Ana' }).click()
-  await expect(page.getByText('Born 2018-03-05')).toHaveCount(0)
+  await expect(page.getByText('Born 03/05/2018')).toHaveCount(0)
   expect(bodies[2]).toEqual({ birthDate: null })
 })

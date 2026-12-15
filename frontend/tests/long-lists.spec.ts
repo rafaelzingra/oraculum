@@ -1,8 +1,12 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test, type Page } from '@playwright/test'
 import { setupCalendar } from './calendar-support'
 import { goToShoppingTile, openMarkets, openPantry, openShopping, withSummary, openProductCard } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 test('pagination helpers clamp and slice pages', () => {
   expect(PAGE_SIZE).toBe(20)
@@ -31,10 +35,10 @@ test('labels never include IDs', () => {
   expect(productLabel(product)).not.toContain('p-1')
   expect(productLabel(product)).toContain('Arroz')
   const purchase = { id: 'x', date: '2026-01-02', store: { id: 's', name: 'Mercado' }, total: '10.50' } as never
-  expect(purchaseLabel(purchase)).toBe('2026-01-02 — Mercado — R$ 10,50')
+  expect(purchaseLabel(purchase)).toBe('01/02/2026 — Mercado — R$ 10.50')
   const stores = [{ id: 'a', name: 'Loja' }, { id: 'b', name: 'Loja' }, { id: 'c', name: 'Outra' }]
-  expect(disambiguate(stores, stores[0])).toBe('Loja (1 de 2)')
-  expect(disambiguate(stores, stores[1])).toBe('Loja (2 de 2)')
+  expect(disambiguate(stores, stores[0])).toBe('Loja (1 of 2)')
+  expect(disambiguate(stores, stores[1])).toBe('Loja (2 of 2)')
   expect(disambiguate(stores, stores[2])).toBe('Outra')
 })
 
@@ -393,33 +397,33 @@ test.describe('US5 — no technical IDs on screen', () => {
   test('family with namesakes shows "(i de n)" and no IDs', async ({ page }) => {
     await mockApp(page, { members, family: { id: uuid(7, 1), name: 'Family' } })
     await page.goto('/#family')
-    await expect(page.getByText('Alex (1 de 2)', { exact: true })).toBeVisible()
-    await expect(page.getByText('Alex (2 de 2)', { exact: true })).toBeVisible()
-    await expect(page.getByText('Primary responsible: Alex (1 de 2)')).toBeVisible()
+    await expect(page.getByText('Alex (1 of 2)', { exact: true })).toBeVisible()
+    await expect(page.getByText('Alex (2 of 2)', { exact: true })).toBeVisible()
+    await expect(page.getByText('Primary responsible: Alex (1 of 2)')).toBeVisible()
     await expect(page.getByText('Family ID')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Edit Alex (2 de 2)' }).click()
-    await expect(page.getByLabel('Edit member name Alex (2 de 2)')).toBeVisible()
+    await page.getByRole('button', { name: 'Edit Alex (2 of 2)' }).click()
+    await expect(page.getByLabel('Edit member name Alex (2 of 2)')).toBeVisible()
     await expectNoIds(page)
   })
 
   test('markets and purchases with duplicate data show no IDs', async ({ page }) => {
     await mockApp(page, { stores, purchases, products: [milk, milkTwin] })
     await page.goto('/#markets')
-    await expect(page.getByRole('heading', { name: 'Market (1 de 2)', level: 3 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Market (2 de 2)', level: 3 })).toBeVisible()
-    await page.getByRole('button', { name: 'Edit Market (2 de 2)' }).click()
+    await expect(page.getByRole('heading', { name: 'Market (1 of 2)', level: 3 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Market (2 of 2)', level: 3 })).toBeVisible()
+    await page.getByRole('button', { name: 'Edit Market (2 of 2)' }).click()
     await expectNoIds(page)
     await page.getByRole('button', { name: 'Cancel store changes' }).click()
-    await page.getByRole('button', { name: 'Delete Market (1 de 2)' }).click()
-    await expect(page.getByRole('button', { name: 'Confirm delete Market (1 de 2)' })).toBeVisible()
+    await page.getByRole('button', { name: 'Delete Market (1 of 2)' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm delete Market (1 of 2)' })).toBeVisible()
     await expectNoIds(page)
 
     await openShopping(page, 'Purchase history')
-    await expect(page.locator('#purchases').getByRole('button', { name: 'Edit purchase 2026-01-05 — Market — R$ 6,00' }).first()).toBeVisible()
+    await expect(page.locator('#purchases').getByRole('button', { name: 'Edit purchase 01/05/2026 — Market — R$ 6.00' }).first()).toBeVisible()
     await page.locator('#purchases').getByRole('button', { name: /^Edit purchase/ }).first().click()
-    await expect(page.locator('#purchases').getByRole('form')).toHaveAccessibleName('Edit purchase 2026-01-05 — Market — R$ 6,00')
+    await expect(page.locator('#purchases').getByRole('form')).toHaveAccessibleName('Edit purchase 01/05/2026 — Market — R$ 6.00')
     await expectNoIds(page)
-    await expect(page.getByRole('combobox', { name: 'Edit purchase store' }).locator('option')).toContainText(['Select a store', 'Market (1 de 2)', 'Market (2 de 2)', 'Corner'])
+    await expect(page.getByRole('combobox', { name: 'Edit purchase store' }).locator('option')).toContainText(['Select a store', 'Market (1 of 2)', 'Market (2 of 2)', 'Corner'])
     await expect(page.getByRole('combobox', { name: 'Edit purchase product 1' }).locator('option').nth(1)).toHaveText('Milk — Dairy, Eggs & Deli — litro')
   })
 
@@ -439,7 +443,7 @@ test.describe('US5 — no technical IDs on screen', () => {
   test('receipt review shows no IDs in store and product choices', async ({ page }) => {
     await openReceipt(page, [receiptItem('ZZQ ITEM 001')], [milk, milkTwin], stores)
     await expectNoIds(page)
-    await expect(page.getByLabel('Receipt store').locator('option')).toContainText(['Select a store', 'Market (1 de 2)', 'Market (2 de 2)', 'Corner'])
+    await expect(page.getByLabel('Receipt store').locator('option')).toContainText(['Select a store', 'Market (1 of 2)', 'Market (2 of 2)', 'Corner'])
   })
 })
 

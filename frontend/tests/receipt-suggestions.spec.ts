@@ -1,7 +1,11 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
 import {
   nameKey, significantWords, similarProducts, suggestCategory, suggestProductName, type SimilarCandidate,
 } from '../src/services/receiptSuggestions'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 // Unitários do módulo de sugestões da 034 (Solutions, Validação): sem `page`, não abrem navegador.
 

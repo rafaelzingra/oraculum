@@ -10,7 +10,7 @@ import { disambiguate, purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
 import { translate } from '../i18n/translate'
-import { formatDate, formatMoney } from '../i18n/format'
+import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
 type Notice = { text: string; tone: MessageTone }
 
@@ -293,7 +293,7 @@ export function StorePage() {
                               <ul className="purchase-items">
                                 {purchase.items.map((item, index) => (
                                   <li key={`${purchase.id}-${index}`}>
-                                    {t('purchase.item_line', { name: item.product.name, quantity: item.quantity.replace('.', ','), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                                    {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
                                   </li>
                                 ))}
                               </ul>

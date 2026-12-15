@@ -21,12 +21,14 @@ import type { FamilyMember } from './types/member'
 import { disambiguate } from './labels'
 import { useI18n } from './i18n/I18nContext'
 import { translate } from './i18n/translate'
-import { isLanguage } from './i18n/currentLanguage'
+import { getLanguage, isLanguage, type Language } from './i18n/currentLanguage'
+import { saveAccountLanguage } from './services/language'
 import type { Product } from './types/product'
 import './App.css'
 
 function App() {
   const { t, language, applyAccountLanguage, setSessionActive } = useI18n()
+  const registeredLanguage = useRef<Language | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -130,7 +132,8 @@ function App() {
 
   async function handleRegister() {
     const result = await register(email, password)
-    if (isLanguage(result.user?.language)) applyAccountLanguage(result.user.language)
+    // Conta nova ainda não tem preferência: o idioma escolhido na tela vale e é gravado no primeiro login.
+    if (result.ok) registeredLanguage.current = getLanguage()
     setMessage({ text: result.message, tone: result.ok ? 'success' : 'error' })
   }
 
@@ -143,7 +146,10 @@ function App() {
         setMessage({ text: currentUser.message, tone: 'error' })
         return
       }
-      if (isLanguage(currentUser.user.language)) applyAccountLanguage(currentUser.user.language)
+      if (registeredLanguage.current) {
+        void saveAccountLanguage(registeredLanguage.current)
+        registeredLanguage.current = null
+      } else if (isLanguage(currentUser.user.language)) applyAccountLanguage(currentUser.user.language)
       setUser(currentUser.user)
       setActiveView('dashboard')
       await loadFamily()

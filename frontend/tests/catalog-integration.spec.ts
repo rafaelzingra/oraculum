@@ -6,6 +6,7 @@ async function setupFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Catalog family' } })).ok()).toBe(true)
   const product = await (await page.request.post('/families/me/products',
     { data: { name: 'Milk', category: 'other', unit: 'litro' } })).json() as { id: string }

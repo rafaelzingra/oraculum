@@ -36,3 +36,14 @@ export function formatMoney(value: number): string {
   const number = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
   return `R$ ${number}`
 }
+
+/** Decimal vindo da API como texto ("1.500"): troca só o separador, sem arredondar. */
+export function formatDecimalText(value: string): string {
+  return getLanguage() === 'en' ? value : value.replace('.', ',')
+}
+
+/** Valor em reais com até 4 casas, para preço unitário de cupom. */
+export function formatMoneyPrecise(value: number): string {
+  const number = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
+  return `R$ ${number}`
+}
