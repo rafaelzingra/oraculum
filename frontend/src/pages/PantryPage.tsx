@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { adjustPantry, listPantry } from '../services/pantry'
+import { adjustPantry, listPantry, removeFromPantry, undoPantryRemoval } from '../services/pantry'
 import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
 import { Button, EmptyState, Message } from '../components/Visual'
@@ -30,6 +30,9 @@ export function PantryPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [adjusting, setAdjusting] = useState<string | null>(null)
   const [adjustError, setAdjustError] = useState<{ id: string; text: string } | null>(null)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null)
+  const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
   const pending = useRef(false)
   const initial = useRef<ReturnType<typeof listPantry> | null>(null)
@@ -46,11 +49,66 @@ export function PantryPage() {
     return () => { active.current = false }
   }, [])
 
+  useEffect(() => {
+    if (!removed) return undefined
+    const timer = window.setTimeout(() => setRemoved(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [removed])
+
+  async function remove(item: PantryItem) {
+    if (pending.current) return
+    pending.current = true
+    setOpenMenuId(null)
+    setAdjusting(item.productId)
+    setAdjustError(null)
+    setRemovalError(null)
+    setRemoved(null)
+    try {
+      const result = await removeFromPantry(item.productId)
+      if (!active.current) return
+      if (result.ok) {
+        setItems((current) => current.filter((entry) => entry.productId !== item.productId))
+        setRemoved({ id: item.productId, name: item.name })
+      } else {
+        setRemovalError({ id: item.productId, text: result.message })
+      }
+    } finally {
+      pending.current = false
+      if (active.current) setAdjusting(null)
+    }
+  }
+
+  async function undo(entry: { id: string; name: string }) {
+    if (pending.current) return
+    pending.current = true
+    setAdjusting(entry.id)
+    setRemovalError(null)
+    try {
+      const result = await undoPantryRemoval(entry.id)
+      if (!active.current) return
+      if (!result.ok) {
+        setRemovalError({ id: null, text: result.message })
+        return
+      }
+      setRemoved(null)
+      const list = await listPantry()
+      if (!active.current) return
+      if (list.ok) setItems(list.items)
+      else setRemovalError({ id: null, text: list.message })
+    } finally {
+      pending.current = false
+      if (active.current) setAdjusting(null)
+    }
+  }
+
   async function adjust(item: PantryItem, action: 'ran_out' | 'still_have') {
     if (pending.current) return
     pending.current = true
     setAdjusting(item.productId)
     setAdjustError(null)
+    setRemovalError(null)
+    setRemoved(null)
+    setOpenMenuId(null)
     try {
       const result = await adjustPantry(item.productId, action)
       if (!active.current) return
@@ -80,6 +138,13 @@ export function PantryPage() {
       <Message>Estimated from your purchases. It can be wrong.</Message>
       {loading && <Message>Loading pantry...</Message>}
       {!loading && error && <Message tone="error">{error}</Message>}
+      {removed && (
+        <div className="pantry-removed" role="status">
+          <span>Removed {removed.name}</span>
+          <Button type="button" variant="secondary" disabled={adjusting !== null} onClick={() => void undo(removed)}>Undo</Button>
+        </div>
+      )}
+      {removalError?.id === null && <Message tone="error">{removalError.text}</Message>}
       {!loading && !error && items.length === 0 && <EmptyState>No products yet. Register a purchase to see your pantry.</EmptyState>}
       {!loading && !error && items.length > 0 && (
         <>
@@ -109,11 +174,27 @@ export function PantryPage() {
                   <span>Last purchase {formatDate(item.lastPurchaseDate)}</span>
                   {item.adjusted && <span className="receipt-badge">Adjusted manually</span>}
                   {adjustError?.id === item.productId && <Message tone="error">{adjustError.text}</Message>}
+                  {removalError?.id === item.productId && <Message tone="error">{removalError.text}</Message>}
                   <div className="pantry-actions">
                     <Button type="button" variant="secondary" disabled={adjusting !== null}
                       aria-label={`Ran out of ${item.name}`} onClick={() => void adjust(item, 'ran_out')}>Ran out</Button>
                     <Button type="button" variant="secondary" disabled={adjusting !== null}
                       aria-label={`Still have ${item.name}`} onClick={() => void adjust(item, 'still_have')}>Still have</Button>
+                    <Button type="button" variant="secondary" id={`pantry-more-${item.productId}`}
+                      aria-label={`More actions for ${item.name}`} aria-expanded={openMenuId === item.productId}
+                      aria-controls={`pantry-menu-${item.productId}`}
+                      onClick={() => setOpenMenuId((open) => open === item.productId ? null : item.productId)}
+                      onKeyDown={(event) => { if (event.key === 'Escape') setOpenMenuId(null) }}>More</Button>
+                  </div>
+                  <div id={`pantry-menu-${item.productId}`}
+                    className={`pantry-menu${openMenuId === item.productId ? ' pantry-menu--open' : ''}`}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Escape') return
+                      setOpenMenuId(null)
+                      document.getElementById(`pantry-more-${item.productId}`)?.focus()
+                    }}>
+                    <Button type="button" variant="secondary" disabled={adjusting !== null}
+                      aria-label={`Remove ${item.name} from pantry`} onClick={() => void remove(item)}>Remove</Button>
                   </div>
                 </li>
               ))}

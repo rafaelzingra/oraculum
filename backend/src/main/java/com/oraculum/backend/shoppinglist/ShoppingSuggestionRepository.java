@@ -14,10 +14,13 @@ public class ShoppingSuggestionRepository {
     public record Row(PantryRepository.Row pantry, LocalDate dismissedOn, boolean inList) {}
 
     private static final String QUERY = "SELECT p.id, p.name, p.category, p.unit, d.purchase_date, a.action,"
-            + " a.adjusted_on, s.dismissed_on, (i.id IS NOT NULL) AS in_list"
-            + " FROM product p JOIN (SELECT DISTINCT pi.product_id, pu.purchase_date FROM purchase_item pi"
-            + " JOIN purchase pu ON pu.family_id = pi.family_id AND pu.id = pi.purchase_id WHERE pi.family_id = ?) d"
+            + " a.adjusted_on, r.removed_at, d.purchased_at, s.dismissed_on, (i.id IS NOT NULL) AS in_list"
+            + " FROM product p JOIN (SELECT pi.product_id, pu.purchase_date, MAX(pu.created_at) AS purchased_at"
+            + " FROM purchase_item pi"
+            + " JOIN purchase pu ON pu.family_id = pi.family_id AND pu.id = pi.purchase_id WHERE pi.family_id = ?"
+            + " GROUP BY pi.product_id, pu.purchase_date) d"
             + " ON d.product_id = p.id"
+            + " LEFT JOIN pantry_removal r ON r.family_id = p.family_id AND r.product_id = p.id"
             + " LEFT JOIN pantry_adjustment a ON a.family_id = p.family_id AND a.product_id = p.id"
             + " LEFT JOIN shopping_suggestion_dismissal s ON s.family_id = p.family_id AND s.product_id = p.id"
             + " LEFT JOIN shopping_list_item i ON i.family_id = p.family_id AND i.product_id = p.id"
@@ -30,10 +33,7 @@ public class ShoppingSuggestionRepository {
     }
 
     public List<Row> findRows(UUID familyId) {
-        return jdbc.query(QUERY, (rs, n) -> new Row(new PantryRepository.Row(rs.getObject("id", UUID.class),
-                rs.getString("name"), rs.getString("category"), rs.getString("unit"),
-                rs.getObject("purchase_date", LocalDate.class), rs.getString("action"),
-                rs.getObject("adjusted_on", LocalDate.class)), rs.getObject("dismissed_on", LocalDate.class),
+        return jdbc.query(QUERY, (rs, n) -> new Row(PantryRepository.row(rs), rs.getObject("dismissed_on", LocalDate.class),
                 rs.getBoolean("in_list")), familyId, familyId);
     }
 

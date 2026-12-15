@@ -33,7 +33,8 @@ class PantryServiceTest {
     private final PantryService service = new PantryService(families, repository, clock);
 
     private PantryRepository.Row row(LocalDate purchase, String action, LocalDate adjustedOn) {
-        return new PantryRepository.Row(product, "Rice", "pantry_staples", "quilograma", purchase, action, adjustedOn);
+        return new PantryRepository.Row(product, "Rice", "pantry_staples", "quilograma", purchase, action, adjustedOn, null,
+                null);
     }
 
     @Test

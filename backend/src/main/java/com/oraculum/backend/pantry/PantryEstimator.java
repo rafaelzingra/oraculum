@@ -1,5 +1,6 @@
 package com.oraculum.backend.pantry;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -41,6 +42,25 @@ public final class PantryEstimator {
             status = OUT_OF_STOCK;
         }
         return new Estimate(status, valid);
+    }
+
+    /**
+     * Regra única de visibilidade: remoção vigente (sem compra registrada depois dela) ou "sem estoque" há mais de
+     * 3 intervalos.
+     */
+    public static boolean isHidden(List<LocalDate> purchaseDates, Adjustment adjustment, Instant removedAt,
+                                   Instant lastRegisteredAt, LocalDate today) {
+        if (removedAt != null && (lastRegisteredAt == null || !lastRegisteredAt.isAfter(removedAt))) {
+            return true;
+        }
+        if (!OUT_OF_STOCK.equals(estimate(purchaseDates, adjustment, today).status())) {
+            return false;
+        }
+        LocalDate last = purchaseDates.get(purchaseDates.size() - 1);
+        boolean valid = adjustment != null && adjustment.adjustedOn().isAfter(last);
+        LocalDate reference = valid && STILL_HAVE.equals(adjustment.action()) ? adjustment.adjustedOn() : last;
+        long days = Math.max(0, ChronoUnit.DAYS.between(reference, today));
+        return days > 3L * interval(purchaseDates);
     }
 
     static int interval(List<LocalDate> dates) {

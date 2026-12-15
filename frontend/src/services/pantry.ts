@@ -60,3 +60,30 @@ export async function adjustPantry(productId: string, action: PantryAction): Pro
   }
   return failure
 }
+
+export type RemovalResult = { ok: true } | { ok: false; message: string }
+
+async function changeRemoval(productId: string, method: 'PUT' | 'DELETE', failureText: string): Promise<RemovalResult> {
+  const failure = { ok: false, message: failureText } as const
+  try {
+    const response = await fetch(`/families/me/pantry/products/${productId}/removal`, { method })
+    if (response.status === 204) return { ok: true }
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, message: `${failureText.replace(/ Try again\.$/, '')} Please sign in again.` }
+    }
+    if (response.status === 404) return { ok: false, message: 'This product is no longer in the pantry.' }
+  } catch {
+    // Sem resposta confiável: o estado mostrado continua o anterior.
+  }
+  return failure
+}
+
+/** Esconde o produto da despensa; em qualquer falha o estado da tela não muda. */
+export function removeFromPantry(productId: string): Promise<RemovalResult> {
+  return changeRemoval(productId, 'PUT', 'Could not remove the product. Try again.')
+}
+
+/** Desfaz a remoção; em qualquer falha o estado da tela não muda. */
+export function undoPantryRemoval(productId: string): Promise<RemovalResult> {
+  return changeRemoval(productId, 'DELETE', 'Could not undo the removal. Try again.')
+}
