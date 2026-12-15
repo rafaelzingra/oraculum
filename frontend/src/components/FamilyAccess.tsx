@@ -5,6 +5,7 @@ import {
 import type { FamilyUser, GeneratedInvitation, Loaded } from '../types/invitation'
 import { Button, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 
 /** Grill Q4: no máximo 2 usuários por família. */
 const MAX_USERS = 2
@@ -36,6 +37,12 @@ export function FamilyAccess() {
     })
     return () => { cancelled = true }
   }, [])
+
+  // Troca de idioma (044): o aviso já traduzido sai e o que falhou ao carregar é relido.
+  useLanguageChange(() => {
+    setNotice(null)
+    if (users?.ok === false || active?.ok === false) void refresh()
+  })
 
   async function exclusive(action: () => Promise<void>) {
     if (pending.current) return

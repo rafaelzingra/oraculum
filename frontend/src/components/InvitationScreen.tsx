@@ -5,6 +5,7 @@ import { acceptInvitation, formatExpiry, lookupInvitation, type LookupResult } f
 import type { Family } from '../types/family'
 import { Button, Message, Panel } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 
 type Props = {
   token: string
@@ -58,6 +59,12 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
     setLookup(null)
     setAttempt((value) => value + 1)
   }
+
+  useLanguageChange(() => {
+    if (!notice) return
+    setNotice(null)
+    if (notice.final) retry()
+  })
 
   return (
     <Panel className="invitation-screen">

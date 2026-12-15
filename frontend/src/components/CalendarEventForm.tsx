@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createCalendarEvent } from '../services/calendar'
 import type { CalendarEvent } from '../types/calendar'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 import { BinaryControl, Button, Field, Message } from './Visual'
 
 type Props = {
@@ -21,6 +22,8 @@ export function CalendarEventForm({ initialDate, onSaved, onCancel, onReconnect 
   const [endTime, setEndTime] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
+  // Erro já traduzido em estado: some na troca de idioma (044); o formulário fica.
+  useLanguageChange(() => setError(null))
   const [saving, setSaving] = useState(false)
 
   function validate(): string | null {

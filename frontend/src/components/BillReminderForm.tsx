@@ -3,6 +3,7 @@ import { createBillReminder, updateBillReminder } from '../services/billReminder
 import type { BillReminder } from '../types/calendar'
 import { Button, Field, Message } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
 
 type Props = {
   /** Conta em edição; sem ela o formulário cria uma conta. */
@@ -20,6 +21,8 @@ export function BillReminderForm({ bill, initialDay, onSaved, onCancel, onMissin
   const [name, setName] = useState(bill?.name ?? '')
   const [dueDay, setDueDay] = useState(String(bill?.dueDay ?? initialDay))
   const [error, setError] = useState<string | null>(null)
+  // Erro já traduzido em estado: some na troca de idioma (044); o formulário fica.
+  useLanguageChange(() => setError(null))
   const [saving, setSaving] = useState(false)
   const title = bill ? t('bill.edit') : t('bill.new')
 

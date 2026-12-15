@@ -146,6 +146,20 @@ test('a load error in state is discarded on the switch and the read is retried',
   await expect.poll(() => reads).toBe(2)
 })
 
+test('a photo dialog error follows the switch without closing the dialog', async ({ page }) => {
+  await signUp(page, 'pt')
+  expect((await page.request.post('/families/me/products', { data: { name: 'Arroz', category: 'pantry_staples', unit: 'unidade' } })).ok()).toBe(true)
+  await page.route('**/families/me/products/*/photo-options', (route) => route.fulfill({ status: 502, json: { error: 'x', code: 'PHOTOS_UNAVAILABLE' } }))
+  await page.route('**/families/me/product-photos/sync', (route) => route.fulfill({ json: { processed: 0, pending: 0 } }))
+  await page.goto('/#shopping-list/products')
+  await page.getByRole('button', { name: /^Arroz, / }).click()
+  await page.getByRole('button', { name: /^Foto de Arroz/ }).click()
+  await expect(page.getByText('Não foi possível carregar as fotos. Tente de novo.')).toBeVisible()
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByText('Could not load photos. Try again.')).toBeVisible()
+  await expect(page.getByText('Não foi possível carregar as fotos. Tente de novo.')).toHaveCount(0)
+})
+
 test('dates and amounts follow the language format', () => {
   applyLanguage('pt')
   expect(formatDate('2026-03-25')).toBe('25/03/2026')

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Message } from './Visual'
 import { categoryEmoji, type Product } from '../types/product'
-import { translate } from '../i18n/translate'
+import type { TranslationKey } from '../i18n/translate'
 import { PhotoCredit } from './ProductThumb'
 import { useI18n } from '../i18n/I18nContext'
 import { choosePhoto, loadPhotoOptions, removePhoto, type PhotoOption } from '../services/productPhoto'
@@ -16,7 +16,7 @@ type ProductPhotoDialogProps = {
 export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoDialogProps) {
   const { t } = useI18n()
   const [options, setOptions] = useState<PhotoOption[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<TranslationKey | null>(null)
   const [working, setWorking] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const active = useRef(true)
@@ -36,7 +36,7 @@ export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoD
         setError(null)
       } else {
         setOptions([])
-        setError(translate('photo.load_failed'))
+        setError('photo.load_failed')
       }
     })
   }, [product.id, attempt])
@@ -47,7 +47,7 @@ export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoD
     if (!active.current) return
     setWorking(false)
     if (!result.ok) {
-      setError(translate('photo.save_failed'))
+      setError('photo.save_failed')
       return
     }
     onChange({ ...product, photoUrl: result.photoUrl, photoPending: false,
@@ -61,7 +61,7 @@ export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoD
     if (!active.current) return
     setWorking(false)
     if (!removed) {
-      setError(translate('photo.remove_failed'))
+      setError('photo.remove_failed')
       return
     }
     onChange({ ...product, photoUrl: null, photoPending: false, photographer: null, photographerUrl: null })
@@ -72,7 +72,7 @@ export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoD
     <div className="photo-dialog" role="dialog" aria-label={t('photo.dialog', { name: product.name })}>
       <h3 ref={heading} tabIndex={-1}>{t('photo.dialog', { name: product.name })}</h3>
       {options === null && <Message>{t('photo.loading')}</Message>}
-      {error && <Message tone="error">{error}</Message>}
+      {error && <Message tone="error">{t(error)}</Message>}
       {options !== null && (
         <ul className="photo-options">
           {options.map((option) => (
