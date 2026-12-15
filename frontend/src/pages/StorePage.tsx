@@ -4,6 +4,10 @@ import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, 
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
+import { PagedList } from '../components/PagedList'
+import { Pagination } from '../components/Pagination'
+import { disambiguate, purchaseLabel } from '../labels'
+import { usePagination } from '../pagination'
 
 type Notice = { text: string; tone: MessageTone }
 
@@ -161,6 +165,7 @@ export function StorePage() {
     purchases: purchases.filter((purchase) => purchase.store.id === store.id)
       .sort((left, right) => right.date.localeCompare(left.date)),
   }))
+  const pagination = usePagination<Store, HTMLHeadingElement>(stores)
   const mostRecentPurchaseDate = purchases.reduce(
     (latest, purchase) => purchase.date > latest ? purchase.date : latest,
     '',
@@ -180,7 +185,7 @@ export function StorePage() {
       </div>
       <Panel>
         <div className="panel-heading">
-          <h2>Stores</h2>
+          <h2 tabIndex={-1} ref={pagination.headingRef}>Stores</h2>
           <p className="subtitle">Stores registered for your family.</p>
         </div>
         <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
@@ -196,7 +201,7 @@ export function StorePage() {
             {loadError && <Message tone="error">{loadError}</Message>}
             {stores.length === 0 ? !loadError && <EmptyState>No stores yet.</EmptyState> : (
               <List>
-                {stores.map((store) => (
+                {pagination.pageItems.map((store) => (
                   <ListItem key={store.id} className="catalog-item">
                     {editing?.id === store.id ? (
                       <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
@@ -210,23 +215,22 @@ export function StorePage() {
                       </form>
                     ) : (
                       <>
-                        <strong>{store.name}</strong>
-                        <span>{store.id}</span>
+                        <strong>{disambiguate(stores, store)}</strong>
                         {confirming === store.id ? (
                           <div className="delete-confirmation">
-                            <span>Delete {store.name}?</span>
+                            <span>Delete {disambiguate(stores, store)}?</span>
                             <div className="item-actions">
-                              <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${store.name} ${store.id}`}
+                              <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${disambiguate(stores, store)}`}
                                 onClick={() => void confirmDelete(store)}>Delete</Button>
-                              <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${store.name} ${store.id}`}
+                              <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${disambiguate(stores, store)}`}
                                 onClick={() => setConfirming(null)}>Keep</Button>
                             </div>
                           </div>
                         ) : (
                           <div className="item-actions">
-                            <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${store.name} ${store.id}`}
+                            <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${disambiguate(stores, store)}`}
                               onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
-                            <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${store.name} ${store.id}`}
+                            <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${disambiguate(stores, store)}`}
                               onClick={() => { setConfirming(store.id); setItemNotice(null) }}>Delete</Button>
                           </div>
                         )}
@@ -237,6 +241,7 @@ export function StorePage() {
                 ))}
               </List>
             )}
+            {stores.length > 0 && <Pagination pagination={pagination} />}
           </>
         )}
         {notice && <Message tone={notice.tone}>{notice.text}</Message>}
@@ -253,8 +258,7 @@ export function StorePage() {
               <List>
                 {mostRecentStores.map((store) => (
                   <ListItem key={store.id}>
-                    <strong>{store.name}</strong>
-                    <span>{store.id}</span>
+                    <strong>{disambiguate(historyStores, store)}</strong>
                   </ListItem>
                 ))}
               </List>
@@ -277,26 +281,23 @@ export function StorePage() {
                   {historyByStore.map(({ store, purchases: storePurchases }) => (
                     <section className="market-history-store" key={store.id}>
                       <div className="panel-heading">
-                        <h3>{store.name}</h3>
-                        <span>{store.id}</span>
+                        <h3>{disambiguate(historyStores, store)}</h3>
                       </div>
                       {storePurchases.length === 0 ? <EmptyState>No purchases recorded for this store.</EmptyState> : (
-                        <List>
-                          {storePurchases.map((purchase) => (
+                        <PagedList items={storePurchases} render={(purchase) => (
                             <ListItem className="purchase-entry" key={purchase.id}>
-                              <strong>{purchase.id}</strong>
+                              <strong>{purchaseLabel(purchase)}</strong>
                               <span>Purchase date: {purchase.date}</span>
                               <ul className="purchase-items">
                                 {purchase.items.map((item, index) => (
                                   <li key={`${purchase.id}-${index}`}>
-                                    {item.product.name} — {item.product.id} — {item.quantity.replace('.', ',')} {item.product.unit}
+                                    {item.product.name} — {item.quantity.replace('.', ',')} {item.product.unit}
                                     {' — R$ '}{item.unitPrice.replace('.', ',')} / {item.product.unit}
                                   </li>
                                 ))}
                               </ul>
                             </ListItem>
-                          ))}
-                        </List>
+                          )} />
                       )}
                     </section>
                   ))}

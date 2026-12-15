@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('edits only the selected namesake, shows full identifiers and allows cancellation', async ({ page }) => {
+test('edits only the selected namesake, tells namesakes apart without IDs and allows cancellation', async ({ page }) => {
   const first = '11111111-1111-1111-1111-111111111111'
   const second = '22222222-2222-2222-2222-222222222222'
   let members = [
@@ -19,15 +19,17 @@ test('edits only the selected namesake, shows full identifiers and allows cancel
   })
 
   await page.goto('/#family')
-  await expect(page.getByText(first, { exact: true })).toBeVisible()
-  await expect(page.getByText(second, { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: `Edit Alex ${second}` }).click()
-  await page.getByLabel(`Edit member name ${second}`).fill('Ignored')
-  await page.getByRole('button', { name: `Cancel edit ${second}` }).click()
+  await expect(page.getByText('Alex (1 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Alex (2 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText(first)).toHaveCount(0)
+  await expect(page.getByText(second)).toHaveCount(0)
+  await page.getByRole('button', { name: `Edit Alex (2 de 2)` }).click()
+  await page.getByLabel(`Edit member name Alex (2 de 2)`).fill('Ignored')
+  await page.getByRole('button', { name: `Cancel edit Alex (2 de 2)` }).click()
   expect(patches).toBe(0)
-  await page.getByRole('button', { name: `Edit Alex ${second}` }).click()
-  await page.getByLabel(`Edit member name ${second}`).fill('Alexa')
-  await page.getByRole('button', { name: `Save member ${second}` }).click()
+  await page.getByRole('button', { name: `Edit Alex (2 de 2)` }).click()
+  await page.getByLabel(`Edit member name Alex (2 de 2)`).fill('Alexa')
+  await page.getByRole('button', { name: `Save member Alex (2 de 2)` }).click()
   await expect(page.getByText('Alexa', { exact: true })).toBeVisible()
   await expect(page.getByText('Alex', { exact: true })).toBeVisible()
   expect(patches).toBe(1)

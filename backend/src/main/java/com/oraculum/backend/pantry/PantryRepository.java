@@ -1,6 +1,8 @@
 package com.oraculum.backend.pantry;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,12 +13,16 @@ import org.springframework.stereotype.Repository;
 public class PantryRepository {
     /** Uma linha por produto e data de compra distinta, com o ajuste (se houver) repetido em cada linha. */
     public record Row(UUID productId, String name, String category, String unit, LocalDate purchaseDate,
-                      String action, LocalDate adjustedOn) {}
+                      String action, LocalDate adjustedOn, Instant removedAt, Instant purchasedAt) {}
 
-    private static final String BASE = "SELECT p.id, p.name, p.category, p.unit, d.purchase_date, a.action, a.adjusted_on"
-            + " FROM product p JOIN (SELECT DISTINCT pi.product_id, pu.purchase_date FROM purchase_item pi"
-            + " JOIN purchase pu ON pu.family_id = pi.family_id AND pu.id = pi.purchase_id WHERE pi.family_id = ?) d"
+    private static final String BASE = "SELECT p.id, p.name, p.category, p.unit, d.purchase_date, a.action, a.adjusted_on,"
+            + " r.removed_at, d.purchased_at"
+            + " FROM product p JOIN (SELECT pi.product_id, pu.purchase_date, MAX(pu.created_at) AS purchased_at"
+            + " FROM purchase_item pi"
+            + " JOIN purchase pu ON pu.family_id = pi.family_id AND pu.id = pi.purchase_id WHERE pi.family_id = ?"
+            + " GROUP BY pi.product_id, pu.purchase_date) d"
             + " ON d.product_id = p.id LEFT JOIN pantry_adjustment a ON a.family_id = p.family_id AND a.product_id = p.id"
+            + " LEFT JOIN pantry_removal r ON r.family_id = p.family_id AND r.product_id = p.id"
             + " WHERE p.family_id = ?";
     private static final String ORDER = " ORDER BY p.name, p.id, d.purchase_date";
 
@@ -41,9 +47,27 @@ public class PantryRepository {
                 + " adjusted_on = EXCLUDED.adjusted_on", familyId, productId, action, adjustedOn);
     }
 
-    private static Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
+    /** Cria ou substitui a remoção do produto com o instante do banco. */
+    public void saveRemoval(UUID familyId, UUID productId) {
+        jdbc.update("INSERT INTO pantry_removal (family_id, product_id, removed_at) VALUES (?, ?, CURRENT_TIMESTAMP)"
+                + " ON CONFLICT (family_id, product_id) DO UPDATE SET removed_at = EXCLUDED.removed_at",
+                familyId, productId);
+    }
+
+    public void deleteRemoval(UUID familyId, UUID productId) {
+        jdbc.update("DELETE FROM pantry_removal WHERE family_id = ? AND product_id = ?", familyId, productId);
+    }
+
+    private static Instant instant(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
+    }
+
+    /** Lê as colunas da despensa da linha atual (usado também pelas sugestões). */
+    public static Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("category"),
                 rs.getString("unit"), rs.getObject("purchase_date", LocalDate.class), rs.getString("action"),
-                rs.getObject("adjusted_on", LocalDate.class));
+                rs.getObject("adjusted_on", LocalDate.class),
+                instant(rs, "removed_at"), instant(rs, "purchased_at"));
     }
 }

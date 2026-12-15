@@ -21,6 +21,7 @@ export type CalendarMock = {
   specialRequests: { from: string; to: string }[]
   connectRequests: number
   deletes: number
+  eventDeletes: string[]
   posts: unknown[]
   status: MockStatus
   billListRequests: number
@@ -42,6 +43,8 @@ type Options = {
   /** Substitui a resposta de qualquer chamada de contas; recebe o método e o id (se houver). */
   onBills?: (route: Route, method: string, id: string | null) => Promise<void> | void
   onPost?: (route: Route, body: Record<string, unknown>) => Promise<void> | void
+  /** Substitui a resposta do DELETE de evento; recebe o id. */
+  onEventDelete?: (route: Route, id: string) => Promise<void> | void
 }
 
 /** Hoje fixo: domingo, 13/12/2026. A grade de dezembro de 2026 começa em 2026-11-29. */
@@ -49,7 +52,7 @@ export const TODAY = new Date('2026-12-13T12:00:00')
 
 export async function setupCalendar(page: Page, options: Options = {}): Promise<CalendarMock> {
   const mock: CalendarMock = {
-    eventRequests: [], specialRequests: [], connectRequests: 0, deletes: 0, posts: [], status: options.status ?? connected,
+    eventRequests: [], specialRequests: [], connectRequests: 0, deletes: 0, eventDeletes: [], posts: [], status: options.status ?? connected,
     billListRequests: 0, billPosts: [], billPuts: [], billDeletes: [],
   }
   await page.clock.setFixedTime(TODAY)
@@ -108,6 +111,12 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     return r.fulfill({ json: options.special?.[from] ?? [] })
   })
   await page.route('**/families/me/calendar/events**', (r) => {
+    if (r.request().method() === 'DELETE') {
+      const id = decodeURIComponent(new URL(r.request().url()).pathname.split('/').pop() ?? '')
+      mock.eventDeletes.push(id)
+      if (options.onEventDelete) return options.onEventDelete(r, id)
+      return r.fulfill({ status: 204 })
+    }
     if (r.request().method() === 'POST') {
       const body = r.request().postDataJSON() as Record<string, unknown>
       mock.posts.push(body)

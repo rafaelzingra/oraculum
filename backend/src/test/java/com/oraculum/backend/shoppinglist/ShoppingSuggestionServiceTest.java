@@ -48,7 +48,7 @@ class ShoppingSuggestionServiceTest {
         for (int days : daysAgo) {
             rows.add(new ShoppingSuggestionRepository.Row(new PantryRepository.Row(id, name, "pantry_staples",
                     "quilograma", TODAY.minusDays(days), action,
-                    adjustedDaysAgo == null ? null : TODAY.minusDays(adjustedDaysAgo)),
+                    adjustedDaysAgo == null ? null : TODAY.minusDays(adjustedDaysAgo), null, null),
                     dismissedDaysAgo == null ? null : TODAY.minusDays(dismissedDaysAgo), inList));
         }
         return id;
@@ -73,7 +73,7 @@ class ShoppingSuggestionServiceTest {
     void singlePurchaseOnlyCountsWhenTheUserSaidItRanOut() {
         product("Plain", new int[] {100}, null, null, null, false);
         product("StillHave", new int[] {100}, "still_have", 1, null, false);
-        product("RanOut", new int[] {100}, "ran_out", 1, null, false);
+        product("RanOut", new int[] {60}, "ran_out", 1, null, false);
         product("StaleRanOut", new int[] {5}, "ran_out", 10, null, false);
 
         List<ShoppingSuggestionDtos.Suggestion> result = service.list(user);

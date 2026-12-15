@@ -3,6 +3,8 @@ import { listPantry } from '../services/pantry'
 import { listRecipeSuggestions } from '../services/recipes'
 import type { RecipeSuggestion } from '../types/recipes'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
+import { Pagination } from '../components/Pagination'
+import { usePagination } from '../pagination'
 
 type Emptiness = 'no-products' | 'no-matches'
 type Tab = 'all' | 'ready' | 'missing' | 'quick'
@@ -55,11 +57,13 @@ export function RecipesPage() {
   const visible = recipes.filter((recipe) => tabs.find((entry) => entry.value === tab)!.matches(recipe)
     && (needle === '' || normalize(recipe.name).includes(needle)))
 
+  const pagination = usePagination<RecipeSuggestion, HTMLHeadingElement>(visible, `${tab}|${query}`)
+
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>Recipes</h1>
+          <h1 tabIndex={-1} ref={pagination.headingRef}>Recipes</h1>
           <p className="subtitle">Ideas based on what you probably have at home.</p>
         </div>
       </div>
@@ -85,7 +89,7 @@ export function RecipesPage() {
           <p className="pantry-showing" role="status">Showing {visible.length} of {recipes.length} recipes</p>
           {visible.length === 0 ? <EmptyState>No recipes match.</EmptyState> : (
             <ul className="recipe-list">
-              {visible.map((recipe) => {
+              {pagination.pageItems.map((recipe) => {
                 const expanded = open === recipe.id
                 return (
                   <li key={recipe.id} className="panel recipe-card">
@@ -122,6 +126,7 @@ export function RecipesPage() {
               })}
             </ul>
           )}
+          <Pagination pagination={pagination} showTotal={tab !== 'all' || needle !== ''} />
         </>
       )}
     </>

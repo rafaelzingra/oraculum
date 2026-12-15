@@ -80,7 +80,6 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .family-details-copy { display: grid; gap: .25rem; min-width: 0; }
 .family-details-copy strong { overflow-wrap: anywhere; }
 .family-members-count { color: var(--color-muted); font-size: .82rem; }
-.family-id { color: var(--color-muted); font-size: .75rem; overflow-wrap: anywhere; }
 .list { display: grid; gap: .6rem; padding: 0; margin: 0; list-style: none; }
 .list-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; padding: .8rem; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface); }
 .member-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .85rem; }
@@ -95,6 +94,7 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .member-actions .field { flex: 1 1 100%; }
 .member-actions .button { min-height: 38px; padding: .45rem .7rem; font-size: .8rem; }
+.member-birth { color: var(--color-muted); font-size: .75rem; }
 .member-actions .member-birth-clear { min-height: 44px; }
 .binary-control { display: flex; align-items: center; gap: .45rem; color: var(--color-muted); font-size: .82rem; font-weight: 600; }
 .binary-control input { width: 1.05rem; height: 1.05rem; accent-color: var(--color-primary); }
@@ -258,8 +258,13 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .pantry-status--in_stock { color: var(--color-success-ink); }
 .pantry-status--running_low { color: var(--color-warning-ink); }
 .pantry-status--out_of_stock { color: var(--color-error-ink); }
-.pantry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.pantry-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .pantry-actions .button { min-height: 44px; }
+.pantry-menu { display: none; }
+.pantry-menu--open { display: grid; }
+.pantry-menu .button { min-height: 44px; justify-self: stretch; }
+.pantry-removed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow-wrap: anywhere; }
+.pantry-removed .button { min-height: 44px; min-width: 44px; }
 
 /* Feature 032: insights de gastos */
 .month-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
@@ -333,6 +338,7 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .calendar-form { grid-column: 1 / -1; }
 .calendar-form h2 { margin: 0; font-size: 1.05rem; }
 .calendar-form-times, .calendar-form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.calendar-event .button { min-height: 44px; }
 .calendar-connection p { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   .calendar-month { padding: .75rem .25rem; }
@@ -353,3 +359,11 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 @media (min-width: 720px) {
   .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.paged-list { display: grid; gap: .8rem; }
+.paged-list:focus { outline: none; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; }
+.pagination .button { min-height: 44px; }
+.pagination-total { margin: 0; color: var(--color-muted, inherit); }
+
+.completed-toggle { width: 100%; justify-content: space-between; min-height: 44px; }

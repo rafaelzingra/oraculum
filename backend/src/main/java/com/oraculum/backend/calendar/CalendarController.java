@@ -7,6 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CalendarController {
     private static final long MAX_DAYS = 42;
     private static final String INVALID_EVENT = "Dados do evento inválidos.";
+    private static final Pattern EVENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,1024}");
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
@@ -93,6 +96,16 @@ public class CalendarController {
         UUID user = userId(authentication);
         GoogleCalendarClient.NewEvent event = validate(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(calendar.createEvent(user, event));
+    }
+
+    @DeleteMapping("/events/{eventId}")
+    public ResponseEntity<Void> deleteEvent(Authentication authentication, @PathVariable String eventId) {
+        UUID user = userId(authentication);
+        if (!EVENT_ID.matcher(eventId).matches()) {
+            throw CalendarException.invalid("Identificador do evento inválido.");
+        }
+        calendar.deleteEvent(user, eventId);
+        return ResponseEntity.noContent().build();
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

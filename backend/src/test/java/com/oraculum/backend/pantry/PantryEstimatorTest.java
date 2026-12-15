@@ -1,7 +1,10 @@
 package com.oraculum.backend.pantry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -93,5 +96,47 @@ class PantryEstimatorTest {
         assertEquals(true, fresh.adjusted());
         assertEquals("running_low", PantryEstimator.estimate(dates, adjustment, LAST.plusDays(28)).status());
         assertEquals("out_of_stock", PantryEstimator.estimate(dates, adjustment, LAST.plusDays(33)).status());
+    }
+
+    private static boolean hidden(List<LocalDate> dates, PantryEstimator.Adjustment adjustment, Instant removedAt,
+                                  Instant registeredAt, int daysAfterLast) {
+        return PantryEstimator.isHidden(dates, adjustment, removedAt, registeredAt, LAST.plusDays(daysAfterLast));
+    }
+
+    @Test
+    void automaticRuleHidesAfterThreeIntervals() {
+        List<LocalDate> one = List.of(LAST);
+        assertFalse(hidden(one, null, null, null, 90));
+        assertTrue(hidden(one, null, null, null, 91));
+        List<LocalDate> ten = every(10, 2);
+        assertFalse(hidden(ten, null, null, null, 30));
+        assertTrue(hidden(ten, null, null, null, 31));
+    }
+
+    @Test
+    void stillHaveRestartsTheCountAndRanOutCountsFromLastPurchase() {
+        List<LocalDate> one = List.of(LAST);
+        PantryEstimator.Adjustment still = new PantryEstimator.Adjustment("still_have", LAST.plusDays(80));
+        assertFalse(hidden(one, still, null, null, 120));
+        assertTrue(hidden(one, still, null, null, 171));
+        PantryEstimator.Adjustment ranOut = new PantryEstimator.Adjustment("ran_out", LAST.plusDays(80));
+        assertFalse(hidden(one, ranOut, null, null, 90));
+        assertTrue(hidden(one, ranOut, null, null, 91));
+    }
+
+    @Test
+    void removalHidesUnlessPurchaseRegisteredAfterIt() {
+        Instant removed = Instant.parse("2026-12-01T12:00:00Z");
+        assertTrue(hidden(List.of(LAST), null, removed, removed.minusSeconds(5), 0));
+        assertTrue(hidden(List.of(LAST), null, removed, null, 0));
+        assertTrue(hidden(List.of(LAST.plusDays(10)), null, removed, removed.minusSeconds(5), 0));
+        assertFalse(hidden(List.of(LAST.minusDays(200)), null, removed, removed.plusSeconds(5), -200));
+        assertFalse(hidden(List.of(LAST), null, removed, removed.plusSeconds(5), 0));
+    }
+
+    @Test
+    void nonOutOfStockIsNeverHiddenAutomatically() {
+        assertFalse(hidden(List.of(LAST), null, null, null, 37));
+        assertFalse(hidden(List.of(LAST), null, null, null, 0));
     }
 }

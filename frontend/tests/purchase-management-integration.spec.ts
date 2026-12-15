@@ -47,12 +47,12 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   const summary = list.locator('.purchase-summary').first()
   await expect(summary).toContainText('2 items')
   await expect(summary).toContainText('R$ 7,14')
-  const id = ((await (await page.request.get('/families/me/purchases')).json()) as { id: string }[])[0].id
-  const card = list.getByRole('listitem').filter({ has: page.locator(`[aria-label$="purchase ${id}"]`) }).first()
+  // Sem ID na tela (Feature 039): a compra é identificada por data, mercado e total.
+  const card = list.locator('li.purchase-item').first()
   await card.scrollIntoViewIfNeeded()
   await card.screenshot({ path: testInfo.outputPath('01-list-mobile.png') })
 
-  await card.getByRole('button', { name: `Edit purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Edit purchase 2026-12-01 — Corner Shop — R$ 7,14' }).click()
   await card.getByLabel('Edit unit price 1', { exact: true }).fill('3,10')
   await card.getByRole('combobox', { name: 'Edit purchase store', exact: true }).selectOption(market)
   // Altura maior só para o print: o formulário aberto passa da tela e a barra superior fixa o cobriria.
@@ -67,17 +67,17 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 6,54')
-  await expect(list.getByText(id)).toBeVisible()
+  await expect(list.getByRole('button', { name: 'Delete purchase 2026-12-01 — Market — R$ 6,54' })).toBeVisible()
 
   await page.setViewportSize({ width: 1280, height: 900 })
   await card.scrollIntoViewIfNeeded()
   await list.screenshot({ path: testInfo.outputPath('04-list-desktop.png') })
   await page.setViewportSize({ width: 360, height: 800 })
 
-  await card.getByRole('button', { name: `Delete purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Delete purchase 2026-12-01 — Market — R$ 6,54' }).click()
   await expect(card.getByText('Delete this purchase?')).toBeVisible()
   await card.screenshot({ path: testInfo.outputPath('03-delete-mobile.png') })
-  await card.getByRole('button', { name: `Confirm delete purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Confirm delete purchase 2026-12-01 — Market — R$ 6,54' }).click()
   await expect(list.getByText('Purchase deleted.')).toBeVisible()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
   await page.reload()
@@ -119,16 +119,16 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   const list = page.locator('#purchases')
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 49,80')
   const id = ((await (await page.request.get('/families/me/purchases')).json()) as { id: string }[])[0].id
-  const card = list.getByRole('listitem').filter({ has: page.locator(`[aria-label$="purchase ${id}"]`) }).first()
+  const card = list.locator('li.purchase-item').first()
 
-  await card.getByRole('button', { name: `Edit purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Edit purchase 2026-12-12 — Mercado Exemplo — R$ 49,80' }).click()
   await card.getByLabel('Edit quantity 1', { exact: true }).fill('1')
   await card.getByRole('button', { name: 'Save purchase changes' }).click()
   await expect(card.getByText('Purchase updated.')).toBeVisible()
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 24,90')
 
-  await card.getByRole('button', { name: `Delete purchase ${id}` }).click()
-  await card.getByRole('button', { name: `Confirm delete purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Delete purchase 2026-12-12 — Mercado Exemplo — R$ 24,90' }).click()
+  await card.getByRole('button', { name: 'Confirm delete purchase 2026-12-12 — Mercado Exemplo — R$ 24,90' }).click()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
 
   await goToShoppingTile(page, 'Read receipt')

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('shows identical names with distinct IDs and distinguishes empty from failure', async ({ page }) => {
+test('shows identical names told apart without IDs and distinguishes empty from failure', async ({ page }) => {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
   await page.route('**/families/me', (route) => route.fulfill({ json: { id: 'family', name: 'Family' } }))
@@ -14,8 +14,9 @@ test('shows identical names with distinct IDs and distinguishes empty from failu
   await page.getByRole('link', { name: 'Markets', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toBeInViewport()
   await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(2)
-  await expect(page.getByText('a4044342-d9f1-4291-b839-5aa9a476d103')).toBeVisible()
-  await expect(page.getByText('b4044342-d9f1-4291-b839-5aa9a476d103')).toBeVisible()
+  await expect(page.getByText('Market (1 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Market (2 de 2)', { exact: true })).toBeVisible()
+  await expect(page.getByText('a4044342-d9f1-4291-b839-5aa9a476d103')).toHaveCount(0)
   mode = 1
   await page.reload()
   await expect(page.getByText('No stores yet.')).toBeVisible()

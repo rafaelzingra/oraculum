@@ -128,7 +128,8 @@ test.describe('US1 a US3 — linked items and their origin', () => {
   test('confirms a 200 item receipt with automatic links without any action per item', async ({ page }) => {
     const many = Array.from({ length: 200 }, (_, index) => item(`PRODUTO ${index + 1}`, rice, 'similarity'))
     const { writes } = await setup(page, many)
-    await expect(page.getByTestId('receipt-line')).toHaveCount(200)
+    await expect(page.getByTestId('receipt-line')).toHaveCount(20)
+    await expect(page.getByText('Page 1 of 10')).toBeVisible()
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
