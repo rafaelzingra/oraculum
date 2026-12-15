@@ -108,4 +108,31 @@ test.describe('birthdays and holidays', () => {
     await day(page, '25 December 2026').click()
     await expect(page.getByRole('listitem').filter({ hasText: 'Christmas Day' })).toBeVisible()
   })
+
+  test('deleting an event keeps the birthday and holiday of that day (043)', async ({ page }) => {
+    const mock = await setupCalendar(page, { special: { '2026-11-29': december }, events: { '2026-11-29': [party] } })
+    await page.goto('/#calendar')
+    await day(page, '25 December 2026, 1 event, 1 birthday, 1 holiday$').click()
+    await page.getByRole('button', { name: 'Delete Family dinner' }).click()
+    await page.getByRole('button', { name: 'Confirm delete Family dinner' }).click()
+    await expect(day(page, '25 December 2026, 1 birthday, 1 holiday$')).toBeVisible()
+    const items = page.locator('.calendar-day-panel').getByRole('listitem')
+    await expect(items).toHaveCount(2)
+    await expect(items.nth(0)).toContainText("Bia's birthday (turns 16)")
+    await expect(items.nth(1)).toContainText('Christmas Day')
+    await expect(page.getByText('No events on this day.')).toHaveCount(0)
+    expect(mock.eventDeletes).toEqual(['e1'])
+    expect(mock.specialRequests).toHaveLength(1)
+  })
+
+  test('two birthdays with the same title on the same day are both listed', async ({ page }) => {
+    const twins: MockSpecial[] = [
+      { date: '2026-12-20', kind: 'BIRTHDAY', title: "Ana's birthday (turns 8)" },
+      { date: '2026-12-20', kind: 'BIRTHDAY', title: "Ana's birthday (turns 8)" },
+    ]
+    await setupCalendar(page, { special: { '2026-11-29': twins } })
+    await page.goto('/#calendar')
+    await day(page, '20 December 2026, 2 birthdays$').click()
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toHaveCount(2)
+  })
 })

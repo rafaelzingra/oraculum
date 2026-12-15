@@ -75,3 +75,17 @@ Implementação T001–T006 concluída, gates locais verdes (spotless, checkstyl
 Status: PASS · etapa: implementacao · commit: d86e013
 
 Rodada 1. Sem achados: isolamento por família, contrato do Solutions, feriados, aniversários, frontend e testes conferem. O revisor não rodou as suítes (os gates do Dev passaram). Observações: a edição salva o nome e depois a data (se a data for rejeitada, o nome já foi salvo); o max do campo usa a data local do navegador, a validação real usa America/Sao_Paulo.
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: 03fc941
+
+Rodada 2, depois do merge da develop (040, 039 e 043; conflitos em `FamilyCalendar.tsx`, `FamilyPage.tsx` e `calendar-support.ts`). Merge correto: estado das datas especiais e exclusão da 043 convivem; apagar evento não toca datas especiais; campos de data de nascimento usam o rótulo da 039, sem UUID. V10 logo após a V9. Achados menores:
+
+1. `FamilyCalendar.tsx`: a chave `birthday-${title}` repete com dois membros de mesmo nome e idade no mesmo dia.
+2. Falta teste de apagar evento num dia com aniversário e feriado.
+3. Sem ação: "Born" com data ISO; handler de corpo malformado no controller inteiro (mesmo padrão dos outros controllers, previsto no Solutions); flash curto do estado vazio enquanto as datas especiais carregam; nome e data salvos em duas chamadas (já no relatório).
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 2: achados 1 e 2 aceitos. Chaves de aniversário e feriado com o índice; testes novos em `calendar-special-dates.spec.ts` (apagar o evento mantém aniversário e feriado do dia; dois aniversários de mesmo título aparecem os dois). Achado 3 sem mudança. A suíte completa pegou um teste instável da 040 (`pantry-cleanup-integration.spec.ts` recarregava antes do PUT gravar); passou a esperar o aviso "Removed Rice". Suíte completa local verde (backend 331, Playwright 264).

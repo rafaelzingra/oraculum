@@ -229,14 +229,14 @@ export function FamilyCalendar({ onReconnect }: Props) {
         )}
         {(dayEvents.length > 0 || dayBills.length > 0 || daySpecial.length > 0) && (
           <ul className="calendar-events">
-            {dayBirthdays.map((item) => (
-              <li key={`birthday-${item.title}`} className="calendar-event calendar-birthday">
+            {dayBirthdays.map((item, index) => (
+              <li key={`birthday-${index}-${item.title}`} className="calendar-event calendar-birthday">
                 <strong>{item.title}</strong>
                 <span>All day</span>
               </li>
             ))}
-            {dayHolidays.map((item) => (
-              <li key={`holiday-${item.title}`} className="calendar-event calendar-holiday">
+            {dayHolidays.map((item, index) => (
+              <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday">
                 <strong>{item.title}</strong>
                 <span>All day</span>
               </li>

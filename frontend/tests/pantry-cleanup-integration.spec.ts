@@ -46,6 +46,8 @@ test('removes a product from the pantry and suggestions, then undoes it', async 
   await expect(card).toBeVisible()
   await page.getByRole('button', { name: 'More actions for Rice' }).click()
   await page.getByRole('button', { name: 'Remove Rice from pantry' }).click()
+  // Espera a remoção gravar: recarregar antes cancela o PUT em voo.
+  await expect(page.getByText('Removed Rice')).toBeVisible()
   await page.reload()
   await openPantry(page)
   await expect(card).toHaveCount(0)
