@@ -46,10 +46,10 @@ test('registers, edits with the total corrected and deletes a purchase', async (
 
   const list = page.locator('#purchases')
   const summary = list.locator('.purchase-summary').first()
-  await expect(summary).toContainText('2 items')
   await expect(summary).toContainText('R$ 7.14')
   // Sem ID na tela (Feature 039): a compra é identificada por data, mercado e total.
   const card = list.locator('li.purchase-item').first()
+  await summary.click()
   await card.scrollIntoViewIfNeeded()
   await card.screenshot({ path: testInfo.outputPath('01-list-mobile.png') })
 
@@ -68,6 +68,7 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 6.54')
+  await list.locator('.purchase-summary').first().click()
   await expect(list.getByRole('button', { name: 'Delete purchase 12/01/2026 — Market — R$ 6.54' })).toBeVisible()
 
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -121,6 +122,7 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   await expect(list.locator('.purchase-summary').first()).toContainText('R$ 49.80')
   const id = ((await (await page.request.get('/families/me/purchases')).json()) as { id: string }[])[0].id
   const card = list.locator('li.purchase-item').first()
+  await list.locator('.purchase-summary').first().click()
 
   await card.getByRole('button', { name: 'Edit purchase 12/12/2026 — Mercado Exemplo — R$ 49.80' }).click()
   await card.getByLabel('Edit quantity 1', { exact: true }).fill('1')

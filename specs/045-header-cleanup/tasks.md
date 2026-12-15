@@ -19,8 +19,8 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T004 **Testes Playwright**: cenários do Solutions (Validação, incluindo a tela de login sem aviso após "Sair") e ajuste dos testes atuais afetados (Expire cookie, busca, itens de compra visíveis).
-- [ ] T005 **Celular e gates**: 360 px nos dois idiomas, alvos de 44 px medidos no `summary` do avatar, em "Sair" e no resumo da compra, prints do cabeçalho, do menu do avatar aberto e do histórico recolhido no PR, `tsc`, lint e Playwright verdes.
+- [x] T004 **Testes Playwright**: cenários do Solutions (Validação, incluindo a tela de login sem aviso após "Sair") e ajuste dos testes atuais afetados (Expire cookie, busca, itens de compra visíveis).
+- [x] T005 **Celular e gates**: 360 px nos dois idiomas, alvos de 44 px medidos no `summary` do avatar, em "Sair" e no resumo da compra, prints do cabeçalho, do menu do avatar aberto e do histórico recolhido no PR, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 

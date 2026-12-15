@@ -34,10 +34,12 @@ function Brand({ href, onNavigate }: { href?: string; onNavigate?: () => void })
   const { t } = useI18n()
   const content = <><span className="brand-mark"><Icon name="home" /></span> Oraculum</>
   if (!href) return <div className="brand">{content}</div>
-  return <a className="brand" href={href} aria-label={t('nav.home_link')} onClick={(event) => {
-    event.preventDefault()
-    onNavigate?.()
-  }}>{content}</a>
+  return (
+    <a className="brand" href={href} aria-label={t('nav.home_link')} onClick={(event) => {
+      event.preventDefault()
+      onNavigate?.()
+    }}>{content}</a>
+  )
 }
 
 export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'

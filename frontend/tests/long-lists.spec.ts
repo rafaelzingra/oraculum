@@ -269,6 +269,7 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
     await expect(list.getByRole('heading', { name: 'Purchases' })).toBeVisible()
     await expect(list.getByText('Page 1 of 3', { exact: true })).toBeVisible()
     await expect(list.locator('.purchase-summary')).toHaveCount(20)
+    await list.locator('.purchase-summary').first().click()
     await expect(list.getByText('Page 1 of 2', { exact: true })).toBeVisible()
     await expect(list.getByText('Item 21 —')).toHaveCount(0)
     await list.getByRole('button', { name: 'Next page' }).first().click()
@@ -419,6 +420,7 @@ test.describe('US5 — no technical IDs on screen', () => {
     await expectNoIds(page)
 
     await openShopping(page, 'Purchase history')
+    await page.locator('#purchases .purchase-summary').first().click()
     await expect(page.locator('#purchases').getByRole('button', { name: 'Edit purchase 01/05/2026 — Market — R$ 6.00' }).first()).toBeVisible()
     await page.locator('#purchases').getByRole('button', { name: /^Edit purchase/ }).first().click()
     await expect(page.locator('#purchases').getByRole('form')).toHaveAccessibleName('Edit purchase 01/05/2026 — Market — R$ 6.00')
