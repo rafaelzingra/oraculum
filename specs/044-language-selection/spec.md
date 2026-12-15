@@ -32,7 +32,7 @@ Como pessoa da família, quero ver todo o app em português, sem nada em inglês
 
 1. **Given** primeiro acesso (sem escolha), **Then** a tela de login e o app aparecem em português.
 2. **Given** qualquer tela (painel, família, compras, despensa, calendário, receitas, insights, mercados), **Then** títulos, botões, rótulos, estados vazio/carregando/erro e confirmações estão em português.
-3. **Given** categorias da 019 e feriados e aniversários da 029, **Then** aparecem em português (ex.: "Dia da Independência", "Aniversário de Ana").
+3. **Given** categorias da 019 e feriados e aniversários da 029, **Then** aparecem em português (ex.: "Dia da Independência", "Aniversário de Ana (8 anos)").
 4. **Given** um erro vindo do backend (ex.: login inválido, conexão do calendário), **Then** a mensagem exibida está em português.
 5. **Given** datas, horas e números, **Then** seguem o formato brasileiro (ex.: "15/12/2026", "1.234,50"), e valores aparecem como "R$ 1.234,50".
 

@@ -10,9 +10,9 @@
 
 ## Phase 1: Backend (US1, US2)
 
-- [ ] T001 [US2] **Idioma na conta**: migration `V12`, `User`/`UserRepository`/`AuthDtos`, `GET /auth/me` e `POST /auth/register` com `language` (`pt` em conta nova) e `PUT /auth/me/language`, com o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` no `SecurityConfig`, antes do `denyAll` ([Solutions, Contrato e Backend](solutions.md#contrato-de-api)). Testes de integração, incluindo 401 sem sessão.
+- [ ] T001 [US2] **Idioma na conta**: migration `V12`, `User`/`UserRepository`/`AuthDtos`, `GET /auth/me` e `POST /auth/register` com `language` (`pt` em conta nova) e `PUT /auth/me/language`, com o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` no `SecurityConfig`, antes do `denyAll` ([Solutions, Contrato e Backend](solutions.md#contrato-de-api)). Ponto de entrada 401 (`HttpStatusEntryPoint`) para `/auth/me/language`, como o calendário e as fotos. Testes de integração, incluindo 401 sem sessão.
 - [ ] T002 [US1] **Idioma da requisição e mensagens**: `LocaleResolver`, `messages_pt`/`messages_en`, componente `Messages`; mover as mensagens de erro de todos os módulos para os pacotes, mantendo `code` e status; testes de idioma e de paridade de chaves.
-- [ ] T003 [US1] **Feriados e aniversários**: títulos por chave e idioma em `BrazilianHolidays` e `SpecialDatesService`; ajustar os testes da 029.
+- [ ] T003 [US1] **Feriados e aniversários**: títulos por chave e idioma em `BrazilianHolidays` e `SpecialDatesService`, com o aniversário em `birthday.title` com nome e idade ([Solutions](solutions.md)); ajustar os testes da 029 e do painel (031), que hoje esperam "{nome}'s birthday (turns N)".
 
 ## Phase 2: Base do frontend (US2)
 
@@ -21,7 +21,7 @@
 ## Phase 3: Telas em PT e EN (US1)
 
 - [ ] T005 [US1] **Login, layout e Família**: `App.tsx`, `Layouts.tsx`, `FamilyPage`, `FamilyAccess`, `InvitationScreen`, serviços `auth`, `family`, `member`, `invitation`, `federatedAuth`.
-- [ ] T006 [US1] **Catálogo e Compras**: `ProductCatalog`, `CategorySelect`, categorias da 019, `PurchaseList`, `PurchaseRegistration`, `PurchaseFormFields`, `ReceiptImport`, `ShoppingList`, `ShoppingMenu`, `ProductPhotoDialog`, `StorePage` e serviços relacionados; valores com `formatMoney`.
+- [ ] T006 [US1] **Catálogo e Compras**: `ProductCatalog`, `CategorySelect`, categorias da 019, `PurchaseList`, `PurchaseRegistration`, `PurchaseFormFields`, `ReceiptImport`, `ShoppingList`, `ShoppingMenu`, `ProductPhotoDialog`, `ProductCard`, `ProductActions` (grade da 042: "Close" e os `aria-label` com nome, como `Actions for ${name}`, usam `t` com parâmetro), `StorePage` e serviços relacionados; valores com `formatMoney`.
 - [ ] T007 [US1] **Calendário e contas**: `FamilyCalendar`, `CalendarEventForm`, `CalendarEventItem`, `BillReminder*`, `calendarDates`; relê feriados e aniversários na troca (Q5).
 - [ ] T008 [US1] **Painel, Despensa, Receitas, Insights**: `DashboardPage`, `PantryPage`, `RecipesPage`, `InsightsPage` e serviços; datas e números por idioma. Textos de receita do catálogo ficam como estão.
 

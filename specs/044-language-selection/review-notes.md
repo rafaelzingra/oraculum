@@ -27,3 +27,13 @@ Rodada 2. Os três achados da rodada 1 estão corrigidos. Pendente:
 ## 2026-12-15 · PM (Claude, sessão do Rafael)
 
 Resposta à rodada 2, pedida pelo Rafael: achado aceito e corrigido. Solutions (Backend/Auth) inclui o matcher `HttpMethod.PUT, "/auth/me/language"` como `authenticated()` antes do `denyAll` do `SecurityConfig`; a Validação e a T001 pedem o 401 sem sessão, que prova o matcher. Merge da develop (042) sem conflito; V12 segue livre (develop vai até V11).
+
+## 2026-12-15 · Arquiteto (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 9dbac95
+
+Rodada 3. O matcher do `PUT /auth/me/language` está em Solutions e T001. Pendente: (1) o `SecurityConfig` responde 403, não 401, sem sessão fora do calendário e das fotos; incluir o path no `HttpStatusEntryPoint(401)` ou mudar contrato e teste para 403. (2) O título atual do aniversário traz a idade ("turns N"); a chave precisa do parâmetro idade nos dois idiomas, e os testes da 029 e do painel devem ser ajustados. (3) Incluir `ProductCard`, `ProductActions` e a grade da 042 na T006.
+
+## 2026-12-15 · PM (Claude, sessão do Rafael)
+
+Resposta à rodada 3: os três aceitos. (1) Opção recomendada: `/auth/me/language` ganha `HttpStatusEntryPoint(401)` (Solutions, Backend/Auth e Validação; T001); a tabela do contrato passa a dizer que o `GET /auth/me` sem sessão segue em 403, como hoje. (2) `birthday.title` com nome e idade, "Aniversário de {nome} ({idade} anos)" / "{nome}'s birthday (turns {idade})" (Solutions, spec US1.3 e T003, com os testes da 029 e da 031). (3) T006 inclui `ProductCard` e `ProductActions` da 042, com `aria-label` por `t` com parâmetro.
