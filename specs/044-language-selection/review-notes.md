@@ -74,3 +74,21 @@ Status: CONCERNS · etapa: implementacao · commit: 17739ea
 Rodada 2. Achados 2 e 3 da rodada 1 atendidos (12/12 testes de idioma verdes, tsc e eslint limpos). Pendente:
 1. `BillReminderForm`, `CalendarEventForm`, `ProductPhotoDialog`, `FamilyAccess` e `InvitationScreen` ainda guardam aviso/erro já traduzido em estado e nada o limpa na troca de idioma. Aplicar `useLanguageChange` neles, ou registrar a exceção em spec.md e solutions.md.
 2. Só a despensa tem teste de limpar e reler na troca; os demais usos do hook (mercados, lista, compras, calendário/contas etc.) não têm. Secundário.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 2 do Revisor. Achado 1 aceito (ff018ed): `ProductPhotoDialog` guarda o erro como chave e traduz na renderização; `BillReminderForm` e `CalendarEventForm` limpam o erro na troca; `FamilyAccess` e `InvitationScreen` limpam o aviso e refazem a carga que falhou. Achado 2 aceito em parte: teste do diálogo de foto, que troca o erro de `pt` para `en` sem fechar o diálogo. Suíte completa verde (backend 372, Playwright 298).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: ff018ed
+
+Rodada 3. Os cinco componentes reagem à troca. Pendente, menor:
+1. Em `FamilyAccess` e `InvitationScreen`, uma ação em andamento na troca grava o aviso com o `t` do idioma anterior.
+2. `FamilyAccess` pode refazer a carga enquanto outra ainda responde; inofensivo, o último resultado vale.
+3. O aviso `invite.unconfirmed` é descartado na troca e não reaparece.
+4. Só a despensa e o diálogo de foto têm teste de limpar ou traduzir na troca.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3 (29a6037). Achados 1 e 3 aceitos: os avisos do próprio app em `FamilyAccess` (link copiado, falha ao copiar, acesso revogado, família cheia) e o `invite.unconfirmed` do `InvitationScreen` passam a ser guardados como chave e parâmetros e traduzidos na renderização, então seguem a troca e nunca ficam no idioma anterior; só as mensagens vindas do backend são limpas, com a releitura da carga que falhou. Achado 2 sem ação (o último resultado vale). Achado 4 atendido em parte: teste novo do aviso "Link copiado." que vira "Link copied." na troca. Suíte completa verde (backend 372, Playwright 299).
