@@ -13,7 +13,7 @@ import { StorePage } from './pages/StorePage'
 import { expireCookie, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberName, updateMemberResponsible } from './services/member'
-import { startFederatedLogin } from './services/federatedAuth'
+import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
 import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
@@ -89,7 +89,7 @@ function App() {
 
     async function checkStatus() {
       const federatedError = new URLSearchParams(window.location.search).get('federatedError')
-      if (federatedError) setMessage({ text: federatedError, tone: 'error' })
+      if (federatedError) setMessage({ text: federatedErrorText(federatedError), tone: 'error' })
 
       const authStatus = await getCurrentUser()
       if (cancelled) return
@@ -331,7 +331,7 @@ function App() {
           token={pendingInvite}
           email={user?.email ?? null}
           hasFamily={familyLoading ? undefined : Boolean(family)}
-          loginError={loginError}
+          loginError={loginError ? federatedErrorText(loginError) : null}
           onJoined={handleJoined}
           onAuthExpired={() => {
             setUser(null)

@@ -1,5 +1,6 @@
 import type { Family, FamilyResult } from '../types/family'
 import { mutate } from './mutation'
+import { translate } from '../i18n/translate'
 
 function isFamily(value: unknown): value is Family {
   return typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string'
@@ -10,26 +11,26 @@ export async function getCurrentFamily(): Promise<FamilyResult> {
   try {
     const response = await fetch('/families/me')
     if (response.status === 401 || response.status === 403) {
-      return { ok: false, message: 'Please sign in again.', authExpired: true }
+      return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     }
     if (response.status === 404) {
       try {
         const body: unknown = await response.json()
         if (typeof body === 'object' && body !== null && 'code' in body && body.code === 'FAMILY_NOT_FOUND') {
-          return { ok: true, message: 'No family created yet.' }
+          return { ok: true, message: translate('family.none_created') }
         }
       } catch {
-        return { ok: false, message: 'The family request failed.' }
+        return { ok: false, message: translate('family.request_failed') }
       }
-      return { ok: false, message: 'The family request failed.' }
+      return { ok: false, message: translate('family.request_failed') }
     }
-    if (!response.ok) return { ok: false, message: 'The family request failed.' }
+    if (!response.ok) return { ok: false, message: translate('family.request_failed') }
 
     const family: unknown = await response.json()
-    if (isFamily(family)) return { ok: true, message: 'Family found.', family }
-    return { ok: false, message: 'Invalid family response.' }
+    if (isFamily(family)) return { ok: true, message: translate('family.found'), family }
+    return { ok: false, message: translate('family.invalid_response') }
   } catch {
-    return { ok: false, message: 'API unreachable.' }
+    return { ok: false, message: translate('common.api_unreachable') }
   }
 }
 
@@ -38,7 +39,7 @@ export async function createFamily(name: string) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),
-    }, isFamily, 'Family created.')
+    }, isFamily, translate('family.created'))
 }
 
 export async function updateFamilyName(name: string) {
@@ -46,5 +47,5 @@ export async function updateFamilyName(name: string) {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
-  }, isFamily, 'Family updated.')
+  }, isFamily, translate('family.updated'))
 }

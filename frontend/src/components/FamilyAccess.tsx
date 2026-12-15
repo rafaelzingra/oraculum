@@ -4,6 +4,7 @@ import {
 } from '../services/invitation'
 import type { FamilyUser, GeneratedInvitation, Loaded } from '../types/invitation'
 import { Button, Field, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { useI18n } from '../i18n/I18nContext'
 
 /** Grill Q4: no máximo 2 usuários por família. */
 const MAX_USERS = 2
@@ -12,6 +13,7 @@ type Notice = { text: string; tone: MessageTone }
 
 /** Quem tem acesso à família e o convite por link (Spec US1, FR-014; Solutions, Interface). */
 export function FamilyAccess() {
+  const { t } = useI18n()
   const [users, setUsers] = useState<Loaded<FamilyUser[]> | null>(null)
   const [active, setActive] = useState<Loaded<{ expiresAt: string } | null> | null>(null)
   const [generated, setGenerated] = useState<GeneratedInvitation | null>(null)
@@ -54,7 +56,7 @@ export function FamilyAccess() {
     if (result.ok) {
       setGenerated(null)
       setActive({ ok: true, value: null })
-      setNotice({ text: 'Invitation invalidated. The link no longer works.', tone: 'success' })
+      setNotice({ text: t('access.revoked'), tone: 'success' })
     } else {
       setNotice({ text: result.message, tone: 'error' })
       setGenerated(null)
@@ -71,7 +73,7 @@ export function FamilyAccess() {
     } else {
       setGenerated(null)
       setNotice(result.outcome === 'full'
-        ? { text: `Your family already has ${MAX_USERS} people with access.`, tone: 'error' }
+        ? { text: t('access.family_full', { max: MAX_USERS }), tone: 'error' }
         : { text: result.message, tone: 'error' })
       await refresh()
     }
@@ -80,15 +82,15 @@ export function FamilyAccess() {
   async function copy(link: string) {
     try {
       await navigator.clipboard.writeText(link)
-      setNotice({ text: 'Link copied.', tone: 'success' })
+      setNotice({ text: t('access.copied'), tone: 'success' })
     } catch {
-      setNotice({ text: 'Could not copy the link. Select it and copy it manually.', tone: 'error' })
+      setNotice({ text: t('access.copy_failed'), tone: 'error' })
     }
   }
 
   async function share(link: string) {
     try {
-      await navigator.share({ title: 'Oraculum', text: 'Join my family on Oraculum', url: link })
+      await navigator.share({ title: 'Oraculum', text: t('access.share_text'), url: link })
     } catch {
       // Compartilhamento cancelado ou indisponível: o link continua na tela para copiar.
     }
@@ -97,49 +99,49 @@ export function FamilyAccess() {
   const full = users?.ok === true && users.value.length >= MAX_USERS
   const manage = (
     <div className="form-actions">
-      <Button type="button" variant="secondary" disabled={busy} onClick={() => void generate()}>Generate new link</Button>
-      <Button type="button" variant="secondary" disabled={busy} onClick={() => void revoke()}>Invalidate</Button>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void generate()}>{t('access.generate')}</Button>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void revoke()}>{t('access.invalidate')}</Button>
     </div>
   )
 
   return (
     <Panel id="access" className="family-access">
       <div className="panel-heading">
-        <h2>People with access</h2>
-        <p className="subtitle">Accounts that see and change your family's data.</p>
+        <h2>{t('access.title')}</h2>
+        <p className="subtitle">{t('access.subtitle')}</p>
       </div>
-      {users === null ? <Message>Loading people with access...</Message> : users.ok ? (
+      {users === null ? <Message>{t('access.loading')}</Message> : users.ok ? (
         <List className="access-list">
           {users.value.map((user) => <ListItem key={user.email}>{user.email}</ListItem>)}
         </List>
       ) : <Message tone="error">{users.message}</Message>}
 
       <div className="invitation">
-        <h3>Invite a person</h3>
+        <h3>{t('access.invite_title')}</h3>
         {full ? (
-          <Message>Your family already has {MAX_USERS} people with access, the maximum. Invitations are not available.</Message>
+          <Message>{t('access.full', { max: MAX_USERS })}</Message>
         ) : generated ? (
           <div className="form">
-            <Field label="Invitation link" value={invitationLink(generated.token)} readOnly onFocus={(event) => event.target.select()} />
-            <p className="subtitle">Valid until {formatExpiry(generated.expiresAt)}, for one person. The link is shown only now.</p>
+            <Field label={t('access.link_label')} value={invitationLink(generated.token)} readOnly onFocus={(event) => event.target.select()} />
+            <p className="subtitle">{t('access.valid_until', { date: formatExpiry(generated.expiresAt) })}</p>
             <div className="form-actions">
-              <Button type="button" onClick={() => void copy(invitationLink(generated.token))}>Copy link</Button>
+              <Button type="button" onClick={() => void copy(invitationLink(generated.token))}>{t('access.copy')}</Button>
               {typeof navigator.share === 'function' && (
-                <Button type="button" variant="secondary" onClick={() => void share(invitationLink(generated.token))}>Share link</Button>
+                <Button type="button" variant="secondary" onClick={() => void share(invitationLink(generated.token))}>{t('access.share')}</Button>
               )}
             </div>
             {manage}
           </div>
-        ) : active === null ? <Message>Loading invitation...</Message> : !active.ok ? (
+        ) : active === null ? <Message>{t('access.loading_invitation')}</Message> : !active.ok ? (
           <Message tone="error">{active.message}</Message>
         ) : active.value ? (
           <div className="form">
-            <Message>An invitation link is active until {formatExpiry(active.value.expiresAt)}. The link is shown only when it is created.</Message>
+            <Message>{t('access.active', { date: formatExpiry(active.value.expiresAt) })}</Message>
             {manage}
           </div>
         ) : (
           <div className="form-actions">
-            <Button type="button" disabled={busy || users === null || !users.ok} onClick={() => void generate()}>Invite person</Button>
+            <Button type="button" disabled={busy || users === null || !users.ok} onClick={() => void generate()}>{t('access.invite')}</Button>
           </div>
         )}
         {notice && <Message tone={notice.tone}>{notice.text}</Message>}

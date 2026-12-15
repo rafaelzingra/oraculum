@@ -4,6 +4,7 @@ import { startFederatedLogin } from '../services/federatedAuth'
 import { acceptInvitation, formatExpiry, lookupInvitation, type LookupResult } from '../services/invitation'
 import type { Family } from '../types/family'
 import { Button, Message, Panel } from './Visual'
+import { useI18n } from '../i18n/I18nContext'
 
 type Props = {
   token: string
@@ -17,9 +18,8 @@ type Props = {
   onDismiss: () => void
 }
 
-const BROWSER_HINT = 'If Google sign-in does not work here, open the invitation link in your phone’s browser, such as Chrome or Safari, instead of inside the messaging app.'
-
 export function InvitationScreen({ token, email, hasFamily, loginError, onJoined, onAuthExpired, onDismiss }: Props) {
+  const { t } = useI18n()
   const [lookup, setLookup] = useState<LookupResult | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [joining, setJoining] = useState(false)
@@ -47,7 +47,7 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
       // A resposta se perdeu: se a pessoa agora tem família, o aceite foi gravado (Solutions, Interface).
       const current = await getCurrentFamily()
       if (current.ok && current.family) return onJoined(current.family)
-      setNotice({ text: 'Could not confirm whether you joined. Check your connection and try again.', final: false })
+      setNotice({ text: t('invite.unconfirmed'), final: false })
     } finally {
       pending.current = false
       setJoining(false)
@@ -62,53 +62,53 @@ export function InvitationScreen({ token, email, hasFamily, loginError, onJoined
   return (
     <Panel className="invitation-screen">
       <div className="panel-heading">
-        <p className="eyebrow">Family invitation</p>
-        <h1>{lookup?.outcome === 'valid' ? `Join ${lookup.familyName}` : 'Invitation'}</h1>
-        {email && <p className="subtitle">Signed in as {email}</p>}
+        <p className="eyebrow">{t('invite.eyebrow')}</p>
+        <h1>{lookup?.outcome === 'valid' ? t('invite.join_title', { name: lookup.familyName }) : t('invite.title')}</h1>
+        {email && <p className="subtitle">{t('invite.signed_in_as', { email })}</p>}
       </div>
-      {lookup === null ? <Message>Checking the invitation...</Message>
+      {lookup === null ? <Message>{t('invite.checking')}</Message>
         : lookup.outcome === 'failed' ? (
           <>
-            <Message tone="error">Could not check the invitation.</Message>
+            <Message tone="error">{t('invite.check_failed')}</Message>
             <div className="form-actions">
-              <Button type="button" onClick={retry}>Try again</Button>
-              <Button type="button" variant="secondary" onClick={onDismiss}>Not now</Button>
+              <Button type="button" onClick={retry}>{t('invite.try_again')}</Button>
+              <Button type="button" variant="secondary" onClick={onDismiss}>{t('invite.not_now')}</Button>
             </div>
           </>
         ) : lookup.outcome === 'invalid' ? (
           <>
-            <Message tone="error">This invitation is no longer valid. Ask for a new link.</Message>
-            <Button type="button" variant="secondary" onClick={onDismiss}>Continue</Button>
+            <Message tone="error">{t('invite.invalid')}</Message>
+            <Button type="button" variant="secondary" onClick={onDismiss}>{t('invite.continue')}</Button>
           </>
         ) : (
           <>
-            <p>You were invited to share the family <strong>{lookup.familyName}</strong> in Oraculum. Valid until {formatExpiry(lookup.expiresAt)}.</p>
+            <p>{t('invite.invited_before')}<strong>{lookup.familyName}</strong>{t('invite.invited_after', { date: formatExpiry(lookup.expiresAt) })}</p>
             {!email ? (
               <>
                 {loginError && <Message tone="error">{loginError}</Message>}
                 <div className="invitation-actions">
-                  <Button type="button" onClick={() => startFederatedLogin('google')}>Sign in with Google</Button>
-                  <Button type="button" variant="secondary" onClick={onDismiss}>Not now</Button>
+                  <Button type="button" onClick={() => startFederatedLogin('google')}>{t('invite.google')}</Button>
+                  <Button type="button" variant="secondary" onClick={onDismiss}>{t('invite.not_now')}</Button>
                 </div>
-                <p className="hint">{BROWSER_HINT}</p>
+                <p className="hint">{t('invite.browser_hint')}</p>
               </>
-            ) : hasFamily === undefined ? <Message>Checking your family...</Message>
+            ) : hasFamily === undefined ? <Message>{t('invite.checking_family')}</Message>
               : hasFamily ? (
                 <>
-                  <Message tone="warning">You already belong to a family, so you cannot join another one.</Message>
-                  <Button type="button" variant="secondary" onClick={onDismiss}>Continue</Button>
+                  <Message tone="warning">{t('invite.already_in_family')}</Message>
+                  <Button type="button" variant="secondary" onClick={onDismiss}>{t('invite.continue')}</Button>
                 </>
               ) : notice?.final ? (
                 <>
                   <Message tone="error">{notice.text}</Message>
-                  <Button type="button" variant="secondary" onClick={onDismiss}>Continue</Button>
+                  <Button type="button" variant="secondary" onClick={onDismiss}>{t('invite.continue')}</Button>
                 </>
               ) : (
                 <>
                   {notice && <Message tone="error">{notice.text}</Message>}
                   <div className="invitation-actions">
-                    <Button type="button" disabled={joining} onClick={() => void join()}>{joining ? 'Joining...' : 'Join family'}</Button>
-                    <Button type="button" variant="secondary" disabled={joining} onClick={onDismiss}>Not now</Button>
+                    <Button type="button" disabled={joining} onClick={() => void join()}>{joining ? t('invite.joining') : t('invite.join')}</Button>
+                    <Button type="button" variant="secondary" disabled={joining} onClick={onDismiss}>{t('invite.not_now')}</Button>
                   </div>
                 </>
               )}
