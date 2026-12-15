@@ -31,3 +31,11 @@ Status: CONCERNS · etapa: implementacao · commit: a6ab828
 2. frontend/tests/header-cleanup.spec.ts:19: mock fixa `language: 'en'`; cobrir cabeçalho e menu do avatar a 360 px também em pt (Sair, nome acessível do logo, sem rolagem horizontal).
 3. frontend/src/components/PurchaseList.tsx:156: `itemNotice` fica fora de `div.purchase-details`, divergindo do Solutions. Alinhar código ou Solutions e cobrir com teste.
 4. frontend/tests/federated-auth.spec.ts:80: remover seletor morto `.topbar-search` e medir 44 px em `a.brand` a 360 px.
+
+## 2026-12-15 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor (commit ffea1d2, só testes e solutions.md):
+1. Aceito. Teste renomeado; novo teste: abre A e B, edita e salva B, A continua aberta. "Registrar compra nova" não é testável na mesma tela (PurchaseRegistration fica em outra seção).
+2. Aceito. Novo teste a 360 px em pt (logo, "Sair" ≥ 44 px, sem rolagem horizontal).
+3. Aceito, ajustando o Solutions: o aviso do item fica fora dos detalhes, sempre visível sob o resumo; coberto por teste.
+4. Aceito. Seletor morto removido; `a.brand` medido a 360 px.
