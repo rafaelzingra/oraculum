@@ -9,14 +9,15 @@ const purchase = (n: number, date: string) => withSummary({
   items: [{ product: milk, quantity: '1.000', unitPrice: '2.50' }],
 })
 
-type Options = { family?: boolean; signOutStatus?: number; purchases?: ReturnType<typeof purchase>[]; width?: number }
+type Options = { family?: boolean; signOutStatus?: number; purchases?: ReturnType<typeof purchase>[]; width?: number; language?: 'en' | 'pt' }
 
 async function setup(page: Page, options: Options = {}) {
   const family = options.family ?? true
+  const language = options.language ?? 'en'
   let signedIn = true
   await page.setViewportSize({ width: options.width ?? 360, height: 800 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
-  await page.route('**/auth/me', (r) => signedIn ? r.fulfill({ json: { id: 'user', email: 'person@example.com', language: 'en' } }) : r.fulfill({ status: 401, json: {} }))
+  await page.route('**/auth/me', (r) => signedIn ? r.fulfill({ json: { id: 'user', email: 'person@example.com', language } }) : r.fulfill({ status: 401, json: {} }))
   await page.route('**/auth/expire-cookie', (r) => {
     if ((options.signOutStatus ?? 204) === 204) signedIn = false
     return r.fulfill({ status: options.signOutStatus ?? 204 })
@@ -27,7 +28,13 @@ async function setup(page: Page, options: Options = {}) {
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [market] }))
   await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: options.purchases ?? [] }))
+  const stored = [...(options.purchases ?? [])]
+  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: stored }))
+  await page.route('**/families/me/purchases/*', (r) => {
+    const id = r.request().url().split('/').pop()
+    const current = stored.find((p) => p.id === id)
+    return current ? r.fulfill({ json: current }) : r.fulfill({ status: 404, json: {} })
+  })
   await page.goto('/')
 }
 
@@ -46,6 +53,17 @@ test.describe('US1 — header', () => {
       expect(await noHorizontalScroll(page)).toBe(true)
     })
   }
+
+  test('header and avatar menu fit at 360px in Portuguese', async ({ page }) => {
+    await setup(page, { language: 'pt' })
+    const logo = page.getByRole('link', { name: 'Ir para o início' }).filter({ visible: true }).first()
+    await expect(logo).toBeVisible()
+    await page.locator('.profile-menu summary').click()
+    const out = page.getByRole('button', { name: 'Sair', exact: true })
+    await expect(out).toBeVisible()
+    expect((await out.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(await noHorizontalScroll(page)).toBe(true)
+  })
 
   test('without a family the logo goes to Family', async ({ page }) => {
     await setup(page, { family: false })
@@ -98,7 +116,7 @@ test.describe('US2 — avatar and sign out', () => {
 })
 
 test.describe('US3 — collapsed purchases', () => {
-  test('opens and collapses a purchase, editing inside, and keeps it open when another changes', async ({ page }) => {
+  test('opens and collapses purchases and blocks collapsing while confirming a deletion', async ({ page }) => {
     const purchases = [purchase(1, '2026-01-02'), purchase(2, '2026-01-01')]
     await setup(page, { purchases })
     await openShopping(page, 'Purchase history')
@@ -120,6 +138,26 @@ test.describe('US3 — collapsed purchases', () => {
     await summaries.first().click()
     await expect(page.getByText('Milk —')).toHaveCount(1)
     expect(await noHorizontalScroll(page)).toBe(true)
+  })
+
+  test('keeps an open purchase open when another is edited, and the notice stays visible when collapsed', async ({ page }) => {
+    const purchases = [purchase(1, '2026-01-02'), purchase(2, '2026-01-01')]
+    await setup(page, { purchases })
+    await openShopping(page, 'Purchase history')
+    const summaries = page.locator('#purchases .purchase-summary')
+    await summaries.first().click()
+    await summaries.nth(1).click()
+    await expect(page.getByText('Milk —')).toHaveCount(2)
+    await page.getByRole('button', { name: /^Edit purchase 01\/01/ }).click()
+    await page.getByRole('button', { name: 'Save purchase changes' }).click()
+    await expect(page.getByText('Purchase updated.')).toBeVisible()
+    await expect(summaries.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(summaries.nth(1)).toHaveAttribute('aria-expanded', 'true')
+    // O aviso do item fica fora do bloco de detalhes: continua visível com a compra recolhida.
+    await summaries.nth(1).click()
+    await expect(summaries.nth(1)).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByText('Purchase updated.')).toBeVisible()
+    await expect(summaries.first()).toHaveAttribute('aria-expanded', 'true')
   })
 
   test('collapses everything when the page changes', async ({ page }) => {

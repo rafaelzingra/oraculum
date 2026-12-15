@@ -26,7 +26,7 @@ Nenhuma rota nova ou alterada. "Sair" usa `POST /auth/expire-cookie` existente (
 
 - Estado local `openIds: Set<string>`, vazio no início e zerado só quando a página do `usePagination` muda (chave de reset; recarga remonta o componente). Nova identidade de `purchases` (compra criada, edição, exclusão) não zera, para não recolher compras abertas (US3 cenário 4); compra nova tem id novo e entra recolhida.
 - "Aberta" é calculada na renderização: `openIds.has(id)` ou compra em edição ou em confirmação de exclusão. Esses estados não são copiados para `openIds`; ao terminar ou cancelar a ação, a compra volta ao que `openIds` diz.
-- O resumo da compra (data, estabelecimento, total) vira um botão de largura total com `aria-expanded` e `aria-controls` do bloco de detalhes, alvo de 44 px. O bloco de detalhes (itens, ações Editar e Excluir, confirmação de exclusão, aviso do item) só é renderizado quando aberta. Compra em edição ou em confirmação não recolhe pelo botão (botão desabilitado ou sem efeito).
+- O resumo da compra (data, estabelecimento, total) vira um botão de largura total com `aria-expanded` e `aria-controls` do bloco de detalhes, alvo de 44 px. O bloco de detalhes (itens, ações Editar e Excluir, confirmação de exclusão) só é renderizado quando aberta. O aviso do item (ex.: "Compra atualizada.") fica fora do bloco, sempre visível sob o resumo, para não sumir se a compra for recolhida. Compra em edição ou em confirmação não recolhe pelo botão (botão desabilitado ou sem efeito).
 - Contagem de itens sai do resumo recolhido; a chave `purchase.items_*` continua só onde ainda for usada.
 
 ### Textos (044)
