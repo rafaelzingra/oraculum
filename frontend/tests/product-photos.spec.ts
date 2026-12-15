@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openPantry, openShopping } from './helpers'
 
-// Feature 041: miniaturas, crédito do Pexels, laço de sincronização e diálogo "Photo", com mocks e celular.
+// Feature 041: miniaturas, crédito do Pixabay, laço de sincronização e diálogo "Photo", com mocks e celular.
 
 const qrImage = 'tests/fixtures/receipt-qr.png'
 const accessKey = '35261212345678000195650010000001231123456784'
-const photo = 'https://images.pexels.com/photos/1/rice.jpeg?w=130'
+const photo = '/families/me/products/00000000-0000-4000-8000-000000000011/photo/image?v=1'
 const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'pantry_staples', unit: 'unidade',
-  photoUrl: photo, photoPending: false, photographer: 'Ann', photographerUrl: 'https://www.pexels.com/@ann' }
+  photoUrl: photo, photoPending: false, photographer: 'Ann', photographerUrl: 'https://pixabay.com/users/ann-1/' }
 const milk = { id: '00000000-0000-4000-8000-000000000012', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro',
   photoUrl: null, photoPending: false }
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
@@ -23,7 +23,7 @@ async function base(page: Page) {
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
-  await page.route('https://images.pexels.com/**', (r) => r.fulfill({ contentType: 'image/png', body: png }))
+  await page.route(/\/photo\/image|cdn\.pixabay\.com/, (r) => r.fulfill({ contentType: 'image/png', body: png }))
 }
 
 test.describe('thumbnails and credit', () => {
@@ -38,14 +38,14 @@ test.describe('thumbnails and credit', () => {
     await expect(item('Rice').locator('img.product-thumb')).toHaveAttribute('referrerpolicy', 'no-referrer')
     await expect(item('Milk').locator('img')).toHaveCount(0)
     await expect(item('Milk').locator('.product-thumb--icon')).toHaveText('🧀')
-    await expect(page.getByRole('link', { name: 'Pexels' })).toHaveAttribute('href', 'https://www.pexels.com')
+    await expect(page.getByRole('link', { name: 'Pixabay' })).toHaveAttribute('href', 'https://pixabay.com')
     await expect(page.getByText('Photos:')).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 
   test('an image that fails to load falls back to the category icon', async ({ page }) => {
     await base(page)
-    await page.route('https://images.pexels.com/**', (r) => r.abort())
+    await page.route(/\/photo\/image|cdn\.pixabay\.com/, (r) => r.abort())
     await page.route('**/families/me/products', (r) => r.fulfill({ json: [rice] }))
     await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
     await page.goto('/')

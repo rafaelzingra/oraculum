@@ -1,22 +1,22 @@
-/** Feature 041: fotos de produto (Pexels). Falhas nunca derrubam a tela: viram "sem foto" ou erro de diálogo. */
+/** Feature 041: fotos de produto (Pixabay). Falhas nunca derrubam a tela: viram "sem foto" ou erro de diálogo. */
 
 export type PhotoOption = {
-  pexelsId: string
+  sourceId: string
   url: string
   photographer: string
   photographerUrl: string
-  pexelsUrl: string
+  sourceUrl: string
 }
 
 export type PhotoSync = { processed: number; pending: number }
 
 function isPhotoOption(value: unknown): value is PhotoOption {
   return typeof value === 'object' && value !== null
-    && 'pexelsId' in value && typeof value.pexelsId === 'string'
+    && 'sourceId' in value && typeof value.sourceId === 'string'
     && 'url' in value && typeof value.url === 'string'
     && 'photographer' in value && typeof value.photographer === 'string'
     && 'photographerUrl' in value && typeof value.photographerUrl === 'string'
-    && 'pexelsUrl' in value && typeof value.pexelsUrl === 'string'
+    && 'sourceUrl' in value && typeof value.sourceUrl === 'string'
 }
 
 /** Uma chamada do lote; nulo quando falhou (a tela só segue sem fotos novas). */
@@ -72,7 +72,7 @@ export async function choosePhoto(productId: string, option: PhotoOption):
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         url: option.url, photographer: option.photographer,
-        photographerUrl: option.photographerUrl, pexelsUrl: option.pexelsUrl,
+        photographerUrl: option.photographerUrl, sourceUrl: option.sourceUrl,
       }),
     })
     if (!response.ok) return { ok: false }

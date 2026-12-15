@@ -5,7 +5,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
@@ -15,8 +19,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Fotos de produto (Feature 041). O {@code sync} reserva, busca fora de transação e grava o resultado; só chamadas
- * ao Pexels contam na cota por hora, que vale para a chave inteira (todas as famílias).
+ * Fotos de produto (Feature 041). O {@code sync} reserva, busca fora de transação, baixa a miniatura e grava o
+ * resultado. Termos do Pixabay: buscas ficam em cache por 24 h (por termo, para todas as famílias), só chamadas à API
+ * contam na cota por minuto (que vale para a chave inteira) e a miniatura é guardada, sem hotlink permanente.
  */
 @Service
 public class ProductPhotoService {
@@ -24,16 +29,20 @@ public class ProductPhotoService {
     static final Duration CLAIM = Duration.ofSeconds(60);
     static final Duration RETRY_AFTER_ERROR = Duration.ofMinutes(5);
     static final Duration TOTAL_BUDGET = Duration.ofSeconds(20);
+    static final Duration SEARCH_CACHE = Duration.ofHours(24);
+    static final Duration QUOTA_WINDOW = Duration.ofMinutes(1);
     static final String NOT_FOUND = "Produto não encontrado.";
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final TypeReference<List<PhotoSearchClient.Photo>> PHOTOS = new TypeReference<>() {};
 
     public record SyncResult(int processed, int pending) {}
 
     public record Chosen(String photoUrl, String photographer, String photographerUrl) {}
 
     /** Dados da foto escolhida (todos obrigatórios). */
-    public record Choice(String url, String photographer, String photographerUrl, String pexelsUrl) {}
+    public record Choice(String url, String photographer, String photographerUrl, String sourceUrl) {}
 
-    /** Sem chave, falha do Pexels ou teto da hora atingido. */
+    /** Sem chave, falha do Pixabay ou teto do minuto atingido. */
     public static class Unavailable extends RuntimeException {
         public Unavailable() {
             super("Fotos indisponíveis.");
@@ -49,21 +58,21 @@ public class ProductPhotoService {
     private final FamilyRepository families;
     private final ProductPhotoRepository photos;
     private final PhotoSearchClient client;
-    private final int hourlyLimit;
+    private final int perMinuteLimit;
     private final Clock clock;
 
     @Autowired
     public ProductPhotoService(FamilyRepository families, ProductPhotoRepository photos, PhotoSearchClient client,
-                               @Value("${app.photos.hourly-limit:150}") int hourlyLimit) {
-        this(families, photos, client, hourlyLimit, Clock.systemUTC());
+                               @Value("${app.photos.hourly-limit:150}") int perMinuteLimit) {
+        this(families, photos, client, perMinuteLimit, Clock.systemUTC());
     }
 
     ProductPhotoService(FamilyRepository families, ProductPhotoRepository photos, PhotoSearchClient client,
-                        int hourlyLimit, Clock clock) {
+                        int perMinuteLimit, Clock clock) {
         this.families = families;
         this.photos = photos;
         this.client = client;
-        this.hourlyLimit = hourlyLimit;
+        this.perMinuteLimit = perMinuteLimit;
         this.clock = clock;
     }
 
@@ -75,20 +84,21 @@ public class ProductPhotoService {
         int processed = 0;
         for (int i = 0; i < claimed.size(); i++) {
             ProductPhotoRepository.Claimed item = claimed.get(i);
-            if (System.nanoTime() > deadline || !reserve(item.productId())) {
+            List<PhotoSearchClient.Photo> found = System.nanoTime() > deadline ? null : cached(item.name());
+            if (found == null && (System.nanoTime() > deadline || !reserve(item.productId()))) {
                 photos.release(familyId, claimed.subList(i, claimed.size()).stream()
                         .map(ProductPhotoRepository.Claimed::productId).toList());
                 break;
             }
-            List<PhotoSearchClient.Photo> found;
+            boolean resolved;
             try {
-                found = valid(client.search(item.name()));
+                if (found == null) found = searchAndCache(item.name());
+                resolved = found.isEmpty() ? photos.notFound(familyId, item.productId())
+                        : photos.found(familyId, item.productId(), found.get(0), client.download(found.get(0).url()));
             } catch (RuntimeException exception) {
                 photos.defer(familyId, item.productId(), clock.instant().plus(RETRY_AFTER_ERROR));
                 continue;
             }
-            boolean resolved = found.isEmpty() ? photos.notFound(familyId, item.productId())
-                    : photos.found(familyId, item.productId(), found.get(0));
             if (resolved) processed++;
         }
         return new SyncResult(processed, photos.pendingCount(familyId));
@@ -97,9 +107,11 @@ public class ProductPhotoService {
     public List<PhotoSearchClient.Photo> options(UUID userId, UUID productId) {
         UUID familyId = requireFamily(userId);
         String name = photos.productName(familyId, productId).orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
+        List<PhotoSearchClient.Photo> cached = cached(name);
+        if (cached != null) return cached;
         if (!reserve(productId)) throw new Unavailable();
         try {
-            return valid(client.search(name));
+            return searchAndCache(name);
         } catch (RuntimeException exception) {
             throw new Unavailable();
         }
@@ -109,13 +121,23 @@ public class ProductPhotoService {
         UUID familyId = requireFamily(userId);
         photos.productName(familyId, productId).orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
         if (!PhotoUrls.image(choice.url()) || !PhotoUrls.site(choice.photographerUrl())
-                || !PhotoUrls.site(choice.pexelsUrl()) || choice.photographer() == null
+                || !PhotoUrls.site(choice.sourceUrl()) || choice.photographer() == null
                 || choice.photographer().isBlank() || choice.photographer().length() > 200) {
             throw new InvalidPhoto();
         }
-        photos.choose(familyId, productId, choice.url(), choice.photographer(), choice.photographerUrl(),
-                choice.pexelsUrl());
-        return new Chosen(choice.url(), choice.photographer(), choice.photographerUrl());
+        PhotoSearchClient.Image image;
+        try {
+            image = client.download(choice.url());
+        } catch (RuntimeException exception) {
+            throw new Unavailable();
+        }
+        String url = photos.choose(familyId, productId, choice.photographer(), choice.photographerUrl(),
+                choice.sourceUrl(), image);
+        return new Chosen(url, choice.photographer(), choice.photographerUrl());
+    }
+
+    public java.util.Optional<ProductPhotoRepository.StoredImage> image(UUID userId, UUID productId) {
+        return photos.image(requireFamily(userId), productId);
     }
 
     public void remove(UUID userId, UUID productId) {
@@ -124,10 +146,37 @@ public class ProductPhotoService {
         photos.remove(familyId, productId);
     }
 
-    /** Conta a tentativa e confere a cota numa operação só; sem reserva, o Pexels não é chamado. */
+    /** Conta a tentativa e confere a cota numa operação só; sem reserva, o Pixabay não é chamado. */
     private boolean reserve(UUID productId) {
         Instant now = clock.instant();
-        return photos.tryRecordAttempt(productId, now, now.minus(Duration.ofHours(1)), hourlyLimit);
+        return photos.tryRecordAttempt(productId, now, now.minus(QUOTA_WINDOW), perMinuteLimit);
+    }
+
+    static String cacheKey(String name) {
+        String key = name.strip().toLowerCase(Locale.ROOT);
+        return key.length() > PixabayPhotoSearchClient.MAX_QUERY ? key.substring(0, PixabayPhotoSearchClient.MAX_QUERY) : key;
+    }
+
+    /** Busca feita nas últimas 24 h para o mesmo termo, ou nulo. */
+    private List<PhotoSearchClient.Photo> cached(String name) {
+        return photos.cachedSearch(cacheKey(name), clock.instant().minus(SEARCH_CACHE)).map(json -> {
+            try {
+                return valid(JSON.readValue(json, PHOTOS));
+            } catch (java.io.IOException exception) {
+                return null;
+            }
+        }).orElse(null);
+    }
+
+    /** Chama o Pixabay (cota já reservada) e guarda o resultado válido, mesmo vazio, por 24 h. */
+    private List<PhotoSearchClient.Photo> searchAndCache(String name) {
+        List<PhotoSearchClient.Photo> found = valid(client.search(name));
+        try {
+            photos.cacheSearch(cacheKey(name), JSON.writeValueAsString(found), clock.instant());
+        } catch (java.io.IOException exception) {
+            // Sem cache a busca ainda vale; a próxima tentativa chama a API de novo.
+        }
+        return found;
     }
 
     /** Descarta resultados com URL fora do formato aceito pelo {@code PUT}; a primeira válida vence (Grill Q4). */
@@ -135,7 +184,7 @@ public class ProductPhotoService {
         List<PhotoSearchClient.Photo> result = new ArrayList<>();
         for (PhotoSearchClient.Photo photo : found) {
             if (PhotoUrls.image(photo.url()) && PhotoUrls.site(photo.photographerUrl())
-                    && PhotoUrls.site(photo.pexelsUrl())) {
+                    && PhotoUrls.site(photo.sourceUrl())) {
                 result.add(photo);
             }
         }

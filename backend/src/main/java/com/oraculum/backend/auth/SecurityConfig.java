@@ -48,6 +48,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/families/me/product-photos/sync").authenticated()
                         .requestMatchers(HttpMethod.GET, "/families/me/products/*/photo-options").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/families/me/products/*/photo").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/families/me/products/*/photo/image").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/families/me/products/*/photo").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(handling -> handling
@@ -59,6 +60,7 @@ public class SecurityConfig {
                         new OrRequestMatcher(
                                 PathPatternRequestMatcher.withDefaults().matcher("/families/me/product-photos/sync"),
                                 PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo"),
+                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo/image"),
                                 PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo-options")))
                 .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

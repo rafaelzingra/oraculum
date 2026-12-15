@@ -1,5 +1,6 @@
 package com.oraculum.backend.productphoto;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -7,7 +8,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.product.CatalogException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
@@ -24,8 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProductPhotoController {
     public record ErrorResponse(String error, String code) {}
 
-    public record OptionResponse(String pexelsId, String url, String photographer, String photographerUrl,
-                                 String pexelsUrl) {}
+    public record OptionResponse(String sourceId, String url, String photographer, String photographerUrl,
+                                 String sourceUrl) {}
 
     private final ProductPhotoService photos;
 
@@ -53,15 +56,14 @@ public class ProductPhotoController {
         if (!httpRequest.getParameterMap().isEmpty()) return invalid();
         try {
             List<OptionResponse> options = photos.options(user, productUuid(productId)).stream()
-                    .map(photo -> new OptionResponse(photo.pexelsId(), photo.url(), photo.photographer(),
-                            photo.photographerUrl(), photo.pexelsUrl()))
+                    .map(photo -> new OptionResponse(photo.sourceId(), photo.url(), photo.photographer(),
+                            photo.photographerUrl(), photo.sourceUrl()))
                     .toList();
             return ResponseEntity.ok(options);
         } catch (CatalogException exception) {
             return exception.response();
         } catch (ProductPhotoService.Unavailable exception) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(new ErrorResponse("Fotos indisponíveis.", "PHOTOS_UNAVAILABLE"));
+            return unavailable();
         } catch (FamilyOperationException exception) {
             return family(exception);
         }
@@ -74,18 +76,45 @@ public class ProductPhotoController {
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject() || request.size() != 4
                 || !text(request, "url") || !text(request, "photographer") || !text(request, "photographerUrl")
-                || !text(request, "pexelsUrl")) {
+                || !text(request, "sourceUrl")) {
             return invalid();
         }
         try {
             return ResponseEntity.ok(photos.choose(user, productUuid(productId),
                     new ProductPhotoService.Choice(request.get("url").textValue(),
                             request.get("photographer").textValue(), request.get("photographerUrl").textValue(),
-                            request.get("pexelsUrl").textValue())));
+                            request.get("sourceUrl").textValue())));
         } catch (CatalogException exception) {
             return exception.response();
         } catch (ProductPhotoService.InvalidPhoto exception) {
             return invalid();
+        } catch (ProductPhotoService.Unavailable exception) {
+            return unavailable();
+        } catch (FamilyOperationException exception) {
+            return family(exception);
+        }
+    }
+
+    /**
+     * Miniatura guardada (o Pixabay proíbe hotlink permanente). O {@code v} da URL muda a cada foto nova, então a
+     * resposta pode ficar no cache privado do navegador.
+     */
+    @GetMapping("/families/me/products/{productId}/photo/image")
+    public ResponseEntity<?> image(Authentication authentication, HttpServletRequest httpRequest,
+                                   @PathVariable String productId) {
+        UUID user = authenticatedUserId(authentication);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().keySet().stream().allMatch("v"::equals)) return invalid();
+        try {
+            return photos.image(user, productUuid(productId))
+                    .<ResponseEntity<?>>map(image -> ResponseEntity.ok()
+                            .contentType(MediaType.parseMediaType(image.contentType()))
+                            .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+                            .header("X-Content-Type-Options", "nosniff")
+                            .body(image.bytes()))
+                    .orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (CatalogException exception) {
+            return exception.response();
         } catch (FamilyOperationException exception) {
             return family(exception);
         }
@@ -114,6 +143,11 @@ public class ProductPhotoController {
 
     private static boolean text(JsonNode request, String field) {
         return request.has(field) && request.get(field).isTextual();
+    }
+
+    private static ResponseEntity<ErrorResponse> unavailable() {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ErrorResponse("Fotos indisponíveis.", "PHOTOS_UNAVAILABLE"));
     }
 
     private static ResponseEntity<ErrorResponse> invalid() {

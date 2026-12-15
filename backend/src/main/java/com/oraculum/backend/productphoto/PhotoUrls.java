@@ -5,8 +5,8 @@ import java.net.URISyntaxException;
 
 /** Validação das URLs de foto por análise da URL, nunca por prefixo de texto (Feature 041, Grill Q6). */
 final class PhotoUrls {
-    static final String IMAGE_HOST = "images.pexels.com";
-    static final String SITE_HOST = "www.pexels.com";
+    static final String IMAGE_HOST = "cdn.pixabay.com";
+    static final String SITE_HOST = "pixabay.com";
     static final int MAX_LENGTH = 500;
 
     private PhotoUrls() {

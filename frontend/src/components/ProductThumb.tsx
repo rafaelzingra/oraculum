@@ -13,12 +13,12 @@ export function ProductThumb({ category, photoUrl }: ProductThumbProps) {
   return <span className="product-thumb product-thumb--icon" aria-hidden="true">{categoryEmoji(category)}</span>
 }
 
-/** Crédito exigido pelo Pexels; só aparece quando alguma foto está na tela. */
+/** Crédito exigido pelo Pixabay; aparece quando alguma foto ou resultado de busca está na tela. */
 export function PhotoCredit({ visible }: { visible: boolean }) {
   if (!visible) return null
   return (
     <p className="photo-credit">
-      Photos: <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a>
+      Photos: <a href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a>
     </p>
   )
 }

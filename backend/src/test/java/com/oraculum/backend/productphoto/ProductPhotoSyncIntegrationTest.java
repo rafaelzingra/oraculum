@@ -3,7 +3,9 @@ package com.oraculum.backend.productphoto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.List;
@@ -21,10 +23,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 
-/** Feature 041, T002 e T003: criação sem rede, lote com reserva, cota por hora e estados finais. */
+/** Feature 041, T002 e T003: criação sem rede, lote com reserva, cota por minuto, cache de 24 h e estados finais. */
 class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     @Test
-    void creatingProductsCreatesPendingRowAndNeverCallsPexels() throws Exception {
+    void creatingProductsCreatesPendingRowAndNeverCallsPixabay() throws Exception {
         UUID product = product(user, "Rice");
 
         assertEquals("PENDING", photoStatus(product));
@@ -43,8 +45,10 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
         assertEquals(2, result.processed());
         assertEquals(0, result.pending());
         assertEquals("FOUND", photoStatus(rice));
-        assertEquals("https://images.pexels.com/photos/1/p.jpeg?w=130",
-                jdbc.queryForObject("SELECT photo_url FROM product_photo WHERE product_id = ?", String.class, rice));
+        assertTrue(photoUrl(rice).startsWith(localPrefix(rice)), photoUrl(rice));
+        assertArrayEquals(FakePhotoSearchClient.IMAGE_BYTES,
+                jdbc.queryForObject("SELECT image FROM product_photo WHERE product_id = ?", byte[].class, rice));
+        assertEquals(List.of("https://cdn.pixabay.com/photo/1/p_150.jpg"), fake.downloads);
         assertEquals("NOT_FOUND", photoStatus(unknown));
 
         var again = service(150).sync(user);
@@ -53,30 +57,76 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void batchesOfFiveAndHourlyLimitAreRespectedAcrossBatchesAndOptions() throws Exception {
+    void batchesOfFiveAndPerMinuteLimitAreRespectedAcrossBatchesAndOptions() throws Exception {
         for (int i = 0; i < 12; i++) product(user, "Item " + (10 + i));
         ProductPhotoService service = service(8);
 
         var first = service.sync(user);
         assertEquals(5, first.processed());
         assertEquals(7, first.pending());
-        UUID any = jdbc.queryForObject("SELECT product_id FROM product_photo WHERE status = 'FOUND' LIMIT 1", UUID.class);
-        assertEquals(1, service.options(user, any).size());
+        UUID searched = jdbc.queryForObject("SELECT product_id FROM product_photo WHERE status = 'FOUND' LIMIT 1",
+                UUID.class);
+        UUID pending = jdbc.queryForObject("SELECT product_id FROM product_photo WHERE family_id = ?"
+                + " AND status = 'PENDING' ORDER BY created_at DESC, product_id DESC LIMIT 1", UUID.class, family);
+        assertEquals(1, service.options(user, searched).size());
+        assertEquals(5, attempts());
+        assertEquals(1, service.options(user, pending).size());
         assertEquals(6, attempts());
 
         var second = service.sync(user);
         assertEquals(2, second.processed());
         assertEquals(5, second.pending());
         assertEquals(8, attempts());
-        assertThrows(ProductPhotoService.Unavailable.class, () -> service.options(user, any));
-        assertEquals(0, service.sync(user).processed());
+        UUID stillPending = jdbc.queryForObject("SELECT product_id FROM product_photo WHERE family_id = ?"
+                + " AND status = 'PENDING' AND product_id <> ? LIMIT 1", UUID.class, family, pending);
+        assertThrows(ProductPhotoService.Unavailable.class, () -> service.options(user, stillPending));
+        assertEquals(1, service.options(user, searched).size());
         assertEquals(8, attempts());
         assertEquals(8, fake.queries.size());
-        assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM product_photo WHERE status = 'PENDING'"
-                + " AND claimed_until IS NULL", Integer.class));
 
-        clock.advance(Duration.ofMinutes(61));
+        clock.advance(Duration.ofSeconds(61));
         assertEquals(5, service.sync(user).processed());
+    }
+
+    @Test
+    void searchesAreCachedForTwentyFourHoursAcrossFamiliesIncludingEmptyResults() throws Exception {
+        UUID mine = product(user, "Rice");
+        UUID theirs = product(otherUser, " rice ");
+        UUID unknown = product(user, "Zzzz");
+        fake.handler = query -> query.equals("Zzzz") ? List.of() : FakePhotoSearchClient.photos(3);
+        ProductPhotoService service = service(150);
+
+        assertEquals(2, service.sync(user).processed());
+        assertEquals(1, service.sync(otherUser).processed());
+        assertEquals(3, service.options(user, mine).size());
+        assertEquals(0, service.options(user, unknown).size());
+
+        assertEquals(List.of("Rice", "Zzzz"), fake.queries);
+        assertEquals(2, attempts());
+        assertEquals("FOUND", photoStatus(theirs));
+
+        clock.advance(Duration.ofHours(24).plusSeconds(1));
+        assertEquals(3, service.options(user, mine).size());
+        assertEquals(3, fake.queries.size());
+    }
+
+    @Test
+    void failedDownloadKeepsPendingAndRetriesFromTheCacheWithoutANewSearch() throws Exception {
+        UUID rice = product(user, "Rice");
+        fake.downloader = url -> {
+            throw new PhotoSearchClient.Unavailable("down");
+        };
+        ProductPhotoService service = service(150);
+
+        assertEquals(0, service.sync(user).processed());
+        assertEquals("PENDING", photoStatus(rice));
+
+        fake.downloader = url -> new PhotoSearchClient.Image(FakePhotoSearchClient.IMAGE_BYTES, "image/jpeg");
+        clock.advance(Duration.ofMinutes(6));
+        assertEquals(1, service.sync(user).processed());
+        assertEquals("FOUND", photoStatus(rice));
+        assertEquals(1, fake.queries.size());
+        assertEquals(1, attempts());
     }
 
     @Test
@@ -112,8 +162,8 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
         UUID chosen = product(user, "Rice");
         UUID removed = product(user, "Beans");
         ProductPhotoService service = service(150);
-        service.choose(user, chosen, new ProductPhotoService.Choice("https://images.pexels.com/photos/9/x.jpeg",
-                "Me", "https://www.pexels.com/@me", "https://www.pexels.com/photo/9/"));
+        service.choose(user, chosen, new ProductPhotoService.Choice("https://cdn.pixabay.com/photo/9/p_150.jpg",
+                "Me", "https://pixabay.com/users/me-1/", "https://pixabay.com/photos/9/"));
         service.remove(user, removed);
 
         var result = service.sync(user);
@@ -122,8 +172,7 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
         assertEquals(0, result.pending());
         assertEquals(0, fake.queries.size());
         assertEquals("FOUND", photoStatus(chosen));
-        assertEquals("https://images.pexels.com/photos/9/x.jpeg",
-                jdbc.queryForObject("SELECT photo_url FROM product_photo WHERE product_id = ?", String.class, chosen));
+        assertTrue(photoUrl(chosen).startsWith(localPrefix(chosen)), photoUrl(chosen));
         assertEquals("REMOVED", photoStatus(removed));
         assertNull(jdbc.queryForObject("SELECT photo_url FROM product_photo WHERE product_id = ?", String.class, removed));
     }
@@ -162,12 +211,14 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void concurrentCallsNearTheCeilingNeverExceedTheHourlyLimit() throws Exception {
+    void concurrentCallsNearTheCeilingNeverExceedThePerMinuteLimit() throws Exception {
         for (int i = 0; i < 5; i++) {
             product(user, "Mine " + i);
             product(otherUser, "Theirs " + i);
         }
         ProductPhotoService service = service(5);
+        UUID onlyByOptions = product(user, "Only by options");
+        service.remove(user, onlyByOptions);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(3);
         try {
@@ -179,7 +230,7 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
                 start.await();
                 return service.sync(otherUser);
             });
-            UUID any = UUID.fromString(jdbc.queryForObject("SELECT id FROM product WHERE family_id = ? LIMIT 1", String.class, family));
+            UUID any = onlyByOptions;
             Future<Boolean> c = executor.submit(() -> {
                 start.await();
                 try {
@@ -219,7 +270,7 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void syncRouteReturnsCountsAndNeverFailsWhenPexelsIsDown() throws Exception {
+    void syncRouteReturnsCountsAndNeverFailsWhenPixabayIsDown() throws Exception {
         product(user, "Rice");
         fake.handler = query -> {
             throw new PhotoSearchClient.Unavailable("down");

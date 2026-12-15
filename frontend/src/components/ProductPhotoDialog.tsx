@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Message } from './Visual'
 import { categoryEmoji, type Product } from '../types/product'
+import { PhotoCredit } from './ProductThumb'
 import { choosePhoto, loadPhotoOptions, removePhoto, type PhotoOption } from '../services/productPhoto'
 
 type ProductPhotoDialogProps = {
@@ -72,7 +73,7 @@ export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoD
       {options !== null && (
         <ul className="photo-options">
           {options.map((option) => (
-            <li key={option.pexelsId}>
+            <li key={option.sourceId}>
               <button type="button" className="photo-option" disabled={working}
                 aria-label={`Use photo by ${option.photographer}`} onClick={() => void choose(option)}>
                 <img src={option.url} alt="" width={64} height={64} loading="lazy" referrerPolicy="no-referrer" />
@@ -88,6 +89,7 @@ export function ProductPhotoDialog({ product, onChange, onClose }: ProductPhotoD
           </li>
         </ul>
       )}
+      <PhotoCredit visible={Boolean(options && options.length > 0)} />
       <div className="item-actions">
         {error && <Button type="button" variant="secondary" disabled={working} onClick={() => { setOptions(null); setError(null); setAttempt((n) => n + 1) }}>Try again</Button>}
         {product.photoUrl && <Button type="button" variant="danger" disabled={working} onClick={() => void switchToIcon()}>Remove photo</Button>}
