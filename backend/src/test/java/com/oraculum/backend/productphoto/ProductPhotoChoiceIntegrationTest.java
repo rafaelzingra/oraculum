@@ -1,9 +1,12 @@
 package com.oraculum.backend.productphoto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -16,13 +19,13 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /** Feature 041, T005: opções, escolha e remoção, com validação de URL, 401, 404 e 502. */
 class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
-    private static final String IMAGE = "https://images.pexels.com/photos/5/p.jpeg?w=130";
-    private static final String PHOTOGRAPHER = "https://www.pexels.com/@ann";
-    private static final String PAGE = "https://www.pexels.com/photo/5/";
+    private static final String IMAGE = "https://cdn.pixabay.com/photo/5/p_150.jpg";
+    private static final String PHOTOGRAPHER = "https://pixabay.com/users/ann-1/";
+    private static final String PAGE = "https://pixabay.com/photos/5/";
 
-    private static String body(String url, String photographer, String photographerUrl, String pexelsUrl) {
+    private static String body(String url, String photographer, String photographerUrl, String sourceUrl) {
         return "{\"url\":\"" + url + "\",\"photographer\":\"" + photographer + "\",\"photographerUrl\":\""
-                + photographerUrl + "\",\"pexelsUrl\":\"" + pexelsUrl + "\"}";
+                + photographerUrl + "\",\"sourceUrl\":\"" + sourceUrl + "\"}";
     }
 
     private ResultActions choose(UUID who, UUID product, String content) throws Exception {
@@ -38,11 +41,11 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
         mockMvc.perform(as(user, get("/families/me/products/" + rice + "/photo-options")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(8))
-                .andExpect(jsonPath("$[0].pexelsId").value("1"))
-                .andExpect(jsonPath("$[0].url").value("https://images.pexels.com/photos/1/p.jpeg?w=130"))
+                .andExpect(jsonPath("$[0].sourceId").value("1"))
+                .andExpect(jsonPath("$[0].url").value("https://cdn.pixabay.com/photo/1/p_150.jpg"))
                 .andExpect(jsonPath("$[0].photographer").value("Photographer 1"))
-                .andExpect(jsonPath("$[0].photographerUrl").value("https://www.pexels.com/@photographer-1"))
-                .andExpect(jsonPath("$[0].pexelsUrl").value("https://www.pexels.com/photo/1/"));
+                .andExpect(jsonPath("$[0].photographerUrl").value("https://pixabay.com/users/photographer-1/"))
+                .andExpect(jsonPath("$[0].sourceUrl").value("https://pixabay.com/photos/1/"));
 
         assertEquals(List.of("Rice"), fake.queries);
         assertEquals(1, attempts());
@@ -50,7 +53,7 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void optionsAnswer502WhenPexelsFailsAndStillCountTheAttempt() throws Exception {
+    void optionsAnswer502WhenPixabayFailsAndStillCountTheAttempt() throws Exception {
         UUID rice = product(user, "Rice");
         fake.handler = query -> {
             throw new PhotoSearchClient.Unavailable("down");
@@ -68,7 +71,7 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
         UUID rice = product(user, "Rice");
 
         choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, PAGE)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.photoUrl").value(IMAGE))
+                .andExpect(jsonPath("$.photoUrl").value(org.hamcrest.Matchers.startsWith(localPrefix(rice))))
                 .andExpect(jsonPath("$.photographer").value("Ann"))
                 .andExpect(jsonPath("$.photographerUrl").value(PHOTOGRAPHER));
         mockMvc.perform(as(user, put("/families/me/products/" + rice)).contentType(MediaType.APPLICATION_JSON)
@@ -78,33 +81,65 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
         assertEquals("FOUND", photoStatus(rice));
         assertEquals(true, jdbc.queryForObject("SELECT chosen_by_user FROM product_photo WHERE product_id = ?",
                 Boolean.class, rice));
-        assertEquals(IMAGE, jdbc.queryForObject("SELECT photo_url FROM product_photo WHERE product_id = ?",
-                String.class, rice));
+        assertTrue(photoUrl(rice).startsWith(localPrefix(rice)));
+        assertEquals(List.of(IMAGE), fake.downloads);
     }
 
     @Test
-    void choiceRejectsEveryUrlThatIsNotAnExactPexelsHttpsUrl() throws Exception {
+    void storedImageIsServedOnlyToTheFamilyWithPrivateCache() throws Exception {
         UUID rice = product(user, "Rice");
-        List<String> badImages = List.of("http://images.pexels.com/p.jpeg", "https://evil.example/p.jpeg",
-                "https://images.pexels.com@evil.example/", "https://user:pw@images.pexels.com/p.jpeg",
-                "https://images.pexels.com:8443/p.jpeg", "https://images.pexels.com.evil.example/p.jpeg",
-                "https://www.pexels.com/p.jpeg", "not a url", "javascript:alert(1)", "//images.pexels.com/p.jpeg",
-                "https://images.pexels.com/" + "a".repeat(600));
+        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, PAGE)).andExpect(status().isOk());
+        String url = photoUrl(rice);
+
+        mockMvc.perform(as(user, get(url))).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("private")))
+                .andExpect(content().bytes(FakePhotoSearchClient.IMAGE_BYTES));
+        mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mockMvc.perform(as(otherUser, get(url))).andExpect(status().isNotFound());
+        mockMvc.perform(as(user, get(url + "&x=1"))).andExpect(status().isBadRequest());
+
+        mockMvc.perform(as(user, delete("/families/me/products/" + rice + "/photo"))).andExpect(status().isNoContent());
+        mockMvc.perform(as(user, get(url))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void choosingAnswers502WhenTheDownloadFailsAndKeepsThePreviousState() throws Exception {
+        UUID rice = product(user, "Rice");
+        fake.downloader = url -> {
+            throw new PhotoSearchClient.Unavailable("down");
+        };
+
+        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, PAGE)).andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("PHOTOS_UNAVAILABLE"));
+
+        assertEquals("PENDING", photoStatus(rice));
+    }
+
+    @Test
+    void choiceRejectsEveryUrlThatIsNotAnExactPixabayHttpsUrl() throws Exception {
+        UUID rice = product(user, "Rice");
+        List<String> badImages = List.of("http://cdn.pixabay.com/p.jpeg", "https://evil.example/p.jpeg",
+                "https://cdn.pixabay.com@evil.example/", "https://user:pw@cdn.pixabay.com/p.jpeg",
+                "https://cdn.pixabay.com:8443/p.jpeg", "https://cdn.pixabay.com.evil.example/p.jpeg",
+                "https://pixabay.com/p.jpeg", "not a url", "javascript:alert(1)", "//cdn.pixabay.com/p.jpeg",
+                "https://cdn.pixabay.com/" + "a".repeat(600));
         for (String bad : badImages) {
             choose(user, rice, body(bad, "Ann", PHOTOGRAPHER, PAGE)).andExpect(status().isBadRequest());
         }
-        choose(user, rice, body(IMAGE, "Ann", "https://images.pexels.com/@ann", PAGE)).andExpect(status().isBadRequest());
-        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "http://www.pexels.com/photo/5/"))
+        choose(user, rice, body(IMAGE, "Ann", "https://cdn.pixabay.com/@ann", PAGE)).andExpect(status().isBadRequest());
+        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "http://pixabay.com/photo/5/"))
                 .andExpect(status().isBadRequest());
-        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "https://www.pexels.com@evil.example/"))
+        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "https://pixabay.com@evil.example/"))
                 .andExpect(status().isBadRequest());
         choose(user, rice, body(IMAGE, " ", PHOTOGRAPHER, PAGE)).andExpect(status().isBadRequest());
         choose(user, rice, "{\"url\":\"" + IMAGE + "\"}").andExpect(status().isBadRequest());
-        choose(user, rice, "{\"url\":1,\"photographer\":\"a\",\"photographerUrl\":\"b\",\"pexelsUrl\":\"c\"}")
+        choose(user, rice, "{\"url\":1,\"photographer\":\"a\",\"photographerUrl\":\"b\",\"sourceUrl\":\"c\"}")
                 .andExpect(status().isBadRequest());
         choose(user, rice, "").andExpect(status().isBadRequest());
 
         assertEquals("PENDING", photoStatus(rice));
+        assertEquals(0, fake.downloads.size());
     }
 
     @Test

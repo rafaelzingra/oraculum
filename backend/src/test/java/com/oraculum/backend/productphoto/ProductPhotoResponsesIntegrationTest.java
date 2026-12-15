@@ -13,11 +13,11 @@ import org.springframework.http.MediaType;
 
 /** Feature 041, T004: photoUrl e photoPending nas respostas que trazem produto, sem vazar entre famílias. */
 class ProductPhotoResponsesIntegrationTest extends ProductPhotoIntegrationSupport {
-    private static final String URL = "https://images.pexels.com/photos/7/p.jpeg?w=130";
+    private static final String URL = "https://cdn.pixabay.com/photo/7/p_150.jpg";
 
     private void found(UUID family, UUID product) {
         jdbc.update("UPDATE product_photo SET status = 'FOUND', photo_url = ?, photographer = 'Ann',"
-                + " photographer_url = 'https://www.pexels.com/@ann', pexels_url = 'https://www.pexels.com/photo/7/'"
+                + " photographer_url = 'https://pixabay.com/users/ann-1/', source_url = 'https://pixabay.com/photos/7/'"
                 + " WHERE family_id = ? AND product_id = ?", URL, family, product);
     }
 
@@ -39,7 +39,7 @@ class ProductPhotoResponsesIntegrationTest extends ProductPhotoIntegrationSuppor
                 .andExpect(jsonPath("$[?(@.id=='" + withPhoto + "')].photoUrl").value(URL))
                 .andExpect(jsonPath("$[?(@.id=='" + withPhoto + "')].photoPending").value(false))
                 .andExpect(jsonPath("$[?(@.id=='" + withPhoto + "')].photographer").value("Ann"))
-                .andExpect(jsonPath("$[?(@.id=='" + withPhoto + "')].photographerUrl").value("https://www.pexels.com/@ann"))
+                .andExpect(jsonPath("$[?(@.id=='" + withPhoto + "')].photographerUrl").value("https://pixabay.com/users/ann-1/"))
                 .andExpect(jsonPath("$[?(@.id=='" + noRow + "')].photoUrl").value((Object) null))
                 .andExpect(jsonPath("$[?(@.id=='" + noRow + "')].photoPending").value(false));
         mockMvc.perform(as(otherUser, get("/families/me/products"))).andExpect(status().isOk())

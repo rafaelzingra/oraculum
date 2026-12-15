@@ -6,6 +6,8 @@
 
 **Base da análise**: Product Vision (Feature 041, Guardrails), `ProductService`/`ProductRepository`, `application.properties` e `compose.yaml` (chave da 037), ADR-002 e `CategorySelect.tsx`.
 
+> **Provedor trocado para o Pixabay (2026-12-15).** O Pexels parou de emitir chaves. Onde este Grill (decisões D1, D2, D4, Q3, Q5, Q7 e K3) diz Pexels, vale o Pixabay; o teto passou a 90 buscas por minuto, com cache de 24 h por termo, e a miniatura escolhida é baixada e guardada (V12). O contrato atual está no [Solutions](solutions.md) e na seção "Mudança de provedor" da [Spec](spec.md).
+
 ## Perguntas obrigatórias
 
 - **Dependências reais**: 019 (catálogo e categorias) e 037 (normalização, padrão de chave externa) concluídas. Implementável agora; não depende da 042.

@@ -8,6 +8,18 @@
 
 **Input**: Feature 041 do Product Vision: foto ilustrativa por produto, buscada pelo nome no Pexels, com ícone da categoria quando não há foto.
 
+
+## Mudança de provedor: Pexels para Pixabay (2026-12-15)
+
+O Pexels parou de emitir chaves novas e o Rafael aprovou trocar para a API do Pixabay (Product Vision, Feature 041). O que muda nesta spec, por cima do texto abaixo, que fica como registro:
+
+- **Fonte**: Pixabay (`lang=pt`, `image_type=photo`, `safesearch=true`), chave em `PIXABAY_API_KEY` (FR-009). Onde o texto diz Pexels, vale Pixabay.
+- **FR-003**: teto de 90 buscas por minuto (o Pixabay permite 100), no lugar de 150 por hora.
+- **Cache de 24 h** (termos do Pixabay): o resultado da busca por termo fica guardado 24 h e vale para todas as famílias; busca em cache não conta no teto.
+- **FR-007**: o Pixabay proíbe hotlink permanente. A miniatura escolhida (`previewURL`, até 150 px) é baixada e guardada no banco, e `photoUrl` passa a ser a rota do backend `GET /families/me/products/{id}/photo/image?v=...`. Só as opções do diálogo "Photo" vêm direto do Pixabay.
+- **Crédito**: "Photos: Pixabay" com link, também no diálogo enquanto ele mostra opções.
+- **Contrato**: `pexelsId` e `pexelsUrl` viraram `sourceId` e `sourceUrl`. A migration V12 volta para pendente as fotos e os "sem foto" do Pexels (a remoção pela pessoa continua valendo).
+
 ## Contexto e Limites
 
 As telas de produtos são só texto. Cada produto passa a ter uma miniatura: foto genérica do nome (Pexels) ou, sem foto, o ícone da categoria (lista da 019). Fora de escopo, como no Product Vision: URL de imagem pedida a modelo de IA, busca por código de barras, foto enviada pela pessoa, cópia das imagens, outros bancos, dados nutricionais, grade (042), serviços pagos.

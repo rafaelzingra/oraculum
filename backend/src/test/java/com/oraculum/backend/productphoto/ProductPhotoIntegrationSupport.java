@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Base dos testes de integração da Feature 041: duas famílias, Pexels simulado e relógio controlável. */
+/** Base dos testes de integração da Feature 041: duas famílias, Pixabay simulado e relógio controlável. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(FakePhotoSearchClient.Config.class)
@@ -81,6 +81,7 @@ abstract class ProductPhotoIntegrationSupport {
         jdbc.update("INSERT INTO user_family (user_id, family_id) VALUES (?, ?), (?, ?)", user, family, otherUser,
                 otherFamily);
         jdbc.update("DELETE FROM photo_search_attempt");
+        jdbc.update("DELETE FROM photo_search_cache");
         fake.reset();
         clock = new MutableClock();
     }
@@ -97,10 +98,11 @@ abstract class ProductPhotoIntegrationSupport {
         jdbc.update("DELETE FROM family WHERE id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM app_user WHERE id IN (?, ?)", user, otherUser);
         jdbc.update("DELETE FROM photo_search_attempt");
+        jdbc.update("DELETE FROM photo_search_cache");
     }
 
-    ProductPhotoService service(int hourlyLimit) {
-        return new ProductPhotoService(families, repository, fake, hourlyLimit, clock);
+    ProductPhotoService service(int perMinuteLimit) {
+        return new ProductPhotoService(families, repository, fake, perMinuteLimit, clock);
     }
 
     MockHttpServletRequestBuilder as(UUID who, MockHttpServletRequestBuilder request) {
@@ -118,6 +120,15 @@ abstract class ProductPhotoIntegrationSupport {
 
     String photoStatus(UUID product) {
         return jdbc.queryForObject("SELECT status FROM product_photo WHERE product_id = ?", String.class, product);
+    }
+
+    String photoUrl(UUID product) {
+        return jdbc.queryForObject("SELECT photo_url FROM product_photo WHERE product_id = ?", String.class, product);
+    }
+
+    /** A foto é servida pelo backend (Pixabay proíbe hotlink permanente). */
+    static String localPrefix(UUID product) {
+        return "/families/me/products/" + product + "/photo/image?v=";
     }
 
     int attempts() {
