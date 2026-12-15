@@ -22,9 +22,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Feature 041, T002 e T003: criação sem rede, lote com reserva, cota por minuto, cache de 24 h e estados finais. */
 class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
+    @Autowired
+    private ProductPhotoService service;
+
+    @Test
+    void perMinuteLimitComesFromTheConfiguredProperty() {
+        assertEquals(90, ReflectionTestUtils.getField(service, "perMinuteLimit"));
+    }
+
     @Test
     void creatingProductsCreatesPendingRowAndNeverCallsPixabay() throws Exception {
         UUID product = product(user, "Rice");

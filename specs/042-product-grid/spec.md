@@ -57,7 +57,7 @@ Como usuário, quero ver mais produtos por tela, com a imagem em destaque, para 
 
 - **Referência**: sem mock; o PR traz print de celular (360 px) da grade do catálogo e da despensa, seguindo `docs/ui-guidelines.md`; textos em inglês.
 - **Cartão**: botão quadrado (alvo inteiro, mínimo 44 px), imagem ocupando a parte de cima, nome embaixo; na despensa, selo de status abaixo do nome. `aria-label` com nome (e status na despensa), `aria-haspopup="dialog"`.
-- **Painel**: `role="dialog"`, abre abaixo da grade no fluxo da página (sem sobreposição), botões de 44 px, crédito "Photos: Pexels" mantido no rodapé da tela.
+- **Painel**: `role="dialog"`, abre abaixo da grade no fluxo da página (sem sobreposição), botões de 44 px, crédito da 041 ("Photos: Pixabay" desde a troca de provedor) mantido no rodapé da tela.
 - **Estados**: carregando, vazio, sem resultados, cartão com foto, cartão com ícone, painel aberto, erro no painel.
 - **Celular** (021): duas colunas a 360 px, sem rolagem horizontal.
 
@@ -87,4 +87,4 @@ Nenhuma nova: usa `Product` e `PantryItem` existentes.
 ## Assumptions
 
 - As Features 038, 039, 040 e 041 estão em `develop`.
-- O Pexels `small` (~130 px) basta para o cartão de ~140 a 160 px (Grill Q4); a validação visual com fotos reais acompanha o aceite da 041.
+- A miniatura da 041 (no Pixabay, `previewURL` de até 150 px, guardada pelo backend; antes, o Pexels `small` de ~130 px) basta para o cartão de ~140 a 160 px (Grill Q4); a validação visual com fotos reais acompanha o aceite da 041.

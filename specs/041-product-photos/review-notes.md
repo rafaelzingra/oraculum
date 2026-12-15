@@ -97,3 +97,18 @@ Resíduo da rodada 4 aplicado: a versão sobe também no `finally` de remover, d
 Status: PASS · etapa: implementacao · commit: 7265a54
 
 Rodada 5. O incremento de `version` no `finally` de remover, desfazer e ajustar fecha a janela da recarga de fotos enviada durante a ação, inclusive nos retornos antecipados. O undo mantém a própria escrita da lista e as fotos seguem aplicadas no próximo lote. Sem achados.
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: b1724c9
+
+PR #149, troca do Pexels pelo Pixabay, depois do merge da develop (042; merge limpo). Segurança e dados em ordem: download sem redirecionamento, tipo e 300 KB checados no stream, rota da imagem autenticada com 401 e 404 para outra família, cache privado com `?v=` novo a cada foto, cache de 24 h só com dados públicos, cota sob `pg_advisory_xact_lock`, V12 idempotente. Achados:
+
+1. Alta: `ProductPhotoService` lê `app.photos.hourly-limit:150`, mas a propriedade agora é `app.photos.per-minute-limit=90`; o limite efetivo seria 150 por minuto, acima dos 100 do Pixabay. Nenhum teste cobre a leitura da propriedade.
+2. Alta, processo: só a Spec ganhou a seção da troca; Solutions (contrato), Plan, Tasks e Grill seguem no Pexels, e a Spec da 042 cita "Photos: Pexels" e o `small` de ~130 px.
+3. Média, processo: sem entrada deste PR no review-notes.
+4. Baixa, sem ação obrigatória: `download` não valida o host por conta própria (hoje os chamadores validam); o timeout de 5 s é por leitura, não total.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta: 1 a 3 aceitos. (1) `@Value("${app.photos.per-minute-limit:90}")` e teste de integração que confere o valor lido. (2) Solutions reescrito para o Pixabay (dados com V12, cliente, cache de 24 h, cota por minuto, rota da imagem no contrato e na segurança, validação nova); Plan, Tasks e Grill com nota de troca de provedor apontando para o Solutions; Spec da 042 atualizada. (3) Esta entrada. Achado 4 sem mudança: os dois chamadores de `download` validam a URL com `PhotoUrls.image`, e o CDN do Pixabay não é um risco de resposta lenta proposital.

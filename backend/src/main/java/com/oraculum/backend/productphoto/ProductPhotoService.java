@@ -63,7 +63,7 @@ public class ProductPhotoService {
 
     @Autowired
     public ProductPhotoService(FamilyRepository families, ProductPhotoRepository photos, PhotoSearchClient client,
-                               @Value("${app.photos.hourly-limit:150}") int perMinuteLimit) {
+                               @Value("${app.photos.per-minute-limit:90}") int perMinuteLimit) {
         this(families, photos, client, perMinuteLimit, Clock.systemUTC());
     }
 
