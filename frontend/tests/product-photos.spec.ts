@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openPantry, openShopping } from './helpers'
+import { openPantry, openProductCard, openShopping } from './helpers'
 
 // Feature 041: miniaturas, crédito do Pixabay, laço de sincronização e diálogo "Photo", com mocks e celular.
 
@@ -74,7 +74,7 @@ test.describe('thumbnails and credit', () => {
     await expect(page.getByText('Photos:')).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
     await openPantry(page)
-    await expect(page.locator('.pantry-card .product-thumb--icon')).toHaveText('🧀')
+    await expect(page.locator('.product-grid .product-thumb--icon')).toHaveText('🧀')
     await expect(page.getByText('Photos:')).toHaveCount(0)
     expect(await noHorizontalScroll(page)).toBe(true)
   })
@@ -166,12 +166,12 @@ test('a photo refresh sent before a removal does not bring the product back (040
   await page.goto('/')
   await openPantry(page)
   await refresh
-  await page.getByRole('button', { name: 'More actions for Rice' }).click()
+  await openProductCard(page, /^Rice, /)
   await page.getByRole('button', { name: 'Remove Rice from pantry' }).click()
   await expect(page.getByText('Removed Rice')).toBeVisible()
   const answered = page.waitForResponse((response) => response.url().endsWith('/families/me/pantry'))
   release()
   await answered
-  await expect(page.locator('.pantry-card').filter({ hasText: 'Beans' })).toBeVisible()
-  await expect(page.locator('.pantry-card').filter({ hasText: 'Rice' })).toHaveCount(0)
+  await expect(page.locator('.product-grid > li').filter({ hasText: 'Beans' })).toBeVisible()
+  await expect(page.locator('.product-grid > li').filter({ hasText: 'Rice' })).toHaveCount(0)
 })

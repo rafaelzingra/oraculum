@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { categoryEmoji } from '../types/product'
 
-type ProductThumbProps = { category: string; photoUrl?: string | null }
+type ProductThumbProps = { category: string; photoUrl?: string | null; size?: 'small' | 'large' }
 
-/** Miniatura de 40 px: a foto do produto ou, sem foto ou se ela falhar ao carregar, o ícone da categoria. */
-export function ProductThumb({ category, photoUrl }: ProductThumbProps) {
+/** Miniatura (40 px, ou a largura do cartão em `large`): a foto do produto ou, sem foto ou se ela falhar ao carregar, o ícone da categoria. */
+export function ProductThumb({ category, photoUrl, size = 'small' }: ProductThumbProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const large = size === 'large'
+  const sizeClass = large ? ' product-thumb--large' : ''
   if (photoUrl && failedUrl !== photoUrl) {
-    return <img className="product-thumb" src={photoUrl} alt="" width={40} height={40} loading="lazy"
+    return <img className={`product-thumb${sizeClass}`} src={photoUrl} alt="" width={large ? undefined : 40} height={large ? undefined : 40} loading="lazy"
       referrerPolicy="no-referrer" onError={() => setFailedUrl(photoUrl)} />
   }
-  return <span className="product-thumb product-thumb--icon" aria-hidden="true">{categoryEmoji(category)}</span>
+  return <span className={`product-thumb product-thumb--icon${sizeClass}`} aria-hidden="true">{categoryEmoji(category)}</span>
 }
 
 /** Crédito exigido pelo Pixabay; aparece quando alguma foto ou resultado de busca está na tela. */

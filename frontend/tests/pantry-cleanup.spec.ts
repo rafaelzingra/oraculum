@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openPantry } from './helpers'
+import { openPantry, openProductCard } from './helpers'
 
 type Item = {
   productId: string; name: string; category: string; unit: string
@@ -57,20 +57,23 @@ const card = (page: Page, name: string) => page.getByRole('listitem').filter({ h
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
+const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
+
 async function removeProduct(page: Page, name: string) {
-  await page.getByRole('button', { name: `More actions for ${name}` }).click()
+  await openProductCard(page, new RegExp(`^${name}, `))
   await page.getByRole('button', { name: `Remove ${name} from pantry` }).click()
 }
 
 test.describe('pantry cleanup', () => {
-  test('menu opens, closes with Escape and removing shows the notice with counters updated', async ({ page }) => {
+  test('panel opens, closes with Escape and removing shows the notice with counters updated', async ({ page }) => {
     const state = await setup(page)
-    const more = page.getByRole('button', { name: 'More actions for Coffee' })
-    await expect(more).toHaveAttribute('aria-expanded', 'false')
-    await more.click()
-    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    const coffeeCard = page.getByRole('button', { name: /^Coffee, / })
+    await expect(coffeeCard).toHaveAttribute('aria-expanded', 'false')
+    await coffeeCard.click()
+    await expect(coffeeCard).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Escape')
-    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    await expect(coffeeCard).toHaveAttribute('aria-expanded', 'false')
+    await expect(coffeeCard).toBeFocused()
 
     await removeProduct(page, 'Coffee')
     await expect(page.getByRole('status').filter({ hasText: 'Removed Coffee' })).toBeVisible()
@@ -95,7 +98,8 @@ test.describe('pantry cleanup', () => {
   test('failed removal keeps the product and shows the message', async ({ page }) => {
     await setup(page, { put: (r) => r.fulfill({ status: 500, json: {} }) })
     await removeProduct(page, 'Rice')
-    await expect(card(page, 'Rice')).toContainText('Could not remove the product. Try again.')
+    await expect(panel(page)).toContainText('Could not remove the product. Try again.')
+    await expect(card(page, 'Rice')).toHaveCount(1)
     await expect(page.getByText('Removed Rice')).toHaveCount(0)
     await expect(page.getByText('Showing 3 of 3 products')).toBeVisible()
   })
@@ -103,7 +107,7 @@ test.describe('pantry cleanup', () => {
   test('removal of an already gone product shows the not-found message', async ({ page }) => {
     await setup(page, { put: (r) => r.fulfill({ status: 404, json: {} }) })
     await removeProduct(page, 'Rice')
-    await expect(card(page, 'Rice')).toContainText('This product is no longer in the pantry.')
+    await expect(panel(page)).toContainText('This product is no longer in the pantry.')
   })
 
   test('failed undo keeps the notice and shows the message', async ({ page }) => {
@@ -137,8 +141,8 @@ test.describe('pantry cleanup', () => {
 
   test('touch targets are at least 44px and there is no horizontal scroll', async ({ page }) => {
     await setup(page)
-    await page.getByRole('button', { name: 'More actions for Rice' }).click()
-    for (const name of ['More actions for Rice', 'Remove Rice from pantry']) {
+    await openProductCard(page, /^Rice, /)
+    for (const name of ['Remove Rice from pantry', 'Ran out of Rice', 'Still have Rice', 'Close']) {
       const box = await page.getByRole('button', { name }).boundingBox()
       expect(box!.height).toBeGreaterThanOrEqual(44)
       expect(box!.width).toBeGreaterThanOrEqual(44)
@@ -164,13 +168,14 @@ test.describe('pantry cleanup with pages (039)', () => {
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
   })
 
-  test('changing page closes an open More menu', async ({ page }) => {
+  test('changing page closes an open panel', async ({ page }) => {
     await setup(page, { items: many })
-    const more = page.getByRole('button', { name: 'More actions for Product 01' })
-    await more.click()
-    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    const first = page.getByRole('button', { name: /^Product 01, / })
+    await first.click()
+    await expect(first).toHaveAttribute('aria-expanded', 'true')
     await page.getByRole('button', { name: 'Next page' }).click()
     await page.getByRole('button', { name: 'Previous page' }).click()
-    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    await expect(first).toHaveAttribute('aria-expanded', 'false')
+    await expect(panel(page)).toHaveCount(0)
   })
 })

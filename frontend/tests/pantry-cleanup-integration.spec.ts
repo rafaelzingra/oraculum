@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openPantry } from './helpers'
+import { openPantry, openProductCard } from './helpers'
 
 function daysAgo(days: number) {
   const date = new Date()
@@ -30,7 +30,7 @@ test('removes a product from the pantry and suggestions, then undoes it', async 
   await openPantry(page)
   const card = page.getByRole('listitem').filter({ hasText: 'Rice' })
   await expect(card).toBeVisible()
-  await page.getByRole('button', { name: 'More actions for Rice' }).click()
+  await openProductCard(page, /^Rice, /)
   await page.getByRole('button', { name: 'Remove Rice from pantry' }).click()
   await expect(page.getByText('Removed Rice')).toBeVisible()
   await expect(card).toHaveCount(0)
@@ -44,7 +44,7 @@ test('removes a product from the pantry and suggestions, then undoes it', async 
   await page.reload()
   await openPantry(page)
   await expect(card).toBeVisible()
-  await page.getByRole('button', { name: 'More actions for Rice' }).click()
+  await openProductCard(page, /^Rice, /)
   await page.getByRole('button', { name: 'Remove Rice from pantry' }).click()
   // Espera a remoção gravar: recarregar antes cancela o PUT em voo.
   await expect(page.getByText('Removed Rice')).toBeVisible()

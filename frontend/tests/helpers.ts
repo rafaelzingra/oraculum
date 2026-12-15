@@ -25,13 +25,25 @@ export async function openShopping(page: Page, tile?: ShoppingTile) {
   if (tile) await goToShoppingTile(page, tile)
 }
 
-/** Volta ao menu de Shopping e abre a seção pelo quadradinho. */
+/**
+ * Volta ao menu de Shopping e abre a seção pelo quadradinho. Logo depois de abrir uma seção o menu ainda aparece por
+ * um instante; por isso a sequência se repete até o quadradinho ser clicado, em vez de decidir uma vez só.
+ */
 export async function goToShoppingTile(page: Page, tile: ShoppingTile) {
   const menu = page.getByRole('navigation', { name: 'Shopping sections' })
   const back = page.getByRole('link', { name: 'Back to Shopping' })
-  await expect(menu.or(back)).toBeVisible()
-  if (await back.isVisible()) await back.click()
-  await menu.getByRole('link', { name: tile }).click()
+  await expect(async () => {
+    await expect(menu.or(back)).toBeVisible({ timeout: 1000 })
+    if (await back.isVisible()) await back.click({ timeout: 1000 })
+    await menu.getByRole('link', { name: tile }).click({ timeout: 1000 })
+  }).toPass()
+}
+
+/** Abre o painel de ações de um cartão da grade (Feature 042); se já estiver aberto, não faz nada. */
+export async function openProductCard(page: Page, label: string | RegExp) {
+  const card = page.getByRole('button', { name: label, exact: typeof label === 'string' })
+  if (await card.getAttribute('aria-expanded') !== 'true') await card.click()
+  await expect(page.getByRole('dialog', { name: /^Actions for / })).toBeVisible()
 }
 
 export async function openPantry(page: Page) {

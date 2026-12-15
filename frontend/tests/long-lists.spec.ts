@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { setupCalendar } from './calendar-support'
-import { goToShoppingTile, openMarkets, openPantry, openShopping, withSummary } from './helpers'
+import { goToShoppingTile, openMarkets, openPantry, openShopping, withSummary, openProductCard } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
 
@@ -201,6 +201,7 @@ test.describe('US2 — catalog and pantry', () => {
     await page.getByRole('button', { name: 'Next page' }).click()
     await expect(page.getByText('Page 3 of 3')).toBeVisible()
     await expect(page.locator('#products').getByRole('listitem')).toHaveCount(1)
+    await openProductCard(page, 'Produto 41, Other, unidade')
     await page.getByRole('button', { name: 'Delete Produto 41, Other, unidade' }).click()
     await page.getByRole('button', { name: 'Confirm delete Produto 41, Other, unidade' }).click()
     await expect(page.getByText('Product deleted.')).toBeVisible()

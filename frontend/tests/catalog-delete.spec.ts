@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openShopping, openProductCard } from './helpers'
 
 const milk = { id: '00000000-0000-4000-8000-000000000051', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
 const rice = { id: '00000000-0000-4000-8000-000000000052', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' }
@@ -49,8 +49,9 @@ test.describe('US4 — delete products and stores', () => {
   test('"Keep" does nothing and confirming deletes the product everywhere on the screen', async ({ page }) => {
     const state = await setup(page)
     await openShopping(page, 'Products')
+    await openProductCard(page, 'Milk, Dairy, Eggs & Deli, litro')
     await page.getByRole('button', { name: `Delete Milk, Dairy, Eggs & Deli, litro` }).click()
-    await expect(productItem(page, 'Milk')).toContainText('Delete Milk?')
+    await expect(page.getByRole('dialog', { name: 'Actions for Milk' })).toContainText('Delete Milk?')
     await page.getByRole('button', { name: `Keep Milk, Dairy, Eggs & Deli, litro` }).click()
     await expect(page.getByRole('button', { name: `Delete Milk, Dairy, Eggs & Deli, litro` })).toBeVisible()
     expect(state.productDeletes).toBe(0)
