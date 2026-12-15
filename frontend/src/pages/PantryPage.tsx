@@ -41,7 +41,7 @@ export function PantryPage() {
   const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
   const pending = useRef(false)
-  // Sobe a cada remover, desfazer ou ajustar: uma recarga de fotos enviada antes não sobrescreve a lista (041 com 040).
+  // Sobe ao começar e ao terminar cada remover, desfazer ou ajustar: uma recarga de fotos enviada antes ou durante não sobrescreve a lista (041 com 040).
   const version = useRef(0)
   const initial = useRef<ReturnType<typeof listPantry> | null>(null)
 
@@ -91,6 +91,7 @@ export function PantryPage() {
       }
     } finally {
       pending.current = false
+      version.current += 1
       if (active.current) setAdjusting(null)
     }
   }
@@ -115,6 +116,7 @@ export function PantryPage() {
       else setRemovalError({ id: null, text: list.message })
     } finally {
       pending.current = false
+      version.current += 1
       if (active.current) setAdjusting(null)
     }
   }
@@ -138,6 +140,7 @@ export function PantryPage() {
       }
     } finally {
       pending.current = false
+      version.current += 1
       if (active.current) setAdjusting(null)
     }
   }

@@ -81,3 +81,13 @@ Rodada 3, depois do merge da develop (040, 039, 029 e 043; conflitos em `PantryR
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 3: achado 1 aceito. Contador de versão em `PantryPage` (sobe a cada remover, desfazer ou ajustar); a recarga de fotos descarta a resposta se a versão mudou desde o envio. Teste novo em `product-photos.spec.ts` que segura a recarga, remove e solta a resposta antiga: falhava sem a correção e passa com ela. Achado 2 sem mudança. Suíte completa local verde (backend 357, Playwright 275).
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: d33694a
+
+Rodada 4. O contador de versão fecha o achado 1 da rodada 3 para recargas enviadas antes da ação; o `listPantry` do `undo` não passa por `refreshPhotos`. O teste novo retém a recarga, remove e solta a resposta velha. Resíduo baixo, sem ação obrigatória: recarga enviada durante a ação e respondida depois do `finally` passa pelas guardas; incrementar também no `finally` fecharia.
+
+## 2026-12-14 · Dev (Claude, sessão do Rafael)
+
+Resíduo da rodada 4 aplicado: a versão sobe também no `finally` de remover, desfazer e ajustar. Testes da despensa e das fotos verdes (21).
