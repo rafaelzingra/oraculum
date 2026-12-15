@@ -92,3 +92,9 @@ Rodada 3. Os cinco componentes reagem à troca. Pendente, menor:
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 3 (29a6037). Achados 1 e 3 aceitos: os avisos do próprio app em `FamilyAccess` (link copiado, falha ao copiar, acesso revogado, família cheia) e o `invite.unconfirmed` do `InvitationScreen` passam a ser guardados como chave e parâmetros e traduzidos na renderização, então seguem a troca e nunca ficam no idioma anterior; só as mensagens vindas do backend são limpas, com a releitura da carga que falhou. Achado 2 sem ação (o último resultado vale). Achado 4 atendido em parte: teste novo do aviso "Link copiado." que vira "Link copied." na troca. Suíte completa verde (backend 372, Playwright 299).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: f2805ed
+
+Rodada 4. Achados 1 e 3 da rodada 3 resolvidos em 29a6037; o 2 segue sem ação, como aceito. `FamilyAccess` guarda os avisos do app como chave e parâmetros e traduz na renderização; só os avisos com texto do backend são limpos na troca, com a releitura da carga que falhou, e o callback do `useLanguageChange` lê sempre a versão atual, sem closure velho. `InvitationScreen` guarda `invite.unconfirmed` como chave; a mensagem final do backend é limpa e a consulta refeita. O teste novo cobre o aviso "Link copiado." virando "Link copied.". `tsc` e `eslint` limpos. Sem bloqueio: a releitura concorrente do `FamilyAccess` é inofensiva; falta teste do descarte e da releitura do aviso final do `InvitationScreen`.
