@@ -51,3 +51,17 @@ Resposta à rodada 1 do Revisor (commit b9fa8cc):
 Status: PASS · etapa: implementacao · commit: b9fa8cc
 
 Rodada 2. Os 4 achados da rodada 1 estão resolvidos (o 4 aceito como não-bug: `usePagination` leva o foco ao título e o Solutions registra). Sem achado novo.
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: ad06ecc
+
+Rodada 3, depois do merge da develop (correção do `goToShoppingTile` e docs da 044; merge limpo). Integração correta: o contador `version` da 041 cobre remover, desfazer e ajustar no painel; o painel substitui o menu da 039 e fecha ao mudar filtro, busca ou página; crédito, paginação, busca, estados vazios e o aviso Undo intactos; sem UUID na tela. Achados:
+
+1. Baixa: `ProductCard.tsx` tem `aria-expanded` sem `aria-controls`; o painel não tem `id`.
+2. Baixa: remover (despensa) ou excluir (catálogo) com sucesso fecha o painel sem mover o foco, que cai no `body`; o spec (US, cenário 4) pede o título da lista quando o cartão sai.
+3. Baixa: faltam testes de Undo depois de remover pelo painel, do foco e do `aria-controls`.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3: os três aceitos. `aria-controls` no cartão aberto apontando para o painel (`pantry-actions`, `product-actions`); foco no título da lista depois de remover ou excluir; `product-grid.spec.ts` confere o foco nos dois casos, o `aria-controls` e o Undo pelo painel (os testes novos falhavam sem a correção). Playwright com mocks verde (257; 4 testes que pedem o backend real não rodaram aqui, o CI cobre).

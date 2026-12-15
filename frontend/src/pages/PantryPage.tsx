@@ -88,6 +88,8 @@ export function PantryPage() {
         setItems((current) => current.filter((entry) => entry.productId !== item.productId))
         setOpenId(null)
         setRemoved({ id: item.productId, name: item.name })
+        // O cartão saiu: o foco vai ao título da lista (042, FR-005).
+        window.requestAnimationFrame(() => pagination.headingRef.current?.focus())
       } else {
         setRemovalError({ id: item.productId, text: result.message })
       }
@@ -204,14 +206,14 @@ export function PantryPage() {
                 {pagination.pageItems.map((item) => (
                   <li key={item.productId}>
                     <ProductCard id={`pantry-card-${item.productId}`} name={item.name} category={item.category} photoUrl={item.photoUrl}
-                      label={`${item.name}, ${statusLabel[item.status]}`} expanded={openItem?.productId === item.productId}
+                      label={`${item.name}, ${statusLabel[item.status]}`} expanded={openItem?.productId === item.productId} controls="pantry-actions"
                       badge={<span className={`pantry-status pantry-status--${item.status}`}>{statusLabel[item.status]}</span>}
                       onSelect={() => openItem?.productId === item.productId ? closePanel() : setOpenId({ id: item.productId, key: panelKey })} />
                   </li>
                 ))}
               </ul>
               {openItem && (
-                <ProductActions key={openItem.productId} name={openItem.name} onClose={closePanel}>
+                <ProductActions key={openItem.productId} id="pantry-actions" name={openItem.name} onClose={closePanel}>
                   <span>{categoryLabel(openItem.category)} — {openItem.unit}</span>
                   <span>Last purchase {formatDate(openItem.lastPurchaseDate)}</span>
                   {openItem.adjusted && <span className="receipt-badge">Adjusted manually</span>}

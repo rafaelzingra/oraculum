@@ -119,6 +119,7 @@ test.describe('catalog grid', () => {
     await expect(page.getByText('Product deleted.')).toBeVisible()
     await expect(panel(page)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Item 03, Pantry Staples, unidade', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Products' })).toBeFocused()
   })
 })
 
@@ -161,9 +162,16 @@ test.describe('pantry grid', () => {
     await openPantry(page)
     await openProductCard(page, /^Item 01, /)
     await expect(panel(page)).toContainText('Last purchase 01/12/2026')
+    const card = page.getByRole('button', { name: /^Item 01, / })
+    await expect(card).toHaveAttribute('aria-controls', 'pantry-actions')
+    await expect(panel(page)).toHaveAttribute('id', 'pantry-actions')
     await panel(page).getByRole('button', { name: 'Remove Item 01 from pantry' }).click()
     await expect(page.getByText('Removed Item 01')).toBeVisible()
     await expect(panel(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Pantry' })).toBeFocused()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('button', { name: /^Item 01, / })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Item 01, / })).not.toHaveAttribute('aria-controls')
   })
 
   test('a failed "Ran out" or "Still have" keeps the panel open with the error', async ({ page }) => {

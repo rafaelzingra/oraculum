@@ -116,6 +116,8 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     setConfirming(null)
     if (result.outcome === 'success') {
       setOpenId(null)
+      // O cartão saiu: o foco vai ao título da lista (042, FR-005).
+      window.requestAnimationFrame(() => pagination.headingRef.current?.focus())
       const remaining = products.filter((item) => item.id !== product.id)
       onProductsChange(remaining)
       setItemNotice(null)
@@ -230,13 +232,13 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
               {pagination.pageItems.map((product) => (
                 <li key={product.id}>
                   <ProductCard id={`product-card-${product.id}`} name={product.name} category={product.category}
-                    photoUrl={product.photoUrl} label={productSummary(product)} expanded={openProduct?.id === product.id}
+                    photoUrl={product.photoUrl} label={productSummary(product)} expanded={openProduct?.id === product.id} controls="product-actions"
                     onSelect={() => openProduct?.id === product.id ? closePanel() : openPanel(product)} />
                 </li>
               ))}
             </ul>
             {openProduct && (
-              <ProductActions key={openProduct.id} name={openProduct.name} onClose={closePanel}>
+              <ProductActions key={openProduct.id} id="product-actions" name={openProduct.name} onClose={closePanel}>
                 <span>{categoryLabel(openProduct.category)} — {openProduct.unit}</span>
                 {editing?.id === openProduct.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
