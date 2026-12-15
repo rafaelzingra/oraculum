@@ -82,3 +82,9 @@ Rodada 2, depois do merge da develop (040, conflito só em product-vision; `Pant
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 2: achados 1 e 2 aceitos. O menu guarda a chave (filtro, busca, página) em que foi aberto e fecha quando ela muda, acertado durante o render como no `usePagination`. Dois testes novos em `pantry-cleanup.spec.ts` (remover o item 21 na página 2 volta à página 1 e o Undo o traz de volta; trocar de página fecha o menu). Achado 3 sem mudança. Suíte completa local verde (backend 313, Playwright 256).
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: f81af0a
+
+Rodada 3. O menu "More" guarda a chave filtro|busca|página e é zerado no render só quando ela muda, sem risco de laço; alternar, Escape, remover e desfazer seguem funcionando. Os dois testes novos falhariam sem a correção. Achados 1 e 2 da rodada 2 resolvidos; o 3 não exigia ação. Sem achados novos.
