@@ -4,7 +4,9 @@ import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
-import { PhotoCredit, ProductThumb } from '../components/ProductThumb'
+import { PhotoCredit } from '../components/ProductThumb'
+import { ProductActions } from '../components/ProductActions'
+import { ProductCard } from '../components/ProductCard'
 import { usePhotoSync } from '../components/usePhotoSync'
 import { matchesQuery, usePagination } from '../pagination'
 
@@ -35,8 +37,8 @@ export function PantryPage() {
   const [query, setQuery] = useState('')
   const [adjusting, setAdjusting] = useState<string | null>(null)
   const [adjustError, setAdjustError] = useState<{ id: string; text: string } | null>(null)
-  // O menu pertence à página em que foi aberto: trocar de página, filtro ou busca o fecha (039 com 040).
-  const [openMenu, setOpenMenu] = useState<{ id: string; key: string } | null>(null)
+  // O painel pertence à página em que foi aberto: trocar de página, filtro ou busca o fecha (039 com 040, 042).
+  const [openId, setOpenId] = useState<{ id: string; key: string } | null>(null)
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null)
   const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
@@ -75,7 +77,6 @@ export function PantryPage() {
     if (pending.current) return
     pending.current = true
     version.current += 1
-    setOpenMenu(null)
     setAdjusting(item.productId)
     setAdjustError(null)
     setRemovalError(null)
@@ -85,7 +86,10 @@ export function PantryPage() {
       if (!active.current) return
       if (result.ok) {
         setItems((current) => current.filter((entry) => entry.productId !== item.productId))
+        setOpenId(null)
         setRemoved({ id: item.productId, name: item.name })
+        // O cartão saiu: o foco vai ao título da lista (042, FR-005).
+        window.requestAnimationFrame(() => pagination.headingRef.current?.focus())
       } else {
         setRemovalError({ id: item.productId, text: result.message })
       }
@@ -129,7 +133,6 @@ export function PantryPage() {
     setAdjustError(null)
     setRemovalError(null)
     setRemoved(null)
-    setOpenMenu(null)
     try {
       const result = await adjustPantry(item.productId, action)
       if (!active.current) return
@@ -150,10 +153,16 @@ export function PantryPage() {
   const visible = items.filter((item) => (filter === 'all' || item.status === filter) && matchesQuery(item.name, query))
   const searching = query.trim() !== ''
   const pagination = usePagination<PantryItem, HTMLHeadingElement>(visible, `${filter}|${query}`)
-  const menuKey = `${filter}|${query}|${pagination.page}`
+  const panelKey = `${filter}|${query}|${pagination.page}`
+  const openItem = openId?.key === panelKey ? pagination.pageItems.find((item) => item.productId === openId.id) ?? null : null
   // Mesmo padrão do usePagination: acerta o estado durante o render, sem efeito.
-  if (openMenu && openMenu.key !== menuKey) setOpenMenu(null)
-  const openMenuId = openMenu?.key === menuKey ? openMenu.id : null
+  if (openId && !openItem) setOpenId(null)
+
+  function closePanel() {
+    const id = openId?.id
+    setOpenId(null)
+    if (id) document.getElementById(`pantry-card-${id}`)?.focus()
+  }
 
   return (
     <>
@@ -192,43 +201,35 @@ export function PantryPage() {
           <Field label="Search pantry" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
           <p className="pantry-showing" role="status">Showing {visible.length} of {items.length} products</p>
           {visible.length === 0 ? <EmptyState>{searching ? 'No items match.' : 'No products in this status.'}</EmptyState> : (
-            <ul className="pantry-list">
-              {pagination.pageItems.map((item) => (
-                <li key={item.productId} className="panel pantry-card has-thumb">
-                  <ProductThumb category={item.category} photoUrl={item.photoUrl} />
-                  <div className="pantry-card-head">
-                    <strong>{item.name}</strong>
-                    <span className={`pantry-status pantry-status--${item.status}`}>{statusLabel[item.status]}</span>
-                  </div>
-                  <span>{categoryLabel(item.category)} — {item.unit}</span>
-                  <span>Last purchase {formatDate(item.lastPurchaseDate)}</span>
-                  {item.adjusted && <span className="receipt-badge">Adjusted manually</span>}
-                  {adjustError?.id === item.productId && <Message tone="error">{adjustError.text}</Message>}
-                  {removalError?.id === item.productId && <Message tone="error">{removalError.text}</Message>}
+            <>
+              <ul className="product-grid">
+                {pagination.pageItems.map((item) => (
+                  <li key={item.productId}>
+                    <ProductCard id={`pantry-card-${item.productId}`} name={item.name} category={item.category} photoUrl={item.photoUrl}
+                      label={`${item.name}, ${statusLabel[item.status]}`} expanded={openItem?.productId === item.productId} controls="pantry-actions"
+                      badge={<span className={`pantry-status pantry-status--${item.status}`}>{statusLabel[item.status]}</span>}
+                      onSelect={() => openItem?.productId === item.productId ? closePanel() : setOpenId({ id: item.productId, key: panelKey })} />
+                  </li>
+                ))}
+              </ul>
+              {openItem && (
+                <ProductActions key={openItem.productId} id="pantry-actions" name={openItem.name} onClose={closePanel}>
+                  <span>{categoryLabel(openItem.category)} — {openItem.unit}</span>
+                  <span>Last purchase {formatDate(openItem.lastPurchaseDate)}</span>
+                  {openItem.adjusted && <span className="receipt-badge">Adjusted manually</span>}
+                  {adjustError?.id === openItem.productId && <Message tone="error">{adjustError.text}</Message>}
+                  {removalError?.id === openItem.productId && <Message tone="error">{removalError.text}</Message>}
                   <div className="pantry-actions">
                     <Button type="button" variant="secondary" disabled={adjusting !== null}
-                      aria-label={`Ran out of ${item.name}`} onClick={() => void adjust(item, 'ran_out')}>Ran out</Button>
+                      aria-label={`Ran out of ${openItem.name}`} onClick={() => void adjust(openItem, 'ran_out')}>Ran out</Button>
                     <Button type="button" variant="secondary" disabled={adjusting !== null}
-                      aria-label={`Still have ${item.name}`} onClick={() => void adjust(item, 'still_have')}>Still have</Button>
-                    <Button type="button" variant="secondary" id={`pantry-more-${item.productId}`}
-                      aria-label={`More actions for ${item.name}`} aria-expanded={openMenuId === item.productId}
-                      aria-controls={`pantry-menu-${item.productId}`}
-                      onClick={() => setOpenMenu(openMenuId === item.productId ? null : { id: item.productId, key: menuKey })}
-                      onKeyDown={(event) => { if (event.key === 'Escape') setOpenMenu(null) }}>More</Button>
-                  </div>
-                  <div id={`pantry-menu-${item.productId}`}
-                    className={`pantry-menu${openMenuId === item.productId ? ' pantry-menu--open' : ''}`}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Escape') return
-                      setOpenMenu(null)
-                      document.getElementById(`pantry-more-${item.productId}`)?.focus()
-                    }}>
+                      aria-label={`Still have ${openItem.name}`} onClick={() => void adjust(openItem, 'still_have')}>Still have</Button>
                     <Button type="button" variant="secondary" disabled={adjusting !== null}
-                      aria-label={`Remove ${item.name} from pantry`} onClick={() => void remove(item)}>Remove</Button>
+                      aria-label={`Remove ${openItem.name} from pantry`} onClick={() => void remove(openItem)}>Remove</Button>
                   </div>
-                </li>
-              ))}
-            </ul>
+                </ProductActions>
+              )}
+            </>
           )}
           <Pagination pagination={pagination} showTotal={searching || filter !== 'all'} />
           <PhotoCredit visible={items.some((item) => Boolean(item.photoUrl))} />
