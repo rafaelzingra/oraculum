@@ -91,3 +91,9 @@ Rodada 4. O contador de versão fecha o achado 1 da rodada 3 para recargas envia
 ## 2026-12-14 · Dev (Claude, sessão do Rafael)
 
 Resíduo da rodada 4 aplicado: a versão sobe também no `finally` de remover, desfazer e ajustar. Testes da despensa e das fotos verdes (21).
+
+## 2026-12-14 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 7265a54
+
+Rodada 5. O incremento de `version` no `finally` de remover, desfazer e ajustar fecha a janela da recarga de fotos enviada durante a ação, inclusive nos retornos antecipados. O undo mantém a própria escrita da lista e as fotos seguem aplicadas no próximo lote. Sem achados.
