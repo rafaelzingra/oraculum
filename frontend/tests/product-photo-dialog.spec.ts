@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openShopping, openProductCard } from './helpers'
 
 // Feature 041, US2: diálogo "Photo" do catálogo (trocar, usar o ícone, remover e erro), com mocks e celular.
 
@@ -45,10 +45,12 @@ async function setup(page: Page, optionsStatus = 200) {
   })
   await page.goto('/')
   await openShopping(page, 'Products')
+  await openProductCard(page, /^Rice, /)
   return calls
 }
 
 const photoButton = (page: Page) => page.getByRole('button', { name: /^Photo Rice, / })
+const photoDialog = (page: Page) => page.getByRole('dialog', { name: 'Photo for Rice' })
 
 test.describe('photo dialog', () => {
   test('lists options with 44 px targets and swaps the photo', async ({ page }) => {
@@ -72,7 +74,7 @@ test.describe('photo dialog', () => {
     const calls = await setup(page)
     await photoButton(page).click()
     await page.getByRole('button', { name: 'Remove photo' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(photoDialog(page)).toHaveCount(0)
     await expect(page.locator('#products .product-thumb--icon')).toHaveText('🍚')
     expect(calls.deletes).toBe(1)
     await expect(page.getByText('Photos:')).toHaveCount(0)
@@ -80,7 +82,7 @@ test.describe('photo dialog', () => {
     await photoButton(page).click()
     await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Use icon' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(photoDialog(page)).toHaveCount(0)
     expect(calls.deletes).toBe(2)
   })
 
@@ -91,7 +93,7 @@ test.describe('photo dialog', () => {
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect.poll(() => calls.optionGets).toBe(2)
     await page.getByRole('button', { name: 'Close photos' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(photoDialog(page)).toHaveCount(0)
     expect(calls.puts).toEqual([])
     expect(calls.deletes).toBe(0)
     await expect(page.locator('#products img.product-thumb')).toHaveAttribute('src', photo)

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { goToShoppingTile, openPantry, openShopping } from './helpers'
+import { goToShoppingTile, openPantry, openProductCard, openShopping } from './helpers'
 
 const soap = { id: '00000000-0000-4000-8000-000000000011', name: 'Soap', category: 'cleaning', unit: 'unidade' }
 
@@ -30,7 +30,8 @@ async function setup(page: Page) {
 test('shows the category label in the catalog, the shopping list and the pantry', async ({ page }) => {
   await setup(page)
   await openShopping(page, 'Products')
-  await expect(page.locator('#products').getByText('Cleaning — unidade')).toBeVisible()
+  await openProductCard(page, 'Soap, Cleaning, unidade')
+  await expect(page.locator('#products').getByRole('dialog').getByText('Cleaning — unidade')).toBeVisible()
   await goToShoppingTile(page, 'Shopping list')
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Cleaning — unidade')).toBeVisible()
   await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Soap — Cleaning — unidade' })).toHaveCount(1)
