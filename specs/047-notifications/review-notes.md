@@ -39,3 +39,7 @@ Status: CONCERNS · etapa: implementacao · commit: 9788527
 Status: PASS · etapa: implementacao · commit: 9b6905d
 
 Rodada 2: os dois achados da rodada 1 foram corrigidos (selo oculto fora de `ready`, data relativa `ago` em cada aviso). Nenhum achado novo.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Merge da develop depois da 046 (tema escuro, PR #156) e do #155 (fotos da 041 nos projetos irmãos), que ocupou a V16. A migration da 047 passa a `V17__notifications.sql` (Spec, Plan, Solutions, T001 e o comentário de `types/shoppingList.ts`). Conflitos resolvidos mantendo as duas features: linhas 046 e 047 no Product Vision; CSS do botão de tema e do sino; no cabeçalho, o `ThemeToggle` fica ao lado do `NotificationBell`, que substitui o sino desabilitado. Com o tema escuro, o selo do sino tinha texto branco fixo sobre `--color-error-ink`, que no escuro é rosa claro (cerca de 1,9:1): passou a `--color-surface`, com teste de contraste nos dois temas em `dark-theme.spec.ts`. Suíte completa verde (backend 383, Playwright 391).
