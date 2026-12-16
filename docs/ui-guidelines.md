@@ -31,6 +31,18 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - As cores de status (sucesso, aviso, erro) e a secundária não passam como texto sobre branco. Elas ficam em bolinhas, ícones grandes e fundos; o texto usa o tom escuro (`--color-success-ink`, `--color-warning-ink`, `--color-error-ink`, `--color-primary-dark`).
 - Status nunca é indicado só por cor: sempre há texto junto.
 
+## Estilo visual
+
+A partir da Feature 053, o estilo é o "casinha aconchegante" (referência: `docs/ui/mocks/aconchegante-celular.png` e `docs/ui/mocks/aconchegante-desktop.png`). Até a 053 ser concluída, tela nova segue o padrão das telas existentes.
+
+- Fundo creme, cartões brancos ou pastel (lilás, menta, pêssego, amarelo) com cantos bem arredondados e sombra leve. A cor principal continua roxa.
+- Fonte arredondada e pesos fortes nos títulos e números; números importantes grandes, com uma linha curta embaixo.
+- Emojis como ícones (menu, cartões, títulos de seção, categorias); o logo é o da Feature 048. Emoji nunca é a única informação: sempre há texto junto.
+- Pessoas aparecem como bonequinhos em círculo colorido, com o nome embaixo quando houver espaço.
+- Pouco texto: sem subtítulo que repete o título, frases curtas e com tom de conversa ("Vem aí ✨", "Tudo pronto! 🎉"). Mensagens de dados da família não mudam.
+- Barra inferior do celular flutuante e arredondada, com o destino atual destacado.
+- As regras de contraste, tema e idioma acima continuam valendo.
+
 ## Tema
 
 Tema claro por padrão, com opção de escuro (Feature 046). Depois dela, toda cor nova de tela usa os tokens do tema, nunca cor fixa, e o contraste acima vale nos dois temas.
