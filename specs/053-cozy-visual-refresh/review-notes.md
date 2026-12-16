@@ -1,0 +1,14 @@
+# Review notes: 053 Cozy Visual Refresh
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 2eb0204
+
+Rodada 1. Achados:
+
+1. `spec.md` (Story 2 cenário 1, Assumptions, Edge Cases) e `grill.md` Q5: a saudação usa o "primeiro nome da conta", que não existe no código (`AuthUser` só tem `id`, `email`, `language`; o avatar usa a inicial do e-mail). Pedido: escolher e documentar a fonte do nome com dados existentes (registrar como decidido no modo autônomo, com alternativas) ou tirar o nome; critério testável.
+2. `solutions.md` (`eventEmoji.ts`, "Hoje na família", "Vem aí") e `spec.md` (Story 2 cenário 4, Story 3 cenário 2): `CalendarEvent` e `NextEvent` não têm tipo; aniversários, feriados e contas ficam em `SpecialDate` e `BillReminder`, carregados só pela agenda. Faltam filtro de hoje e amanhã, fontes de "Vem aí" e comportamento na virada do mês. Pedido: definir fontes, como o tipo é obtido e se "Vem aí" cruza o mês.
+3. `spec.md` (Story 2 cenários 2 e 3) e `solutions.md` (Dashboard): a fileira de bonequinhos exige leitura nova (`listFamilyMembers`); faltam carregando, erro e vazio dessa fileira em spec, Solutions, T004/T008.
+4. `spec.md` (Assumptions) e `grill.md` (Q9): `categoryEmoji` está em `frontend/src/types/product.ts`, não em `labels.ts`, e já cobre as 13 categorias. Pedido: corrigir a referência; trocar a task por fundo pastel por categoria e teste que cubra todas as categorias de `productCategories`.
