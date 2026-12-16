@@ -18,9 +18,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
+    private final RevokedSessionRepository revokedSessions;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, RevokedSessionRepository revokedSessions) {
         this.jwtService = jwtService;
+        this.revokedSessions = revokedSessions;
     }
 
     @Override
@@ -29,6 +31,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = readCookie(request);
         if (token != null) {
             try {
+                JwtService.SessionToken session = jwtService.parseSession(token);
+                if (revokedSessions.isRevoked(session.jti())) {
+                    throw new IllegalStateException("Sessão encerrada.");
+                }
                 String subject = jwtService.parseToken(token).getSubject();
                 UUID userId = UUID.fromString(subject);
                 UsernamePasswordAuthenticationToken authentication =

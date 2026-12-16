@@ -20,6 +20,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 @Tag("unit")
 class CalendarStateTokenTest {
     private final JwtService jwt = new JwtService("unit-test-secret-with-at-least-32-characters", 3600);
+    private static final RevokedSessionRepository NOT_REVOKED = new RevokedSessionRepository(null) {
+        @Override
+        public boolean isRevoked(UUID jti) {
+            return false;
+        }
+    };
 
     @AfterEach
     void clear() {
@@ -58,8 +64,18 @@ class CalendarStateTokenTest {
     void filterDoesNotAuthenticateWithAStateToken() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new Cookie("jwt", jwt.generateCalendarState(UUID.randomUUID(), UUID.randomUUID())));
-        new JwtAuthenticationFilter(jwt).doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        new JwtAuthenticationFilter(jwt, NOT_REVOKED).doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void sessionTokenWithoutJtiIsRejected() {
+        String forged = io.jsonwebtoken.Jwts.builder().subject(UUID.randomUUID().toString())
+                .expiration(java.util.Date.from(java.time.Instant.now().plusSeconds(60)))
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                        "unit-test-secret-with-at-least-32-characters".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .compact();
+        assertThrows(JwtException.class, () -> jwt.parseToken(forged));
     }
 
     @Test
@@ -67,7 +83,7 @@ class CalendarStateTokenTest {
         UUID user = UUID.randomUUID();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new Cookie("jwt", jwt.generateToken(user)));
-        new JwtAuthenticationFilter(jwt).doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        new JwtAuthenticationFilter(jwt, NOT_REVOKED).doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
         assertEquals(user, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
     }
 }
