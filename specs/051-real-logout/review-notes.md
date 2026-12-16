@@ -17,3 +17,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: a02e9a3
 2. Aceito. Edge Case da spec reescrito para o comportamento real (401 mostra `app.state_unknown_sign_in`, sem tratamento novo). Decisão Q11.
 3. Aceito, retirando o estado. Removido "botão desabilitado" da spec (Interface), do Solutions e da T005; a idempotência do backend cobre o duplo toque. Decisão Q12.
 4. Aceito, alinhando o plano às tasks. Plan (Testing) e Solutions dizem Playwright com mocks de rede, com o backend real coberto pelos testes de integração da T003.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 70ed043
+
+Rodada 2. Os 4 achados da rodada 1 foram resolvidos e conferidos contra o código (`App.tsx`, `AuthController`, `SecurityConfig`, `JwtService`, migrations até V17). Nenhum achado novo.
