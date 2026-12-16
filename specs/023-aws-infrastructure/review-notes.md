@@ -83,3 +83,17 @@ Status final da revisão de docs: sem PASS confirmado após a 2ª rodada. Featur
 Status: CONCERNS · etapa: solutions-plan-tasks · commit: a0eba06
 
 Status final da revisão de docs (2 rodadas usadas): último veredito do Arquiteto CONCERNS, com o único achado da rodada 2 (Budgets no `plan.md`) corrigido e sem nova revisão. Feature segue como draft, só docs. Pendências do Rafael: `/users/*` na ADR-002; aceite do backup só com `db-backup.yml` na `main`.
+
+## 2026-12-16 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 96108d6
+
+Docs da 023 aprovados. O único achado da rodada 2 (Budgets no `plan.md`) foi corrigido. Implementação autorizada no modo autônomo, na `feat/023` a partir desta branch, com PR único para `develop`.
+
+Pendências citadas nas rodadas e já resolvidas:
+
+- `/users/*` está na ADR-002 (commit 8cfebf9), com 4 prefixos de 5 behaviors.
+- Região `us-east-1` decidida em 2026-12-15 (ADR-002 revista); budget `oraculum-mensal` já existe, fora do Terraform.
+- Backup semanal (commit a0eba06); trust policy só na `main`, aceite do backup (SC-003) depois do merge na `main`.
+
+O aceite manual (T009: `terraform apply`, SC-002, SC-003) é do Rafael e vem depois do merge. Ele não bloqueia a implementação nem o PR: o agente escreve o Terraform, o handler, o workflow, o CI e o roteiro, roda `terraform fmt`/`validate` e os gates locais, sem comandos na AWS.
