@@ -19,7 +19,7 @@
 ## Phase 3: Fechamento
 
 - [x] T003 **Testes**: contraste dos tokens nos dois temas e Playwright dos cenários do Solutions (Validação), incluindo primeiro acesso claro com sistema escuro e a varredura de telas e estados no escuro.
-- [ ] T004 **Celular e gates**: 360 px nos dois idiomas e temas, botão de 44 px, prints de celular do Dashboard e de uma tela com formulário nos dois temas no PR, `tsc`, lint e Playwright verdes.
+- [x] T004 **Celular e gates**: 360 px nos dois idiomas e temas, botão de 44 px, prints de celular do Dashboard e de uma tela com formulário nos dois temas no PR, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 
