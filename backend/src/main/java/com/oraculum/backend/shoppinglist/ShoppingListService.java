@@ -30,7 +30,7 @@ public class ShoppingListService {
         if (!items.productBelongsToFamily(familyId, productId)) {
             throw new FamilyOperationException("product.not_found", true);
         }
-        boolean created = items.insertIfMissing(UUID.randomUUID(), familyId, productId);
+        boolean created = items.insertIfMissing(UUID.randomUUID(), familyId, productId, userId);
         ShoppingListItem item = items.findByFamilyAndProduct(familyId, productId)
                 .orElseThrow(() -> new IllegalStateException("Shopping list item was not persisted."));
         return new AddResult(item, created);

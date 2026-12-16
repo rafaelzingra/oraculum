@@ -104,7 +104,7 @@ test('switching keeps the typed form and does not reload what already loaded', a
   await signUp(page, 'pt')
   const reads: string[] = []
   page.on('request', (request) => {
-    if (request.method() === 'GET' && /\/families\/me\/(stores|pantry)$/.test(new URL(request.url()).pathname)) reads.push(request.url())
+    if (request.method() === 'GET' && /\/families\/me\/stores$/.test(new URL(request.url()).pathname)) reads.push(request.url())
   })
   await page.goto('/#markets')
   await expect(page.getByRole('heading', { name: 'Mercados', exact: true })).toBeVisible()
@@ -143,7 +143,8 @@ test('a load error in state is discarded on the switch and the read is retried',
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await expect(page.getByText('Não foi possível carregar a despensa.')).toHaveCount(0)
   await expect(page.getByText('Could not load pantry.')).toHaveCount(0)
-  await expect.poll(() => reads).toBe(2)
+  // Leituras: a da tela (falha), a do sino (que lê a despensa depois das suas leituras) e a nova da tela após a troca.
+  await expect.poll(() => reads).toBe(3)
 })
 
 test('a photo dialog error follows the switch without closing the dialog', async ({ page }) => {

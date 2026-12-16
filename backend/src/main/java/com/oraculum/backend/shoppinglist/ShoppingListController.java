@@ -34,7 +34,7 @@ public class ShoppingListController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!request.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "request.invalid_params");
         try {
-            return ResponseEntity.ok(shoppingList.list(userId).stream().map(this::response).toList());
+            return ResponseEntity.ok(shoppingList.list(userId).stream().map(item -> response(item, userId)).toList());
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -50,7 +50,7 @@ public class ShoppingListController {
         try {
             ShoppingListService.AddResult result = shoppingList.add(userId, productId);
             return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
-                    .body(response(result.item()));
+                    .body(response(result.item(), userId));
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -68,7 +68,7 @@ public class ShoppingListController {
             return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_status");
         }
         try {
-            return ResponseEntity.ok(response(shoppingList.updateStatus(userId, parsedItemId, parsedStatus)));
+            return ResponseEntity.ok(response(shoppingList.updateStatus(userId, parsedItemId, parsedStatus), userId));
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -88,7 +88,7 @@ public class ShoppingListController {
         }
         try {
             return ResponseEntity.ok(response(
-                    shoppingList.updateFixed(userId, parsedItemId, body.get("fixed").booleanValue())));
+                    shoppingList.updateFixed(userId, parsedItemId, body.get("fixed").booleanValue()), userId));
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -104,7 +104,7 @@ public class ShoppingListController {
             return rejected(HttpStatus.BAD_REQUEST, "shopping.finish_no_data");
         }
         try {
-            return ResponseEntity.ok(shoppingList.finish(userId).stream().map(this::response).toList());
+            return ResponseEntity.ok(shoppingList.finish(userId).stream().map(item -> response(item, userId)).toList());
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -169,9 +169,11 @@ public class ShoppingListController {
         return ResponseEntity.status(status).body(new ShoppingListDtos.ErrorResponse(message));
     }
 
-    private ShoppingListDtos.ItemResponse response(ShoppingListItem item) {
+    private ShoppingListDtos.ItemResponse response(ShoppingListItem item, UUID userId) {
         return new ShoppingListDtos.ItemResponse(item.id().toString(), item.productId().toString(),
                 item.name(), item.category(), item.unit(), item.status().value(), item.fixed(),
-                item.photo().photoUrl(), item.photo().photoPending());
+                item.photo().photoUrl(), item.photo().photoPending(),
+                item.addedAt() == null ? null : item.addedAt().toString(),
+                item.addedBy() != null && item.addedBy().equals(userId), item.addedByEmail());
     }
 }

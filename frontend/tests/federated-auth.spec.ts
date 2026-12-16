@@ -51,12 +51,13 @@ test('presents the reference shell while keeping future destinations unavailable
   await expect(page.locator('#products, #shopping-list')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Add member' })).toBeVisible()
   await expect(page.getByRole('search')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Notifications unavailable' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Notifications, / })).toBeEnabled()
   const requestsBeforeNavigation = requests.length
   const initialRequests = requests.slice(0, requestsBeforeNavigation)
   expect(initialRequests.some((request) => {
     const path = new URL(request.url).pathname
-    return path.endsWith('/families/me/products') || path.endsWith('/families/me/shopping-list')
+    // A lista de compras é lida pelo sino (Feature 047); o Family em si não a carrega.
+    return path.endsWith('/families/me/products')
   })).toBe(false)
   await shoppingLink.click()
   await expect(shoppingLink).toHaveAttribute('aria-current', 'page')

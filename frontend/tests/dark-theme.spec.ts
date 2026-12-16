@@ -194,6 +194,29 @@ test.describe('dark sweep', () => {
     expect(await sweep(page)).toEqual([])
   })
 
+  for (const stored of ['dark', 'light'] as const) {
+    test(`notification badge is readable in the ${stored} theme`, async ({ page }) => {
+      await setup(page, { stored })
+      await page.evaluate(() => {
+        const badge = document.createElement('span')
+        badge.className = 'notification-bell__badge'
+        badge.textContent = '9+'
+        badge.dataset.testBadge = 'true'
+        document.body.appendChild(badge)
+      })
+      const contrast = await page.locator('[data-test-badge]').evaluate((el) => {
+        const lum = (value: string) => {
+          const [r, g, b] = (value.match(/[\d.]+/g) ?? []).map(Number).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const style = getComputedStyle(el)
+        const [a, b] = [lum(style.color), lum(style.backgroundColor)]
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      })
+      expect(contrast).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
   test('photo credit links are readable in the dark theme', async ({ page }) => {
     await setup(page, { stored: 'dark' })
     await page.goto('/#pantry')
