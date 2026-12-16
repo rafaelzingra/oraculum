@@ -21,7 +21,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T006 **Testes Playwright**: cenários do Solutions (Validação), incluindo a checagem de que família e e-mail anteriores não aparecem no DOM, e ajuste de mocks que citam `/auth/expire-cookie`.
+- [x] T006 **Testes Playwright**: cenários do Solutions (Validação), incluindo a checagem de que família e e-mail anteriores não aparecem no DOM, e ajuste de mocks que citam `/auth/expire-cookie`.
 - [ ] T007 **Gates**: suíte do backend, `tsc`, lint e Playwright verdes; conferir que nenhuma referência a `/auth/expire-cookie` sobrou.
 
 ## Dependências
