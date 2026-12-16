@@ -19,7 +19,7 @@
 
 ## Phase 3: Configuração, docs e fechamento
 
-- [ ] T004 **Variáveis e docs**: remover `OFF_CONTACT`, `PHOTOS_ENABLED` e `*_BASE_URL` de foto de `.env.example`, `compose.yaml`, `scripts/dev/test.mjs` e documentação ([Solutions](solutions.md#configuração-e-documentação)).
+- [x] T004 **Variáveis e docs**: remover `OFF_CONTACT`, `PHOTOS_ENABLED` e `*_BASE_URL` de foto de `.env.example`, `compose.yaml`, `scripts/dev/test.mjs` e documentação ([Solutions](solutions.md#configuração-e-documentação)).
 - [ ] T005 **Testes Playwright**: apagar `product-photos.spec.ts` e `product-photo-dialog.spec.ts` e ajustar os specs que citam foto (os testes de backend ficam em T002 e T003); Playwright do ícone nas cinco telas e da ausência de botão e crédito ([Solutions, Validação](solutions.md#validação)).
 - [ ] T006 **Celular e gates**: busca do SC-001 sem resultados (escopo e exceções do próprio SC-001), 360 px nos dois idiomas e nos dois temas, grade da 042 sem regressão, prints de celular da grade de produtos e da lista de compras no PR, suíte do backend, `tsc`, lint e Playwright verdes.
 
