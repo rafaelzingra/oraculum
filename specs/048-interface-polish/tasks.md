@@ -11,7 +11,7 @@
 ## Phase 1: Cabeçalho (US1)
 
 - [x] T001 [US1] **Logo**: `OraculumLogo` em SVG no `Brand`, sem efeito de hover, com contorno de foco, nos dois temas ([Solutions, Logo](solutions.md#logo-componentsoraculumlogotsx-layoutlayoutstsx-appcss)).
-- [ ] T002 [US1] **Idioma e agrupamento**: botão único de idioma com nome acessível nos dois idiomas, controles de 44 px agrupados à direita, avatar só com o círculo ([Solutions, Cabeçalho](solutions.md#cabeçalho-languageswitchtsx-themetoggletsx-profilemenu-appcss)); ajustar `language-selection`, `dark-theme` e `federated-auth` e cobrir o aviso de falha nas telas logada e pública.
+- [x] T002 [US1] **Idioma e agrupamento**: botão único de idioma com nome acessível nos dois idiomas, controles de 44 px agrupados à direita, avatar só com o círculo ([Solutions, Cabeçalho](solutions.md#cabeçalho-languageswitchtsx-themetoggletsx-profilemenu-appcss)); ajustar `language-selection`, `dark-theme` e `federated-auth` e cobrir o aviso de falha nas telas logada e pública.
 
 ## Phase 2: Mercados e calendário (US2, US3)
 
