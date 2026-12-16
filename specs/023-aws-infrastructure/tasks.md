@@ -17,7 +17,7 @@
 ## Phase 2: User Stories 1, 2 e 4 - Terraform (Priority: P1/P2)
 
 - [ ] T002 [US1] **Base**: `infra/` com versions, backend S3, variáveis, saídas, `default_tags`, `.gitignore` e lock file ([Solutions](solutions.md#estrutura)).
-- [ ] T003 [US2] **Frontend e CloudFront** (FR-003, FR-004): `frontend.tf` e `cdn.tf` ([Solutions](solutions.md#recursos-terraform)).
+- [ ] T003 [US2] **Frontend e CloudFront** (FR-003, FR-004): `frontend.tf` e `cdn.tf` com os quatro behaviors `/auth/*`, `/families/*`, `/users/*`, `/actuator/*` ([Solutions](solutions.md#recursos-terraform)).
 - [ ] T004 [US3] **Lambda e SSM** (FR-002, FR-005, FR-009): `lambda.tf` e `ssm.tf`.
 - [ ] T005 [US4] **Backup** (FR-007, FR-008): sem recurso de Budgets (o budget existe fora do Terraform); `backup.tf` (OIDC existente por `github_oidc_provider_arn`) e `.github/workflows/db-backup.yml` ([Solutions](solutions.md#backup)).
 
@@ -28,7 +28,7 @@
 
 ## Aceite pós-merge (fora do PR)
 
-- [ ] T009 **Aceite no ambiente (Rafael, BLOQUEIO)**: bootstrap do estado, Neon, `tfvars`, apply em dois passos, SPA e zip, migrations, checagens (incluindo 404 da API em JSON) e backup manual (SC-002, SC-003; [Solutions, Testes e Validação](solutions.md#testes-e-validação)). Registrar o resultado em PR ou issue; não bloqueia o merge.
+- [ ] T009 **Aceite no ambiente (Rafael, BLOQUEIO)**: bootstrap do estado, Neon, `tfvars`, apply em dois passos, SPA e zip, migrations, checagens (incluindo 401 sem HTML em `/users/me/notification-reads` sem cookie) e backup manual, este só com o workflow na `main` (SC-002, SC-003; [Solutions, Testes e Validação](solutions.md#testes-e-validação)). Registrar o resultado em PR ou issue; não bloqueia o merge.
 
 ## Dependências
 

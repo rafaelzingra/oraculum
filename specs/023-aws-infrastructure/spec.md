@@ -45,7 +45,7 @@ Como usuário, quero abrir o endereço HTTPS e usar o app como no ambiente local
 **Acceptance Scenarios**:
 
 1. **Given** a distribuição criada, **When** abro a URL `https://<id>.cloudfront.net/`, **Then** recebo a SPA e rotas do frontend (`/purchases`) caem no `index.html`.
-2. **Given** a mesma origem, **When** chamo `/auth/*`, `/families/*` ou `/actuator/health`, **Then** a requisição chega à Lambda, com cookies e sem CORS, e HTTP vira HTTPS.
+2. **Given** a mesma origem, **When** chamo `/auth/*`, `/families/*`, `/users/*` ou `/actuator/health`, **Then** a requisição chega à Lambda, com cookies e sem CORS, e HTTP vira HTTPS.
 3. **Given** o bucket do frontend, **Then** ele não é acessível diretamente, só pela distribuição.
 4. **Given** uma chamada ao `/actuator/health`, **Then** ela não consulta o banco (ADR-002).
 
@@ -87,7 +87,7 @@ Sem tela. A interface é o Terraform, o roteiro em `docs/aws-infrastructure.md` 
 - **FR-001**: Todos os recursos AWS são criados por Terraform em `infra/`; só o bucket de estado é criado à mão, por comando documentado.
 - **FR-002**: Nenhum segredo ou valor de conta no repositório; valores entram por variáveis sensíveis (`*.tfvars` ignorado) e vão ao SSM como `SecureString`.
 - **FR-003**: Frontend em S3 privado servido pelo CloudFront com OAC, HTTPS obrigatório e fallback de SPA para `index.html` ([Solutions](solutions.md#recursos-terraform)).
-- **FR-004**: A mesma distribuição encaminha `/auth/*`, `/families/*` e `/actuator/*` à Function URL, sem cache, repassando cookies, query string e o header `Authorization` e adicionando o header secreto de origem.
+- **FR-004**: A mesma distribuição encaminha `/auth/*`, `/families/*`, `/users/*` e `/actuator/*` à Function URL, sem cache, repassando cookies, query string e o header `Authorization` e adicionando o header secreto de origem.
 - **FR-005**: A Lambda usa Java 21, SnapStart em versões publicadas, alias, concorrência reservada baixa, fora de VPC, e recebe as variáveis da aplicação ([Solutions](solutions.md#lambda)).
 - **FR-006**: O backend tem ponto de entrada de Lambda e o profile Maven `lambda` gera o zip; o modo local e os testes não mudam.
 - **FR-007**: O alerta de custo é o budget `oraculum-mensal` (US$ 1 por mês), existente e fora do Terraform; nenhum recurso de Budgets é declarado em `infra/`.
@@ -103,8 +103,8 @@ Nenhuma entidade de negócio. Recursos de infraestrutura conforme o Solutions.
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: `terraform validate` e `fmt -check` verdes no CI; `./mvnw -Plambda package` gera o zip e as suítes existentes continuam verdes.
-- **SC-002**: Após o apply feito pelo Rafael, a URL do CloudFront serve a SPA e a API na mesma origem, e o segundo `plan` não tem diferenças e uma rota inexistente da API retorna 404 com corpo JSON (aceite manual pós-merge, fora do PR).
-- **SC-003**: Um backup roda e o dump aparece no S3.
+- **SC-002**: Após o apply feito pelo Rafael, a URL do CloudFront serve a SPA e a API na mesma origem, e o segundo `plan` não tem diferenças e uma rota da API sem sessão (`GET /users/me/notification-reads` sem cookie) retorna 401 sem corpo HTML, provando que chega à Lambda e não cai no S3 (aceite manual pós-merge, fora do PR).
+- **SC-003**: Um backup roda e o dump aparece no S3 (com o workflow já na `main`, pois o agendamento e a trust policy só valem nela).
 - **SC-004**: Custo previsto abaixo de US$ 0,10 por mês só com cotas grátis sem prazo (ADR-002), abaixo do teto de R$ 5.
 
 ## Assumptions

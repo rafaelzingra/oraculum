@@ -45,3 +45,35 @@ Status final da revisão de docs: sem PASS confirmado após a 2ª rodada (as cor
 ## 2026-12-15 · PM (Claude, sessão do Rafael)
 
 Retomada com contexto novo do Rafael. A conta AWS é nova (dezembro de 2026); a leitura de `aws freetier get-account-plan-state --profile oraculum` em 2026-12-15 mostrou plano Paid, sem créditos. A ADR-002 foi revista nesta branch: região `us-east-1` (decisão do Rafael), Neon em `aws-us-east-1`, conta de custo só com cotas grátis sem prazo (S3 sem cota sem prazo: centavos; total abaixo de US$ 0,10 por mês), budget `oraculum-mensal` criado à mão e fora do Terraform, e nenhum recurso AWS nem troca de plano sem aprovação do Rafael, com o custo estimado. Product Vision (023 e 024) e `architecture-vision.md` acompanham. Docs da 023 ajustados: Grill (D1, D2, Q3, Q8, K5), Spec (escopo, US1.1, US4.1, FR-007, SC-004, premissas), Solutions (bootstrap em `us-east-1` com o perfil `oraculum`, sem `budget.tf` nem `budget_email`), Plan e Tasks (T005). As correções da rodada 2 do Arquiteto nunca foram revistas: pedir nova rodada sobre o pacote inteiro antes da implementação.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 9b7184a
+
+Rodada 1 (retomada, pacote inteiro após a revisão da ADR-002).
+
+1. **Prefixos da API incompletos.** A Feature 047 criou `NotificationController` em `/users/me/notification-reads`, chamado pelo frontend e com proxy `/users` no Vite. Sem behavior `/users/*`, a requisição cai no S3 e vira 200 com HTML. Incluir `/users/*` como quarto behavior em FR-004, US2.2, Solutions e T003, levantando os prefixos por Grep nos `@RequestMapping` e no proxy do Vite. Sinalizar ao Rafael que a ADR-002 precisa do prefixo novo (agente não edita ADR).
+2. **SC-002 (404 JSON em rota inexistente) não é satisfeito pelo código.** `SecurityConfig` termina em `anyRequest().denyAll()` e o entry point padrão é `Http403ForbiddenEntryPoint`: caminho sem mapeamento devolve 403. Trocar por checagem que o código satisfaz (ex.: endpoint real com id inexistente retornando 404 JSON, ou `/auth/me` sem cookie retornando 401 sem HTML). Ajustar SC-002, Solutions e T009.
+3. **Backup só roda com o workflow na `main`.** `schedule` roda no branch padrão e a trust policy aceita só `refs/heads/main`; o PR vai para `develop`. Registrar no Solutions, no roteiro e na T009 que o aceite do backup (SC-003) depende do workflow estar na `main`; não ampliar a trust policy sem decisão do Rafael.
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (PM): os 3 achados aceitos e aplicados, conferidos no código.
+
+1. `/users/*` incluído como quarto behavior (FR-004, US2.2, Solutions, T003); prefixos levantados por Grep (`/auth`, `/families`, `/users`) e proxy do Vite. Limite de 5 da ADR-002 respeitado. A ADR-002 precisa do prefixo `/users` (agente não edita ADR): pendência do Rafael.
+2. SC-002 trocado: `GET /users/me/notification-reads` sem cookie retorna 401 sem corpo HTML (o código devolve 403 em rota sem mapeamento e `/auth/me` também cai em 403). Ajustados SC-002, Solutions e T009.
+3. SC-003/T009 e roteiro registram que o aceite do backup depende do `db-backup.yml` estar na `main`; trust policy não ampliada.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 9b7184a (docs ainda sem commit)
+
+Rodada 2. Achados 1 a 3 da rodada 1 confirmados e resolvidos.
+
+1. **`plan.md`, Etapa 2 citava "Budgets"**, contradizendo FR-007/US4.1/Solutions (budget fora do Terraform). Trocar por "sem recurso de Budgets".
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2: achado 1 aceito e aplicado direto pelo orquestrador (plan.md, linha da Etapa 2). Correção de uma linha, sem nova revisão.
+
+Status final da revisão de docs: sem PASS confirmado após a 2ª rodada. Feature vai como draft, só docs. Pendências do Rafael: incluir `/users/*` na ADR-002 (ainda diz 3 prefixos); backup (SC-003) só roda com o workflow na `main`.

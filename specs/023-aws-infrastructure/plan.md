@@ -38,7 +38,7 @@ Handler, profile `lambda` e propriedade de saúde ([Solutions, Lambda](solutions
 
 ### Etapa 2 — Terraform (US1, US2, US4)
 
-Base, frontend, CloudFront, Lambda, SSM, Budgets e backup ([Solutions, Recursos](solutions.md#recursos-terraform)).
+Base, frontend, CloudFront, Lambda, SSM e backup (sem recurso de Budgets: o budget existe fora do Terraform) ([Solutions, Recursos](solutions.md#recursos-terraform)).
 
 ### Etapa 3 — Backup, CI e documentação
 
