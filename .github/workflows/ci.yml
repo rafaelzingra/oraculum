@@ -101,6 +101,9 @@ jobs:
           restore-keys: maven-backend_build-${{ runner.os }}-
       - run: chmod +x mvnw && ./mvnw -B spotless:check checkstyle:check -DskipTests package
         working-directory: backend
+      - name: Package the Lambda zip
+        run: ./mvnw -B -q -Plambda -DskipTests package
+        working-directory: backend
 
   unit_tests:
     name: Backend unit tests
@@ -315,10 +318,27 @@ jobs:
           path: playwright-test-summary.md
           if-no-files-found: error
 
+  terraform_validate:
+    name: Terraform validate
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.x'
+      - run: terraform fmt -check -recursive
+        working-directory: infra
+      - run: terraform init -backend=false
+        working-directory: infra
+      - run: terraform validate
+        working-directory: infra
+
   results:
     name: CI results
     if: always()
-    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright]
+    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, terraform_validate]
     runs-on: ubuntu-latest
     env:
       CI_EVENT_NAME: ${{ github.event_name }}

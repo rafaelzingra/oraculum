@@ -1,7 +1,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs'
 
 // ESLint and the npm audit run inside frontend_build; Checkstyle and Spotless inside backend_build.
-const fullJobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright']
+const fullJobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright', 'terraform_validate']
 const requiredByScope = {
   docs: ['documentation'],
   frontend: ['frontend_build', 'playwright'],

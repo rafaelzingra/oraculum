@@ -33,7 +33,7 @@ test('pull requests classify changes before selecting the applicable gates', asy
   assert.match(ci.jobs.documentation.if, /needs\.classify\.outputs\.scope == 'docs'/)
   assert.match(JSON.stringify(ci.jobs.documentation.steps), /git diff --check/)
   for (const job of ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests',
-    'playwright', 'results']) {
+    'playwright', 'terraform_validate', 'results']) {
     assert.ok(ci.jobs[job], `Missing required PR job: ${job}`)
     if (job !== 'results') {
       assert.deepEqual(ci.jobs[job].needs, ['classify'])
@@ -45,6 +45,7 @@ test('pull requests classify changes before selecting the applicable gates', asy
   assert.deepEqual(scopes('frontend_build'), ['frontend', 'full'])
   for (const job of ['backend_build', 'unit_tests', 'integration_tests']) assert.deepEqual(scopes(job), ['backend', 'full'])
   assert.deepEqual(scopes('playwright'), ['backend', 'frontend', 'full'])
+  assert.deepEqual(scopes('terraform_validate'), ['full'])
   const frontend = JSON.stringify(ci.jobs.frontend_build.steps)
   assert.match(frontend, /npm run build/)
   assert.match(frontend, /npm run lint:eslint/)
@@ -54,7 +55,7 @@ test('pull requests classify changes before selecting the applicable gates', asy
   assert.equal(ci.jobs.pending, undefined)
   assert.deepEqual(ci.jobs.results.needs, [
     'classify', 'documentation', 'frontend_build', 'backend_build', 'unit_tests', 'integration_tests',
-    'playwright',
+    'playwright', 'terraform_validate',
   ])
   assert.match(JSON.stringify(ci.jobs.results), /always\(\)/)
 })
@@ -68,7 +69,7 @@ test('develop pushes are classified and run builds and tests', async () => {
   assert.doesNotMatch(ci.jobs.documentation.if, /pull_request/)
   assert.equal(ci.on.push.paths, undefined)
   assert.equal(ci.on.push['paths-ignore'], undefined)
-  for (const job of ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright']) {
+  for (const job of ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright', 'terraform_validate']) {
     assert.ok(ci.jobs[job], `Missing develop job: ${job}`)
     assert.match(ci.jobs[job].if, /needs\.classify\.outputs\.scope/)
   }
