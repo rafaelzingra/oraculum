@@ -21,3 +21,10 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 8286186
 Status: PASS · etapa: solutions-plan-tasks · commit: e4ff9b3
 
 Rodada 2: os 3 achados da rodada 1 foram corrigidos (limpeza só de chaves com janela, chave do evento pelo dia de início, sem teto de 50 e lotes de 200). Nenhum achado novo.
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 9788527
+
+1. `useNotifications.ts:55` e `NotificationBell.tsx:20`: depois de um sucesso, um refresh que falha deixa o estado em 'error', mas o selo e o `aria-label` seguem com o número antigo. A Spec exige o selo oculto. Ocultar a contagem quando `status !== 'ready'` e testar (sucesso seguido de falha ao voltar à aba ou abrir o painel).
+2. `services/notifications.ts:100-125`: os avisos de lista, estoque baixo e sugestão não mostram data (US1.2 pede tipo, texto e data). Mostrar a data relativa de `at` em cada item, ou ajustar Spec e Solutions.
