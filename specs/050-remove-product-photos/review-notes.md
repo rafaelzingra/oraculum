@@ -25,3 +25,13 @@ Resposta à rodada 1 do Arquiteto. Os três achados foram aceitos e corrigidos n
 Status: PASS · etapa: solutions-plan-tasks · commit: a02e9a3
 
 Rodada 2. Os três achados da rodada 1 foram resolvidos (SC-001 testável com escopo e exceções, ordem das tasks sem build quebrado entre commits, `services/receipt.ts` fora do escopo com `receipt.take_photo` mantido). Sem achados novos.
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 37ac978
+
+Rodada 1. Achados:
+
+1. `spec.md` (Edge Cases) e `solutions.md` (Validação): dizem que as rotas removidas dão 404, mas o `SecurityConfig` mantém `.anyRequest().denyAll()` e rota não mapeada dá 403 para autenticado. Nenhum teste cobre as 5 rotas removidas. Pedido: corrigir os docs para 403 (denyAll) ou garantir 404, e adicionar teste de integração que chame as 5 rotas.
+2. `backend/src/test` (T002): só o cupom confere a ausência dos campos de foto. Pedido: asserções `jsonPath(...).doesNotExist()` em `ProductResponse` (GET, POST, PUT), item da despensa e item da lista de compras.
+3. `frontend/tests/product-icons.spec.ts`: não cobre a revisão do cupom (`ReceiptImport.tsx:666`) nem 360 px em pt. Pedido: teste da revisão do cupom conferindo `.product-thumb--icon`, sem `img.product-thumb` e sem crédito; rodar em pt ou registrar como é verificado.
