@@ -6,8 +6,7 @@ public final class ProductDtos {
     private ProductDtos() {
     }
 
-    public record ProductResponse(String id, String name, String category, String unit, String photoUrl,
-                                  boolean photoPending, String photographer, String photographerUrl) {
+    public record ProductResponse(String id, String name, String category, String unit) {
     }
 
     public record ErrorResponse(String error, String code) {

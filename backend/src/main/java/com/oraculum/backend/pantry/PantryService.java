@@ -84,8 +84,7 @@ public class PantryService {
             PantryRepository.Row first = group.row();
             PantryEstimator.Estimate estimate = group.estimate(today);
             result.add(new PantryDtos.ItemResponse(first.productId().toString(), first.name(), first.category(),
-                    first.unit(), estimate.status(), estimate.adjusted(), group.lastPurchase().toString(), first.photo().photoUrl(),
-                    first.photo().photoPending()));
+                    first.unit(), estimate.status(), estimate.adjusted(), group.lastPurchase().toString()));
         }
         return result;
     }

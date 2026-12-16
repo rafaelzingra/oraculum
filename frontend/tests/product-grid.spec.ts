@@ -71,7 +71,7 @@ test.describe('catalog grid', () => {
     await expect(first).toHaveAttribute('aria-expanded', 'true')
     await expect(panel(page)).toBeVisible()
     await expect(panel(page).getByRole('heading', { name: 'Item 01' })).toBeFocused()
-    for (const name of ['Edit Item 01, Pantry Staples, unidade', 'Photo Item 01, Pantry Staples, unidade', 'Delete Item 01, Pantry Staples, unidade', 'Close']) {
+    for (const name of ['Edit Item 01, Pantry Staples, unidade', 'Delete Item 01, Pantry Staples, unidade', 'Close']) {
       expect((await panel(page).getByRole('button', { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
     expect(await noHorizontalScroll(page)).toBe(true)
