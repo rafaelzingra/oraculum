@@ -10,7 +10,7 @@ import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { StorePage } from './pages/StorePage'
-import { expireCookie, getCurrentUser, login, register } from './services/auth'
+import { signOut, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberName, updateMemberResponsible } from './services/member'
 import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
@@ -172,8 +172,8 @@ function App() {
   }
 
   async function handleExpire() {
-    const result = await expireCookie()
-    setMessage({ text: result.message, tone: result.ok ? 'success' : 'error' })
+    const result = await signOut()
+    setMessage(result.ok ? null : { text: result.message, tone: 'error' })
     if (result.ok) {
       setUser(null)
       setFamily(null)

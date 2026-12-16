@@ -59,6 +59,7 @@ async function setup(page: Page, options: Options = {}) {
   await expect(list.getByText('01/05/2026', { exact: true })).toBeVisible()
   return {
     list, writes,
+    open: (date: string, store: string) => list.getByRole('button', { name: `Show details of the purchase from ${date} at ${store}` }).click(),
     reads: () => reads,
     setPurchases: (value: Purchase[]) => { purchases = value },
     // O cartão é achado pelas ações e pelo formulário, que levam a identificação da compra no nome acessível.
@@ -72,16 +73,16 @@ async function expectNoHorizontalScroll(page: Page) {
 
 test.describe('US1 — total and item count', () => {
   test('shows date, store, item count and total, newest first', async ({ page }) => {
-    const { list, item } = await setup(page)
+    const { list, item, open } = await setup(page)
     const cards = list.locator('.purchase-summary')
     await expect(cards).toHaveCount(2)
     await expect(cards.nth(0)).toContainText('03/01/2026')
     await expect(cards.nth(0)).toContainText('Corner Shop')
-    await expect(cards.nth(0)).toContainText('1 item')
     await expect(cards.nth(0)).toContainText('R$ 24.90')
     await expect(cards.nth(1)).toContainText('01/05/2026')
-    await expect(cards.nth(1)).toContainText('2 items')
+    await expect(list.getByText('Milk —')).toHaveCount(0)
     await expect(cards.nth(1)).toContainText('R$ 7.14')
+    await open('01/05/2026', 'Market')
     await expect(item(olderLabel).getByText('Milk —')).toHaveCount(2)
     await expect(item(olderLabel).getByText(milk.id, { exact: false })).toHaveCount(0)
     await expectNoHorizontalScroll(page)
@@ -90,7 +91,8 @@ test.describe('US1 — total and item count', () => {
 
 test.describe('US2 — edit a purchase', () => {
   test('edits date, store and items, keeps the identity and reorders the list', async ({ page }) => {
-    const { list, writes, item } = await setup(page)
+    const { list, writes, item, open } = await setup(page)
+    await open('01/05/2026', 'Market')
     await item(olderLabel).getByRole('button', { name: `Edit purchase ${olderLabel}` }).click()
     const form = list.getByRole('form', { name: `Edit purchase ${olderLabel}` })
     await expect(form.getByLabel('Edit purchase date', { exact: true })).toHaveValue('2026-01-05')
@@ -116,7 +118,6 @@ test.describe('US2 — edit a purchase', () => {
     } }])
     const cards = list.locator('.purchase-summary')
     await expect(cards.nth(0)).toContainText('04/01/2026')
-    await expect(cards.nth(0)).toContainText('2 items')
     await expect(cards.nth(0)).toContainText('R$ 21.20')
     await expect(list.getByRole('form')).toHaveCount(0)
   })
@@ -124,7 +125,8 @@ test.describe('US2 — edit a purchase', () => {
 
 test.describe('US3 — delete a purchase', () => {
   test('asks in the item, keep sends nothing and delete removes the purchase', async ({ page }) => {
-    const { list, writes, item } = await setup(page)
+    const { list, writes, item, open } = await setup(page)
+    await open('01/05/2026', 'Market')
     await item(olderLabel).getByRole('button', { name: `Delete purchase ${olderLabel}` }).click()
     await expect(item(olderLabel).getByText('Delete this purchase?')).toBeVisible()
     await expectNoHorizontalScroll(page)

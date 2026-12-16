@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
 import { navigateHash, shoppingRoute } from '../shoppingRoute'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useI18n } from '../i18n/I18nContext'
 
-type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'settings' | 'search' | 'notifications' | 'user' | 'menu' | 'chevron'
+type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'notifications' | 'user' | 'menu' | 'chevron'
 
 const iconPaths: Record<IconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v12h14V9M9 21v-7h6v7" /></>,
@@ -16,8 +16,6 @@ const iconPaths: Record<IconName, ReactNode> = {
   insights: <><path d="M3 3v18h18" /><path d="m7 14 4-4 4 3 6-7" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
   recipes: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 4.5v15A2.5 2.5 0 0 1 6.5 17H20" /><path d="M8 6h8" /></>,
-  settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" /></>,
-  search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
   notifications: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
   user: <><circle cx="12" cy="8" r="3.5" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
@@ -32,8 +30,16 @@ function Icon({ name }: { name: IconName }) {
   )
 }
 
-function Brand() {
-  return <div className="brand"><span className="brand-mark"><Icon name="home" /></span> Oraculum</div>
+function Brand({ href, onNavigate }: { href?: string; onNavigate?: () => void }) {
+  const { t } = useI18n()
+  const content = <><span className="brand-mark"><Icon name="home" /></span> Oraculum</>
+  if (!href) return <div className="brand">{content}</div>
+  return (
+    <a className="brand" href={href} aria-label={t('nav.home_link')} onClick={(event) => {
+      event.preventDefault()
+      onNavigate?.()
+    }}>{content}</a>
+  )
 }
 
 export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'
@@ -74,6 +80,49 @@ type ApplicationLayoutProps = {
   onExpire: () => void
 }
 
+function ProfileMenu({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+  const { t } = useI18n()
+  const ref = useRef<HTMLDetailsElement>(null)
+  const initial = email.trim().charAt(0).toUpperCase()
+
+  useEffect(() => {
+    function close(focusSummary: boolean) {
+      const details = ref.current
+      if (!details?.open) return
+      details.open = false
+      if (focusSummary) details.querySelector('summary')?.focus()
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) close(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') close(true)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  return (
+    <details className="profile-menu" ref={ref}>
+      <summary aria-label={t('nav.account_options', { email })}>
+        <span className="profile-avatar">{initial ? initial : <Icon name="user" />}</span>
+        <Icon name="chevron" />
+      </summary>
+      <div className="profile-actions">
+        <p className="profile-email">{email}</p>
+        <Button type="button" variant="secondary" onClick={() => {
+          if (ref.current) ref.current.open = false
+          onSignOut()
+        }}>{t('nav.sign_out')}</Button>
+      </div>
+    </details>
+  )
+}
+
 export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -97,6 +146,12 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     setMenuOpen(false)
   }
 
+  const homeView: ViewName = hasFamily ? 'dashboard' : 'family'
+  const homeHash = `#${homeView}`
+  function goHome() {
+    navigateToView(homeView, homeHash)
+  }
+
   function closeOnEscape(event: React.KeyboardEvent) {
     if (event.key === 'Escape' && menuOpen) {
       setMenuOpen(false)
@@ -107,7 +162,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
   return (
     <div className="application-layout" onKeyDown={closeOnEscape}>
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} id="application-navigation">
-        <Brand />
+        <Brand href={homeHash} onNavigate={goHome} />
         <nav aria-label={t('nav.main')}>
           {hasFamily ? <a href="#dashboard" aria-current={currentSection === 'dashboard' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
@@ -142,9 +197,6 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             navigateToView('recipes', '#recipes')
           }}><Icon name="recipes" />{t('nav.recipes')}</a> : <span className="navigation-unavailable" aria-disabled="true"><Icon name="recipes" />{t('nav.recipes')}</span>}
         </nav>
-        <div className="sidebar-footer">
-          <span className="navigation-unavailable" aria-disabled="true"><Icon name="settings" />{t('nav.settings')}</span>
-        </div>
       </aside>
       <div className="application-body">
         <header className="topbar">
@@ -158,26 +210,13 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           ><Icon name="menu" /><span>{t('nav.menu')}</span></Button>
-          <div className="topbar-brand"><Brand /></div>
-          <div className="topbar-search" role="search" aria-label={t('nav.search_unavailable')}>
-            <Icon name="search" />
-            <input type="search" aria-label={t('nav.search_unavailable')} placeholder={t('nav.search_placeholder')} disabled />
-          </div>
+          <div className="topbar-brand"><Brand href={homeHash} onNavigate={goHome} /></div>
           <div className="topbar-actions">
             <LanguageSwitch />
             <Button type="button" variant="secondary" className="topbar-icon" aria-label={t('nav.notifications_unavailable')} disabled>
               <Icon name="notifications" />
             </Button>
-            <details className="profile-menu">
-              <summary aria-label={t('nav.account_options', { email })}>
-                <span className="profile-avatar"><Icon name="user" /></span>
-                <span className="profile-email">{email}</span>
-                <Icon name="chevron" />
-              </summary>
-              <div className="profile-actions">
-                <Button type="button" variant="secondary" onClick={onExpire}>{t('nav.expire_cookie')}</Button>
-              </div>
-            </details>
+            <ProfileMenu email={email} onSignOut={onExpire} />
           </div>
         </header>
         <main className="application-content" data-layout="application">{children}</main>

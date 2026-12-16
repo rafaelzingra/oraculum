@@ -49,10 +49,12 @@ test('registers exact values and isolates another family', async ({ page, browse
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
   await goToShoppingTile(page, 'Purchase history')
+  await page.locator('#purchases .purchase-summary').first().click()
   await expect(page.getByText(/1.500 litro — R\$ 2.50/)).toBeVisible()
   await expect(page.getByText(/999999.999 litro — R\$ 999,999.99/)).toBeVisible()
   await expect(page.getByText(/1.000 litro — R\$ 0.00/)).toBeVisible()
   await page.reload()
+  await page.locator('#purchases .purchase-summary').first().click()
   await expect(page.getByText(/1.500 litro — R\$ 2.50/)).toBeVisible()
 
   const other = await browser.newContext({ baseURL })
