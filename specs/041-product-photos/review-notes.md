@@ -134,3 +134,9 @@ Sem bloqueio: teste direto da V15; casos de 429/5xx e `products` ausente no test
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 1 (d079804). Achados 1 a 5 aceitos: Solutions reescrito para o Open Food Facts (cliente, política de uso, config, categorias sem foto, V13 e V15, hosts das URLs, crédito, testes), seção "Mudança de provedor: Pixabay para Open Food Facts" na Spec com FR-003 e FR-009, notas no Plan, Tasks e Grill, e a 042 com o crédito e a miniatura de 200 px. Sugestões sem bloqueio não aplicadas. Suíte completa verde com a develop (backend 374, Playwright 309).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 5e4b1b4
+
+Rodada 2 do PR #154. Achados 1 a 5 resolvidos; desde a5ce877 só mudaram docs, conferidos contra o código: parâmetros da busca, corte do termo, descarte sem código ou foto, rótulo, download, timeout, User-Agent, hosts do `PhotoUrls`, lote, cache `off:`, teto de 8 vindo da propriedade, categorias sem foto, V13 e V15, config, crédito e testes citados. Spec (FR-003, FR-009), notas de Plan, Tasks e Grill e a 042 conferem. Sem bloqueio: o teste das categorias sem foto não cobre `pet`; seguem as sugestões da rodada 1 (teste direto da V15; 429/5xx e `products` ausente no teste do cliente); data 2026-12-16 nas notas e na V15 (dia em UTC do PR).
