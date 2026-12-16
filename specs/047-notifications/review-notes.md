@@ -33,3 +33,9 @@ Status: CONCERNS · etapa: implementacao · commit: 9788527
 
 1. Aceito. O selo e o `aria-label` só usam a contagem quando `status === 'ready'`; fora disso o selo some e o rótulo diz "nenhuma não lida". Teste Playwright: sucesso seguido de falha ao voltar à aba. Solutions (Sino e painel e Validação) atualizado.
 2. Aceito, pela opção de menor custo. O montador calcula `ago` (hoje, ontem, há N dias, e em inglês) a partir de `at` em America/Sao_Paulo e o painel mostra em cada item. Testes: unidade do `ago` e Playwright nos dois idiomas. Solutions atualizado; Spec intacta.
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 9b6905d
+
+Rodada 2: os dois achados da rodada 1 foram corrigidos (selo oculto fora de `ready`, data relativa `ago` em cada aviso). Nenhum achado novo.
