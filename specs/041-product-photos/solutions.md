@@ -24,6 +24,8 @@ Pacote backend `productphoto` (registro por produto, busca no Open Food Facts em
 
 - `product_photo` ganha `image` (`BYTEA`) e `image_type` (`VARCHAR(20)`): a miniatura baixada e o seu tipo.
 - Só na primeira aplicação (se ainda existe `pexels_url`): renomeia a coluna para `source_url` e devolve para `PENDING` as linhas `FOUND` e `NOT_FOUND` do Pexels, limpando os campos de foto e `chosen_by_user`. `REMOVED` continua valendo.
+
+**`V16__product_photo_open_facts_siblings.sql`** (reaplicável): apaga `photo_search_cache` e volta para `PENDING` os `NOT_FOUND` de higiene, pet e limpeza, para buscarem nos projetos irmãos. Escolhas e `REMOVED` continuam valendo.
 - `photo_search_cache`: `query` (PK, até 100 caracteres), `photos` (JSON dos resultados), `fetched_at`. Guarda só o termo e dados públicos do provedor, nada da família.
 
 **`V13__product_photo_catalog_search.sql`** (busca "com cara de catálogo" do Pixabay, PR #151): limpou o cache e voltou para pendente as fotos automáticas e os "sem foto". Fica como histórico.
@@ -31,6 +33,8 @@ Pacote backend `productphoto` (registro por produto, busca no Open Food Facts em
 **`V14`** é da 044 (`V14__user_language.sql`).
 
 **`V15__product_photo_open_food_facts.sql`** (reaplicável): apaga `photo_search_cache` e volta para `PENDING` todas as linhas `FOUND` e `NOT_FOUND`, inclusive as escolhidas pela pessoa (o crédito passa a ser do Open Food Facts), limpando foto, imagem, `chosen_by_user` e `claimed_until`. `REMOVED` continua valendo.
+
+**`V16__product_photo_open_facts_siblings.sql`** (reaplicável): apaga `photo_search_cache` e volta para `PENDING` os `NOT_FOUND` de higiene, pet e limpeza, para buscarem nos projetos irmãos. Escolhas e `REMOVED` continuam valendo.
 
 ### Open Food Facts (`PhotoSearchClient`, interface)
 
@@ -45,7 +49,7 @@ Implementação real (`OpenFoodFactsPhotoSearchClient`) com `RestTemplate`, sem 
 
 - `app.photos.enabled=${PHOTOS_ENABLED:true}`, `app.photos.contact=${OFF_CONTACT:}` e `app.photos.base-url=${OFF_BASE_URL:https://world.openfoodfacts.org}` em `application.properties`; `compose.yaml` repassa as três ao `backend`; `.env.example` traz `OFF_CONTACT` vazio. `PIXABAY_API_KEY` e `PIXABAY_BASE_URL` saíram.
 - `app.photos.per-minute-limit=8`, lido pelo `ProductPhotoService`: uma chamada por produto, abaixo das 10 por minuto da política.
-- **Categorias sem foto:** limpeza (`cleaning`), higiene (`personal_care`) e pet (`pet`) não existem no Open Food Facts. Esses produtos viram `NOT_FOUND` no `sync` sem gastar cota, e `photo-options` devolve lista vazia. As demais, inclusive "Other", são buscadas.
+- **Projetos irmãos (pedido do Rafael, 2026-12-16):** a categoria escolhe o projeto (`PhotoSearchClient.Source.of`), todos com o mesmo software e a mesma busca: higiene (`personal_care`) no Open Beauty Facts, pet (`pet`) no Open Pet Food Facts, limpeza (`cleaning`) no Open Products Facts e as demais, inclusive "Other", no Open Food Facts. A página do produto e o host da foto são os do projeto (`world.<projeto>` e `images.<projeto>`). O cache separa por projeto (`off:<projeto>:<nome>`) e a cota de 8 por minuto vale para os quatro juntos. URLs base em `app.photos.beauty-base-url`, `pet-food-base-url` e `products-base-url` (`OBF_BASE_URL`, `OPFF_BASE_URL`, `OPF_BASE_URL`, com os sites públicos como padrão).
 
 ### Fluxo
 
@@ -73,7 +77,7 @@ Autenticação por cookie JWT, família do JWT, erro padrão do backend. Produto
 | `DELETE /families/me/products/{id}/photo` | | 204 (idempotente) | 404 |
 | `GET /families/me/products/{id}/photo/image` | `v` opcional (só esse parâmetro) | 200 com a imagem guardada, `Content-Type` dela, `Cache-Control: private, max-age=31536000, immutable` e `X-Content-Type-Options: nosniff` | 400 outro parâmetro; 404 sem imagem ou produto de outra família |
 
-**Validação das URLs do `PUT` (Grill Q6):** cada URL é analisada com `java.net.URI` (não por prefixo de texto) e só passa se o esquema é `https`, o host é exatamente `images.openfoodfacts.org` (`url`) ou `world.openfoodfacts.org` (`photographerUrl`, `sourceUrl`), não há userinfo, a porta é ausente ou 443 e o tamanho é até 500 caracteres. Rótulo (`photographer`) vazio ou com mais de 200 caracteres também é 400.
+**Validação das URLs do `PUT` (Grill Q6):** cada URL é analisada com `java.net.URI` (não por prefixo de texto) e só passa se o esquema é `https`, o host é exatamente `images.<projeto>` ou `static.<projeto>` (`url`) ou `world.<projeto>` (`photographerUrl`, `sourceUrl`), onde `<projeto>` é um dos quatro domínios (`openfoodfacts.org`, `openbeautyfacts.org`, `openpetfoodfacts.org`, `openproductsfacts.org`), não há userinfo, a porta é ausente ou 443 e o tamanho é até 500 caracteres. Rótulo (`photographer`) vazio ou com mais de 200 caracteres também é 400.
 
 **Respostas existentes:** as que já trazem um produto (lista de produtos da 019, despensa da 026, lista de compras da 025 e itens da revisão do cupom da 017 com produto associado) ganham `photoUrl` (string ou `null`) e `photoPending` (booleano), obtidos por `LEFT JOIN` com `product_photo`, sem consulta extra por item; produto sem linha em `product_photo` continua na resposta com `photoUrl: null` e `photoPending: false`. A resposta de produto também traz `photographer` e `photographerUrl` para a tela "Photo". Os campos novos são opcionais; clientes antigos não quebram.
 
