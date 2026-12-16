@@ -49,6 +49,7 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
   await goToShoppingTile(page, 'Purchase history')
+  await page.locator('#purchases .purchase-summary').first().click()
   await expect(page.getByText(/2.000 unidade — R\$ 24.90/)).toBeVisible()
   await expect(page.getByText(/1.234 quilograma — R\$ 5.99/)).toBeVisible()
 

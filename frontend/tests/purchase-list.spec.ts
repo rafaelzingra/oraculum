@@ -24,6 +24,7 @@ test('displays repeated items without technical IDs', async ({ page }) => {
   })] }))
   await page.goto('/')
   await openShopping(page, 'Purchase history')
+  await page.locator('#purchases .purchase-summary').click()
   await expect(page.getByText('Milk —')).toHaveCount(2)
   await expect(page.getByText('Market', { exact: true })).toBeVisible()
   await expect(page.getByText(purchaseId)).toHaveCount(0)

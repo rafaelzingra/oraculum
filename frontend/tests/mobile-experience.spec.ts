@@ -97,7 +97,7 @@ test.describe('US1: bottom navigation', () => {
   test('shows the available destinations with touch targets and the current area', async ({ page }) => {
     await setup(page)
     await expect(page.getByRole('button', { name: 'Navigation menu' })).toBeHidden()
-    await expect(page.getByRole('search', { name: 'Search unavailable' })).toBeHidden()
+    await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Notifications unavailable' })).toBeHidden()
     await expect(page.locator('.topbar').getByText('Oraculum')).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
@@ -131,7 +131,7 @@ test.describe('US1: bottom navigation', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await setup(page)
     await expect(page.locator('.sidebar .brand')).toBeVisible()
-    await expect(page.getByRole('search', { name: 'Search unavailable' })).toBeVisible()
+    await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.locator('.topbar-brand')).toBeHidden()
     const sidebar = await bottomBar(page).boundingBox()
     expect(sidebar!.x).toBe(0)
