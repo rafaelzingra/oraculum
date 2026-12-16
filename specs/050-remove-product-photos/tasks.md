@@ -15,7 +15,7 @@
 ## Phase 2: Backend e banco (US2)
 
 - [x] T002 [US2] **Backend sem foto**: remover o pacote `productphoto`, `PhotoView`, joins e inserts de `product_photo`, campos de foto das respostas, rotas e regras de `SecurityConfig`, mensagens `photo.*` (paridade pt/en), propriedades `app.photos.*`. No mesmo commit, apagar `backend/src/test/.../productphoto/` e ajustar `ProductSchemaIntegrationTest`, `ReceiptImportIntegrationTest`, `MessagesParityTest` e demais testes de backend que usam `FakePhotoSearchClient`, `PhotoView` ou campos de foto, para o build fechar a cada commit ([Solutions, Backend e Contrato](solutions.md#contrato-de-api)).
-- [ ] T003 [US2] **Migration V18**: `DROP TABLE IF EXISTS` das três tabelas, idempotente; testes de integração da ausência das tabelas e da reaplicação; apagar ou ajustar `ProductPhotoSchemaIntegrationTest` e outros testes de esquema que esperam as tabelas, no mesmo commit da V18 ([Solutions, Banco](solutions.md#banco)).
+- [x] T003 [US2] **Migration V18**: `DROP TABLE IF EXISTS` das três tabelas, idempotente; testes de integração da ausência das tabelas e da reaplicação; apagar ou ajustar `ProductPhotoSchemaIntegrationTest` e outros testes de esquema que esperam as tabelas, no mesmo commit da V18 ([Solutions, Banco](solutions.md#banco)).
 
 ## Phase 3: Configuração, docs e fechamento
 
