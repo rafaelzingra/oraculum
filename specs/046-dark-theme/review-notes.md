@@ -47,3 +47,9 @@ Sem bloqueio: `.button--primary` com `color: white` fixo (trocar por `--color-on
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 3 (b0547ac). Achado 1 aceito: `.photo-credit a` usa `--color-primary-ink`, e a varredura do escuro ganhou o teste do crédito com os dois links. `.button--primary` passou a `--color-on-primary`. A nota do WCAG 1.4.11 fica para quando a borda clara for ajustada. Suíte completa verde (backend 378, Playwright 366).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: d425e94
+
+Rodada 4. Achado da rodada 3 resolvido: `.photo-credit a` com `--color-primary-ink` dá cerca de 9,5:1 sobre `--color-surface` no escuro (mais sobre `--color-background`) e cerca de 7:1 no claro. O teste novo mede os dois links na varredura e falharia sem a regra. `.button--primary` com `--color-on-primary` mantém o visual do claro. Sem bloqueio: anotar o WCAG 1.4.11 da borda de campo clara quando ela for ajustada.
