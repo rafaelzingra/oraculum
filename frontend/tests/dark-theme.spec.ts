@@ -193,4 +193,16 @@ test.describe('dark sweep', () => {
     })
     expect(await sweep(page)).toEqual([])
   })
+
+  test('photo credit links are readable in the dark theme', async ({ page }) => {
+    await setup(page, { stored: 'dark' })
+    await page.goto('/#pantry')
+    await page.evaluate(() => {
+      const credit = document.createElement('p')
+      credit.className = 'photo-credit'
+      credit.innerHTML = 'Photos: <a href="https://world.openfoodfacts.org">Open Food Facts</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>'
+      document.querySelector('main')!.appendChild(credit)
+    })
+    expect(await sweep(page)).toEqual([])
+  })
 })
