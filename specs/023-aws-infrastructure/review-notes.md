@@ -77,3 +77,9 @@ Rodada 2. Achados 1 a 3 da rodada 1 confirmados e resolvidos.
 Resposta à rodada 2: achado 1 aceito e aplicado direto pelo orquestrador (plan.md, linha da Etapa 2). Correção de uma linha, sem nova revisão.
 
 Status final da revisão de docs: sem PASS confirmado após a 2ª rodada. Feature vai como draft, só docs. Pendências do Rafael: incluir `/users/*` na ADR-002 (ainda diz 3 prefixos); backup (SC-003) só roda com o workflow na `main`.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: a0eba06
+
+Status final da revisão de docs (2 rodadas usadas): último veredito do Arquiteto CONCERNS, com o único achado da rodada 2 (Budgets no `plan.md`) corrigido e sem nova revisão. Feature segue como draft, só docs. Pendências do Rafael: `/users/*` na ADR-002; aceite do backup só com `db-backup.yml` na `main`.
