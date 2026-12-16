@@ -107,3 +107,14 @@ resource "aws_lambda_permission" "function_url_public" {
   principal              = "*"
   function_url_auth_type = "NONE"
 }
+
+# Desde out/2025 a AWS exige tambem lambda:InvokeFunction (restrita a chamadas
+# via Function URL) para URLs com auth NONE, alem de lambda:InvokeFunctionUrl.
+resource "aws_lambda_permission" "function_url_invoke" {
+  statement_id             = "AllowPublicFunctionUrlInvoke"
+  action                   = "lambda:InvokeFunction"
+  function_name            = aws_lambda_function.backend.function_name
+  qualifier                = aws_lambda_alias.live.name
+  principal                = "*"
+  invoked_via_function_url = true
+}
