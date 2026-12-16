@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.oraculum.backend.product.PhotoView;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -12,12 +11,10 @@ import org.springframework.stereotype.Repository;
 public class ShoppingListRepository {
     private static final String SELECT_ITEM = """
             SELECT item.id, item.family_id, item.product_id, product.name, product.category, product.unit,
-                   item.status, item.fixed, pp.status AS photo_status, pp.photo_url, pp.photographer,
-                   pp.photographer_url, item.added_at, item.added_by, author.email AS added_by_email
+                   item.status, item.fixed, item.added_at, item.added_by, author.email AS added_by_email
             FROM shopping_list_item item
             LEFT JOIN app_user author ON author.id = item.added_by
             JOIN product ON product.id = item.product_id AND product.family_id = item.family_id
-            LEFT JOIN product_photo pp ON pp.family_id = item.family_id AND pp.product_id = item.product_id
             """;
 
     private final JdbcTemplate jdbc;
@@ -88,8 +85,7 @@ public class ShoppingListRepository {
         return new ShoppingListItem(rs.getObject("id", UUID.class), rs.getObject("family_id", UUID.class),
                 rs.getObject("product_id", UUID.class), rs.getString("name"), rs.getString("category"),
                 rs.getString("unit"), ShoppingListStatus.fromValue(rs.getString("status")).orElseThrow(),
-                rs.getBoolean("fixed"), PhotoView.of(rs.getString("photo_status"), rs.getString("photo_url"),
-                        rs.getString("photographer"), rs.getString("photographer_url")),
+                rs.getBoolean("fixed"),
                 rs.getObject("added_at", java.time.OffsetDateTime.class) == null ? null
                         : rs.getObject("added_at", java.time.OffsetDateTime.class).toInstant(),
                 rs.getObject("added_by", UUID.class), rs.getString("added_by_email"));

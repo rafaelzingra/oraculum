@@ -7,7 +7,7 @@ public final class ShoppingListDtos {
     }
 
     public record ItemResponse(String id, String productId, String name, String category, String unit, String status,
-                              boolean fixed, String photoUrl, boolean photoPending, String addedAt,
+                              boolean fixed, String addedAt,
                               boolean addedByMe, String addedByEmail) {
     }
 
