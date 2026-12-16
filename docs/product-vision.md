@@ -506,7 +506,7 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 
 - **Problema:** "Sair" (045) só apaga o cookie no navegador. O token continua válido no servidor até expirar (até 4 horas), e quem tiver uma cópia dele segue entrando. Na próxima entrada, o Google entra direto na mesma conta, sem deixar escolher outra.
 - **Resultado esperado:** "Sair" invalida a sessão no servidor: o token daquela sessão passa a ser recusado em qualquer instância do backend (inclusive várias Lambdas da 024), mesmo antes de expirar. Depois de sair, a tela de login volta e o botão do Google pede a escolha de conta. Os dados da família que estavam na tela somem da memória do frontend.
-- **Fora de escopo:** "sair de todos os aparelhos"; lista de sessões ativas; refresh token; sair da conta Google em si; mudanças no login local (A decidir).
+- **Fora de escopo:** "sair de todos os aparelhos"; lista de sessões ativas; refresh token; sair da conta Google em si.
 - **Depende de:** 005, 045.
 - **Decisões tomadas:** pedido do Rafael (2026-12-16). A invalidação fica no banco (PostgreSQL), porque o backend em Lambda não tem memória compartilhada. Se a sessão é invalidada por lista de tokens recusados até expirarem ou por versão de sessão do usuário, e se o login local também ganha a invalidação, é definido no Grill.
 - **Interface:** sem tela nova.
