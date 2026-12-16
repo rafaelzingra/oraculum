@@ -5,19 +5,20 @@ import java.net.URISyntaxException;
 
 /** Validação das URLs de foto por análise da URL, nunca por prefixo de texto (Feature 041, Grill Q6). */
 final class PhotoUrls {
-    static final String IMAGE_HOST = "images.openfoodfacts.org";
-    static final String SITE_HOST = "world.openfoodfacts.org";
     static final int MAX_LENGTH = 500;
 
     private PhotoUrls() {
     }
 
+    /** Foto servida por {@code images.<projeto>} ou {@code static.<projeto>} de um dos projetos Open Facts. */
     static boolean image(String value) {
-        return valid(value, IMAGE_HOST);
+        return java.util.Arrays.stream(PhotoSearchClient.Source.values()).anyMatch(source ->
+                valid(value, "images." + source.domain()) || valid(value, "static." + source.domain()));
     }
 
+    /** Página no site {@code world.<projeto>} de um dos projetos Open Facts. */
     static boolean site(String value) {
-        return valid(value, SITE_HOST);
+        return java.util.Arrays.stream(PhotoSearchClient.Source.values()).anyMatch(source -> valid(value, source.site()));
     }
 
     private static boolean valid(String value, String host) {

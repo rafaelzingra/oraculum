@@ -6,7 +6,7 @@
 
 **Base da análise**: Product Vision (Feature 041, Guardrails), `ProductService`/`ProductRepository`, `application.properties` e `compose.yaml` (chave da 037), ADR-002 e `CategorySelect.tsx`.
 
-> **Provedor trocado para o Open Food Facts (2026-12-16).** Fotos reais das embalagens, sem chave, teto de 8 buscas por minuto, limpeza/higiene/pet sem foto e V15. Onde este Grill diz Pexels ou Pixabay, vale o Open Food Facts. O contrato atual está no [Solutions](solutions.md) e na seção "Mudança de provedor" da [Spec](spec.md).
+> **Provedor trocado para o Open Food Facts (2026-12-16).** Fotos reais das embalagens, sem chave, teto de 8 buscas por minuto, higiene/pet/limpeza nos projetos irmãos (Beauty, Pet Food, Products) e V15/V16. Onde este Grill diz Pexels ou Pixabay, vale o Open Food Facts. O contrato atual está no [Solutions](solutions.md) e na seção "Mudança de provedor" da [Spec](spec.md).
 >
 > **Provedor trocado para o Pixabay (2026-12-15).** O Pexels parou de emitir chaves. Onde este Grill (decisões D1, D2, D4, Q3, Q5, Q7 e K3) diz Pexels, vale o Pixabay; o teto passou a 90 buscas por minuto, com cache de 24 h por termo, e a miniatura escolhida é baixada e guardada (V12). O contrato atual está no [Solutions](solutions.md) e na seção "Mudança de provedor" da [Spec](spec.md).
 

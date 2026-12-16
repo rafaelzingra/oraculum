@@ -28,7 +28,7 @@ O Rafael pediu fotos reais das embalagens (Product Vision, Feature 041, PR #154)
 - **Fonte**: Open Food Facts (busca textual com `cc=br` e `lc=pt`, foto da frente de 200 px), sem chave. Onde o texto diz Pexels ou Pixabay, vale Open Food Facts.
 - **FR-003**: teto de 8 buscas de produto por minuto, uma chamada por produto (a política do Open Food Facts permite 10 por minuto por IP).
 - **FR-009**: não há chave. O ambiente traz `OFF_CONTACT` (contato no User-Agent, como pede a política) e `PHOTOS_ENABLED` (desliga a busca; os testes usam `false`).
-- **Categorias**: limpeza, higiene e pet não existem no Open Food Facts e ficam com o ícone, sem gastar cota. A busca "com cara de catálogo" do Pixabay saiu.
+- **Categorias**: higiene busca no Open Beauty Facts, pet no Open Pet Food Facts e limpeza no Open Products Facts (projetos irmãos, mesma API, mesma cota; pedido do Rafael, 2026-12-16); as demais no Open Food Facts. V16 volta para pendente os "sem foto" dessas três categorias. A busca "com cara de catálogo" do Pixabay saiu.
 - **Crédito**: "Fotos: Open Food Facts · CC BY-SA", com links (fotos sob CC BY-SA 3.0). No diálogo, cada opção mostra nome e marca do produto.
 - **Migration V15**: limpa o cache e volta para pendente todas as fotos do Pixabay, inclusive as escolhidas pela pessoa, e os "sem foto". A remoção pela pessoa continua valendo.
 
