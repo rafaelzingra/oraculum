@@ -46,7 +46,7 @@ Como mantenedor, quero que o sistema não busque, guarde nem sirva fotos.
 ### Edge Cases
 
 - Banco com produtos sem linha de foto, com `REMOVED` ou escolhidos pela pessoa: tudo é apagado do mesmo jeito.
-- Aba aberta com o frontend antigo contra o backend novo: o frontend antigo ignora a ausência dos campos e mostra o ícone; as rotas de foto somem (404), sem tela quebrada.
+- Aba aberta com o frontend antigo contra o backend novo: o frontend antigo ignora a ausência dos campos e mostra o ícone; as rotas de foto somem (403, pelo `denyAll` do `SecurityConfig`), sem tela quebrada.
 - Reaplicar a migration (testes) não pode falhar.
 
 ## Interface

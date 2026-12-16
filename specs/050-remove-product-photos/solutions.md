@@ -63,7 +63,7 @@ Nenhum campo novo. Os demais campos e códigos de erro ficam iguais.
 
 ## Validação
 
-- Backend: V18 remove as tabelas e reaplica sem erro; produto, despensa, lista e cupom respondem sem campos de foto; rotas removidas dão 404.
+- Backend: V18 remove as tabelas e reaplica sem erro; produto, despensa, lista e cupom respondem sem campos de foto; rotas removidas dão 403 (`denyAll` do `SecurityConfig`), coberto por `ProductPhotoRemovalIntegrationTest`.
 - Playwright: ícone de categoria em catálogo (lista e grade), despensa, lista de compras e revisão do cupom; sem botão "Foto" e sem crédito; apagar `product-photos.spec.ts` e `product-photo-dialog.spec.ts` e ajustar `product-grid`, `long-lists`, `receipt-*`, `purchase-management-integration`, `shopping-menu`, `language-selection`, `dark-theme`, `no-literal-text`.
 - Busca do SC-001 sem resultados, no escopo e com as exceções listadas no próprio SC-001.
 - 360 px nos dois idiomas, tema claro e escuro.
