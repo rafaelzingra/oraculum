@@ -33,7 +33,7 @@
 ## Riscos
 
 - **K1 - Minor**: cada atualização dispara várias leituras; limitadas a foco/abertura, e a leitura do Google só se conectado.
-- **K2 - Minor**: chaves de "lido" crescem; a limpeza apaga chaves lidas há mais de 30 dias (já fora da janela de 7 dias).
+- **K2 - Minor**: chaves de "lido" crescem; a limpeza apaga só chaves lidas há mais de 30 dias de tipos com janela (`event`, `special`, `bill`, `list`), já fora da janela de 7 dias. Chaves de estoque baixo e sugestão ficam, pois o aviso segue válido enquanto o estado durar (Q2).
 - **K3 - Minor**: testes atuais que esperam o sino desativado precisam mudar.
 
 ## Itens para Solutions

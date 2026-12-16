@@ -11,12 +11,12 @@
 ## Phase 1: Backend (US3, US1)
 
 - [ ] T001 [US3] **Migration e autor do item**: V16 com `added_by`, `added_at` e `notification_read`; `insertIfMissing` grava autor e data; item da lista devolve `addedAt`, `addedByMe`, `addedByEmail` ([Solutions, Contrato e Banco](solutions.md#contrato-de-api)).
-- [ ] T002 [US1] **Leituras por pessoa**: pacote `notification` com `GET` e `PUT /users/me/notification-reads`, validações, limpeza de 30 dias, mensagem nos dois idiomas, testes de integração ([Solutions](solutions.md#leituras)).
+- [ ] T002 [US1] **Leituras por pessoa**: pacote `notification` com `GET` e `PUT /users/me/notification-reads`, validações, limpeza de 30 dias só de `event:`, `special:`, `bill:` e `list:` (teste: `pantry:` lido continua lido), mensagem nos dois idiomas, testes de integração ([Solutions](solutions.md#leituras)).
 
 ## Phase 2: Avisos (US2, US3)
 
-- [ ] T003 [US2] **Montador de avisos**: `services/notifications.ts` com a tabela de tipos, janela, chaves, `at`, ordem, fusão da sugestão e falha isolada por leitura, mais testes de unidade ([Solutions, Avisos](solutions.md#avisos-frontend-servicesnotificationsts-puro-e-testável)).
-- [ ] T004 [US3] **Atualização e lido**: carregar ao abrir o app, ao voltar à aba e ao abrir o painel, descartando respostas antigas; marcar lido otimista com desfazer em falha.
+- [ ] T003 [US2] **Montador de avisos**: `services/notifications.ts` com a tabela de tipos, janela, chaves (evento de vários dias lido hoje continua lido amanhã), `at`, ordem, fusão da sugestão e falha isolada por leitura, mais testes de unidade ([Solutions, Avisos](solutions.md#avisos-frontend-servicesnotificationsts-puro-e-testável)).
+- [ ] T004 [US3] **Atualização e lido**: carregar ao abrir o app, ao voltar à aba e ao abrir o painel, descartando respostas antigas; marcar lido otimista com desfazer em falha; "Marcar todos" em lotes de 200 (teste com mais de 200 não lidos).
 
 ## Phase 3: Sino (US1)
 

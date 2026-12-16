@@ -9,3 +9,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 8286186
 1. `solutions.md` (Leituras, `PUT`, tipos `pantry` e `suggestion`): a limpeza de leituras com mais de 30 dias faz avisos de estoque baixo e sugestão, ainda válidos, voltarem como não lidos. Contradiz Q2 e FR-004. Limpar só chaves de tipo com janela (`event`, `special`, `bill`, `list`), corrigir a justificativa do K2 e testar (estoque baixo lido continua lido depois de 30 dias).
 2. `solutions.md` (chave `event:<id>:<primeiro dia na janela>`): a chave muda a cada dia para evento de vários dias, e o aviso lido volta como não lido. Usar `event:<id>:<dia de início>` e testar (evento de vários dias lido hoje continua lido amanhã).
 3. `solutions.md` (teto de 50 avisos): não está na spec nem no Grill e contradiz "a lista rola". Com mais de 200 não lidos, "Marcar todos" leva 400 do `PUT`. Remover o teto, enviar "Marcar todos" em lotes de 200 e testar.
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+1. Aceito. Limpeza de 30 dias agora só apaga chaves `event:`, `special:`, `bill:` e `list:`; `pantry:` e `suggestion:` ficam. K2 do Grill corrigido; teste de `pantry:` lido continuar lido adicionado em Solutions (Validação) e T002.
+2. Aceito. Chave do evento é `event:<id>:<dia de início>`; teste de evento de vários dias lido hoje continuar lido amanhã em Solutions e T003.
+3. Aceito. Teto de 50 removido (a lista rola); "Marcar todos" envia lotes de até 200 chaves, um `PUT` por lote; teste com mais de 200 não lidos em Solutions e T004.

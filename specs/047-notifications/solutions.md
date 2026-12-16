@@ -25,7 +25,7 @@ Nada mais muda. O `POST` que encontra o item já existente não altera autor nem
 ### Leituras
 
 - `GET /users/me/notification-reads` -> 200 `{"keys": ["..."]}`: chaves lidas pela pessoa autenticada.
-- `PUT /users/me/notification-reads` com `{"keys": ["..."]}` -> 204. Idempotente. 1 a 200 chaves, cada uma de 1 a 200 caracteres, sem vazias nem repetidas; fora disso 400 com `notifications.invalid_keys`. Cada chamada também apaga as leituras da pessoa com mais de 30 dias.
+- `PUT /users/me/notification-reads` com `{"keys": ["..."]}` -> 204. Idempotente. 1 a 200 chaves, cada uma de 1 a 200 caracteres, sem vazias nem repetidas; fora disso 400 com `notifications.invalid_keys`. Cada chamada também apaga as leituras da pessoa com mais de 30 dias, só das chaves de tipo com janela (prefixos `event:`, `special:`, `bill:` e `list:`). Chaves `pantry:` e `suggestion:` nunca são apagadas por idade, pois o aviso segue válido enquanto o estado durar.
 
 ## Decisões Técnicas
 
@@ -40,7 +40,7 @@ Janela de 7 dias: hoje a hoje + 7 em `America/Sao_Paulo`, como `dashboard.ts` (r
 
 | Tipo | Fonte existente | Condição | Chave | `at` |
 |---|---|---|---|---|
-| `event` | `GET /families/me/calendar/events` | evento com algum dia na janela | `event:<id>:<primeiro dia na janela>` | início da janela do dia |
+| `event` | `GET /families/me/calendar/events` | evento com algum dia na janela | `event:<id>:<dia de início>` | início da janela do dia |
 | `special` | `.../calendar/special-dates` | data na janela | `special:<data>:<kind>:<title>` | idem |
 | `bill` | `GET /families/me/bill-reminders` | vencimento (`billDay`) na janela | `bill:<id>:<data>` | idem |
 | `list` | shopping-list | `addedAt` nos últimos 7 dias, `addedByMe` falso, autor conhecido | `list:<id>:<addedAt>` | `addedAt` |
@@ -57,7 +57,7 @@ Janela de 7 dias: hoje a hoje + 7 em `America/Sao_Paulo`, como `dashboard.ts` (r
 - O botão atual desativado vira `NotificationBell`: botão com `aria-label` com o número de não lidos, selo com número (`9+`, oculto em zero) e `aria-expanded`. O painel segue o padrão do menu do avatar da 045: `details` ou popover que fecha por clique fora e Esc; no celular ocupa a largura da tela, no desktop até 360 px de largura, com rolagem interna.
 - Cada aviso é um `<a href>` do destino: `event`, `special` e `bill` -> `#calendar`; `list` e `suggestion` -> `#shopping-list`; `pantry` -> `#pantry`. Ao tocar: marca lido, fecha o painel e deixa o hash mudar. Lidos usam peso e cor secundários, nunca só cor (contraste de `ui-guidelines.md`).
 - Topo do painel: título e "Marcar todos como lidos" (desabilitado sem não lidos). Estados: carregando, vazio, erro com "Tentar de novo".
-- A lista mostra no máximo 50 avisos; os não lidos contam todos no selo.
+- A lista não tem teto: mostra todos os avisos e rola. "Marcar todos como lidos" envia as chaves não lidas em lotes de até 200 (um `PUT` por lote, em sequência; falha em um lote desfaz só as chaves daquele lote e mostra o erro curto).
 
 ### Textos (044)
 
@@ -65,7 +65,7 @@ Chaves `notifications.*` nos dois dicionários: rótulos do sino e do painel, es
 
 ## Validação
 
-- Backend: `PUT` grava e é idempotente; `GET` devolve só as chaves da pessoa; 400 nos limites; 401; outra pessoa não vê nem apaga as leituras; limpeza de leituras com mais de 30 dias. Lista de compras: `addedAt`, `addedByMe` e `addedByEmail` para quem adiciona e para outro membro; item já existente mantém autor; item antigo com `null`.
-- Unidade (frontend): janela de 7 dias e fronteiras, mês curto na conta, evento de vários dias, `at` e ordem, item próprio e antigo sem aviso, fusão sugestão x estoque baixo, leitura que falha, `read` pela chave.
+- Backend: `PUT` grava e é idempotente; `GET` devolve só as chaves da pessoa; 400 nos limites; 401; outra pessoa não vê nem apaga as leituras; limpeza de leituras com mais de 30 dias apenas de `event:`, `special:`, `bill:` e `list:` (chave `pantry:` lida há mais de 30 dias continua lida). Lista de compras: `addedAt`, `addedByMe` e `addedByEmail` para quem adiciona e para outro membro; item já existente mantém autor; item antigo com `null`.
+- Unidade (frontend): janela de 7 dias e fronteiras, mês curto na conta, evento de vários dias (chave estável: lido hoje continua lido amanhã), `at` e ordem, "Marcar todos" em lotes de 200 com mais de 200 não lidos, item próprio e antigo sem aviso, fusão sugestão x estoque baixo, leitura que falha, `read` pela chave.
 - Playwright (celular e desktop): selo com número, 9+ e oculto; abrir, fechar por fora e Esc; tocar leva ao destino e marca lido; "Marcar todos"; vazio, erro e "Tentar de novo"; atualização ao voltar à aba; sem rolagem horizontal a 360 px nos dois idiomas; alvos de 44 px.
 - Ajustar testes que esperam o sino desativado. Suíte do backend, `tsc`, lint e Playwright verdes.
