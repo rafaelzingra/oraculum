@@ -42,7 +42,7 @@ Nenhum. Backend, banco e rotas não mudam.
 
 ## Validação
 
-Playwright com mocks (`frontend/e2e`), em 360 px e 1280 px, PT e EN, temas claro e escuro:
+Playwright com mocks (`frontend/tests`), em 360 px e 1280 px, PT e EN, temas claro e escuro:
 
 - Logo é imagem acessível, leva a `#dashboard`, e o estilo computado não muda com hover.
 - Botão de idioma único troca PT e EN; o aviso `language-switch__warning` de falha ao salvar aparece nas duas telas (logada e pública), sem sair do viewport a 360 px.
