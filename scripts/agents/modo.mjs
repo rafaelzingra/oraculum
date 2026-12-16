@@ -84,6 +84,13 @@ export function roadmap(text) {
   return features
 }
 
+// Branches com PR aberto no GitHub, pelo gh. null se o gh não estiver disponível ou falhar.
+function openPrBranches() {
+  const result = spawnSync('gh', ['pr', 'list', '--state', 'open', '--limit', '500', '--json', 'headRefName', '--jq', '.[].headRefName'], { cwd: worktree, encoding: 'utf8' })
+  if (result.error || result.status !== 0) return null
+  return new Set(result.stdout.split('\n').map((line) => line.trim()).filter(Boolean))
+}
+
 function nextFeature(attempted) {
   const text = readFileSync(join(worktree, 'docs', 'product-vision.md'), 'utf8')
   const features = roadmap(text)
@@ -91,6 +98,9 @@ function nextFeature(attempted) {
   // "<sha>\trefs/heads/<branch>" e "<sha>\trefs/pull/<n>/head", de uma vez só.
   const remote = new Map(git(['ls-remote', 'origin', 'refs/heads/*', 'refs/pull/*/head'], worktree).split('\n').filter(Boolean).map((line) => line.split('\t').reverse()))
   const prHeads = new Set([...remote].filter(([ref]) => ref.startsWith('refs/pull/')).map(([, sha]) => sha))
+  const openPrs = openPrBranches()
+  // Só PR aberto conta: um PR fechado pelo Rafael para retomar a feature não trava a branch. Sem o gh, compara pelo commit.
+  const hasPr = (branch) => (openPrs ? openPrs.has(branch) : prHeads.has(remote.get(`refs/heads/${branch}`)))
   const toResume = readJson(resumeFile, {})
   deleteMergedSpecBranches(features, remote)
   const skipped = []
@@ -104,7 +114,7 @@ function nextFeature(attempted) {
     // Branch no GitHub: ou é de uma execução que caiu ou foi interrompida (retoma), ou já tem PR/está com o Rafael (pula).
     const branches = ['feat', 'spec'].map((kind) => `${kind}/${feature.slug}`).filter((b) => remote.has(`refs/heads/${b}`))
     if (branches.length > 0) {
-      const withPr = branches.find((b) => prHeads.has(remote.get(`refs/heads/${b}`)))
+      const withPr = branches.find(hasPr)
       if (toResume[feature.id] && !withPr) return { feature: { ...feature, resume: branches[0] }, skipped }
       if (withPr) markResume(feature.id, false)
       skipped.push({ id: feature.id, motivo: withPr ? `a ${withPr} já tem PR` : `já existe a branch ${branches[0]} no GitHub, sem marca de retomada` })
