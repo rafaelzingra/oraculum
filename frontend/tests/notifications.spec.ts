@@ -1,6 +1,6 @@
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
-import { buildNotifications, loadNotifications, startOfDay } from '../src/services/notifications'
+import { buildNotifications, loadNotifications } from '../src/services/notifications'
 import { chunk, markReadInBatches } from '../src/services/notificationReads'
 import type { CalendarEvent } from '../src/types/calendar'
 import type { PantryItem } from '../src/types/pantry'
@@ -20,8 +20,8 @@ const listItem = (id: string, extra: Partial<ShoppingListItem>) =>
 test('the window is today through today + 7, inclusive', () => {
   const dates = ['2026-12-12', '2026-12-13', '2026-12-20', '2026-12-21'].map((date) => ({ date, kind: 'HOLIDAY' as const, title: date }))
   const result = buildNotifications({ specialDates: dates }, none, now)
-  expect(result.map((notice) => notice.key)).toEqual(['special:2026-12-20:HOLIDAY:2026-12-20', 'special:2026-12-13:HOLIDAY:2026-12-13'])
-  expect(result[1].target).toBe('#calendar')
+  expect(result.map((notice) => notice.key)).toEqual(['special:2026-12-13:HOLIDAY:2026-12-13', 'special:2026-12-20:HOLIDAY:2026-12-20'])
+  expect(result[0].target).toBe('#calendar')
 })
 
 test('a bill due on day 31 falls on the last day of a short month and across the year boundary', () => {
@@ -44,17 +44,37 @@ test('a multi-day event keeps one stable key so a read stays read tomorrow', () 
   expect(buildNotifications({ events: [allDay('past', '2026-12-10', '2026-12-13')] }, none, now)).toEqual([])
 })
 
-test('at is the day minus 7 limited to today and orders newest first, ties by type and title', () => {
+test('orders by distance from today, ties by type, then the newest list item', () => {
   const sources = {
-    events: [allDay('later', '2026-12-20', '2026-12-21'), allDay('soon', '2026-12-14', '2026-12-15')],
-    list: [listItem('milk', { addedAt: '2026-12-13T12:00:00Z' })],
+    events: [allDay('later', '2026-12-20', '2026-12-21'), allDay('soon', '2026-12-14', '2026-12-15'), allDay('now', '2026-12-13', '2026-12-14')],
+    bills: [{ id: 'b', name: 'Rent', dueDay: 18 }],
+    list: [listItem('milk', { addedAt: '2026-12-13T12:00:00Z' }), listItem('eggs', { addedAt: '2026-12-13T13:00:00Z' })],
     pantry: [pantryItem('rice', 'out_of_stock')],
   }
   const result = buildNotifications(sources, none, now)
-  expect(result.map((notice) => notice.type)).toEqual(['list', 'event', 'pantry', 'event'])
-  expect(result[1].title).toBe('later, 20 Dec')
-  expect(result[1].at).toBe(startOfDay('2026-12-13'))
-  expect(result[3].at).toBe(startOfDay('2026-12-07'))
+  expect(result.map((notice) => notice.title)).toEqual([
+    'now', 'a@b.c added eggs to the shopping list', 'a@b.c added milk to the shopping list', 'rice ran out',
+    'soon', 'Bill Rent: due', 'later',
+  ])
+  expect(result[0].day).toBe('2026-12-13')
+  expect(result[3].when).toBeUndefined()
+})
+
+test('a fact today ranks above a bill in 5 days, and the pantry above a bill tomorrow', () => {
+  const result = buildNotifications({
+    events: [allDay('today', '2026-12-13', '2026-12-14')],
+    bills: [{ id: 'a', name: 'Gas', dueDay: 18 }, { id: 'b', name: 'Rent', dueDay: 14 }],
+    pantry: [pantryItem('rice', 'running_low')],
+  }, none, now)
+  expect(result.map((notice) => notice.type)).toEqual(['event', 'pantry', 'bill', 'bill'])
+  expect(result[2].day).toBe('2026-12-14')
+})
+
+test('facts carry today, tomorrow and in N days', () => {
+  const dates = ['2026-12-13', '2026-12-14', '2026-12-16'].map((date) => ({ date, kind: 'HOLIDAY' as const, title: date }))
+  const result = buildNotifications({ specialDates: dates }, none, now)
+  expect(result.map((notice) => notice.when)).toEqual(['today', 'tomorrow', 'in 3 days'])
+  expect(result.map((notice) => notice.title)).toEqual(dates.map((item) => item.title))
 })
 
 test('list notices skip own, old and unknown-author items', () => {
@@ -107,7 +127,7 @@ test('a failing source contributes zero notices and only all failing is an error
   try {
     globalThis.fetch = answer((url) => !url.includes('special-dates') && !url.includes('notification-reads')) as typeof fetch
     const partial = await loadNotifications(true, now)
-    expect(partial.ok && partial.notifications.map((notice) => notice.title)).toEqual(['Fest, Tomorrow'])
+    expect(partial.ok && partial.notifications.map((notice) => notice.title)).toEqual(['Fest'])
     globalThis.fetch = answer((url) => !url.includes('notification-reads')) as typeof fetch
     expect(await loadNotifications(true, now)).toEqual({ ok: false })
     globalThis.fetch = answer((url) => url.includes('notification-reads')) as typeof fetch
@@ -119,12 +139,12 @@ test('a failing source contributes zero notices and only all failing is an error
   }
 })
 
-test('each notice carries the relative date of at: today, yesterday, N days ago', () => {
+test('a list notice carries the relative date it was added: today, yesterday, N days ago', () => {
   const list = [
     listItem('a', { addedAt: '2026-12-13T09:00:00-03:00' }),
     listItem('b', { addedAt: '2026-12-12T20:00:00-03:00' }),
     listItem('c', { addedAt: '2026-12-10T10:00:00-03:00' }),
   ]
-  const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.ago]))
+  const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.when]))
   expect(ago).toEqual({ a: 'today', b: 'yesterday', c: '3 days ago' })
 })
