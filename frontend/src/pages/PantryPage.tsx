@@ -4,10 +4,8 @@ import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
-import { PhotoCredit } from '../components/ProductThumb'
 import { ProductActions } from '../components/ProductActions'
 import { ProductCard } from '../components/ProductCard'
-import { usePhotoSync } from '../components/usePhotoSync'
 import { matchesQuery, usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
@@ -73,14 +71,6 @@ export function PantryPage() {
       setLoading(false)
     })
   })
-
-  /** Feature 041: recarrega a despensa para mostrar as fotos novas, sem tocar em ajuste em andamento. */
-  async function refreshPhotos() {
-    const sent = version.current
-    const result = await listPantry()
-    if (result.ok && active.current && !pending.current && version.current === sent) setItems(result.items)
-  }
-  usePhotoSync(items.some((item) => item.photoPending === true), refreshPhotos)
 
   useEffect(() => {
     if (!removed) return undefined
@@ -220,7 +210,7 @@ export function PantryPage() {
               <ul className="product-grid">
                 {pagination.pageItems.map((item) => (
                   <li key={item.productId}>
-                    <ProductCard id={`pantry-card-${item.productId}`} name={item.name} category={item.category} photoUrl={item.photoUrl}
+                    <ProductCard id={`pantry-card-${item.productId}`} name={item.name} category={item.category}
                       label={`${item.name}, ${t(statusLabel[item.status])}`} expanded={openItem?.productId === item.productId} controls="pantry-actions"
                       badge={<span className={`pantry-status pantry-status--${item.status}`}>{t(statusLabel[item.status])}</span>}
                       onSelect={() => openItem?.productId === item.productId ? closePanel() : setOpenId({ id: item.productId, key: panelKey })} />
@@ -247,7 +237,6 @@ export function PantryPage() {
             </>
           )}
           <Pagination pagination={pagination} showTotal={searching || filter !== 'all'} />
-          <PhotoCredit visible={items.some((item) => Boolean(item.photoUrl))} />
         </>
       )}
     </>

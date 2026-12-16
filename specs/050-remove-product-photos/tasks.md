@@ -10,7 +10,7 @@
 
 ## Phase 1: Frontend (US1)
 
-- [ ] T001 [US1] **Só o ícone**: `ProductThumb` só com o ícone da categoria; remover `PhotoCredit`, `ProductPhotoDialog`, `usePhotoSync`, `services/productPhoto.ts`, o botão "Foto" e a sincronização em `ProductCatalog`, `PantryPage`, `ShoppingList`, `ReceiptImport`, `ProductCard`; campos de foto dos tipos; chaves `photo.*` e `catalog.photo*` dos dois idiomas; estilos de foto em `App.css` ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T001 [US1] **Só o ícone**: `ProductThumb` só com o ícone da categoria; remover `PhotoCredit`, `ProductPhotoDialog`, `usePhotoSync`, `services/productPhoto.ts`, o botão "Foto" e a sincronização em `ProductCatalog`, `PantryPage`, `ShoppingList`, `ReceiptImport`, `ProductCard`; campos de foto dos tipos; chaves `photo.*` e `catalog.photo*` dos dois idiomas; estilos de foto em `App.css` ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 2: Backend e banco (US2)
 
