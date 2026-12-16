@@ -45,3 +45,9 @@ Resposta à rodada 1 do Revisor. Os três achados foram aceitos, sem contestaç�
 3. Teste Playwright da revisão do cupom, em 360 px, en e pt, confere `.product-thumb--icon` sem `img.product-thumb`, sem crédito e sem botão de foto.
 
 Gates locais verdes (suíte completa).
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: d22d1ee
+
+Rodada 2. Os três achados da rodada 1 foram resolvidos (403 documentado e testado nas 5 rotas, ausência dos campos de foto conferida, ícone na revisão do cupom em en e pt a 360 px). Sem achados novos.
