@@ -272,7 +272,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 038 | Shopping Menu | ✅ Concluída | PR #131. |
 | 039 | Long Lists | ✅ Concluída | PR #141. |
 | 040 | Pantry Cleanup | ✅ Concluída | PR #140. |
-| 041 | Product Photos | ✅ Concluída | PR #142. |
+| 041 | Product Photos | ✅ Concluída | PR #142. Fotos removidas na 050. |
 | 042 | Product Grid | ✅ Concluída | PR #147. |
 | 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
 | 044 | Language Selection | ✅ Concluída | PR #150. |
@@ -280,9 +280,9 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 046 | Dark Theme | ✅ Concluída | PR #156. |
 | 047 | Notifications | ✅ Concluída | PR #158. |
 
-Features de 020 a 033, de 038 a 042 e de 044 a 047 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. As features de 045 a 047 também foram adicionadas depois e ficam, nessa ordem, logo após a 044. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033, de 038 a 042 e de 044 a 052 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. As features de 045 a 047 também foram adicionadas depois e ficam, nessa ordem, logo após a 044. As features de 048 a 051 também foram adicionadas depois e ficam, nessa ordem, logo após a 047; nenhuma depende da 023, então podem andar em paralelo a ela. A 052 também foi adicionada depois e fica logo após a 024. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-15.
+Atualizado em 2026-12-16.
 
 ## Guardrails das features
 
@@ -475,6 +475,42 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Decisões tomadas:** pedido do Rafael (2026-12-15). Os avisos são derivados dos dados que já existem; o que entrou ou mudou antes de a pessoa abrir o app também aparece. O que a própria pessoa adicionou à lista não gera aviso para ela. Lido é por pessoa. Como "lido" é guardado, por quanto tempo o aviso fica na lista e se o sino agrupa avisos repetidos são definidos no Grill.
 - **Interface:** sem mock; o PR traz prints de celular do sino com número e da lista aberta, seguindo `docs/ui-guidelines.md`.
 
+### Feature 048 - Interface Polish
+
+- **Problema:** no uso real (2026-12-16) várias telas ficaram desajeitadas: o logo Oraculum virou um texto com cara de título e ganha destaque ao passar o mouse; o seletor de idioma (044) ocupa espaço demais no cabeçalho; os botões do cabeçalho ficam espalhados; na tela de mercados (016) a lista de itens comprados aparece inteira e deixa a tela enorme; no calendário (030) as contas mostram os botões de editar e excluir o tempo todo, e botões e cards são grandes demais.
+- **Resultado esperado:** um logo novo, em imagem (SVG), no lugar do texto, no desktop e no celular, que leva ao Dashboard (031) e não muda de aparência ao passar o mouse ou ao focar, além do contorno de foco do teclado. O seletor de idioma fica compacto (só "PT"/"EN" ou ícone), do tamanho dos demais botões do cabeçalho. Todos os botões do cabeçalho (idioma, tema, sino, avatar) ficam juntos à direita. Na tela de mercados, as compras de cada mercado aparecem recolhidas, como no histórico de compras (045), e abrem os itens com um toque. No calendário, cada conta mostra só um ícone de lápis (editar) e um X (excluir), discretos, e os cards de contas e compromissos ficam menores, sem perder a área de toque mínima de `docs/ui-guidelines.md`.
+- **Fora de escopo:** novas telas ou ações; mudar o que cada botão faz; redesenho de outras telas; favicon e ícone do app instalado.
+- **Depende de:** 016, 030, 044, 045, 046.
+- **Decisões tomadas:** pedido do Rafael (2026-12-16). O logo funciona nos dois temas (046). Excluir uma conta continua pedindo confirmação.
+- **Interface:** sem mock; o PR traz prints de celular do cabeçalho, da tela de mercados e do calendário com contas.
+
+### Feature 049 - Notification Dates
+
+- **Problema:** os avisos do sino (047) chegam atrasados e com data errada. Causa provável no código (`frontend/src/services/notifications.ts`): compromisso, aniversário, feriado e conta recebem como data o dia do fato menos 7 dias, e não o dia do fato, então um compromisso de hoje aparece como "há 7 dias" e vai para o fim da lista; despensa e sugestões são sempre datadas de hoje. Além disso, o sino só relê os dados ao abrir o app, ao voltar à aba ou ao abrir o painel, então com o app aberto o número não muda.
+- **Resultado esperado:** cada aviso mostra a data do fato: o dia do compromisso, do aniversário, do feriado ou do vencimento ("hoje", "amanhã", "em 3 dias"); o item adicionado à lista mostra quando foi adicionado. A lista ordena os avisos de compromisso e conta pelo mais próximo, e um aviso de hoje nunca fica abaixo de um de daqui a vários dias. O sino relê os dados a cada 5 minutos enquanto a aba está visível, além dos momentos que já existem.
+- **Fora de escopo:** push, e-mail, tempo real (WebSocket/SSE), novos tipos de aviso, escolher tipos de aviso.
+- **Depende de:** 047.
+- **Decisões tomadas:** pedido do Rafael (2026-12-16). Avisos já marcados como lidos continuam lidos se a chave não mudar. Como ordenar entre si avisos sem data de fato (despensa, sugestão) e avisos com data é definido no Grill.
+- **Interface:** sem mock; o PR traz print de celular da lista aberta com avisos de hoje e de dias seguintes.
+
+### Feature 050 - Remove Product Photos
+
+- **Problema:** as fotos de produto (041) não ficaram boas: muitas não parecem o produto genérico da família, e o Rafael desistiu delas (2026-12-16).
+- **Resultado esperado:** todos os produtos aparecem com o ícone da categoria (019), em todas as telas que hoje mostram foto (catálogo, grade da 042, despensa, lista de compras, revisão do cupom). Sai tudo da 041: busca no Open Food Facts e projetos irmãos, cache de buscas, fotos guardadas no banco, diálogo de troca e remoção de foto, crédito "Fotos: Open Food Facts", variáveis `OFF_CONTACT` e `PHOTOS_ENABLED` e a documentação delas. Uma migration remove as tabelas e colunas de foto.
+- **Fora de escopo:** novos ícones de categoria; outra fonte de imagens; foto enviada pela pessoa.
+- **Depende de:** 041, 042.
+- **Decisões tomadas:** pedido do Rafael (2026-12-16): "tira tudo e deixa a foto da categoria". A grade da 042 continua, com o ícone no lugar da foto. As fotos guardadas são apagadas, sem cópia.
+- **Interface:** sem mock; o PR traz prints de celular da grade de produtos e da lista de compras com ícones.
+
+### Feature 051 - Real Logout
+
+- **Problema:** "Sair" (045) só apaga o cookie no navegador. O token continua válido no servidor até expirar (até 4 horas), e quem tiver uma cópia dele segue entrando. Na próxima entrada, o Google entra direto na mesma conta, sem deixar escolher outra.
+- **Resultado esperado:** "Sair" invalida a sessão no servidor: o token daquela sessão passa a ser recusado em qualquer instância do backend (inclusive várias Lambdas da 024), mesmo antes de expirar. Depois de sair, a tela de login volta e o botão do Google pede a escolha de conta. Os dados da família que estavam na tela somem da memória do frontend.
+- **Fora de escopo:** "sair de todos os aparelhos"; lista de sessões ativas; refresh token; sair da conta Google em si; mudanças no login local (A decidir).
+- **Depende de:** 005, 045.
+- **Decisões tomadas:** pedido do Rafael (2026-12-16). A invalidação fica no banco (PostgreSQL), porque o backend em Lambda não tem memória compartilhada. Se a sessão é invalidada por lista de tokens recusados até expirarem ou por versão de sessão do usuário, e se o login local também ganha a invalidação, é definido no Grill.
+- **Interface:** sem tela nova.
+
 ### Feature 022 - Database Migrations
 
 - **Problema:** o schema é recriado por `schema.sql` a cada inicialização; em produção isso arrisca os dados da família.
@@ -498,6 +534,15 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Fora de escopo:** promoção entre ambientes, deploy sem indisponibilidade, rollback automático.
 - **Depende de:** 007, 023.
 - **Decisões tomadas:** só existe o ambiente de produção na AWS; riscos e mitigações da ADR-002 (cold start, pausa do Neon, conexões, Function URL só via CloudFront).
+
+### Feature 052 - Admin Panel
+
+- **Problema:** depois do deploy (024), o Rafael não tem onde ver como está a produção: região, se está no ar, último deploy, quanto já gastou no mês e quantas pessoas usam o app; hoje isso exige abrir o console da AWS e o GitHub.
+- **Resultado esperado:** uma tela de administração, em forma de painel de controle, que só aparece para admins. Mostra: região da AWS; versão e data do último deploy; disponibilidade (% de respostas sem erro do backend nas últimas 24 horas e 30 dias); uso da Lambda no mês (invocações, duração, erros, cold starts quando houver); custo da AWS no mês até agora e o limite do orçamento; acessos ao app (logins e pessoas distintas por dia, total desde o início). Cada bloco mostra a hora da última leitura e funciona sozinho: se uma fonte falhar, os demais blocos continuam.
+- **Fora de escopo:** alertas e notificações (o AWS Budgets já avisa por e-mail); ações sobre a infra (deploy, restart, mudar orçamento); painel do Neon além do que a API gratuita dele oferece; analytics de páginas vistas no frontend; administrar usuários e famílias; serviços pagos.
+- **Depende de:** 023, 024.
+- **Decisões tomadas:** pedido do Rafael (2026-12-16). Admin é quem tem o e-mail numa lista em variável de ambiente; para os demais a tela não aparece e a API responde 403 (ou 404). O custo vem do AWS Budgets (`DescribeBudget`, grátis), não do Cost Explorer, que cobra por consulta. Métricas da Lambda vêm do CloudWatch, com cache para não passar do teto de R$ 5 por mês. Os acessos são contados no banco do app, no login, sem ferramenta externa de analytics. A região é a da 023. De onde vem o último deploy (GitHub Actions ou versão da Lambda) e o tempo do cache são definidos no Grill.
+- **Interface:** sem mock; painel de cards seguindo `docs/ui-guidelines.md`; o PR traz prints de celular e desktop.
 
 ---
 
@@ -611,7 +656,7 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 ## A decidir
 
 - Administração de contas locais: verificação de email, recuperação e redefinição de senha.
-- Observabilidade além de logs básicos (métricas, alertas).
+- Observabilidade além do painel da 052 (alertas, tracing).
 
 ---
 
