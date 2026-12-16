@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 const src = join(process.cwd(), 'src')
 
 // Literais aceitos fora dos dicionários: marca, créditos de terceiros e valores que não são tradução.
-const allowed = new Set(['Oraculum', 'Pixabay', 'Pexels', 'PT', 'EN', 'R$', '×', '—', '·', '/'])
+const allowed = new Set(['Oraculum', 'Open Food Facts', 'CC BY-SA', 'PT', 'EN', 'R$', '×', '—', '·', '/'])
 
 function files(dir: string, filter: (name: string) => boolean): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

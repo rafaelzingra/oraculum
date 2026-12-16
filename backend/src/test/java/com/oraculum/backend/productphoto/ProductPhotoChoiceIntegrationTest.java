@@ -19,9 +19,9 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /** Feature 041, T005: opções, escolha e remoção, com validação de URL, 401, 404 e 502. */
 class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
-    private static final String IMAGE = "https://cdn.pixabay.com/photo/5/p_150.jpg";
-    private static final String PHOTOGRAPHER = "https://pixabay.com/users/ann-1/";
-    private static final String PAGE = "https://pixabay.com/photos/5/";
+    private static final String IMAGE = "https://images.openfoodfacts.org/photo/5/p_150.jpg";
+    private static final String PHOTOGRAPHER = "https://world.openfoodfacts.org/users/ann-1/";
+    private static final String PAGE = "https://world.openfoodfacts.org/photos/5/";
 
     private static String body(String url, String photographer, String photographerUrl, String sourceUrl) {
         return "{\"url\":\"" + url + "\",\"photographer\":\"" + photographer + "\",\"photographerUrl\":\""
@@ -42,10 +42,10 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(8))
                 .andExpect(jsonPath("$[0].sourceId").value("1"))
-                .andExpect(jsonPath("$[0].url").value("https://cdn.pixabay.com/photo/1/p_150.jpg"))
+                .andExpect(jsonPath("$[0].url").value("https://images.openfoodfacts.org/photo/1/p_150.jpg"))
                 .andExpect(jsonPath("$[0].photographer").value("Photographer 1"))
-                .andExpect(jsonPath("$[0].photographerUrl").value("https://pixabay.com/users/photographer-1/"))
-                .andExpect(jsonPath("$[0].sourceUrl").value("https://pixabay.com/photos/1/"));
+                .andExpect(jsonPath("$[0].photographerUrl").value("https://world.openfoodfacts.org/users/photographer-1/"))
+                .andExpect(jsonPath("$[0].sourceUrl").value("https://world.openfoodfacts.org/photos/1/"));
 
         assertEquals(List.of("Rice"), fake.queries);
         assertEquals(1, attempts());
@@ -53,7 +53,7 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void optionsAnswer502WhenPixabayFailsAndStillCountTheAttempt() throws Exception {
+    void optionsAnswer502WhenOpenFoodFactsFailsAndStillCountTheAttempt() throws Exception {
         UUID rice = product(user, "Rice");
         fake.handler = query -> {
             throw new PhotoSearchClient.Unavailable("down");
@@ -117,20 +117,20 @@ class ProductPhotoChoiceIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void choiceRejectsEveryUrlThatIsNotAnExactPixabayHttpsUrl() throws Exception {
+    void choiceRejectsEveryUrlThatIsNotAnExactOpenFoodFactsHttpsUrl() throws Exception {
         UUID rice = product(user, "Rice");
-        List<String> badImages = List.of("http://cdn.pixabay.com/p.jpeg", "https://evil.example/p.jpeg",
-                "https://cdn.pixabay.com@evil.example/", "https://user:pw@cdn.pixabay.com/p.jpeg",
-                "https://cdn.pixabay.com:8443/p.jpeg", "https://cdn.pixabay.com.evil.example/p.jpeg",
-                "https://pixabay.com/p.jpeg", "not a url", "javascript:alert(1)", "//cdn.pixabay.com/p.jpeg",
-                "https://cdn.pixabay.com/" + "a".repeat(600));
+        List<String> badImages = List.of("http://images.openfoodfacts.org/p.jpeg", "https://evil.example/p.jpeg",
+                "https://images.openfoodfacts.org@evil.example/", "https://user:pw@images.openfoodfacts.org/p.jpeg",
+                "https://images.openfoodfacts.org:8443/p.jpeg", "https://images.openfoodfacts.org.evil.example/p.jpeg",
+                "https://world.openfoodfacts.org/p.jpeg", "not a url", "javascript:alert(1)", "//images.openfoodfacts.org/p.jpeg",
+                "https://images.openfoodfacts.org/" + "a".repeat(600));
         for (String bad : badImages) {
             choose(user, rice, body(bad, "Ann", PHOTOGRAPHER, PAGE)).andExpect(status().isBadRequest());
         }
-        choose(user, rice, body(IMAGE, "Ann", "https://cdn.pixabay.com/@ann", PAGE)).andExpect(status().isBadRequest());
-        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "http://pixabay.com/photo/5/"))
+        choose(user, rice, body(IMAGE, "Ann", "https://images.openfoodfacts.org/@ann", PAGE)).andExpect(status().isBadRequest());
+        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "http://world.openfoodfacts.org/photo/5/"))
                 .andExpect(status().isBadRequest());
-        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "https://pixabay.com@evil.example/"))
+        choose(user, rice, body(IMAGE, "Ann", PHOTOGRAPHER, "https://world.openfoodfacts.org@evil.example/"))
                 .andExpect(status().isBadRequest());
         choose(user, rice, body(IMAGE, " ", PHOTOGRAPHER, PAGE)).andExpect(status().isBadRequest());
         choose(user, rice, "{\"url\":\"" + IMAGE + "\"}").andExpect(status().isBadRequest());

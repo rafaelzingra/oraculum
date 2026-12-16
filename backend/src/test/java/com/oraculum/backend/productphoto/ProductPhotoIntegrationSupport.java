@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Base dos testes de integração da Feature 041: duas famílias, Pixabay simulado e relógio controlável. */
+/** Base dos testes de integração da Feature 041: duas famílias, Open Food Facts simulado e relógio controlável. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(FakePhotoSearchClient.Config.class)
@@ -130,7 +130,7 @@ abstract class ProductPhotoIntegrationSupport {
         return jdbc.queryForObject("SELECT photo_url FROM product_photo WHERE product_id = ?", String.class, product);
     }
 
-    /** A foto é servida pelo backend (Pixabay proíbe hotlink permanente). */
+    /** A foto é servida pelo backend (guardada no banco). */
     static String localPrefix(UUID product) {
         return "/families/me/products/" + product + "/photo/image?v=";
     }

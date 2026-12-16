@@ -16,13 +16,14 @@ export function ProductThumb({ category, photoUrl, size = 'small' }: ProductThum
   return <span className={`product-thumb product-thumb--icon${sizeClass}`} aria-hidden="true">{categoryEmoji(category)}</span>
 }
 
-/** Crédito exigido pelo Pixabay; aparece quando alguma foto ou resultado de busca está na tela. */
+/** Crédito das fotos do Open Food Facts (CC BY-SA); aparece quando alguma foto ou resultado de busca está na tela. */
 export function PhotoCredit({ visible }: { visible: boolean }) {
   const { t } = useI18n()
   if (!visible) return null
   return (
     <p className="photo-credit">
-      {t('photo.credit')} <a href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a>
+      {t('photo.credit')} <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a>
+      {' · '}<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>
     </p>
   )
 }

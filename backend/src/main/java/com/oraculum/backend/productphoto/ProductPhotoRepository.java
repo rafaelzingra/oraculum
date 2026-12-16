@@ -17,7 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ProductPhotoRepository {
     public record Claimed(UUID productId, String name, String category) {}
 
-    /** Miniatura guardada (Pixabay proíbe hotlink permanente). */
+    /** Foto guardada no banco (a tela não depende do Open Food Facts). */
     public record StoredImage(byte[] bytes, String contentType) {}
 
     private static final long QUOTA_LOCK = 41_041L;
@@ -61,8 +61,8 @@ public class ProductPhotoRepository {
     }
 
     /**
-     * Reserva atômica de uma chamada ao Pixabay: sob um lock consultivo da transação, conta a janela e só grava a
-     * tentativa se ainda há cota. Devolve se reservou; só então o Pixabay pode ser chamado (cota da chave inteira).
+     * Reserva atômica de uma chamada ao Open Food Facts: sob um lock consultivo da transação, conta a janela e só grava
+     * a tentativa se ainda há cota. Devolve se reservou; só então a API pode ser chamada (o limite é por IP).
      */
     public boolean tryRecordAttempt(UUID productId, Instant now, Instant since, int limit) {
         return Boolean.TRUE.equals(transaction.execute(status -> {
@@ -99,7 +99,7 @@ public class ProductPhotoRepository {
                 + " WHERE family_id = ? AND product_id = ? AND status = 'PENDING'", familyId, productId) == 1;
     }
 
-    /** Erro do Pixabay: continua pendente, com espera antes de nova tentativa. */
+    /** Erro do Open Food Facts: continua pendente, com espera antes de nova tentativa. */
     public void defer(UUID familyId, UUID productId, Instant until) {
         jdbc.update("UPDATE product_photo SET claimed_until = ? WHERE family_id = ? AND product_id = ?"
                 + " AND status = 'PENDING'", at(until), familyId, productId);
@@ -140,7 +140,7 @@ public class ProductPhotoRepository {
                 .stream().findFirst();
     }
 
-    /** Resultado guardado da busca pelo termo, se feito depois de {@code since} (cache de 24 h do Pixabay). */
+    /** Resultado guardado da busca pelo termo, se feito depois de {@code since} (cache de 24 h, poupa a cota). */
     public Optional<String> cachedSearch(String query, Instant since) {
         return jdbc.query("SELECT photos FROM photo_search_cache WHERE query = ? AND fetched_at > ?",
                 (rs, n) -> rs.getString("photos"), query, at(since)).stream().findFirst();

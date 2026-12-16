@@ -8,7 +8,7 @@ export type Product = {
   name: string
   category: string
   unit: ProductUnit
-  /** Feature 041: foto do produto (Pixabay); ausente em respostas antigas. */
+  /** Feature 041: foto do produto (Open Food Facts); ausente em respostas antigas. */
   photoUrl?: string | null
   photoPending?: boolean
   photographer?: string | null
