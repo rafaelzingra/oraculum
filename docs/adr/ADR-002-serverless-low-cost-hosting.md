@@ -28,7 +28,7 @@ Backend:
 - Exposto por Lambda Function URL, que só recebe tráfego vindo do CloudFront.
 
 Roteamento:
-- Uma única distribuição CloudFront, com origem S3 como padrão e a Function URL como origem para os caminhos da API (hoje `/auth/*`, `/families/*`, `/actuator/*`).
+- Uma única distribuição CloudFront, com origem S3 como padrão e a Function URL como origem para os caminhos da API (hoje `/auth/*`, `/families/*`, `/users/*`, `/actuator/*`).
 - Frontend e API ficam na mesma origem: o `fetch` relativo e o cookie `jwt` `SameSite=Strict` continuam funcionando sem CORS.
 
 Banco:
@@ -91,7 +91,7 @@ Negativas e riscos aceitos:
 | Latência a partir do Brasil | Cada chamada da API vai até `us-east-1` | Aceita; a SPA vem do cache do CloudFront perto do usuário |
 | Conta no plano Free | Fecha em 6 meses ou ao fim dos créditos e derruba a produção | Produção só com a conta no plano Paid; trocar de plano só com aprovação do Rafael |
 | Lambda em VPC | Exigiria NAT Gateway (cerca de US$ 30 por mês) para falar com o Neon | Não colocar a Lambda em VPC |
-| Limite de comportamentos do CloudFront Free | No máximo 5 cache behaviors; hoje a API usa 3 prefixos | Se precisar de mais, agrupar a API sob um prefixo único |
+| Limite de comportamentos do CloudFront Free | No máximo 5 cache behaviors; hoje a API usa 4 prefixos | Se precisar de mais, agrupar a API sob um prefixo único |
 | Backup | O Free do Neon só restaura as últimas 6 horas | `pg_dump` agendado pelo GitHub Actions para o S3, pelo endpoint direto |
 | Dependência do Neon | Fornecedor externo, sem SLA no Free | Aceito para esta fase; sair dele é trocar a URL para outro PostgreSQL |
 
