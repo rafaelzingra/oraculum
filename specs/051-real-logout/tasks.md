@@ -10,7 +10,7 @@
 
 ## Phase 1: Backend (US1)
 
-- [ ] T001 [US1] **Migration, `jti` e filtro**: V18 `revoked_session`, `RevokedSessionRepository`, `jti` em `generateToken` e exigido em `parseToken`, filtro recusando token sem `jti`, encerrado ou com falha de consulta ([Solutions, Banco, Token e Validação de sessão](solutions.md#contrato-de-api)).
+- [x] T001 [US1] **Migration, `jti` e filtro**: V18 `revoked_session`, `RevokedSessionRepository`, `jti` em `generateToken` e exigido em `parseToken`, filtro recusando token sem `jti`, encerrado ou com falha de consulta ([Solutions, Banco, Token e Validação de sessão](solutions.md#contrato-de-api)).
 - [ ] T002 [US1] **`POST /auth/logout`**: nova rota pública e idempotente que grava o `jti` e apaga o cookie, 500 sem apagar em falha, limpeza de expiradas na mesma transação; remover `/auth/expire-cookie` do controller e do `SecurityConfig`.
 - [ ] T003 [US1] **Testes de backend**: cenários do Solutions (Validação), incluindo token anterior recusado, outra sessão preservada, duas instâncias sobre o mesmo banco, sem `jti` recusado e ajuste dos helpers de teste que fabricam tokens.
 
