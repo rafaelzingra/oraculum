@@ -177,16 +177,51 @@ test('hides the count after a successful load followed by a failed refresh', asy
   await expect(bell(page)).toHaveAccessibleName('Notifications, none unread')
 })
 
-test('shows the relative date on every notice, in both languages', async ({ page }) => {
+test('shows the relative date on list notices and a date label on facts, in both languages', async ({ page }) => {
   await setup(page, {
     pantry: [pantryItem(1, 'out_of_stock')],
     list: [{ id: id(9), productId: id(8), name: 'Milk', category: 'pantry_staples', unit: 'unidade', status: 'necessary', fixed: false, addedByMe: false, addedByEmail: 'a@b.c', addedAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString() }],
+    special: [holiday(0, 'Today fest'), holiday(1, 'Next fest'), holiday(3, 'Later fest')],
   })
   await bell(page).click()
-  await expect(page.getByRole('link', { name: /Item 1 ran out · today/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /a@b.c added Milk to the shopping list · [23] days ago/ })).toBeVisible()
+  const titles = await panel(page).getByRole('link').allInnerTexts()
+  expect(titles.map((text) => text.replace(/^Unread:\s*/, '').trim())).toEqual([
+    'Today fest · today', 'Item 1 ran out', 'Next fest · tomorrow', 'Later fest · in 3 days', expect.stringMatching(/Milk/),
+  ])
   const pt = await page.context().newPage()
-  await setup(pt, { language: 'pt', pantry: [pantryItem(1, 'out_of_stock')] })
+  await setup(pt, { language: 'pt', pantry: [pantryItem(1, 'out_of_stock')], special: [holiday(1, 'Festa')] })
   await bell(pt).click()
-  await expect(pt.getByRole('link', { name: /Item 1 acabou · hoje/ })).toBeVisible()
+  await expect(pt.getByRole('link', { name: /Item 1 acabou/ })).toBeVisible()
+  await expect(pt.getByRole('link', { name: /Festa · amanhã/ })).toBeVisible()
+})
+
+test('re-reads every 5 minutes only with the tab visible, silently, and keeps the list on failure', async ({ page }) => {
+  await page.clock.install()
+  let gets = 0
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && request.url().includes('notification-reads')) gets += 1
+  })
+  const state = await setup(page, { pantry: [pantryItem(1, 'out_of_stock')] })
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+  await bell(page).click()
+  await expect(page.getByRole('link', { name: /Item 1 ran out/ })).toBeVisible()
+  const before = gets
+
+  state.pantry.push(pantryItem(2, 'out_of_stock'))
+  await page.clock.runFor(5 * 60 * 1000)
+  await expect(page.getByRole('link', { name: /Item 2 ran out/ })).toBeVisible()
+  await expect(page.getByText('Loading notifications...')).toHaveCount(0)
+  expect(gets).toBe(before + 1)
+
+  state.readsStatus = 500
+  await page.clock.runFor(5 * 60 * 1000)
+  await expect.poll(() => gets).toBe(before + 2)
+  await expect(page.getByRole('link', { name: /Item 2 ran out/ })).toBeVisible()
+  await expect(page.getByText('Could not load notifications.')).toHaveCount(0)
+
+  await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }))
+  await page.clock.runFor(5 * 60 * 1000)
+  await page.waitForTimeout(300)
+  expect(gets).toBe(before + 2)
 })
