@@ -17,7 +17,7 @@
 ## Phase 2: Google e frontend (US2, US3)
 
 - [x] T004 [US2] **Escolha de conta**: `prompt=select_account` na URL de `start` e teste de unidade.
-- [ ] T005 [US3] **Frontend**: `signOut` para `POST /auth/logout`, `handleExpire` zerando todo o estado em memória listado ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T005 [US3] **Frontend**: `signOut` para `POST /auth/logout`, `handleExpire` zerando todo o estado em memória listado ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 3: Fechamento
 

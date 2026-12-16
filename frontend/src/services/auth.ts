@@ -65,7 +65,7 @@ export async function getCurrentUser(): Promise<AuthResult> {
 
 export async function signOut(): Promise<AuthResult> {
   try {
-    const response = await fetch('/auth/expire-cookie', { method: 'POST' })
+    const response = await fetch('/auth/logout', { method: 'POST' })
     if (!response.ok) return { ok: false, message: translate('auth.sign_out_failed') }
     return { ok: true, message: '' }
   } catch {

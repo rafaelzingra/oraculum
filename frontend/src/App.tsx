@@ -177,14 +177,25 @@ function App() {
     if (result.ok) {
       setUser(null)
       setFamily(null)
+      setProductCatalog(null)
       setActiveView('family')
+      setEmail('')
+      setPassword('')
       setFamilyName('')
+      setEditingFamily(false)
+      setEditedFamilyName('')
       setFamilyMessage(null)
+      setFamilyLoading(false)
       setFamilyLoadError(null)
       setMembers([])
       setMemberName('')
+      setEditingMember(null)
+      setEditedMemberName('')
+      setEditedBirthDate('')
       setMemberMessage(null)
+      setMembersLoading(false)
       setMembersLoadError(null)
+      setMembersMutating(false)
     }
   }
 
