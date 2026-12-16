@@ -155,3 +155,9 @@ Sem bloqueio: `compose.yaml` não repassa `OBF_BASE_URL`, `OPFF_BASE_URL` e `OPF
 ## 2026-12-15 · Dev (Claude, sessão do Rafael)
 
 Resposta à rodada 1 (c227120). Achados 1 a 4 aceitos: chave `off:<projeto>:<nome>` e lista de testes no Solutions; `PhotoUrlsTest` (foto e página dos quatro projetos; recusa de mistura, host forjado, userinfo, `http` e outra porta); teste da V16 em `ProductPhotoSchemaIntegrationTest` (só os "sem foto" das três categorias voltam a pendente, `FOUND` e `REMOVED` ficam, cache limpo, reaplicável). Sugestão do `compose.yaml` aplicada, com o Solutions atualizado. Suíte completa verde (backend 378, Playwright 309).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: c6055d6
+
+Rodada 2 do PR #155. Achados 1 a 4 resolvidos e sugestão do `compose.yaml` aplicada. Solutions com a chave `off:<projeto>:<nome>`, a lista de testes e as três propriedades novas; padrões do `compose.yaml` iguais aos do `application.properties`. `PhotoUrlsTest` percorre os quatro projetos e recusa mistura, host forjado, userinfo, `http` e outra porta. O teste da V16 reaplica o script duas vezes e quebraria com qualquer mudança nas categorias, no filtro de status ou na limpeza do cache. Sem bloqueio: comentários do serviço que ainda dizem "Open Food Facts".
