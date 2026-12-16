@@ -130,7 +130,6 @@ class ProductSchemaIntegrationTest {
                 sql.execute("DROP TABLE IF EXISTS shopping_suggestion_dismissal");
                 sql.execute("DROP TABLE IF EXISTS receipt_description_mapping");
                 sql.execute("DROP TABLE IF EXISTS receipt_gtin_mapping");
-                sql.execute("DROP TABLE IF EXISTS product_photo");
                 sql.execute("DROP TABLE IF EXISTS product");
             }
 
@@ -200,6 +199,39 @@ class ProductSchemaIntegrationTest {
                     }
                     assertThrows(SQLException.class, () -> insertProduct(connection, family, "Name", "Food", "unidade"));
                 }
+            }
+        } finally {
+            try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+                admin.createStatement().execute("DROP SCHEMA " + schema + " CASCADE");
+            }
+        }
+    }
+
+    @Test
+    void productPhotoTablesAreGoneAndMigrationV18CanBeReapplied() throws Exception {
+        String baseUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/oraculum");
+        String username = System.getenv().getOrDefault("DB_USERNAME", "oraculum");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "oraculum");
+        String schema = "product_catalog_" + UUID.randomUUID().toString().replace("-", "");
+        String url = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+
+        try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {
+            admin.createStatement().execute("CREATE SCHEMA " + schema);
+        }
+        try {
+            try (var ignored = startApplication(url, username, password);
+                    Connection connection = DriverManager.getConnection(url, username, password)) {
+                for (String table : new String[] {"product_photo", "photo_search_cache", "photo_search_attempt"}) {
+                    var rows = connection.createStatement().executeQuery(
+                            "SELECT count(*) FROM information_schema.tables WHERE table_schema = '" + schema
+                                    + "' AND table_name = '" + table + "'");
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1), table);
+                }
+                String migration = new String(getClass().getResourceAsStream(
+                        "/db/migration/V18__remove_product_photos.sql").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                connection.createStatement().execute(migration);
+                connection.createStatement().execute(migration);
             }
         } finally {
             try (Connection admin = DriverManager.getConnection(baseUrl, username, password)) {

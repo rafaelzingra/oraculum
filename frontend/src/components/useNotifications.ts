@@ -3,6 +3,9 @@ import { useI18n } from '../i18n/I18nContext'
 import { markReadInBatches } from '../services/notificationReads'
 import { buildNotifications, loadNotificationData, type NotificationData } from '../services/notifications'
 
+/** Intervalo da releitura periódica dos avisos (5 minutos). */
+export const NOTIFICATION_REFRESH_MS = 300000
+
 export type NotificationsStatus = 'loading' | 'ready' | 'error'
 
 /**
@@ -19,7 +22,7 @@ export function useNotifications(hasFamily: boolean) {
   const latest = useRef(0)
   const pending = useRef(new Set<string>())
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     const request = ++latest.current
     const result = await loadNotificationData(hasFamily)
     if (request !== latest.current) return
@@ -27,9 +30,10 @@ export function useNotifications(hasFamily: boolean) {
       setData(result.data)
       setLocalReads(new Set(pending.current))
       setStatus('ready')
-    } else {
+    } else if (!silent) {
       setStatus('error')
     }
+    // Releitura periódica que falha mantém os avisos e o estado anteriores.
   }, [hasFamily])
 
   const retry = useCallback(() => {
@@ -43,7 +47,13 @@ export function useNotifications(hasFamily: boolean) {
       if (document.visibilityState === 'visible') void refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh({ silent: true })
+    }, NOTIFICATION_REFRESH_MS)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      clearInterval(timer)
+    }
   }, [refresh])
 
   const items = useMemo(() => {

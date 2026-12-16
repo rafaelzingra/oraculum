@@ -6,9 +6,6 @@ import { Pagination } from './Pagination'
 import { productLabel } from '../labels'
 import { matchesQuery, usePagination } from '../pagination'
 import { CategorySelect } from './CategorySelect'
-import { PhotoCredit } from './ProductThumb'
-import { ProductPhotoDialog } from './ProductPhotoDialog'
-import { usePhotoSync } from './usePhotoSync'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
@@ -38,7 +35,6 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
   const [editing, setEditing] = useState<Draft | null>(null)
   const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
-  const [photoFor, setPhotoFor] = useState<string | null>(null)
   // O painel pertence à busca e à página em que foi aberto: mudar uma delas o fecha (Feature 042).
   const [openId, setOpenId] = useState<{ id: string; key: string } | null>(null)
   const [working, setBusy] = useState(false)
@@ -179,9 +175,6 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     }
   })
 
-  // Feature 041: busca as fotos pendentes em lotes e recarrega o catálogo a cada lote.
-  usePhotoSync(products.some((product) => product.photoPending === true), refresh)
-
   const shown = products.filter((product) => matchesQuery(product.name, query))
   const pagination = usePagination<Product, HTMLHeadingElement>(shown, query)
   const searching = query.trim() !== ''
@@ -193,7 +186,6 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
   function openPanel(product: Product) {
     setEditing(null)
     setConfirming(null)
-    setPhotoFor(null)
     setItemNotice(null)
     setOpenId({ id: product.id, key: panelKey })
   }
@@ -203,7 +195,6 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     setOpenId(null)
     setEditing(null)
     setConfirming(null)
-    setPhotoFor(null)
     setItemNotice(null)
     if (id) document.getElementById(`product-card-${id}`)?.focus()
   }
@@ -241,7 +232,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
               {pagination.pageItems.map((product) => (
                 <li key={product.id}>
                   <ProductCard id={`product-card-${product.id}`} name={product.name} category={product.category}
-                    photoUrl={product.photoUrl} label={productSummary(product)} expanded={openProduct?.id === product.id} controls="product-actions"
+                    label={productSummary(product)} expanded={openProduct?.id === product.id} controls="product-actions"
                     onSelect={() => openProduct?.id === product.id ? closePanel() : openPanel(product)} />
                 </li>
               ))}
@@ -281,14 +272,9 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                   <div className="item-actions">
                     <Button type="button" variant="secondary" disabled={busy} aria-label={t('catalog.edit_aria', { summary: productSummary(openProduct) })}
                       onClick={() => { setEditing({ ...openProduct }); setItemNotice(null); setConfirming(null) }}>{t('catalog.edit')}</Button>
-                    <Button type="button" variant="secondary" disabled={busy} aria-label={t('catalog.photo_aria', { summary: productSummary(openProduct) })}
-                      onClick={() => { setPhotoFor(openProduct.id); setItemNotice(null) }}>{t('catalog.photo')}</Button>
                     <Button type="button" variant="danger" disabled={busy} aria-label={t('catalog.delete_aria', { summary: productSummary(openProduct) })}
                       onClick={() => { setConfirming(openProduct.id); setItemNotice(null) }}>{t('catalog.delete')}</Button>
                   </div>
-                )}
-                {photoFor === openProduct.id && (
-                  <ProductPhotoDialog product={openProduct} onChange={replace} onClose={() => setPhotoFor(null)} />
                 )}
                 {itemNotice?.id === openProduct.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
               </ProductActions>
@@ -298,7 +284,6 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
           {products.length > 0 && <Pagination pagination={pagination} showTotal={searching} />}
         </>
       )}
-      <PhotoCredit visible={products.some((product) => Boolean(product.photoUrl))} />
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}
     </Panel>
   )

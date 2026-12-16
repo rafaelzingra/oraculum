@@ -49,24 +49,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/families/me/bill-reminders").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/families/me/bill-reminders/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/families/me/bill-reminders/*").authenticated()
-                        // Feature 041: rotas de foto por método e caminho exatos, antes do denyAll.
-                        .requestMatchers(HttpMethod.POST, "/families/me/product-photos/sync").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/families/me/products/*/photo-options").authenticated()
-                        .requestMatchers(HttpMethod.PUT, "/families/me/products/*/photo").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/families/me/products/*/photo/image").authenticated()
-                        .requestMatchers(HttpMethod.DELETE, "/families/me/products/*/photo").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(handling -> handling
                 .defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         PathPatternRequestMatcher.withDefaults().matcher("/families/me/calendar/**"))
-                .defaultAuthenticationEntryPointFor(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                        new OrRequestMatcher(
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/product-photos/sync"),
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo"),
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo/image"),
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo-options")))
                 .defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         new OrRequestMatcher(

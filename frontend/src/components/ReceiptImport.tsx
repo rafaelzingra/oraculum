@@ -17,7 +17,7 @@ import { Pagination } from './Pagination'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
 import type { AiSuggestion, MatchSource, ReceiptDraft } from '../types/receipt'
 import type { Store } from '../types/store'
-import { PhotoCredit, ProductThumb } from './ProductThumb'
+import { ProductThumb } from './ProductThumb'
 import { Button, Field, Message, Panel, type MessageTone } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
@@ -663,7 +663,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               <div className="receipt-line" key={line.id} data-testid="receipt-line">
                 {line.productRef.startsWith('p:') && (() => {
                   const chosen = products.find((product) => product.id === line.productRef.slice(2))
-                  return chosen ? <ProductThumb category={chosen.category} photoUrl={chosen.photoUrl} /> : null
+                  return chosen ? <ProductThumb category={chosen.category} /> : null
                 })()}
                 <strong>{line.description}</strong>
                 <span className="receipt-reference">
@@ -765,8 +765,6 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             )
           })}
           <Pagination pagination={pagination} showTotal={filtering} />
-          <PhotoCredit visible={lines.some((line) => line.productRef.startsWith('p:')
-            && Boolean(products.find((product) => product.id === line.productRef.slice(2))?.photoUrl))} />
           {newProductCount > 0 && <p className="receipt-summary">
             {newProductCount === 1 ? t('receipt.new_products_one') : t('receipt.new_products_other', { count: newProductCount })}
           </p>}

@@ -8,11 +8,6 @@ export type Product = {
   name: string
   category: string
   unit: ProductUnit
-  /** Feature 041: foto do produto (Open Food Facts); ausente em respostas antigas. */
-  photoUrl?: string | null
-  photoPending?: boolean
-  photographer?: string | null
-  photographerUrl?: string | null
 }
 
 export function isProductUnit(value: string): value is ProductUnit {
@@ -47,7 +42,7 @@ export function categoryLabel(code: string): string {
   return found ? translate(found.labelKey) : code
 }
 
-/** Feature 041, Grill Q8: ícone de cada categoria quando o produto não tem foto. */
+/** Feature 041, Grill Q8: ícone de cada categoria de cada produto. */
 const categoryEmojis: Record<string, string> = {
   produce: '🥬',
   meat_seafood: '🥩',

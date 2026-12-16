@@ -6,8 +6,7 @@ public final class PantryDtos {
     private PantryDtos() {}
 
     public record ItemResponse(String productId, String name, String category, String unit, String status,
-                               boolean adjusted, String lastPurchaseDate, String photoUrl,
-                               boolean photoPending) {}
+                               boolean adjusted, String lastPurchaseDate) {}
     public record ErrorResponse(String error, String code) {
         public ErrorResponse {
             error = Messages.text(error);

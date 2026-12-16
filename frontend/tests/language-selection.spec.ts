@@ -154,20 +154,6 @@ test('a load error in state is discarded on the switch and the read is retried',
   await expect.poll(() => reads).toBe(3)
 })
 
-test('a photo dialog error follows the switch without closing the dialog', async ({ page }) => {
-  await signUp(page, 'pt')
-  expect((await page.request.post('/families/me/products', { data: { name: 'Arroz', category: 'pantry_staples', unit: 'unidade' } })).ok()).toBe(true)
-  await page.route('**/families/me/products/*/photo-options', (route) => route.fulfill({ status: 502, json: { error: 'x', code: 'PHOTOS_UNAVAILABLE' } }))
-  await page.route('**/families/me/product-photos/sync', (route) => route.fulfill({ json: { processed: 0, pending: 0 } }))
-  await page.goto('/#shopping-list/products')
-  await page.getByRole('button', { name: /^Arroz, / }).click()
-  await page.getByRole('button', { name: /^Foto de Arroz/ }).click()
-  await expect(page.getByText('Não foi possível carregar as fotos. Tente de novo.')).toBeVisible()
-  await switchTo(page, 'EN')
-  await expect(page.getByText('Could not load photos. Try again.')).toBeVisible()
-  await expect(page.getByText('Não foi possível carregar as fotos. Tente de novo.')).toHaveCount(0)
-})
-
 test('an app notice on the family access follows the switch', async ({ page, context }) => {
   await signUp(page, 'pt')
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
