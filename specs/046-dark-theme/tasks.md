@@ -14,7 +14,7 @@
 
 ## Phase 2: Tema e botão (US1, US2)
 
-- [ ] T002 [US1] [US2] **Tema e botão**: `ThemeProvider`, script inicial no `index.html` (conferir o CSP), `ThemeToggle` com ícones `moon`/`sun` ao lado do sino, chaves `theme.*` nos dois idiomas ([Solutions, Tema e persistência](solutions.md#tema-e-persistência-srctheme-indexhtml-maintsx)).
+- [x] T002 [US1] [US2] **Tema e botão**: `ThemeProvider`, script inicial no `index.html` (conferir o CSP), `ThemeToggle` com ícones `moon`/`sun` ao lado do sino, chaves `theme.*` nos dois idiomas ([Solutions, Tema e persistência](solutions.md#tema-e-persistência-srctheme-indexhtml-maintsx)).
 
 ## Phase 3: Fechamento
 
