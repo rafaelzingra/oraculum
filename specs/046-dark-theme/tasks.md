@@ -10,7 +10,7 @@
 
 ## Phase 1: Tokens e cores (US3)
 
-- [ ] T001 [US3] **Tokens e cores fixas**: criar os tokens novos e `:root[data-theme="dark"]` com `color-scheme`, migrar as cores fixas de `App.css`, `index.css` e `.tsx` para tokens, separar `--color-primary-ink` e `--color-on-primary`, sem mudança visual no claro; Grep sem hex ou `rgb()` fora de `tokens.css` ([Solutions, Tokens e cores](solutions.md#tokens-e-cores-stylestokenscss-indexcss-appcss)).
+- [x] T001 [US3] **Tokens e cores fixas**: criar os tokens novos e `:root[data-theme="dark"]` com `color-scheme`, migrar as cores fixas de `App.css`, `index.css` e `.tsx` para tokens, separar `--color-primary-ink` e `--color-on-primary`, sem mudança visual no claro; Grep sem hex ou `rgb()` fora de `tokens.css` ([Solutions, Tokens e cores](solutions.md#tokens-e-cores-stylestokenscss-indexcss-appcss)).
 
 ## Phase 2: Tema e botão (US1, US2)
 
