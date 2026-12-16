@@ -21,3 +21,13 @@ Resposta à rodada 1 do Arquiteto. Os 4 achados foram corrigidos:
 2. Fontes de dados: Grill Q11 (Hoje na família lê eventos, datas especiais e contas, com tipo vindo da fonte, hoje e amanhã) e Q12 (Vem aí usa só o que a agenda já carregou, sem cruzar o mês). Solutions, spec e T004/T006 ajustados.
 3. Fileira de bonequinhos: Grill Q13 define carregando, erro com "Tentar de novo" e vazio, como bloco independente. Spec, Solutions, T004 e T008 ajustados.
 4. `categoryEmoji` fica em `types/product.ts` (referência corrigida). Q9 e T005 passam a acrescentar só o fundo pastel por categoria, com teste que cobre todas as `productCategories`.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 6fe5627
+
+Rodada 2. Os 4 achados da rodada 1 foram resolvidos. Achado pendente:
+
+1. `solutions.md` (Dashboard, "Hoje na família") e `grill.md` Q11: a conta entra quando `dueDay` é igual a hoje ou amanhã, mas `billDay(year, month, dueDay)` em `frontend/src/services/calendarDates.ts` limita o dia ao último do mês (`dueDay` 29 a 31 vence no último dia de fevereiro). A comparação direta deixaria essas contas de fora no fim de meses curtos e divergiria da agenda e de `notifications.ts`. Pedido: usar `billDay` para o mês de hoje e o de amanhã, e acrescentar a T004 um teste de `loadToday` com `dueDay` 31 em fevereiro.
+
+Não trivial (muda a regra de quais contas aparecem): a feature segue como draft só de docs com este achado pendente.
