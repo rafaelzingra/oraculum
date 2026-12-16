@@ -29,3 +29,9 @@ Respostas à rodada 1 do Revisor (todos os achados atendidos).
 5. Divergência aceita e registrada: o `solutions.md` agora descreve `.theme-toggle` com SVG inline; `topbar-icon` some no celular (barra inferior), então reutilizá-lo esconderia o botão.
 
 Gates: tsc, eslint e build verdes; Playwright completo 365/365.
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: a99a11d
+
+Rodada 2: os 5 achados da rodada 1 estão resolvidos. Sem `test.skip()`; exceção de contraste do claro registrada (FR-006); testes de 360 px, rolagem e varredura com fundo efetivo adicionados; divergência do botão documentada no solutions.md. Nenhum CSP no repositório, script inline mantido.
