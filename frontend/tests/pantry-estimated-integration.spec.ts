@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openPantry } from './helpers'
+import { openPantry, openProductCard } from './helpers'
 
 function daysAgo(days: number) {
   const date = new Date()
@@ -20,6 +20,7 @@ test('estimates the status from real purchases and adjusts a product', async ({ 
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Pantry family' } })).ok()).toBe(true)
   const create = async (name: string) => (await (await page.request.post('/families/me/products',
     { data: { name, category: 'pantry_staples', unit: 'quilograma' } })).json() as { id: string }).id
@@ -29,10 +30,11 @@ test('estimates the status from real purchases and adjusts a product', async ({ 
   const store = await (await page.request.post('/families/me/stores', { data: { name: 'Market' } })).json() as { id: string }
   await buy(page, store.id, rice, daysAgo(20))
   await buy(page, store.id, rice, daysAgo(2))
-  await buy(page, store.id, coffee, daysAgo(100))
+  await buy(page, store.id, coffee, daysAgo(60))
 
   await page.goto('/')
   await openPantry(page)
+  const panel = page.getByRole('dialog', { name: /^Actions for / })
   const card = (name: string) => page.getByRole('listitem').filter({ hasText: name })
   await expect(page.getByRole('listitem')).toHaveCount(2)
   await expect(card('Rice')).toContainText('In stock')
@@ -40,21 +42,25 @@ test('estimates the status from real purchases and adjusts a product', async ({ 
   await expect(card('Never bought')).toHaveCount(0)
   await expect(page.getByText('Showing 2 of 2 products')).toBeVisible()
 
-  await card('Coffee').getByRole('button', { name: 'Still have' }).click()
+  await openProductCard(page, /^Coffee, /)
+  await panel.getByRole('button', { name: 'Still have' }).click()
   await expect(card('Coffee')).toContainText('In stock')
-  await expect(card('Coffee')).toContainText('Adjusted manually')
-  await card('Rice').getByRole('button', { name: 'Ran out' }).click()
+  await expect(panel).toContainText('Adjusted manually')
+  await openProductCard(page, /^Rice, /)
+  await panel.getByRole('button', { name: 'Ran out' }).click()
   await expect(card('Rice')).toContainText('Out of stock')
 
   await page.reload()
   await openPantry(page)
-  await expect(card('Coffee')).toContainText('Adjusted manually')
+  await openProductCard(page, /^Coffee, /)
+  await expect(panel).toContainText('Adjusted manually')
   await expect(card('Rice')).toContainText('Out of stock')
 
   await buy(page, store.id, rice, daysAgo(0))
   await page.reload()
   await openPantry(page)
   await expect(card('Rice')).toContainText('In stock')
-  await expect(card('Rice')).not.toContainText('Adjusted manually')
+  await openProductCard(page, /^Rice, /)
+  await expect(panel).not.toContainText('Adjusted manually')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

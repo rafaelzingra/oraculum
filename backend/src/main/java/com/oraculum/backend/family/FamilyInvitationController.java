@@ -149,7 +149,7 @@ public class FamilyInvitationController {
     }
 
     static ResponseEntity<?> invalidRequest() {
-        return ResponseEntity.badRequest().body(new FamilyDtos.ErrorResponse("Requisição inválida.", "INVALID_REQUEST"));
+        return ResponseEntity.badRequest().body(new FamilyDtos.ErrorResponse("request.invalid", "INVALID_REQUEST"));
     }
 
     static ResponseEntity<?> rejected(InvitationException exception) {

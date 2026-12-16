@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/pantry")
 public class PantryController {
-    private static final String INVALID = "Dados de despensa inválidos.";
+    private static final String INVALID = "pantry.invalid";
     private final PantryService pantry;
 
     public PantryController(PantryService pantry) {
@@ -57,6 +58,44 @@ public class PantryController {
         }
         try {
             return ResponseEntity.ok(pantry.adjust(user, product, request.get("action").textValue()));
+        } catch (PantryService.PantryNotFoundException exception) {
+            return rejected(HttpStatus.NOT_FOUND, exception.getMessage(), "NOT_FOUND");
+        } catch (FamilyOperationException exception) {
+            HttpStatus status = exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+            return rejected(status, exception.getMessage(), "MUTATION_REJECTED");
+        }
+    }
+
+    @PutMapping("/products/{productId}/removal")
+    public ResponseEntity<?> remove(Authentication authentication, HttpServletRequest httpRequest,
+                                    @PathVariable String productId) {
+        return removal(authentication, httpRequest, productId, true);
+    }
+
+    @DeleteMapping("/products/{productId}/removal")
+    public ResponseEntity<?> undoRemoval(Authentication authentication, HttpServletRequest httpRequest,
+                                         @PathVariable String productId) {
+        return removal(authentication, httpRequest, productId, false);
+    }
+
+    private ResponseEntity<?> removal(Authentication authentication, HttpServletRequest httpRequest, String productId,
+                                      boolean remove) {
+        UUID user = authenticatedUserId(authentication);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UUID product = parseId(productId);
+        if (product == null || !httpRequest.getParameterMap().isEmpty() || httpRequest.getContentLengthLong() > 0
+                || httpRequest.getHeader("Transfer-Encoding") != null) {
+            return rejected(HttpStatus.BAD_REQUEST, INVALID, "MUTATION_REJECTED");
+        }
+        try {
+            if (remove) {
+                pantry.remove(user, product);
+            } else {
+                pantry.undoRemoval(user, product);
+            }
+            return ResponseEntity.noContent().build();
         } catch (PantryService.PantryNotFoundException exception) {
             return rejected(HttpStatus.NOT_FOUND, exception.getMessage(), "NOT_FOUND");
         } catch (FamilyOperationException exception) {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { goToShoppingTile, openShopping } from './helpers'
 
 const accessKey = '35261212345678000195650010000001231123456784'
 
@@ -8,6 +8,7 @@ async function createFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Receipt family' } })).ok()).toBe(true)
 }
 
@@ -33,7 +34,7 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   } }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption('__create')
   await page.getByLabel('New store name').fill('Mercado Exemplo')
@@ -47,8 +48,10 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await page.getByRole('button', { name: 'Create product' }).click()
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
-  await expect(page.getByText(/2,000 unidade — R\$ 24,90/)).toBeVisible()
-  await expect(page.getByText(/1,234 quilograma — R\$ 5,99/)).toBeVisible()
+  await goToShoppingTile(page, 'Purchase history')
+  await page.locator('#purchases .purchase-summary').first().click()
+  await expect(page.getByText(/2.000 unidade — R\$ 24.90/)).toBeVisible()
+  await expect(page.getByText(/1.234 quilograma — R\$ 5.99/)).toBeVisible()
 
   const purchases = await (await page.request.get('/families/me/purchases')).json() as { store: { name: string } }[]
   expect(purchases).toHaveLength(1)
@@ -80,7 +83,7 @@ test('creates one product per repeated description and reuses a similar product'
   } }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
   const lines = page.getByTestId('receipt-line')
@@ -117,7 +120,7 @@ test('confirms unknown unit and unidentified description without editing', async
   } }))
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
   await expect(page.getByText('Category not identified')).toBeVisible()
@@ -127,4 +130,53 @@ test('confirms unknown unit and unidentified description without editing', async
   const products = await (await page.request.get('/families/me/products')).json() as { category: string; unit: string }[]
   expect(products).toHaveLength(1)
   expect(products[0]).toMatchObject({ category: 'other', unit: 'unidade' })
+})
+
+// Feature 036: revisão com ligação por GTIN simulada no rascunho e nome único com backend real (T009).
+// O GTIN ponta a ponta (gravar e consultar) fica no Java: ReceiptImportIntegrationTest e PurchaseIntegrationTest.
+test('confirms a draft already matched by barcode without a new product and rejects a repeated name', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await createFamily(page)
+  const store = await page.request.post('/families/me/stores', { data: { name: 'Mercado Exemplo' } })
+  expect(store.status()).toBe(201)
+  const storeId = (await store.json()).id as string
+  const gtin = '07890000000017'
+  let draft: unknown
+  await page.route('**/families/me/receipt-imports', (route) => route.fulfill({ json: draft }))
+  const importReceipt = async () => {
+    await page.goto('/')
+    await openShopping(page, 'Read receipt')
+    await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+    await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
+  }
+
+  draft = { accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false, items: [
+    { description: 'ARROZ TIPO 1 5KG', quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: null, gtin, matchSource: null },
+  ] }
+  await importReceipt()
+  await page.getByLabel('Receipt item 1 name for new product').fill('Arroz')
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  const first = await (await page.request.get('/families/me/products')).json() as { id: string; name: string; category: string; unit: string }[]
+  expect(first.map((entry) => entry.name)).toEqual(['Arroz'])
+
+  draft = { accessKey, issueDate: '2026-12-13', issuerName: 'OUTRO MERCADO', alreadyImported: false, items: [
+    { description: 'ARROZ BRANCO TIO JOAO', quantity: '1', unit: 'UN', unitPrice: '22.90', suggestedProduct: first[0], gtin, matchSource: 'gtin' },
+  ] }
+  await importReceipt()
+  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${first[0].id}`)
+  await expect(page.getByText('Matched by barcode')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  expect(await (await page.request.get('/families/me/products')).json()).toHaveLength(1)
+  expect(await (await page.request.get('/families/me/purchases')).json()).toHaveLength(2)
+
+  // Nome repetido na confirmação é recusado pelo backend sem gravar nada.
+  const repeated = await page.request.post('/families/me/purchases', { data: {
+    date: '2026-12-13', storeId, newProducts: [{ key: 'n1', name: ' ARROZ ', category: 'other', unit: 'unidade' }],
+    items: [{ newProductKey: 'n1', quantity: '1', unitPrice: '1' }],
+  } })
+  expect(repeated.status()).toBe(400)
+  expect(await repeated.json()).toMatchObject({ error: 'Já existe um produto com este nome.' })
+  expect(await (await page.request.get('/families/me/purchases')).json()).toHaveLength(2)
 })

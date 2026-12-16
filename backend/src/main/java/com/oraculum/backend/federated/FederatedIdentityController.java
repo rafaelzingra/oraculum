@@ -196,7 +196,7 @@ public class FederatedIdentityController {
     }
 
     private ResponseEntity<?> redirectFailure(String message) {
-        String location = UriComponentsBuilder.fromHttpUrl(frontendUrl)
+        String location = UriComponentsBuilder.fromUriString(frontendUrl)
                 .queryParam("federatedError", message)
                 .build().encode().toUriString();
         return ResponseEntity.status(HttpStatus.FOUND)

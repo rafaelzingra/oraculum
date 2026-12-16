@@ -4,10 +4,19 @@ import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, 
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
+import { PagedList } from '../components/PagedList'
+import { Pagination } from '../components/Pagination'
+import { disambiguate, purchaseLabel } from '../labels'
+import { usePagination } from '../pagination'
+import { useI18n } from '../i18n/I18nContext'
+import { useLanguageChange } from '../i18n/useLanguageChange'
+import { translate } from '../i18n/translate'
+import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
 type Notice = { text: string; tone: MessageTone }
 
 export function StorePage() {
+  const { t } = useI18n()
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [name, setName] = useState('')
@@ -52,10 +61,26 @@ export function StorePage() {
     return () => { active = false }
   }, [])
 
+  // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
+  useLanguageChange(() => {
+    setNotice(null)
+    setItemNotice(null)
+    if (loadError || purchaseError) {
+      setLoadError(null)
+      setPurchaseError(null)
+      void Promise.all([listStores(), listPurchases()]).then(([storeResult, purchaseResult]) => {
+        if (storeResult.ok) setStores(storeResult.stores)
+        else setLoadError(storeResult.message)
+        if (purchaseResult.ok) setPurchases(purchaseResult.purchases)
+        else setPurchaseError(purchaseResult.message)
+      })
+    }
+  })
+
   async function submit() {
     if (pending.current) return
     if (!validStoreName(name)) {
-      setNotice({ text: 'Store name must contain 2 to 50 characters.', tone: 'error' })
+      setNotice({ text: t('store.name_length'), tone: 'error' })
       return
     }
     const normalized = normalizeStoreName(name)
@@ -65,7 +90,7 @@ export function StorePage() {
     try {
       const result = await createStore(normalized)
       setNotice({
-        text: result.outcome === 'rejected' ? `Store was not created. ${result.message}` : result.message,
+        text: result.outcome === 'rejected' ? t('store.not_created', { message: result.message }) : result.message,
         tone: result.outcome === 'success' ? 'success' : 'error',
       })
       if (result.outcome === 'success') {
@@ -87,9 +112,7 @@ export function StorePage() {
       setStores(current.stores)
       setLoadError(null)
     } else {
-      setLoadError(current.authExpired
-        ? 'Current state is unknown. Please sign in again.'
-        : 'Current state is unknown.')
+      setLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
     }
   }
 
@@ -114,14 +137,14 @@ export function StorePage() {
       const remaining = stores.filter((item) => item.id !== store.id)
       setStores(remaining)
       setItemNotice(null)
-      setNotice({ text: 'Store deleted.', tone: 'success' })
+      setNotice({ text: t('store.deleted'), tone: 'success' })
     } else if (result.outcome === 'rejected') {
       setItemNotice({ id: store.id, text: result.message, tone: 'error' })
     } else {
       setItemNotice(null)
       setNotice(result.outcome === 'missing'
-        ? { text: 'This store no longer exists.', tone: 'error' }
-        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+        ? { text: t('store.gone'), tone: 'error' }
+        : { text: result.authExpired ? t('mutation.unknown_sign_in') : t('mutation.unknown'), tone: 'error' })
       await refresh()
     }
   })
@@ -129,7 +152,7 @@ export function StorePage() {
   /** US3: corrigir o nome; o histórico desta tela passa a mostrar o nome novo. */
   const saveEdit = (draft: { id: string; name: string }) => exclusive(async () => {
     if (!validStoreName(draft.name)) {
-      setItemNotice({ id: draft.id, text: 'Store name must contain 2 to 50 characters.', tone: 'error' })
+      setItemNotice({ id: draft.id, text: t('store.name_length'), tone: 'error' })
       return
     }
     const result = await updateStore(draft.id, normalizeStoreName(draft.name))
@@ -139,15 +162,15 @@ export function StorePage() {
       setPurchases((current) => current.map((purchase) => purchase.store.id === updated.id
         ? { ...purchase, store: { ...purchase.store, name: updated.name } } : purchase))
       setEditing(null)
-      setItemNotice({ id: draft.id, text: 'Store updated.', tone: 'success' })
+      setItemNotice({ id: draft.id, text: t('store.updated'), tone: 'success' })
     } else if (result.outcome === 'rejected') {
       setItemNotice({ id: draft.id, text: result.message, tone: 'error' })
     } else {
       setEditing(null)
       setItemNotice(null)
       setNotice(result.outcome === 'missing'
-        ? { text: 'This store no longer exists.', tone: 'error' }
-        : { text: result.authExpired ? 'Outcome unknown. Please sign in again.' : 'Outcome unknown.', tone: 'error' })
+        ? { text: t('store.gone'), tone: 'error' }
+        : { text: result.authExpired ? t('mutation.unknown_sign_in') : t('mutation.unknown'), tone: 'error' })
       await refresh()
     }
   })
@@ -161,6 +184,7 @@ export function StorePage() {
     purchases: purchases.filter((purchase) => purchase.store.id === store.id)
       .sort((left, right) => right.date.localeCompare(left.date)),
   }))
+  const pagination = usePagination<Store, HTMLHeadingElement>(stores)
   const mostRecentPurchaseDate = purchases.reduce(
     (latest, purchase) => purchase.date > latest ? purchase.date : latest,
     '',
@@ -174,60 +198,59 @@ export function StorePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Markets</h1>
-          <p className="subtitle">Manage your family's stores and markets.</p>
+          <h1>{t('store.title')}</h1>
+          <p className="subtitle">{t('store.manage')}</p>
         </div>
       </div>
       <Panel>
         <div className="panel-heading">
-          <h2>Stores</h2>
-          <p className="subtitle">Stores registered for your family.</p>
+          <h2 tabIndex={-1} ref={pagination.headingRef}>{t('store.list_title')}</h2>
+          <p className="subtitle">{t('store.list_subtitle')}</p>
         </div>
         <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-          <Field label="Store name" value={name} onChange={(event) => setName(event.target.value)} />
-          {uncertain && <Message tone="warning">Another submission may create an additional store; the previous outcome remains unknown.</Message>}
+          <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
+          {uncertain && <Message tone="warning">{t('store.uncertain')}</Message>}
           <div className="form-actions">
-            <Button type="submit" disabled={busy}>Add store</Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => setName('')}>Cancel store</Button>
+            <Button type="submit" disabled={busy}>{t('store.add')}</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setName('')}>{t('store.cancel_form')}</Button>
           </div>
         </form>
-        {loading ? <Message>Loading stores...</Message> : (
+        {loading ? <Message>{t('store.loading')}</Message> : (
           <>
             {loadError && <Message tone="error">{loadError}</Message>}
-            {stores.length === 0 ? !loadError && <EmptyState>No stores yet.</EmptyState> : (
+            {stores.length === 0 ? !loadError && <EmptyState>{t('store.empty')}</EmptyState> : (
               <List>
-                {stores.map((store) => (
+                {pagination.pageItems.map((store) => (
                   <ListItem key={store.id} className="catalog-item">
                     {editing?.id === store.id ? (
                       <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
-                        <Field label="Edit store name" value={editing.name}
+                        <Field label={t('store.edit_name')} value={editing.name}
                           onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
                         <div className="form-actions">
-                          <Button type="submit" disabled={busy} aria-label="Save store changes">Save</Button>
-                          <Button type="button" variant="secondary" disabled={busy} aria-label="Cancel store changes"
-                            onClick={() => { setEditing(null); setItemNotice(null) }}>Cancel</Button>
+                          <Button type="submit" disabled={busy} aria-label={t('store.save_changes')}>{t('store.save')}</Button>
+                          <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.cancel_changes')}
+                            onClick={() => { setEditing(null); setItemNotice(null) }}>{t('store.cancel')}</Button>
                         </div>
                       </form>
                     ) : (
                       <>
-                        <strong>{store.name}</strong>
-                        <span>{store.id}</span>
+                        <strong>{disambiguate(stores, store)}</strong>
                         {confirming === store.id ? (
                           <div className="delete-confirmation">
-                            <span>Delete {store.name}?</span>
+                            <span>{t('store.delete_question', { name: disambiguate(stores, store) })}</span>
                             <div className="item-actions">
-                              <Button type="button" variant="danger" disabled={busy} aria-label={`Confirm delete ${store.name} ${store.id}`}
-                                onClick={() => void confirmDelete(store)}>Delete</Button>
-                              <Button type="button" variant="secondary" disabled={busy} aria-label={`Keep ${store.name} ${store.id}`}
-                                onClick={() => setConfirming(null)}>Keep</Button>
+                              <Button type="button" variant="danger" disabled={busy} aria-label={t('store.confirm_delete', { name: disambiguate(stores, store) })}
+                                onClick={() => void confirmDelete(store)}>{t('store.delete')}</Button>
+                              <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.keep_aria', { name: disambiguate(stores, store) })}
+                                onClick={() => setConfirming(null)}>{t('store.keep')}</Button>
                             </div>
                           </div>
                         ) : (
                           <div className="item-actions">
-                            <Button type="button" variant="secondary" disabled={busy} aria-label={`Edit ${store.name} ${store.id}`}
-                              onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>Edit</Button>
-                            <Button type="button" variant="danger" disabled={busy} aria-label={`Delete ${store.name} ${store.id}`}
-                              onClick={() => { setConfirming(store.id); setItemNotice(null) }}>Delete</Button>
+                            <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.edit_aria', { name: disambiguate(stores, store) })}
+                              onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>{t('store.edit')}</Button>
+                            <Button type="button" variant="danger" disabled={busy} aria-label={t('store.delete_aria', { name: disambiguate(stores, store) })}
+                              onClick={() => { setConfirming(store.id); setItemNotice(null) }}>{t('store.delete')}</Button>
                           </div>
                         )}
                       </>
@@ -237,24 +260,24 @@ export function StorePage() {
                 ))}
               </List>
             )}
+            {stores.length > 0 && <Pagination pagination={pagination} />}
           </>
         )}
         {notice && <Message tone={notice.tone}>{notice.text}</Message>}
       </Panel>
       <Panel className="recent-market">
         <div className="panel-heading">
-          <h2>Most recently used</h2>
+          <h2>{t('store.recent_title')}</h2>
         </div>
-        {historyLoading ? <Message>Loading recent market...</Message> : loadError || purchaseError
-          ? <Message tone="error">Most recent market is unavailable because a required query failed.</Message>
-          : mostRecentPurchaseDate === '' ? <EmptyState>No recent market to show.</EmptyState> : (
+        {historyLoading ? <Message>{t('store.recent_loading')}</Message> : loadError || purchaseError
+          ? <Message tone="error">{t('store.recent_failed')}</Message>
+          : mostRecentPurchaseDate === '' ? <EmptyState>{t('store.recent_empty')}</EmptyState> : (
             <>
-              <p>Most recent purchase date: {mostRecentPurchaseDate}</p>
+              <p>{t('store.recent_date', { date: formatDate(mostRecentPurchaseDate) })}</p>
               <List>
                 {mostRecentStores.map((store) => (
                   <ListItem key={store.id}>
-                    <strong>{store.name}</strong>
-                    <span>{store.id}</span>
+                    <strong>{disambiguate(historyStores, store)}</strong>
                   </ListItem>
                 ))}
               </List>
@@ -263,40 +286,36 @@ export function StorePage() {
       </Panel>
       <Panel>
         <div className="panel-heading">
-          <h2>Purchase history</h2>
-          <p className="subtitle">Purchases registered by store.</p>
+          <h2>{t('store.history_title')}</h2>
+          <p className="subtitle">{t('store.history_subtitle')}</p>
         </div>
-        {historyLoading ? <Message>Loading purchase history...</Message> : (
+        {historyLoading ? <Message>{t('store.history_loading')}</Message> : (
           <>
-            {loadError && <Message tone="error">Purchase history unavailable because stores could not be loaded.</Message>}
+            {loadError && <Message tone="error">{t('store.history_unavailable')}</Message>}
             {purchaseError && purchaseError !== loadError && <Message tone="error">{purchaseError}</Message>}
             {loadError || purchaseError ? null : purchases.length === 0
-              ? <EmptyState>No purchases recorded yet.</EmptyState>
+              ? <EmptyState>{t('store.history_empty')}</EmptyState>
               : (
                 <div className="market-history">
                   {historyByStore.map(({ store, purchases: storePurchases }) => (
                     <section className="market-history-store" key={store.id}>
                       <div className="panel-heading">
-                        <h3>{store.name}</h3>
-                        <span>{store.id}</span>
+                        <h3>{disambiguate(historyStores, store)}</h3>
                       </div>
-                      {storePurchases.length === 0 ? <EmptyState>No purchases recorded for this store.</EmptyState> : (
-                        <List>
-                          {storePurchases.map((purchase) => (
+                      {storePurchases.length === 0 ? <EmptyState>{t('store.history_store_empty')}</EmptyState> : (
+                        <PagedList items={storePurchases} render={(purchase) => (
                             <ListItem className="purchase-entry" key={purchase.id}>
-                              <strong>{purchase.id}</strong>
-                              <span>Purchase date: {purchase.date}</span>
+                              <strong>{purchaseLabel(purchase)}</strong>
+                              <span>{t('store.purchase_date', { date: formatDate(purchase.date) })}</span>
                               <ul className="purchase-items">
                                 {purchase.items.map((item, index) => (
                                   <li key={`${purchase.id}-${index}`}>
-                                    {item.product.name} — {item.product.id} — {item.quantity.replace('.', ',')} {item.product.unit}
-                                    {' — R$ '}{item.unitPrice.replace('.', ',')} / {item.product.unit}
+                                    {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
                                   </li>
                                 ))}
                               </ul>
                             </ListItem>
-                          ))}
-                        </List>
+                          )} />
                       )}
                     </section>
                   ))}

@@ -30,7 +30,7 @@ public class SefazSpReceiptParser {
             "Emiss[aã]o:?\\s*(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{2}):(\\d{2}):(\\d{2})(?:\\s*([+-]\\d{2}:\\d{2}))?");
     private static final Pattern BRAZILIAN_NUMBER = Pattern.compile("\\d{1,3}(\\.\\d{3})+(,\\d+)?|\\d+(,\\d+)?");
 
-    public record Item(String description, String quantity, String unit, String unitPrice) {}
+    public record Item(String description, String quantity, String unit, String unitPrice, String code) {}
 
     public record Receipt(String issuerName, LocalDate issueDate, List<Item> items) {}
 
@@ -50,7 +50,7 @@ public class SefazSpReceiptParser {
             Element description = row.selectFirst("span.txtTit, span.txtTit2");
             if (description == null) continue;
             items.add(new Item(required(text(description)), number(value(row, "span.Rqtd")),
-                    required(value(row, "span.RUN")).toUpperCase(Locale.ROOT), number(value(row, "span.RvlUnit"))));
+                    required(value(row, "span.RUN")).toUpperCase(Locale.ROOT), number(value(row, "span.RvlUnit")), code(row)));
         }
         if (items.isEmpty()) throw unreadable();
         return new Receipt(issuer, issueDate, List.copyOf(items));
@@ -70,6 +70,20 @@ public class SefazSpReceiptParser {
                     .toLocalDate();
         } catch (DateTimeException exception) {
             throw unreadable();
+        }
+    }
+
+    private static final Pattern CODE = Pattern.compile("C[óo]digo:?\\s*(\\d+)");
+
+    /** Código do item ("Código: 789..."); qualquer falha vira vazio e nunca invalida a página. */
+    private static String code(Element row) {
+        try {
+            Element element = row.selectFirst("span.RCod");
+            if (element == null) return "";
+            Matcher matcher = CODE.matcher(clean(element.text()));
+            return matcher.find() ? matcher.group(1) : "";
+        } catch (RuntimeException exception) {
+            return "";
         }
     }
 

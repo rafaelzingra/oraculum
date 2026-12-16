@@ -1,3 +1,5 @@
+import { translate } from '../i18n/translate'
+
 /** Resultado de editar ou excluir produto e mercado (Feature 019, Solutions, Contrato da API). */
 export type CatalogResult<T> =
   | { outcome: 'success'; value: T }
@@ -11,10 +13,12 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 export function usageMessage(usage: Record<string, unknown>): string {
   const places: string[] = []
   const purchases = typeof usage.purchases === 'number' ? usage.purchases : 0
-  if (purchases > 0) places.push(purchases === 1 ? '1 purchase' : `${purchases} purchases`)
-  if (usage.shoppingList === true) places.push('the shopping list')
-  const where = places.length > 1 ? `${places.slice(0, -1).join(', ')} and ${places[places.length - 1]}` : places[0] ?? 'other records'
-  return `Used in ${where}. It cannot be deleted.`
+  if (purchases > 0) places.push(purchases === 1 ? translate('usage.purchase_one') : translate('usage.purchase_other', { count: purchases }))
+  if (usage.shoppingList === true) places.push(translate('usage.shopping_list'))
+  const where = places.length > 1
+    ? `${places.slice(0, -1).join(', ')} ${translate('usage.and')} ${places[places.length - 1]}`
+    : places[0] ?? translate('usage.other')
+  return translate('usage.message', { where })
 }
 
 export async function catalogMutation<T>(

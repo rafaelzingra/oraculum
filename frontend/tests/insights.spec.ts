@@ -1,7 +1,11 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
 import { withSummary } from './helpers'
 import { buildInsights, formatCents, itemCents, shiftMonth } from '../src/services/insights'
 import type { Purchase } from '../src/types/purchase'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
 
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
 const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
@@ -20,8 +24,8 @@ test('rounds each item half up before summing', () => {
 })
 
 test('formats cents and shifts months', () => {
-  expect(formatCents(15240)).toBe('R$ 152,40')
-  expect(formatCents(5)).toBe('R$ 0,05')
+  expect(formatCents(15240)).toBe('R$ 152.40')
+  expect(formatCents(5)).toBe('R$ 0.05')
   expect(shiftMonth('2026-01', -1)).toBe('2025-12')
   expect(shiftMonth('2026-12', 1)).toBe('2027-01')
 })

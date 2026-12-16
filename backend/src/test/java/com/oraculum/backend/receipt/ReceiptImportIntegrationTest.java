@@ -7,7 +7,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.oraculum.backend.auth.JwtService;
@@ -22,7 +31,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -36,6 +47,7 @@ class ReceiptImportIntegrationTest {
     private static final SefazStub STUB = TestSefazConfiguration.STUB;
     private static final SefazStub OUTSIDE = TestSefazConfiguration.OUTSIDE;
 
+    @MockitoBean private DescriptionNormalizer normalizer;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtService jwtService;
@@ -49,6 +61,7 @@ class ReceiptImportIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        reset(normalizer);
         STUB.reset();
         OUTSIDE.reset();
         STUB.respondHtml(SefazStub.PAGE_PATH, SefazStub.fixture());
@@ -97,11 +110,32 @@ class ReceiptImportIntegrationTest {
                 .andExpect(jsonPath("$.items[1].quantity").value("1.2345"))
                 .andExpect(jsonPath("$.items[1].unit").value("KG"))
                 .andExpect(jsonPath("$.items[1].unitPrice").value("5.99"))
-                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].gtin").value("07890000000017"))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[1].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[1].matchSource").isEmpty())
+                .andExpect(jsonPath("$.items[1].gtin").isEmpty())
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
         assertEquals(0, count("purchase"));
         assertEquals(0, count("receipt_description_mapping"));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM store WHERE family_id = ? AND id <> ?",
                 Integer.class, family, store));
+    }
+
+    @Test
+    void suggestedProductCarriesPhotoOrPendingAndMissingRowMeansNoPhoto() throws Exception {
+        jdbc.update("INSERT INTO product_photo (product_id, family_id, status, photo_url) VALUES (?, ?, 'FOUND', ?)",
+                rice, family, "https://images.openfoodfacts.org/photo/1/p_150.jpg");
+
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").value("https://images.openfoodfacts.org/photo/1/p_150.jpg"))
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(false));
+        jdbc.update("UPDATE product_photo SET status = 'PENDING', photo_url = NULL WHERE product_id = ?", rice);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").isEmpty())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(true));
+        jdbc.update("DELETE FROM product_photo WHERE product_id = ?", rice);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(false));
     }
 
     @Test
@@ -129,6 +163,121 @@ class ReceiptImportIntegrationTest {
                 + item(beans, "1", "24.90", "ARROZ TIPO 1 5KG") + "]}").andExpect(status().isCreated());
         assertEquals(2, count("purchase"));
         assertEquals(beans, mapping("ARROZ TIPO 1 5KG"));
+    }
+
+    @Test
+    void linksByGtinWhenTheDescriptionIsUnknownAndKeepsFamiliesApart() throws Exception {
+        jdbc.update("INSERT INTO receipt_gtin_mapping (family_id, gtin, product_id) VALUES (?, ?, ?)",
+                family, "07890000000031", beans);
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), otherFamily, "Other", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct.id").value(beans.toString()))
+                .andExpect(jsonPath("$.items[2].matchSource").value("gtin"))
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
+        // A descrição vence o GTIN, e o GTIN continua devolvido para a confirmação associá-lo.
+        jdbc.update("INSERT INTO receipt_description_mapping (family_id, normalized_description, product_id) VALUES (?, ?, ?)",
+                family, "CAFE TORRADO 500G", rice);
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[2].matchSource").value("description"))
+                .andExpect(jsonPath("$.items[2].gtin").value("07890000000031"));
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[2].matchSource").isEmpty());
+    }
+
+    @Test
+    void linksBySimilarityOnlyWithASingleCandidateInTheSameFamily() throws Exception {
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()))
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty());
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), family, "Arroz tipo", "pantry_staples", "unidade");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").isEmpty());
+        draft(otherUser, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].suggestedProduct").isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void suggestsAGenericNameForPendingItemsWithASingleCall() throws Exception {
+        when(normalizer.normalize(any(), any())).thenReturn(Map.of(
+                "BANANA PRATA KG", new DescriptionNormalizer.Normalized("Banana", "produce"),
+                "CAFE TORRADO 500G", new DescriptionNormalizer.Normalized("Café", null),
+                "ARROZ TIPO 1 5KG", new DescriptionNormalizer.Normalized("Arroz", "pantry_staples")));
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].aiSuggestion.name").value("Banana"))
+                .andExpect(jsonPath("$.items[1].aiSuggestion.category").value("produce"))
+                .andExpect(jsonPath("$.items[1].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[1].matchSource").isEmpty())
+                .andExpect(jsonPath("$.items[2].aiSuggestion.name").value("Café"))
+                .andExpect(jsonPath("$.items[2].aiSuggestion.category").isEmpty())
+                .andExpect(jsonPath("$.items[0].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"))
+                .andExpect(jsonPath("$.items[3].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[1].description").value("BANANA PRATA KG"))
+                .andExpect(jsonPath("$.items[1].unitPrice").value("5.99"));
+        var captor = ArgumentCaptor.forClass(List.class);
+        verify(normalizer, times(1)).normalize(captor.capture(), any());
+        assertEquals(List.of("BANANA PRATA KG", "CAFE TORRADO 500G"), captor.getValue());
+        assertEquals(0, count("purchase"));
+    }
+
+    @Test
+    void linksToAnExistingProductWhenTheAiNameMatchesIt() throws Exception {
+        UUID banana = UUID.randomUUID();
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
+                banana, family, "Frúta", "produce", "quilograma",
+                UUID.randomUUID(), otherFamily, "Café", "pantry_staples", "unidade");
+        when(normalizer.normalize(any(), any())).thenReturn(Map.of(
+                "BANANA PRATA KG", new DescriptionNormalizer.Normalized(" fruta ", "produce"),
+                "CAFE TORRADO 500G", new DescriptionNormalizer.Normalized("Café", "pantry_staples")));
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].suggestedProduct.id").value(banana.toString()))
+                .andExpect(jsonPath("$.items[1].matchSource").value("ai"))
+                .andExpect(jsonPath("$.items[1].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[2].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[2].aiSuggestion.name").value("Café"));
+    }
+
+    @Test
+    void anAiFailureLeavesTheDraftAsInTheMatchingFeature() throws Exception {
+        when(normalizer.normalize(any(), any())).thenThrow(new IllegalStateException("boom"));
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[1].suggestedProduct").isEmpty())
+                .andExpect(jsonPath("$.items[0].matchSource").value("similarity"));
+        org.mockito.Mockito.doReturn(Map.of()).when(normalizer).normalize(any(), any());
+        draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.items[2].aiSuggestion").isEmpty());
+    }
+
+    @Test
+    void doesNotCallTheAiWhenEveryItemIsAlreadyLinked() throws Exception {
+        jdbc.update("INSERT INTO receipt_description_mapping (family_id, normalized_description, product_id)"
+                + " VALUES (?, ?, ?), (?, ?, ?)", family, "BANANA PRATA KG", rice, family, "CAFE TORRADO 500G", beans);
+        draft(user, STUB.qr()).andExpect(status().isOk());
+        verify(normalizer, never()).normalize(any(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aConfirmedDescriptionDoesNotGoBackToTheAi() throws Exception {
+        when(normalizer.normalize(any(), any())).thenReturn(Map.of(
+                "BANANA PRATA KG", new DescriptionNormalizer.Normalized("Banana", "produce")));
+        draft(user, STUB.qr()).andExpect(jsonPath("$.items[1].aiSuggestion.name").value("Banana"));
+        confirm(user, "{\"date\":\"2026-12-12\",\"storeId\":\"" + store + "\",\"accessKey\":\"" + KEY + "\",\"items\":["
+                + item(beans, "1", "5.99", "BANANA PRATA KG") + "]}").andExpect(status().isCreated());
+        reset(normalizer);
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].matchSource").value("description"))
+                .andExpect(jsonPath("$.items[1].aiSuggestion").isEmpty());
+        var captor = ArgumentCaptor.forClass(List.class);
+        verify(normalizer).normalize(captor.capture(), any());
+        assertEquals(List.of("CAFE TORRADO 500G"), captor.getValue());
     }
 
     @Test

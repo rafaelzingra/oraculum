@@ -1,6 +1,7 @@
-import { isProductUnit, type Product, type ProductUnit } from '../types/product'
-import type { ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
+import { isProductCategory, isProductUnit, type Product, type ProductUnit } from '../types/product'
+import type { AiSuggestion, ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
 import { sessionStatus } from './auth'
+import { translate } from '../i18n/translate'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -90,10 +91,33 @@ function isSuggestedProduct(value: unknown): value is Product | null {
     && typeof value.unit === 'string' && isProductUnit(value.unit))
 }
 
+const matchSources: readonly string[] = ['description', 'gtin', 'similarity', 'ai']
+
+/** Feature 037: nome de 2 a 50 caracteres sem espaços nas pontas e categoria da lista (exceto "other") ou nula. */
+function isAiSuggestion(value: unknown): value is AiSuggestion | null {
+  if (value === null) return true
+  if (!record(value) || typeof value.name !== 'string' || value.name !== value.name.trim()) return false
+  const length = [...value.name].length
+  if (length < 2 || length > 50) return false
+  return value.category === null || (typeof value.category === 'string' && value.category !== 'other' && isProductCategory(value.category))
+}
+
+/** Campos da 036 ausentes valem nulo; valores fora do contrato invalidam o rascunho. */
 function isDraftItem(value: unknown): value is ReceiptDraftItem {
-  return record(value) && typeof value.description === 'string' && value.description.trim() !== ''
-    && isDecimal(value.quantity) && typeof value.unit === 'string' && isDecimal(value.unitPrice)
-    && isSuggestedProduct(value.suggestedProduct)
+  if (!record(value) || typeof value.description !== 'string' || value.description.trim() === ''
+    || !isDecimal(value.quantity) || typeof value.unit !== 'string' || !isDecimal(value.unitPrice)
+    || !isSuggestedProduct(value.suggestedProduct)) return false
+  const gtin = value.gtin ?? null
+  const source = value.matchSource ?? null
+  if (gtin !== null && (typeof gtin !== 'string' || !/^[0-9]{14}$/.test(gtin))) return false
+  if (source !== null && (typeof source !== 'string' || !matchSources.includes(source))) return false
+  if (source !== null && value.suggestedProduct === null) return false
+  const ai = value.aiSuggestion ?? null
+  if (!isAiSuggestion(ai) || (ai !== null && value.suggestedProduct !== null)) return false
+  value.gtin = gtin
+  value.matchSource = source
+  value.aiSuggestion = ai
+  return true
 }
 
 function isDraft(value: unknown): value is ReceiptDraft {
@@ -110,20 +134,20 @@ export async function requestReceiptDraft(qrCode: string): Promise<ReceiptDraftR
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ qrCode }),
     })
-    if (response.status === 422) return { ok: false, kind: 'unsupported', message: 'This receipt is not supported.' }
-    if (response.status === 502) return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
-    if (response.status === 401) return { ok: false, kind: 'error', message: 'Please sign in again.', authExpired: true }
+    if (response.status === 422) return { ok: false, kind: 'unsupported', message: translate('receipt.svc_unsupported') }
+    if (response.status === 502) return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
+    if (response.status === 401) return { ok: false, kind: 'error', message: translate('family.please_sign_in'), authExpired: true }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, kind: 'error', message: 'Please sign in again.', authExpired: true }
-      return { ok: false, kind: 'error', message: 'Could not import the receipt. Access unavailable.' }
+      if (session === 'expired') return { ok: false, kind: 'error', message: translate('family.please_sign_in'), authExpired: true }
+      return { ok: false, kind: 'error', message: translate('receipt.svc_access') }
     }
-    if (response.status === 409) return { ok: false, kind: 'error', message: 'Family not found.' }
-    if (!response.ok) return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    if (response.status === 409) return { ok: false, kind: 'error', message: translate('catalog.family_missing') }
+    if (!response.ok) return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
     const value: unknown = await response.json()
     if (isDraft(value)) return { ok: true, draft: value }
-    return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
   } catch {
-    return { ok: false, kind: 'lookup', message: 'Could not look up this receipt at SEFAZ.' }
+    return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
   }
 }

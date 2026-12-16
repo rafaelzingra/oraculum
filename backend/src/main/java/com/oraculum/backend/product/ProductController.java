@@ -37,12 +37,12 @@ public class ProductController {
                 || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
                 || !request.has("category") || !request.get("category").isTextual()
                 || !request.has("unit") || !request.get("unit").isTextual()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
         }
         try {
             Product product = products.create(userId, request.get("name").textValue(),
                     request.get("category").textValue(), request.get("unit").textValue());
-            return ResponseEntity.status(HttpStatus.CREATED).body(response(product));
+            return ResponseEntity.status(HttpStatus.CREATED).body(response(product, PhotoView.PENDING));
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
                     exception.getMessage());
@@ -58,12 +58,12 @@ public class ProductController {
                 || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
                 || !request.has("category") || !request.get("category").isTextual()
                 || !request.has("unit") || !request.get("unit").isTextual()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
         }
         try {
             Product product = products.update(userId, productUuid(productId), request.get("name").textValue(),
                     request.get("category").textValue(), request.get("unit").textValue());
-            return ResponseEntity.ok(response(product));
+            return ResponseEntity.ok(response(product, products.photoView(product)));
         } catch (CatalogException exception) {
             return exception.response();
         } catch (FamilyOperationException exception) {
@@ -78,7 +78,7 @@ public class ProductController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || (body != null && !body.isBlank())) {
-            return rejected(HttpStatus.BAD_REQUEST, "Requisição inválida.");
+            return rejected(HttpStatus.BAD_REQUEST, "request.invalid");
         }
         try {
             products.delete(userId, productUuid(productId));
@@ -95,10 +95,11 @@ public class ProductController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Parâmetros de produto inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid_params");
         }
         try {
-            return ResponseEntity.ok(products.list(userId).stream().map(this::response).toList());
+            return ResponseEntity.ok(products.listWithPhotos(userId).stream()
+                    .map(row -> response(row.product(), row.photo())).toList());
         } catch (FamilyOperationException exception) {
             return rejected(HttpStatus.CONFLICT, exception.getMessage());
         }
@@ -106,7 +107,7 @@ public class ProductController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ProductDtos.ErrorResponse> malformedRequest() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados de produto inválidos.");
+        return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
     }
 
     private ResponseEntity<ProductDtos.ErrorResponse> rejected(HttpStatus status, String message) {
@@ -131,8 +132,8 @@ public class ProductController {
         }
     }
 
-    private ProductDtos.ProductResponse response(Product product) {
-        return new ProductDtos.ProductResponse(
-                product.id().toString(), product.name(), product.category(), product.unit());
+    private ProductDtos.ProductResponse response(Product product, PhotoView photo) {
+        return new ProductDtos.ProductResponse(product.id().toString(), product.name(), product.category(),
+                product.unit(), photo.photoUrl(), photo.photoPending(), photo.photographer(), photo.photographerUrl());
     }
 }

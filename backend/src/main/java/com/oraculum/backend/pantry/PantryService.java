@@ -43,45 +43,62 @@ public class PantryService {
     public PantryDtos.ItemResponse adjust(UUID userId, UUID productId, String action) {
         UUID familyId = requireFamily(userId).id();
         if (!PantryEstimator.RAN_OUT.equals(action) && !PantryEstimator.STILL_HAVE.equals(action)) {
-            throw new FamilyOperationException("Dados de despensa inválidos.", false);
+            throw new FamilyOperationException("pantry.invalid", false);
         }
-        if (pantry.findRows(familyId, productId).isEmpty()) {
+        if (items(pantry.findRows(familyId, productId)).isEmpty()) {
             throw new PantryNotFoundException();
         }
         pantry.saveAdjustment(familyId, productId, action, LocalDate.now(clock));
         return items(pantry.findRows(familyId, productId)).get(0);
     }
 
+    /** Esconde o produto da despensa (idempotente); aceita produto já escondido, mas exige ao menos uma compra. */
+    @Transactional
+    public void remove(UUID userId, UUID productId) {
+        UUID familyId = requireFamily(userId).id();
+        requirePurchased(familyId, productId);
+        pantry.saveRemoval(familyId, productId);
+    }
+
+    /** Desfaz a remoção do produto (idempotente). */
+    @Transactional
+    public void undoRemoval(UUID userId, UUID productId) {
+        UUID familyId = requireFamily(userId).id();
+        requirePurchased(familyId, productId);
+        pantry.deleteRemoval(familyId, productId);
+    }
+
+    private void requirePurchased(UUID familyId, UUID productId) {
+        if (pantry.findRows(familyId, productId).isEmpty()) {
+            throw new PantryNotFoundException();
+        }
+    }
+
     private List<PantryDtos.ItemResponse> items(List<PantryRepository.Row> rows) {
+        LocalDate today = LocalDate.now(clock);
         List<PantryDtos.ItemResponse> result = new ArrayList<>();
-        int start = 0;
-        while (start < rows.size()) {
-            PantryRepository.Row first = rows.get(start);
-            int end = start;
-            List<LocalDate> dates = new ArrayList<>();
-            while (end < rows.size() && rows.get(end).productId().equals(first.productId())) {
-                dates.add(rows.get(end).purchaseDate());
-                end++;
+        for (PantryGroups.Group<PantryRepository.Row> group : PantryGroups.group(rows, row -> row)) {
+            if (group.hidden(today)) {
+                continue;
             }
-            PantryEstimator.Adjustment adjustment = first.action() == null ? null
-                    : new PantryEstimator.Adjustment(first.action(), first.adjustedOn());
-            PantryEstimator.Estimate estimate = PantryEstimator.estimate(dates, adjustment, LocalDate.now(clock));
+            PantryRepository.Row first = group.row();
+            PantryEstimator.Estimate estimate = group.estimate(today);
             result.add(new PantryDtos.ItemResponse(first.productId().toString(), first.name(), first.category(),
-                    first.unit(), estimate.status(), estimate.adjusted(), dates.get(dates.size() - 1).toString()));
-            start = end;
+                    first.unit(), estimate.status(), estimate.adjusted(), group.lastPurchase().toString(), first.photo().photoUrl(),
+                    first.photo().photoPending()));
         }
         return result;
     }
 
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
-                .orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+                .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 
     /** Produto de outra família, inexistente ou sem compra. */
     public static class PantryNotFoundException extends RuntimeException {
         public PantryNotFoundException() {
-            super("Produto não encontrado.");
+            super("product.not_found");
         }
     }
 }

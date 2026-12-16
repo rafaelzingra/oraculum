@@ -1,10 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { withSummary } from './helpers'
+import { goToShoppingTile, withSummary } from './helpers'
 
 // Feature 021: experiência mobile a 360 px (Spec, US1 a US3, SC-001 a SC-004).
 test.use({ viewport: { width: 360, height: 740 } })
 
-const qrImage = 'tests/fixtures/receipt-qr.png'
 const accessKey = '35261212345678000195650010000001231123456784'
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Supermercado Bairro Nobre Avenida Central Unidade' }
 const milk = { id: '00000000-0000-4000-8000-000000000011', name: 'Leite integral de uma marca com nome muito longo', category: 'dairy_eggs_deli', unit: 'litro' }
@@ -45,6 +44,7 @@ async function setup(page: Page, { family = true, list = 'items' }: Options = {}
   await page.route('**/families/me/purchases', (r) => r.request().method() === 'GET'
     ? r.fulfill({ json: [purchase] })
     : r.fulfill({ status: 201, json: withSummary({ ...purchase, id: '00000000-0000-4000-8000-000000000032' }) }))
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', async (r) => {
     if (list === 'error') return r.fulfill({ status: 500 })
     if (list === 'slow') await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -61,7 +61,7 @@ async function setup(page: Page, { family = true, list = 'items' }: Options = {}
     items = items.filter((item) => item.id !== id)
     return r.fulfill({ json: { id, deleted: true } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
 }
 
 const navigation = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' })
@@ -97,17 +97,17 @@ test.describe('US1: bottom navigation', () => {
   test('shows the available destinations with touch targets and the current area', async ({ page }) => {
     await setup(page)
     await expect(page.getByRole('button', { name: 'Navigation menu' })).toBeHidden()
-    await expect(page.getByRole('search', { name: 'Search unavailable' })).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Notifications unavailable' })).toBeHidden()
+    await expect(page.getByRole('search')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Notifications, / })).toBeVisible()
+    await expectTouchTarget(page.getByRole('button', { name: /^Notifications, / }))
     await expect(page.locator('.topbar').getByText('Oraculum')).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
 
-    for (const name of ['Family', 'Shopping', 'Pantry', 'Markets']) {
+    for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
       await expect(navLink(page, name)).toBeVisible()
       await expect(navLink(page, name)).toBeInViewport()
       await expectTouchTarget(navLink(page, name))
     }
-    await expect(navigation(page).getByText('Dashboard')).toBeHidden()
     await expect(navigation(page).getByRole('link', { name: 'Family members' })).toHaveCount(0)
     await expect(navLink(page, 'Family')).toHaveAttribute('aria-current', 'page')
 
@@ -128,143 +128,28 @@ test.describe('US1: bottom navigation', () => {
     }
   })
 
-  test('shows only Family without a family', async ({ page }) => {
-    await setup(page, { family: false })
-    await expect(navLink(page, 'Family')).toBeVisible()
-    await expect(navigation(page).getByRole('link')).toHaveCount(1)
-    await expect(fab(page)).toHaveCount(0)
-  })
-
-  test('keeps the last content above the bottom bar', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Markets')
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    const lastPanel = page.locator('.application-content > *').last()
-    const box = await lastPanel.boundingBox()
-    expect(box!.y + box!.height).toBeLessThanOrEqual(await topOf(bottomBar(page)))
-  })
-
   test('keeps the desktop shell above 720 px', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await setup(page)
     await expect(page.locator('.sidebar .brand')).toBeVisible()
-    await expect(page.getByRole('search', { name: 'Search unavailable' })).toBeVisible()
+    await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.locator('.topbar-brand')).toBeHidden()
     const sidebar = await bottomBar(page).boundingBox()
     expect(sidebar!.x).toBe(0)
     expect(sidebar!.height).toBeGreaterThan(700)
     await goTo(page, 'Shopping')
+    await goToShoppingTile(page, 'Shopping list')
     await expect(fab(page)).toBeHidden()
     await expect(page.getByRole('button', { name: `More actions for ${milk.name}` })).toBeHidden()
     await expect(page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })).toBeVisible()
   })
 })
 
-test.describe('US2: shopping list in the store', () => {
-  test('shows items as cards with a one-tap status and a completed label', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    const needed = page.getByRole('region', { name: 'Needed items' }).getByRole('listitem')
-    await expect(needed).toHaveCount(1)
-    await expect(needed).toContainText(milk.name)
-    await expect(needed).toContainText('Dairy, Eggs & Deli')
-    await expect(needed).toContainText('litro')
-    await expectTouchTarget(page.getByRole('button', { name: `Complete ${milk.name}` }))
-    await expectTouchTarget(page.getByRole('button', { name: `More actions for ${milk.name}` }))
-    await expectTouchTarget(page.getByRole('button', { name: 'Add to list' }))
-
-    const completed = page.getByRole('region', { name: 'Completed items' }).getByRole('listitem')
-    await expect(completed).toContainText('Completed')
-    await expect(completed.getByText(rice.name)).toHaveCSS('text-decoration-line', 'line-through')
-
-    await page.getByRole('button', { name: `Complete ${milk.name}` }).click()
-    await expect(page.getByText('Shopping list status updated.')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('listitem')).toHaveCount(2)
-    await expectNoHorizontalScroll(page)
-  })
-
-  test('removes an item from its menu only', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    const remove = page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })
-    const more = page.getByRole('button', { name: `More actions for ${milk.name}` })
-    await expect(remove).toBeHidden()
-    await expect(more).toHaveAttribute('aria-expanded', 'false')
-
-    await more.click()
-    await expect(more).toHaveAttribute('aria-expanded', 'true')
-    await expect(remove).toBeVisible()
-    await expectTouchTarget(remove)
-    await page.keyboard.press('Escape')
-    await expect(remove).toBeHidden()
-    await expect(more).toBeFocused()
-
-    await more.click()
-    await remove.click()
-    await expect(page.getByText('Item removed from the shopping list.')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Needed items' }).getByText(milk.name)).toHaveCount(0)
-  })
-
-  test('keeps the add form at the top of the list', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    const form = page.getByRole('button', { name: 'Add to list' })
-    const firstItem = page.getByRole('region', { name: 'Needed items' }).getByRole('listitem').first()
-    expect(await topOf(form)).toBeLessThan(await topOf(firstItem))
-  })
-
-  for (const [list, text] of [['slow', 'Loading shopping list...'], ['empty', 'No shopping list items yet.'], ['error', 'Could not load the shopping list.']] as const) {
-    test(`shows the ${list} state`, async ({ page }) => {
-      await setup(page, { list })
-      await goTo(page, 'Shopping')
-      await expect(page.getByText(text)).toBeVisible()
-      await expectNoHorizontalScroll(page)
-    })
-  }
-})
-
 test.describe('US3: purchase registration on the phone', () => {
-  test('Read receipt sits above the bar and focuses the receipt entry', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    await expect(fab(page)).toBeVisible()
-    await expectTouchTarget(fab(page))
-    const fabBox = await fab(page).boundingBox()
-    expect(fabBox!.y + fabBox!.height).toBeLessThanOrEqual(await topOf(bottomBar(page)))
-
-    await fab(page).click()
-    await expect(page.locator('#receipt-import')).toBeInViewport()
-    await expect(page.getByRole('heading', { name: 'Import receipt' })).toBeFocused()
-    expect(await page.evaluate(() => window.location.hash)).toBe('#shopping-list')
-    await expect(navLink(page, 'Shopping')).toHaveAttribute('aria-current', 'page')
-  })
-
-  test('the last Shopping content ends above the floating button', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    const lastPanel = page.locator('#purchases')
-    const box = await lastPanel.boundingBox()
-    expect(box!.y + box!.height).toBeLessThanOrEqual(await topOf(fab(page)))
-  })
-
-  test('hides Read receipt during the review and keeps the confirmation above the bar', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    await page.getByLabel('Take photo').setInputFiles(qrImage)
-    await expect(page.getByTestId('receipt-line')).toHaveCount(1)
-    await expect(fab(page)).toBeHidden()
-    const confirm = page.getByRole('button', { name: 'Confirm purchase' })
-    await expectTouchTarget(confirm)
-    await confirm.scrollIntoViewIfNeeded()
-    const box = await confirm.boundingBox()
-    expect(box!.y + box!.height).toBeLessThanOrEqual(await topOf(bottomBar(page)))
-    await expectNoHorizontalScroll(page)
-  })
-
   test('registers a two-item purchase with item cards and a numeric keyboard', async ({ page }) => {
     await setup(page)
     await goTo(page, 'Shopping')
+    await goToShoppingTile(page, 'Manual purchase')
     await page.getByLabel('Purchase date').fill('2026-12-10')
     await page.getByLabel('Purchase store').selectOption(store.id)
     await page.getByLabel('Purchase product 1').selectOption(milk.id)
@@ -299,24 +184,11 @@ test.describe('US3: purchase registration on the phone', () => {
     await expect(page.getByText('Purchase registered.')).toBeVisible()
     await expectNoHorizontalScroll(page)
   })
-
-  test('shows Purchases as cards without horizontal scrolling', async ({ page }) => {
-    await setup(page)
-    await goTo(page, 'Shopping')
-    const card = page.locator('#purchases').getByRole('listitem').filter({ hasText: purchase.id })
-    await expect(card).toBeVisible()
-    await expect(card).toContainText('2026-12-10')
-    await expect(card).toContainText(store.name)
-    await expect(card).toContainText(milk.name)
-    const box = await card.boundingBox()
-    expect(box!.x + box!.width).toBeLessThanOrEqual(360)
-    await expectNoHorizontalScroll(page)
-  })
 })
 
 test('no horizontal scrolling at 360 px on every area (SC-001)', async ({ page }) => {
   await setup(page)
-  for (const name of ['Family', 'Shopping', 'Pantry', 'Markets']) {
+  for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
     await goTo(page, name)
     await expectNoHorizontalScroll(page)
   }

@@ -15,13 +15,13 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Feature 019: exclusão de produto e mercado (US4, Grill Q3). */
 class CatalogDeleteIntegrationTest extends CatalogIntegrationSupport {
-    @SpyBean ProductRepository productRepository;
+    @MockitoSpyBean ProductRepository productRepository;
     @Autowired ProductService productService;
 
     @AfterEach

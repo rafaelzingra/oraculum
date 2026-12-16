@@ -5,6 +5,7 @@ async function signUp(page: Page, prefix: string) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   return email
 }
 
@@ -14,7 +15,7 @@ test('a second local account joins by the link and shares the same data', async 
   const ownerEmail = await signUp(page, 'owner')
   const familyName = `Invite ${crypto.randomUUID().slice(0, 8)}`
   expect((await page.request.post('/families', { data: { name: familyName } })).ok()).toBe(true)
-  await page.goto('/')
+  await page.goto('/#family')
   await page.getByRole('button', { name: 'Invite person' }).click()
   const link = await page.getByLabel('Invitation link').inputValue()
   expect(link).toMatch(/\/#invite=[A-Za-z0-9_-]{43}$/)
@@ -50,7 +51,7 @@ test('invalidated and replaced links stop working', async ({ page, browser, base
   await page.setViewportSize({ width: 360, height: 740 })
   await signUp(page, 'revoker')
   expect((await page.request.post('/families', { data: { name: 'Revoke family' } })).ok()).toBe(true)
-  await page.goto('/')
+  await page.goto('/#family')
   const field = page.getByLabel('Invitation link')
   await page.getByRole('button', { name: 'Invite person' }).click()
   const replaced = await field.inputValue()

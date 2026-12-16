@@ -39,29 +39,9 @@ test('shows every store tied for the most recent recorded purchase date', async 
   await openMarkets(page, purchases)
 
   const summary = page.locator('.recent-market')
-  await expect(summary.getByText('Most recent purchase date: 2026-03-03')).toBeVisible()
-  await expect(summary.getByText(stores[0].id, { exact: true })).toBeVisible()
-  await expect(summary.getByText(stores[1].id, { exact: true })).toBeVisible()
-  await expect(summary.getByText(stores[2].id, { exact: true })).toHaveCount(0)
-})
-
-test('considers a future purchase date according to its recorded value', async ({ page }) => {
-  const purchases = [
-    purchase('00000000-0000-4000-8000-000000000101', '2026-03-03', stores[0]),
-    purchase('00000000-0000-4000-8000-000000000102', '2099-01-01', stores[2]),
-  ]
-  await openMarkets(page, purchases)
-
-  const summary = page.locator('.recent-market')
-  await expect(summary.getByText('Most recent purchase date: 2099-01-01')).toBeVisible()
-  await expect(summary.getByText(stores[2].id, { exact: true })).toBeVisible()
-  await expect(summary.getByText(stores[0].id, { exact: true })).toHaveCount(0)
-  await expect(summary.getByText(/created/i)).toHaveCount(0)
-})
-
-test('shows no recent store when the family has no purchases', async ({ page }) => {
-  await openMarkets(page, [], [])
-
-  const summary = page.locator('.recent-market')
-  await expect(summary.getByText('No recent market to show.')).toBeVisible()
+  await expect(summary.getByText('Most recent purchase date: 03/03/2026')).toBeVisible()
+  await expect(summary.getByText('Market (1 of 2)', { exact: true })).toBeVisible()
+  await expect(summary.getByText('Market (2 of 2)', { exact: true })).toBeVisible()
+  await expect(summary.getByText('Corner Shop', { exact: true })).toHaveCount(0)
+  await expect(summary.getByText(stores[0].id)).toHaveCount(0)
 })

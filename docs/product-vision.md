@@ -21,6 +21,7 @@ A plataforma evolui gradualmente de um modelo baseado em entrada manual para rec
 - Construir recursos incrementais com valor imediato para os usuários.
 - Manter a família como principal boundary de segurança do sistema.
 - Projetar toda tela para uso no celular, além do desktop (ver `docs/ui-guidelines.md`).
+- Interface em português por padrão, com opção de inglês (Feature 044).
 - Manter o custo de operação perto de zero, com teto de R$ 5 por mês em produção (serviços grátis, sem APIs pagas).
 
 ---
@@ -106,9 +107,11 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Mercados
 - Lista de compras única da família, com itens adicionados manualmente, itens fixos e itens sugeridos
 - Registro de compras manual e por foto do QR code do cupom fiscal (NFC-e de SP)
+- Reconhecimento do mesmo produto do cupom entre mercados e marcas, sem duplicar o catálogo
 - Correção e exclusão de cadastros e compras
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
 - Sugestão automática de itens frequentes e de itens acabando na lista
+- Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
 
 ### Future Scenarios
 
@@ -129,6 +132,7 @@ Ter o calendário da família dentro do app, com a mesma versão para os usuári
 
 - Visualização em calendário dos compromissos da família
 - Criação de compromissos pelo app
+- Exclusão de compromissos pelo app
 - Aniversários dos membros da família
 - Feriados
 - Lembretes recorrentes de contas a pagar (sem valores)
@@ -213,7 +217,7 @@ Não fazem parte do escopo atual:
 - Multi-organização
 - Multi-tenant
 - Aplicativos móveis nativos (o uso em celular é pelo navegador)
-- Assistentes em linguagem natural
+- Assistentes em linguagem natural (conversa ou comandos em texto livre). Uma etapa automática que usa um modelo de IA para sugerir dados, sem conversa e sempre revisada pela pessoa, não é assistente (ver 037)
 - APIs ou serviços pagos
 - Integração com Outlook Calendar
 - Integração com Microsoft Login
@@ -254,13 +258,31 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 022 | Database Migrations | ✅ Concluída | PR #106. |
 | 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
+| 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
+| 028 | Family Calendar | ✅ Concluída | PR #128. |
+| 029 | Birthdays & Holidays | ✅ Concluída | PR #143. |
+| 030 | Bill Reminders | ✅ Concluída | PR #136. |
+| 031 | Home Dashboard | ✅ Concluída | PR #137. |
 | 032 | Spending Insights | ✅ Concluída | PR #112. |
+| 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
 | 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
 | 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
+| 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
+| 037 | Receipt Description Normalization | ✅ Concluída | PR #121. |
+| 038 | Shopping Menu | ✅ Concluída | PR #131. |
+| 039 | Long Lists | ✅ Concluída | PR #141. |
+| 040 | Pantry Cleanup | ✅ Concluída | PR #140. |
+| 041 | Product Photos | ✅ Concluída | PR #142. |
+| 042 | Product Grid | ✅ Concluída | PR #147. |
+| 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
+| 044 | Language Selection | ✅ Concluída | PR #150. |
+| 045 | Header Cleanup | ✅ Concluída | PR #153. |
+| 046 | Dark Theme | ✅ Concluída | PR #156. |
+| 047 | Notifications | ✅ Concluída | PR #158. |
 
-Features de 020 a 033 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033, de 038 a 042 e de 044 a 047 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. As features de 045 a 047 também foram adicionadas depois e ficam, nessa ordem, logo após a 044. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-13.
+Atualizado em 2026-12-15.
 
 ## Guardrails das features
 
@@ -354,6 +376,105 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Decisões tomadas:** substitui a decisão da 034 de não ter categoria padrão: categoria não identificada vira "Other", sem bloquear a confirmação; código de unidade do cupom não reconhecido vira "unidade", sem bloquear a confirmação; nenhuma compra é criada sem a confirmação única da 034; a meta é confirmar um cupom de 200 itens sem ação obrigatória por item.
 - **Interface:** sem mock; tela de revisão do cupom da 017/034, seguindo `docs/ui-guidelines.md`.
 
+### Feature 036 - Receipt Product Matching
+
+- **Problema:** o cupom só reconhece um produto pela descrição exata já associada antes (017). A mesma coisa aparece com descrições diferentes em cada mercado e em cada marca ("LEITE INTEG PIRAC 1L", "LT INTEGRAL ITALAC 1L"), então na primeira vez que cada descrição aparece o padrão da 034/035 é criar um produto novo, e a sugestão de parecidos passa despercebida num cupom de 200 itens. O catálogo fica com "Leite integral" duplicado, e despensa, sugestões e insights passam a contar o mesmo produto em pedaços.
+- **Resultado esperado:** ao importar um cupom, itens que já existem no catálogo da família vêm ligados ao produto certo, mesmo vindos de outro mercado, de outra marca ou com outra descrição. O reconhecimento usa, nesta ordem: a descrição já associada (017); o código de barras (GTIN) do item, quando o código exibido no cupom for um GTIN válido; e a semelhança alta entre a descrição e o nome de um produto da família. Os itens ligados automaticamente aparecem identificados na revisão, e a pessoa pode trocar o produto antes de confirmar. Na confirmação, a descrição e o GTIN do item ficam associados ao produto escolhido, para as próximas compras. Nenhuma confirmação cria um produto com o mesmo nome de outro da família, nem dois produtos com o mesmo nome no mesmo cupom.
+- **Fora de escopo:** base externa de produtos ou de códigos de barras (Cosmos e similares), leitura do XML da NFC-e, associação por código interno do mercado (código que não é GTIN válido), mescla de produtos já duplicados, mudança no cadastro manual do catálogo (011/019), associação entre famílias, IA ou aprendizado de máquina, biblioteca de busca aproximada ou extensão nova no PostgreSQL, serviços pagos.
+- **Depende de:** 017, 034, 035.
+- **Decisões tomadas:** o produto do app é genérico ("Leite integral") e reúne várias marcas, embalagens, descrições e GTINs; marca, tamanho e embalagem na descrição não impedem a ligação. O GTIN identifica a variante (uma marca e embalagem), não o produto, então vários GTINs podem apontar para o mesmo produto, e um GTIN nunca cria produto sozinho. A página pública da SEFAZ-SP mostra o código do produto informado pelo mercado: muitos mercados usam o próprio GTIN, outros usam código interno; só código com dígito verificador válido e fora do prefixo 2 (uso interno, como itens pesados) conta como GTIN, e sem GTIN o reconhecimento segue pela descrição e pela semelhança. A ligação automática por semelhança só acontece quando um único produto da família tem semelhança alta; com mais de um candidato ou semelhança baixa, o item segue como hoje (produto novo com sugestão de parecidos). Ligação errada se corrige na revisão do cupom, e nenhuma compra é criada sem a confirmação única da 034. As associações são por família.
+- **Interface:** sem mock; tela de revisão do cupom da 017/034/035, seguindo `docs/ui-guidelines.md`.
+
+### Feature 037 - Receipt Description Normalization
+
+- **Problema:** a descrição do item na NFC-e é abreviada e traz marca e tamanho ("L TOSC SADIA", "QJO COALHO TIROLEZ KG"). O nome sugerido pela 034 repete esse texto, às vezes ilegível, e a 036 só reconhece o produto quando a descrição já foi ligada antes, tem GTIN ou se parece com o nome de um produto da família. Itens pesados, como linguiça e queijo, não trazem GTIN, e uma descrição abreviada quase nunca se parece com o nome genérico ("Linguiça toscana").
+- **Resultado esperado:** ao importar um cupom, os itens que a 036 não reconheceu recebem, numa única consulta a um modelo de IA, um nome genérico sem marca, tamanho ou embalagem ("Linguiça toscana", "Queijo coalho") e uma categoria da lista padronizada da 019. Quando o nome genérico é o de um produto que já existe na família, o item vem ligado a esse produto, identificado como sugestão da IA, como a 036 faz com as outras ligações. A pessoa revisa e corrige na tela de revisão do cupom, inclusive em lote (035), antes da confirmação única. Se a IA não responder, demorar ou devolver algo inválido, ou se não houver chave configurada, a importação segue exatamente como antes, sem bloquear.
+- **Fora de escopo:** renomear ou mesclar produtos já cadastrados, normalização fora da importação do cupom, consulta de código de barras em base externa (Cosmos e similares), conversa ou comando em texto livre com a IA, foto ou OCR do cupom, provedor de IA pago, aprendizado ou ajuste do modelo com os dados da família.
+- **Depende de:** 017, 019, 034, 035, 036.
+- **Decisões tomadas:** escolha do Rafael (2026-12-13): IA no momento da importação, pelo free tier do Gemini Flash (Google AI Studio), sem custo; provedor pago, consulta de EAN no Cosmos e normalização posterior por agente foram descartados. Só vão para a IA as descrições dos itens não reconhecidos pela 036 e os nomes e categorias dos produtos da família, nunca CPF, valores, estabelecimento ou dados de pessoas. O free tier permite ao Google usar as entradas, e o Rafael aceitou isso (2026-12-13), porque são só itens de compra. Uma chamada por cupom, com todos os itens não reconhecidos. Descrições já ligadas (017/036) não vão para a IA, então o uso cai à medida que o catálogo cresce. O resultado é sempre sugestão, nunca grava nada sem a confirmação única da 034, e não cria produto com nome repetido (036). A chave da API fica fora do código: variável de ambiente no desenvolvimento e SSM Parameter Store em produção (023). Isto não é um assistente em linguagem natural (Non Goals): não há conversa, só uma etapa automática do import revisada pela pessoa. Free tier: se o Google mudar ou encerrar o plano gratuito, a funcionalidade é desligada pela ausência da chave, sem afetar o import.
+- **Interface:** sem mock; tela de revisão do cupom da 017/034/035/036, seguindo `docs/ui-guidelines.md`.
+
+### Feature 038 - Shopping Menu
+
+- **Problema:** a tela de Shopping junta tudo numa página só: catálogo de produtos, cadastro de produto, lista de compras, leitura do cupom, compra manual e histórico de compras. Ela ficou longa demais, e no celular é preciso rolar muito para achar a seção certa.
+- **Resultado esperado:** ao entrar em Shopping, a pessoa vê um menu em grade de quadradinhos, um para cada seção: Lista de compras, Ler cupom, Produtos (lista e cadastro de produto), Compra manual e Histórico de compras. Um toque abre a seção na sua própria tela, com um caminho de volta ao menu. Cada tela tem endereço próprio, então o botão voltar do navegador e do celular volta ao menu, e um link pode abrir uma seção direto. O botão flutuante "Ler cupom" continua disponível.
+- **Fora de escopo:** submenu em Família, Despensa, Mercados ou outras telas; mudança no conteúdo e nas regras de cada seção; paginação (039); fotos e grade de produtos (041 e 042).
+- **Depende de:** 017, 019, 020, 021, 025.
+- **Decisões tomadas:** escolha do Rafael (2026-12-14): só Shopping ganha submenu agora; Família, Despensa e Mercados ficam numa tela só. O cadastro de produto fica dentro de Produtos, como ação da lista, para não ter dois quadradinhos para o mesmo assunto.
+- **Interface:** sem mock; grade de quadradinhos com ícone e nome, alvo de toque de 44 px, duas colunas a 360 px, seguindo `docs/ui-guidelines.md`.
+
+### Feature 039 - Long Lists
+
+- **Problema:** as listas cresceram com o uso real. A revisão de um cupom de 200 itens, o catálogo de produtos, a despensa e as compras realizadas obrigam a rolar muito a tela no celular para achar um item ou chegar ao fim. Além disso, várias telas mostram o ID técnico dos registros (mercado, produto, compra, membro, família), que não diz nada para a pessoa e ocupa espaço.
+- **Resultado esperado:** toda lista que pode passar de uma tela mostra uma página de tamanho fixo por vez, com página anterior e próxima, a indicação "página X de Y" e o total de itens. Vale para a revisão do cupom, o catálogo, a despensa, as compras realizadas, os itens de uma compra, os mercados e as demais listas longas do app. Catálogo, despensa e revisão do cupom ganham busca por nome. Busca e filtros que já existem (status da despensa, "Other" do cupom) se combinam com a paginação e voltam para a primeira página quando mudam. A lista de compras não é paginada: os itens marcados ficam recolhidos num grupo "Comprados (N)" no fim, que abre com um toque. Nenhuma tela mostra ID técnico, nem em listas, seletores, títulos ou textos lidos por leitor de tela. As regras de listas longas e de não mostrar IDs entram em `docs/ui-guidelines.md` para as próximas telas.
+- **Fora de escopo:** rolagem infinita, ordenação escolhida pela pessoa, paginação nas APIs, grade de produtos (042), fotos (041), mudança nas ações de cada lista.
+- **Depende de:** 019, 020, 025, 026, 035, 038.
+- **Decisões tomadas:** o volume de uma família cabe numa resposta da API, então a paginação é só na tela; paginar a API fica para quando o volume exigir. Na revisão do cupom, selecionar todos, aplicar em lote e confirmar valem para todos os itens do filtro atual, não só para a página visível, e nenhum item fica de fora da confirmação por estar em outra página. Todas as telas usam o mesmo controle de paginação e o mesmo tamanho de página. A lista de compras fica sem paginação porque é usada dentro do mercado, marcando item com um toque. Escolha do Rafael (2026-12-14): IDs não aparecem em nenhuma tela. Quando dois registros têm o mesmo nome (por exemplo, dois membros), a tela os diferencia por um dado que a pessoa entende, como data, mercado ou categoria. Os IDs continuam existindo nas APIs e nos endereços internos.
+- **Interface:** sem mock; controles de página com alvo de toque de 44 px, seguindo `docs/ui-guidelines.md`.
+
+### Feature 040 - Pantry Cleanup
+
+- **Problema:** a despensa estimada (026) mostra todo produto já comprado. Um produto que acabou e que a família não pretende comprar de novo fica para sempre como "sem estoque", e importar cupons antigos enche a despensa de itens que já saíram da rotina. A despensa só cresce.
+- **Resultado esperado:** a pessoa pode remover qualquer produto da despensa por gesto ou menu, com a opção de desfazer logo em seguida. Além disso, um produto sem estoque sai da despensa sozinho quando passa de três vezes o seu intervalo normal de recompra sem ser comprado (com o intervalo padrão de 30 dias da 026, isso dá 90 dias). Um produto removido, pela pessoa ou pela regra, volta para a despensa automaticamente se for comprado de novo, inclusive pelo cupom. Produto fora da despensa não entra nas sugestões da lista (027) nem conta como disponível nas receitas (033). O catálogo e o histórico de compras não mudam.
+- **Fora de escopo:** excluir o produto do catálogo ou suas compras, tela de produtos removidos para restaurar, prazo configurável pela pessoa, regra baseada em número de compras.
+- **Depende de:** 026, 027, 033.
+- **Decisões tomadas:** a despensa é estimada a partir das compras (026), então remover não apaga nada: só esconde o produto até a próxima compra dele. A regra automática usa o intervalo de recompra do próprio produto, e não um número de compras da família, porque um produto comprado uma vez por mês não deve sumir depois de três idas semanais ao mercado. O múltiplo de três vezes o intervalo é fixo nesta feature.
+- **Interface:** `pantry.png`; remover por gesto ou menu, conforme `docs/ui-guidelines.md`.
+
+### Feature 041 - Product Photos
+
+- **Problema:** as telas de produtos são só texto, e achar um produto de relance no catálogo, na despensa ou na lista de compras é lento.
+- **Resultado esperado:** cada produto aparece com uma foto ilustrativa, buscada pelo nome genérico do produto ("Linguiça toscana", "Papel higiênico") num banco gratuito de fotos, ou com um ícone da categoria do produto (lista padronizada da 019) quando não há foto. A busca acontece sozinha quando um produto é criado, por qualquer caminho (cadastro manual, cupom, normalização da 037), e uma vez para os produtos que já existem, sem atrasar o cadastro nem a importação; enquanto a foto não chega, aparece o ícone. A pessoa pode trocar a foto por outra das opções da mesma busca, ou remover a foto e voltar ao ícone; a escolha dela não é refeita automaticamente. Renomear o produto não troca a foto escolhida. A imagem aparece em miniatura no catálogo, na despensa, na lista de compras e na revisão do cupom.
+- **Fora de escopo:** URL de imagem pedida a um modelo de IA (incluindo a chamada da 037), busca pelo código de barras, foto enviada ou tirada pela pessoa, cópia de imagens além da miniatura escolhida, outros bancos de imagem além do escolhido, dados nutricionais, grade de produtos (042), serviços pagos.
+- **Depende de:** 019, 037.
+- **Decisões tomadas:** escolha do Rafael (2026-12-14): o produto do app é genérico (036), então uma foto genérica do nome serve, e a busca pelo código de barras foi descartada porque raramente acharia a foto. A foto não vem do Gemini: um modelo de linguagem devolve URLs de imagem com aparência certa que muitas vezes não existem. Fontes anteriores: Pexels (parou de emitir chaves) e Pixabay (2026-12-15, fotos de banco que nem sempre pareciam o produto). Por escolha do Rafael (2026-12-16), a fonte passou a ser o Open Food Facts, que traz fotos reais das embalagens vendidas no Brasil: busca textual pelo nome (`cgi/search.pl`, país `br`, idioma `pt`), sem chave, usando a foto da frente (200 px). A política de uso pede User-Agent com o nome do app e um contato (`Oraculum/1.0 (contato)`, contato na variável `OFF_CONTACT`) e limita a busca a 10 chamadas por minuto por IP, então o teto é de 8 buscas de produto por minuto, uma chamada por produto. O Open Food Facts só tem alimentos e bebidas, então, por escolha do Rafael (2026-12-16), a categoria da 019 escolhe o projeto irmão, que roda o mesmo software e a mesma API: higiene no Open Beauty Facts, pet no Open Pet Food Facts, limpeza no Open Products Facts e as demais, inclusive "Other", no Open Food Facts; a cota de 8 por minuto vale para os quatro juntos. Cada produto é buscado uma vez e o resultado (achou ou não) fica guardado; cada busca fica em cache por 24 horas (por termo, para todas as famílias), para poupar a cota. A foto escolhida é baixada e guardada no banco e servida pelo próprio backend; só as opções do diálogo de troca vêm direto do Open Food Facts. No diálogo, cada opção mostra o nome e a marca do produto. As fotos são CC BY-SA 3.0, então a tela mostra "Fotos: Open Food Facts · CC BY-SA" com links (os projetos irmãos são da mesma associação, com a mesma licença) onde há fotos ou resultados. Só vai para o Open Food Facts o nome do produto, nunca dados da família. Na troca de fonte (migrations V15 e V16, esta para os "sem foto" de higiene, pet e limpeza), as fotos do Pixabay, inclusive as escolhidas pela pessoa, e os "sem foto" voltam a ser buscados; a remoção feita pela pessoa continua valendo. `PHOTOS_ENABLED=false` desliga a busca; desligada, ou com o Open Food Facts fora do ar, tudo funciona com os ícones. Unsplash (50 buscas por hora sem aprovação) e Wikimedia Commons (resultados pouco relevantes para produtos de mercado) foram avaliados e descartados.
+- **Interface:** sem mock; miniatura nas linhas atuais, seguindo `docs/ui-guidelines.md`.
+
+### Feature 042 - Product Grid
+
+- **Problema:** no catálogo e na despensa cada produto ocupa uma linha de ponta a ponta da tela; no celular cabem poucos produtos por vez e a tela é quase só texto.
+- **Resultado esperado:** a tela Produtos (038) e a despensa mostram os produtos em grade de cartões quadrados, com a imagem da 041 e o nome embaixo; na despensa o cartão mostra também o status (texto, não só cor). Um toque no cartão abre as ações que hoje ficam na linha: editar e excluir em Produtos; "acabou", "ainda tenho" e remover (040) na despensa. A grade tem duas colunas a 360 px e mais colunas em telas maiores, sem rolagem horizontal. Busca, filtros e paginação da 039 continuam valendo na grade.
+- **Fora de escopo:** grade na lista de compras, na revisão do cupom e no histórico de compras; alternar entre grade e linhas; arrastar para reordenar; novas ações nos produtos.
+- **Depende de:** 038, 039, 040, 041.
+- **Decisões tomadas:** a lista de compras continua em linhas, porque dentro do mercado marcar item com um toque é mais rápido que abrir um cartão; a revisão do cupom continua em linhas, porque cada item tem campos editáveis.
+- **Interface:** sem mock; o PR traz print de celular da grade, seguindo `docs/ui-guidelines.md`.
+
+### Feature 044 - Language Selection
+
+- **Problema:** a interface mistura inglês e português: telas, botões, categorias, feriados e datas em inglês; mensagens de erro do backend, receitas e textos do cupom em português. A família fala português e nenhum documento define o idioma das telas.
+- **Resultado esperado:** todo texto da interface (telas, botões, rótulos, categorias padronizadas da 019, nomes dos feriados da 029, estados vazio/carregando/erro e mensagens de erro, inclusive as que vêm do backend) existe em português e em inglês. Um seletor PT/EN troca o idioma na hora, sem perder o que está na tela, e a escolha fica guardada para a pessoa. Datas, horas e números seguem o idioma escolhido; valores continuam em reais (R$) nos dois idiomas.
+- **Fora de escopo:** traduzir dados digitados ou importados (nomes de produtos, mercados, membros, compromissos, descrições do cupom); traduzir o catálogo de receitas da 033; outros idiomas; tradução automática; detectar o idioma pelo navegador.
+- **Depende de:** nenhuma pendente.
+- **Decisões tomadas:** pedido do Rafael (2026-12-15). Português é o idioma padrão, inclusive no primeiro acesso e na tela de login. A escolha é de cada pessoa, não da família. O catálogo de receitas continua só em português. Não há tela de configurações (045): o seletor fica no cabeçalho ou no menu do avatar. Onde guardar a escolha e o lugar exato do seletor são definidos no Grill.
+- **Interface:** sem mock; seletor PT/EN seguindo `docs/ui-guidelines.md`; o PR traz prints de celular de uma tela nos dois idiomas.
+
+### Feature 045 - Header Cleanup
+
+- **Problema:** o cabeçalho e o menu têm elementos que não fazem nada (busca global, botão Settings no canto inferior do menu), o logo não leva a lugar nenhum, o botão do usuário mostra o e-mail e só tem "Expire cookie", e o histórico de compras abre todos os itens de todas as compras de uma vez.
+- **Resultado esperado:** a busca global do cabeçalho e o botão Settings do menu deixam de existir. O logo Oraculum, no desktop e no celular, leva à home (Dashboard da 031). O botão do usuário vira um avatar redondo (sem o e-mail ao lado); um toque abre um menu com o nome ou e-mail da pessoa e a ação "Sair", que encerra a sessão e volta para a tela de login. No histórico de compras cada compra aparece recolhida (data, estabelecimento e total) e abre os itens com um toque; editar e excluir (020) continuam dentro da compra aberta.
+- **Fora de escopo:** tela de configurações; foto enviada pela pessoa; trocar de conta sem sair; sino de notificações (047); tema (046); busca dentro das telas (039 continua valendo).
+- **Depende de:** 020, 031.
+- **Decisões tomadas:** pedido do Rafael (2026-12-15). Não existe tela de configurações: o que for preferência da pessoa (idioma da 044, tema da 046) fica no cabeçalho ou no menu do avatar. "Sair" substitui "Expire cookie". Todas as compras do histórico começam recolhidas. Se o avatar mostra a foto da conta Google ou as iniciais é definido no Grill.
+- **Interface:** sem mock; o PR traz prints de celular do cabeçalho, do menu do avatar aberto e do histórico recolhido, seguindo `docs/ui-guidelines.md`.
+
+### Feature 046 - Dark Theme
+
+- **Problema:** o app só tem tema claro, e à noite a tela branca incomoda.
+- **Resultado esperado:** um botão ao lado do sino, no cabeçalho, alterna entre tema claro e escuro na hora, sem recarregar a página nem perder o que está na tela. Todas as telas, estados (vazio, carregando, erro) e componentes funcionam nos dois temas, com o contraste de `docs/ui-guidelines.md`. A escolha fica guardada para a pessoa.
+- **Fora de escopo:** temas além de claro e escuro, cores personalizadas, troca automática por horário.
+- **Depende de:** 045.
+- **Decisões tomadas:** pedido do Rafael (2026-12-15). O tema claro atual é o padrão no primeiro acesso. O escuro troca só os tokens de cor do frontend; fotos de produto (041) não mudam. Se a escolha fica no aparelho ou na conta, e se o primeiro acesso segue o tema do sistema, é definido no Grill.
+- **Interface:** sem mock; o PR traz prints de celular de duas telas nos dois temas.
+
+### Feature 047 - Notifications
+
+- **Problema:** o sino do cabeçalho não faz nada, e a pessoa só descobre um compromisso, uma conta, um item novo na lista ou um produto acabando se abrir cada tela.
+- **Resultado esperado:** o sino mostra um número com o total de avisos não lidos e, ao toque, a lista de avisos, do mais novo para o mais antigo; tocar num aviso leva à tela dele. Os avisos são: compromisso, aniversário ou feriado da família nos próximos 7 dias (028, 029); conta com vencimento nos próximos 7 dias (030); item adicionado à lista de compras por outro membro (012, 025) ou sugerido pelo app (027); produto da despensa estimada com estoque baixo (026). A lista se atualiza ao abrir o app e ao voltar à aba. A pessoa pode marcar avisos como lidos.
+- **Fora de escopo:** notificação push no celular, e-mail, WhatsApp ou SMS (o Google Calendar já avisa os compromissos no celular); atualização em tempo real; escolher quais tipos de aviso receber; avisos de outras telas.
+- **Depende de:** 025, 026, 027, 028, 029, 030, 045.
+- **Decisões tomadas:** pedido do Rafael (2026-12-15). Os avisos são derivados dos dados que já existem; o que entrou ou mudou antes de a pessoa abrir o app também aparece. O que a própria pessoa adicionou à lista não gera aviso para ela. Lido é por pessoa. Como "lido" é guardado, por quanto tempo o aviso fica na lista e se o sino agrupa avisos repetidos são definidos no Grill.
+- **Interface:** sem mock; o PR traz prints de celular do sino com número e da lista aberta, seguindo `docs/ui-guidelines.md`.
+
 ### Feature 022 - Database Migrations
 
 - **Problema:** o schema é recriado por `schema.sql` a cada inicialização; em produção isso arrisca os dados da família.
@@ -421,6 +542,16 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 005, 018.
 - **Decisões tomadas:** Google Calendar é o armazenamento e o canal de notificações.
 - **Interface:** `calendar.png`.
+
+### Feature 043 - Calendar Event Deletion
+
+- **Problema:** no aceite da 028 com a agenda real, o Rafael precisou apagar compromissos e o app não deixa: a 028 decidiu (Grill Q5) que editar e excluir ficavam no Google Calendar, o que obriga a sair do app para corrigir um evento criado por engano ou desmarcado.
+- **Resultado esperado:** num evento do painel do dia do calendário da família, a ação "Delete" pede confirmação e apaga o evento no Google Calendar (`events.delete`); o evento some da tela sem recarregar o mês e some também no Google para todos os usuários da família. Se o Google recusar, a tela mostra uma mensagem clara e o evento continua na lista.
+- **Fora de escopo:** editar evento; apagar eventos de outras agendas do Google; desfazer ou lixeira no app; exclusão em lote.
+- **Depende de:** 028.
+- **Decisões tomadas:** a exclusão vale para eventos do calendário da família ("Oraculum - <família>") e sempre tem confirmação; editar continua fora, a menos que o Rafael peça.
+- **A decidir no Grill:** (1) quem pode apagar: qualquer usuário da família apaga qualquer evento do calendário, ou só o que ele mesmo criou (o app chama o Google com o token de quem conectou, então o Google vê todo evento criado pelo app como do dono do calendário; restringir ao autor exige o app registrar quem criou, por exemplo numa propriedade do evento, e eventos criados direto no Google não teriam autor); (2) evento recorrente: apagar só a ocorrência exibida (o id de instância que a 028 já recebe com `singleEvents=true`) ou a série inteira (`recurringEventId`), ou perguntar na confirmação; (3) a mensagem quando o Google recusar ou o evento já tiver sido apagado (404/410 pode ser tratado como sucesso).
+- **Interface:** sem mock; painel do dia da 028, seguindo `docs/ui-guidelines.md`.
 
 ### Feature 029 - Birthdays & Holidays
 

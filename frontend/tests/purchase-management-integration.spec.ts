@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { goToShoppingTile, openShopping } from './helpers'
 
 // Feature 020 com backend real (T007). Os screenshots vão para a pasta do teste em test-results.
 const accessKey = '35261212345678000195650010000001231123456784'
@@ -9,6 +9,7 @@ async function createFamily(page: Page) {
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Purchase family' } })).ok()).toBe(true)
 }
 
@@ -29,7 +30,7 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   const pantryBefore = await (await page.request.get('/families/me/pantry')).json()
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Manual purchase')
   await page.getByLabel('Purchase date').fill('2026-12-01')
   await page.getByLabel('Purchase store').selectOption(corner)
   await page.getByLabel('Purchase product 1').selectOption(milk)
@@ -41,17 +42,18 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await page.getByLabel('Unit price 2').fill('1,01')
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toBeVisible()
+  await goToShoppingTile(page, 'Purchase history')
 
   const list = page.locator('#purchases')
   const summary = list.locator('.purchase-summary').first()
-  await expect(summary).toContainText('2 items')
-  await expect(summary).toContainText('R$ 7,14')
-  const id = ((await (await page.request.get('/families/me/purchases')).json()) as { id: string }[])[0].id
-  const card = list.getByRole('listitem').filter({ has: page.locator(`[aria-label$="purchase ${id}"]`) }).first()
+  await expect(summary).toContainText('R$ 7.14')
+  // Sem ID na tela (Feature 039): a compra é identificada por data, mercado e total.
+  const card = list.locator('li.purchase-item').first()
+  await summary.click()
   await card.scrollIntoViewIfNeeded()
   await card.screenshot({ path: testInfo.outputPath('01-list-mobile.png') })
 
-  await card.getByRole('button', { name: `Edit purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Edit purchase 12/01/2026 — Corner Shop — R$ 7.14' }).click()
   await card.getByLabel('Edit unit price 1', { exact: true }).fill('3,10')
   await card.getByRole('combobox', { name: 'Edit purchase store', exact: true }).selectOption(market)
   // Altura maior só para o print: o formulário aberto passa da tela e a barra superior fixa o cobriria.
@@ -62,25 +64,26 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await card.getByRole('button', { name: 'Save purchase changes' }).click()
   await expect(card.getByText('Purchase updated.')).toBeVisible()
   await expect(summary).toContainText('Market')
-  await expect(summary).toContainText('R$ 6,54')
+  await expect(summary).toContainText('R$ 6.54')
   await page.reload()
-  await openShopping(page)
-  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 6,54')
-  await expect(list.getByText(id)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
+  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 6.54')
+  await list.locator('.purchase-summary').first().click()
+  await expect(list.getByRole('button', { name: 'Delete purchase 12/01/2026 — Market — R$ 6.54' })).toBeVisible()
 
   await page.setViewportSize({ width: 1280, height: 900 })
   await card.scrollIntoViewIfNeeded()
   await list.screenshot({ path: testInfo.outputPath('04-list-desktop.png') })
   await page.setViewportSize({ width: 360, height: 800 })
 
-  await card.getByRole('button', { name: `Delete purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Delete purchase 12/01/2026 — Market — R$ 6.54' }).click()
   await expect(card.getByText('Delete this purchase?')).toBeVisible()
   await card.screenshot({ path: testInfo.outputPath('03-delete-mobile.png') })
-  await card.getByRole('button', { name: `Confirm delete purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Confirm delete purchase 12/01/2026 — Market — R$ 6.54' }).click()
   await expect(list.getByText('Purchase deleted.')).toBeVisible()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
   await page.reload()
-  await openShopping(page)
+  await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
   expect((await (await page.request.get('/families/me/products')).json() as unknown[]).length).toBe(2)
   expect((await (await page.request.get('/families/me/stores')).json() as unknown[]).length).toBe(2)
@@ -112,23 +115,26 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   }
 
   await page.goto('/')
-  await openShopping(page)
+  await openShopping(page, 'Read receipt')
   await importReceipt()
+  await goToShoppingTile(page, 'Purchase history')
   const list = page.locator('#purchases')
-  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 49,80')
+  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 49.80')
   const id = ((await (await page.request.get('/families/me/purchases')).json()) as { id: string }[])[0].id
-  const card = list.getByRole('listitem').filter({ has: page.locator(`[aria-label$="purchase ${id}"]`) }).first()
+  const card = list.locator('li.purchase-item').first()
+  await list.locator('.purchase-summary').first().click()
 
-  await card.getByRole('button', { name: `Edit purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Edit purchase 12/12/2026 — Mercado Exemplo — R$ 49.80' }).click()
   await card.getByLabel('Edit quantity 1', { exact: true }).fill('1')
   await card.getByRole('button', { name: 'Save purchase changes' }).click()
   await expect(card.getByText('Purchase updated.')).toBeVisible()
-  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 24,90')
+  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 24.90')
 
-  await card.getByRole('button', { name: `Delete purchase ${id}` }).click()
-  await card.getByRole('button', { name: `Confirm delete purchase ${id}` }).click()
+  await card.getByRole('button', { name: 'Delete purchase 12/12/2026 — Mercado Exemplo — R$ 24.90' }).click()
+  await card.getByRole('button', { name: 'Confirm delete purchase 12/12/2026 — Mercado Exemplo — R$ 24.90' }).click()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
 
+  await goToShoppingTile(page, 'Read receipt')
   await importReceipt()
   const purchases = await (await page.request.get('/families/me/purchases')).json() as { id: string; total: string }[]
   expect(purchases).toHaveLength(1)

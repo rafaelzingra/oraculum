@@ -4,6 +4,8 @@ import type { Store } from '../types/store'
 import { sessionStatus } from './auth'
 import { catalogMutation } from './catalog'
 import { mutate, type MutationResult } from './mutation'
+import { translate } from '../i18n/translate'
+import { formatMoney } from '../i18n/format'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -68,20 +70,20 @@ export async function listPurchases(): Promise<
 > {
   try {
     const response = await fetch('/families/me/purchases')
-    if (response.status === 401) return { ok: false, message: 'Please sign in again.', authExpired: true }
+    if (response.status === 401) return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      if (session === 'expired') return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
       return { ok: false, message: session === 'authenticated'
-        ? 'Could not load purchases. Access unavailable.' : 'Could not load purchases. Could not verify your session.' }
+        ? translate('purchase.load_access') : translate('purchase.load_session') }
     }
-    if (response.status === 409) return { ok: false, message: 'Family not found.' }
-    if (!response.ok) return { ok: false, message: 'Could not load purchases.' }
+    if (response.status === 409) return { ok: false, message: translate('catalog.family_missing') }
+    if (!response.ok) return { ok: false, message: translate('purchase.load_failed') }
     const value: unknown = await response.json()
     if (Array.isArray(value) && value.every(isPurchase)) return { ok: true, purchases: value }
-    return { ok: false, message: 'Invalid purchase response.' }
+    return { ok: false, message: translate('purchase.invalid_response') }
   } catch {
-    return { ok: false, message: 'Could not load purchases.' }
+    return { ok: false, message: translate('purchase.load_failed') }
   }
 }
 
@@ -94,11 +96,11 @@ export async function createPurchase(input: PurchaseInput, products: Product[], 
     && stores.some((store) => store.id === value.store.id && store.name === value.store.name)
     && value.items.every((item) => products.some((product) => product.id === item.product.id
       && product.name === item.product.name && product.category === item.product.category && product.unit === item.product.unit)),
-  'Purchase registered.', 201)
+  translate('purchase.registered'), 201)
   if (result.outcome === 'unknown' && result.authExpired) {
     const session = await sessionStatus()
     if (session !== 'expired') return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
-      ? 'Outcome unknown. Access to purchases is unavailable.' : 'Outcome unknown. Could not verify your session.' }
+      ? translate('purchase.unknown_access') : translate('purchase.unknown_session') }
   }
   return result
 }
@@ -113,11 +115,11 @@ export async function createImportedPurchase(input: ImportedPurchaseInput, produ
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   }, (value): value is Purchase => isPurchase(value) && importedPurchaseMatches(value, input, products, stores),
-  'Purchase registered.', 201)
+  translate('purchase.registered'), 201)
   if (result.outcome === 'unknown' && result.authExpired) {
     const session = await sessionStatus()
     if (session !== 'expired') return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
-      ? 'Outcome unknown. Access to purchases is unavailable.' : 'Outcome unknown. Could not verify your session.' }
+      ? translate('purchase.unknown_access') : translate('purchase.unknown_session') }
   }
   return result
 }
@@ -151,9 +153,9 @@ export function sortPurchases(purchases: Purchase[]): Purchase[] {
   return [...purchases].sort((a, b) => a.date === b.date ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.date < b.date ? 1 : -1)
 }
 
-/** Total do backend ("152.40") no formato da tela ("R$ 152,40"). */
+/** Total do backend ("152.40") no formato do idioma da tela ("R$ 152,40" em pt, "R$ 152.40" em en). */
 export function formatPurchaseTotal(total: string): string {
-  return `R$ ${total.replace('.', ',')}`
+  return formatMoney(Number(total))
 }
 
 /** Sucesso só com resposta que corresponde ao envio, como no registro (Spec, US2 cenário 6). */

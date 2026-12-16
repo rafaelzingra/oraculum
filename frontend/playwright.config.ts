@@ -8,15 +8,23 @@ const baseURL = `http://localhost:${port}`
 
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: false,
+  // Testes isolados (mock por página, conta nova por teste de integração): rodam em paralelo também dentro do arquivo.
+  fullyParallel: true,
+  // O runner do GitHub tem 4 vCPU; o padrão (metade dos núcleos) deixava 2 workers.
+  workers: process.env.CI ? 4 : undefined,
   retries: 0,
   reporter: 'line',
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Feature 044: o padrão da tela agora é português; os testes da UI em inglês gravam "en" no localStorage (Q8).
+    // Testes do padrão pt sobrescrevem com `test.use({ storageState: { cookies: [], origins: [] } })`.
+    storageState: { cookies: [], origins: [{ origin: baseURL, localStorage: [{ name: 'oraculum.language', value: 'en' }] }] },
   },
   webServer: {
-    command: `npm run dev -- --host 0.0.0.0 --port ${port} --strictPort`,
+    // Build de produção servido pelo `vite preview` (mesmo proxy do dev server): evita compilar cada tela sob demanda.
+    // O tsc fica no job de build; aqui basta o bundle.
+    command: `npx vite build && npx vite preview --host 0.0.0.0 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },

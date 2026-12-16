@@ -39,6 +39,10 @@ const env = {
   DB_URL: 'jdbc:postgresql://localhost:5433/oraculum_test',
   DB_USERNAME: 'oraculum_test',
   DB_PASSWORD: 'oraculum_test',
+  // Sem chave, os testes nunca chamam a IA (Feature 037).
+  GEMINI_API_KEY: '',
+  // Os testes nunca chamam o Open Food Facts (Feature 041).
+  PHOTOS_ENABLED: 'false',
   JWT_SECRET: 'local-test-secret-at-least-thirty-two-characters',
   SPRING_SECURITY_USER_PASSWORD: 'local-test-security-password',
   // Banco descartável também para o comando de migrations.

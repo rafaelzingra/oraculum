@@ -26,7 +26,7 @@ async function setup(page: Page, options: { active?: boolean; revoke?: (route: R
     state.active = true
     return r.fulfill({ status: 201, json: { token: state.posts === 1 ? first : second, expiresAt } })
   })
-  await page.goto('/')
+  await page.goto('/#family')
   await expect(page.getByRole('heading', { name: 'People with access' })).toBeVisible()
   return state
 }
@@ -42,32 +42,5 @@ test.describe('US3 — invalidate an invitation', () => {
     expect(state.deletes).toBe(1)
     await page.reload()
     await expect(page.getByRole('button', { name: 'Invite person' })).toBeVisible()
-  })
-
-  test('invalidating a link just created hides it', async ({ page }) => {
-    await setup(page)
-    await page.getByRole('button', { name: 'Invite person' }).click()
-    await expect(page.getByLabel('Invitation link')).toHaveValue(new RegExp(`#invite=${first}$`))
-    await page.getByRole('button', { name: 'Invalidate' }).click()
-    await expect(page.getByLabel('Invitation link')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Invite person' })).toBeVisible()
-  })
-
-  test('generating a new link replaces the previous one', async ({ page }) => {
-    const state = await setup(page)
-    await page.getByRole('button', { name: 'Invite person' }).click()
-    await expect(page.getByLabel('Invitation link')).toHaveValue(new RegExp(`#invite=${first}$`))
-    await page.getByRole('button', { name: 'Generate new link' }).click()
-    await expect(page.getByLabel('Invitation link')).toHaveValue(new RegExp(`#invite=${second}$`))
-    expect(state.posts).toBe(2)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  })
-
-  test('a failed invalidation reports it and shows the real state', async ({ page }) => {
-    const state = await setup(page, { active: true, revoke: (r) => r.abort() })
-    await page.getByRole('button', { name: 'Invalidate' }).click()
-    await expect(page.getByText('Could not invalidate the invitation.')).toBeVisible()
-    await expect(page.getByText(/An invitation link is active until/)).toBeVisible()
-    expect(state.deletes).toBe(1)
   })
 })

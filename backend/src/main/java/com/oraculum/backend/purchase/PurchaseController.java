@@ -42,23 +42,23 @@ public class PurchaseController {
                     || !hasOnly(request, Set.of("date", "items"), Set.of("storeId", "newStore", "newProducts", "accessKey"))
                     || !request.get("date").isTextual() || !request.get("items").isArray()
                     || !optionalText(request, "storeId") || !optionalText(request, "accessKey")) {
-                return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
             }
             String newStoreName = null;
             if (request.has("newStore")) {
                 JsonNode store = request.get("newStore");
                 if (!hasOnly(store, Set.of("name"), Set.of()) || !store.get("name").isTextual()) {
-                    return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                    return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 }
                 newStoreName = store.get("name").textValue();
             }
             List<PurchaseService.NewProduct> newProducts = new ArrayList<>();
             if (request.has("newProducts")) {
-                if (!request.get("newProducts").isArray()) return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                if (!request.get("newProducts").isArray()) return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 for (JsonNode product : request.get("newProducts")) {
                     if (!hasOnly(product, Set.of("key", "name", "category", "unit"), Set.of())
                             || !allText(product, "key", "name", "category", "unit")) {
-                        return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                        return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                     }
                     newProducts.add(new PurchaseService.NewProduct(product.get("key").textValue(),
                             product.get("name").textValue(), product.get("category").textValue(),
@@ -67,15 +67,16 @@ public class PurchaseController {
             }
             List<PurchaseService.ItemRequest> items = new ArrayList<>();
             for (JsonNode item : request.get("items")) {
-                if (!hasOnly(item, Set.of("quantity", "unitPrice"), Set.of("productId", "newProductKey", "receiptDescription"))
+                if (!hasOnly(item, Set.of("quantity", "unitPrice"), Set.of("productId", "newProductKey", "receiptDescription", "receiptGtin"))
                         || !allText(item, "quantity", "unitPrice") || !optionalText(item, "productId")
-                        || !optionalText(item, "newProductKey") || !optionalText(item, "receiptDescription")) {
-                    return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                        || !optionalText(item, "newProductKey") || !optionalText(item, "receiptDescription")
+                        || !optionalText(item, "receiptGtin")) {
+                    return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 }
                 items.add(new PurchaseService.ItemRequest(
                         item.has("productId") ? parseId(item.get("productId").textValue()) : null,
                         text(item, "newProductKey"), item.get("quantity").textValue(), item.get("unitPrice").textValue(),
-                        text(item, "receiptDescription")));
+                        text(item, "receiptDescription"), text(item, "receiptGtin")));
             }
             var input = new PurchaseService.CreateRequest(request.get("date").textValue(),
                     request.has("storeId") ? parseId(request.get("storeId").textValue()) : null, newStoreName,
@@ -95,13 +96,13 @@ public class PurchaseController {
             if (!httpRequest.getParameterMap().isEmpty()
                     || !hasOnly(request, Set.of("date", "storeId", "items"), Set.of())
                     || !allText(request, "date", "storeId") || !request.get("items").isArray()) {
-                return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
             }
             List<PurchaseService.ItemRequest> items = new ArrayList<>();
             for (JsonNode item : request.get("items")) {
                 if (!hasOnly(item, Set.of("productId", "quantity", "unitPrice"), Set.of())
                         || !allText(item, "productId", "quantity", "unitPrice")) {
-                    return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+                    return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 }
                 items.add(new PurchaseService.ItemRequest(parseId(item.get("productId").textValue()),
                         item.get("quantity").textValue(), item.get("unitPrice").textValue()));
@@ -122,7 +123,7 @@ public class PurchaseController {
         UUID user = authenticatedUserId(authentication);
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || (body != null && !body.isBlank())) {
-            return rejected(HttpStatus.BAD_REQUEST, "Requisição inválida.");
+            return rejected(HttpStatus.BAD_REQUEST, "request.invalid");
         }
         try {
             purchases.delete(user, purchaseUuid(id));
@@ -149,7 +150,7 @@ public class PurchaseController {
     public ResponseEntity<?> list(Authentication authentication, HttpServletRequest httpRequest) {
         UUID user = authenticatedUserId(authentication);
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        if (!httpRequest.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "Parâmetros inválidos.");
+        if (!httpRequest.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "request.invalid_params");
         try {
             return ResponseEntity.ok(purchases.list(user));
         } catch (FamilyOperationException exception) {
@@ -159,7 +160,7 @@ public class PurchaseController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<PurchaseDtos.ErrorResponse> malformed() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados de compra inválidos.");
+        return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
     }
 
     /** Exige todos os campos obrigatórios e recusa qualquer campo fora das duas listas. */
@@ -197,7 +198,7 @@ public class PurchaseController {
             if (!id.toString().equalsIgnoreCase(value)) throw new IllegalArgumentException("Invalid UUID");
             return id;
         } catch (IllegalArgumentException exception) {
-            throw new FamilyOperationException("Dados de compra inválidos.", false);
+            throw new FamilyOperationException("purchase.invalid", false);
         }
     }
 

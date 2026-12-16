@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openMarkets, openPantry, openShopping } from './helpers'
+import { openMarkets, openPantry, openShopping, openProductCard } from './helpers'
 
 async function setupFamily(page: Page) {
   const email = `catalog-${crypto.randomUUID()}@example.test`
   const password = 'Valid123!'
   expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
   expect((await page.request.post('/auth/login', { data: { email, password } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Catalog family' } })).ok()).toBe(true)
   const product = await (await page.request.post('/families/me/products',
     { data: { name: 'Milk', category: 'other', unit: 'litro' } })).json() as { id: string }
@@ -22,26 +23,27 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   const { product, store } = await setupFamily(page)
   await page.goto('/')
 
-  await openShopping(page)
-  await page.getByRole('button', { name: `Edit Milk ${product.id}` }).click()
+  await openShopping(page, 'Products')
+  await openProductCard(page, 'Milk, Other, litro')
+  await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
   await page.getByLabel('Edit product name').fill('Whole milk')
   await page.getByLabel('Edit product category').selectOption({ label: 'Dairy, Eggs & Deli' })
   await page.getByRole('button', { name: 'Save product changes' }).click()
   await expect(page.getByText('Product updated.')).toBeVisible()
 
-  await page.getByRole('button', { name: `Delete Whole milk ${product.id}` }).click()
-  await page.getByRole('button', { name: `Confirm delete Whole milk ${product.id}` }).click()
+  await page.getByRole('button', { name: 'Delete Whole milk, Dairy, Eggs & Deli, litro' }).click()
+  await page.getByRole('button', { name: `Confirm delete Whole milk, Dairy, Eggs & Deli, litro` }).click()
   await expect(page.getByText('Used in 1 purchase and the shopping list. It cannot be deleted.')).toBeVisible()
 
   await page.reload()
-  await openShopping(page)
+  await openShopping(page, 'Shopping list')
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Whole milk')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Dairy, Eggs & Deli — litro')).toBeVisible()
   await openPantry(page)
-  await expect(page.getByRole('listitem').filter({ hasText: 'Last purchase' }).getByText('Whole milk')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Whole milk, / })).toBeVisible()
 
   await openMarkets(page)
-  await page.getByRole('button', { name: `Edit Marked ${store.id}` }).click()
+  await page.getByRole('button', { name: 'Edit Marked' }).click()
   await page.getByLabel('Edit store name').fill('Market')
   await page.getByRole('button', { name: 'Save store changes' }).click()
   await expect(page.getByText('Store updated.')).toBeVisible()
@@ -49,16 +51,17 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await openMarkets(page)
   await expect(page.getByRole('heading', { name: 'Market', level: 3 })).toBeVisible()
   await expect(page.locator('.purchase-items')).toContainText('Whole milk')
-  await page.getByRole('button', { name: `Delete Market ${store.id}` }).click()
-  await page.getByRole('button', { name: `Confirm delete Market ${store.id}` }).click()
+  await page.getByRole('button', { name: 'Delete Market' }).click()
+  await page.getByRole('button', { name: 'Confirm delete Market' }).click()
   await expect(page.getByText('Used in 1 purchase. It cannot be deleted.')).toBeVisible()
 
   const unused = await (await page.request.post('/families/me/products',
     { data: { name: 'Unused', category: 'cleaning', unit: 'unidade' } })).json() as { id: string }
   await page.reload()
-  await openShopping(page)
-  await page.getByRole('button', { name: `Delete Unused ${unused.id}` }).click()
-  await page.getByRole('button', { name: `Confirm delete Unused ${unused.id}` }).click()
+  await openShopping(page, 'Products')
+  await openProductCard(page, 'Unused, Cleaning, unidade')
+  await page.getByRole('button', { name: 'Delete Unused, Cleaning, unidade' }).click()
+  await page.getByRole('button', { name: `Confirm delete Unused, Cleaning, unidade` }).click()
   await expect(page.getByText('Product deleted.')).toBeVisible()
   await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Unused' })).toHaveCount(0)
   const products = await (await page.request.get('/families/me/products')).json() as { id: string }[]
