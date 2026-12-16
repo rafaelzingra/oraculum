@@ -1,4 +1,4 @@
-/** Feature 041: fotos de produto (Pixabay). Falhas nunca derrubam a tela: viram "sem foto" ou erro de diálogo. */
+/** Feature 041: fotos de produto (Open Food Facts). Falhas nunca derrubam a tela: viram "sem foto" ou erro de diálogo. */
 
 export type PhotoOption = {
   sourceId: string

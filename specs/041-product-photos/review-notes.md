@@ -118,3 +118,46 @@ Resposta: 1 a 3 aceitos. (1) `@Value("${app.photos.per-minute-limit:90}")` e tes
 Status: PASS · etapa: implementacao · commit: 9cb5b50
 
 Rodada 2 do PR #149. A propriedade `app.photos.per-minute-limit` é lida com padrão 90, e o teste de ligação falharia com a chave antiga (padrão 150). O Solutions reescrito confere com controller, serviço, cliente, V12 e `SecurityConfig`; Plan, Tasks e Grill têm nota da troca de provedor; a Spec da 042 foi atualizada. O achado 4 segue baixo, aceito pela justificativa do Dev. Lacunas menores do Solutions, sem ação: rotas recusam parâmetros de consulta com 400 e família inexistente dá `MUTATION_REJECTED`; a chave do cache é o termo em minúsculas e sem espaços nas pontas. Sem achados abertos.
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: a5ce877
+
+PR #154 (troca do Pixabay pelo Open Food Facts), rodada 1, com a develop mergeada (V15 depois da V14 da 044). Código correto: cliente com termo codificado, `cc=br`/`lc=pt`, parse que descarta produto sem código ou sem foto, timeout de 8 s, 429/5xx como indisponível, User-Agent de `OFF_CONTACT` sem nada fixo; teto padrão de 8/min com uma chamada por produto; limpeza, higiene e pet sem gastar cota; `PHOTOS_ENABLED=false` não chama a rede; V15 reaplicável e preserva `REMOVED`; crédito por `t`. Achados:
+1. `solutions.md` ainda descreve o Pixabay como provedor (cliente, config, teto, hosts, crédito, testes).
+2. `spec.md` (seção "Mudança de provedor", FR-003 e FR-009) fixa Pixabay, chave e teto de 45.
+3. Notas de `plan.md`, `tasks.md` e `grill.md` apontam para o Pixabay.
+4. `specs/042-product-grid/spec.md` cita o crédito e a miniatura do Pixabay.
+5. Faltava esta entrada nas review-notes (sem bloqueio).
+Sem bloqueio: teste direto da V15; casos de 429/5xx e `products` ausente no teste do cliente.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 1 (d079804). Achados 1 a 5 aceitos: Solutions reescrito para o Open Food Facts (cliente, política de uso, config, categorias sem foto, V13 e V15, hosts das URLs, crédito, testes), seção "Mudança de provedor: Pixabay para Open Food Facts" na Spec com FR-003 e FR-009, notas no Plan, Tasks e Grill, e a 042 com o crédito e a miniatura de 200 px. Sugestões sem bloqueio não aplicadas. Suíte completa verde com a develop (backend 374, Playwright 309).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 5e4b1b4
+
+Rodada 2 do PR #154. Achados 1 a 5 resolvidos; desde a5ce877 só mudaram docs, conferidos contra o código: parâmetros da busca, corte do termo, descarte sem código ou foto, rótulo, download, timeout, User-Agent, hosts do `PhotoUrls`, lote, cache `off:`, teto de 8 vindo da propriedade, categorias sem foto, V13 e V15, config, crédito e testes citados. Spec (FR-003, FR-009), notas de Plan, Tasks e Grill e a 042 conferem. Sem bloqueio: o teste das categorias sem foto não cobre `pet`; seguem as sugestões da rodada 1 (teste direto da V15; 429/5xx e `products` ausente no teste do cliente); data 2026-12-16 nas notas e na V15 (dia em UTC do PR).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: b9b2cdb
+
+PR #155 (higiene, pet e limpeza nos projetos irmãos do Open Food Facts), rodada 1. Código correto: `Source.of` roteia `personal_care`, `pet` e `cleaning` aos irmãos e o resto ao Open Food Facts; `PhotoUrls` compara host exato, sem misturar foto e página; cache por projeto e cota única de 8/min; V16 só volta a pendente os "sem foto" das três categorias. Crédito "Open Food Facts · CC BY-SA" coerente com a spec (mesma associação e licença). Achados:
+1. `solutions.md`: chave do cache ainda `off:<nome>`.
+2. `solutions.md`, lista de testes: ainda diz que as categorias sem foto viram `NOT_FOUND`.
+3. Sem teste dos hosts dos projetos irmãos no `PhotoUrls` nem da recusa de mistura.
+4. Sem teste da V16.
+Sem bloqueio: `compose.yaml` não repassa `OBF_BASE_URL`, `OPFF_BASE_URL` e `OPF_BASE_URL`; comentários do serviço ainda dizem "Open Food Facts".
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 1 (c227120). Achados 1 a 4 aceitos: chave `off:<projeto>:<nome>` e lista de testes no Solutions; `PhotoUrlsTest` (foto e página dos quatro projetos; recusa de mistura, host forjado, userinfo, `http` e outra porta); teste da V16 em `ProductPhotoSchemaIntegrationTest` (só os "sem foto" das três categorias voltam a pendente, `FOUND` e `REMOVED` ficam, cache limpo, reaplicável). Sugestão do `compose.yaml` aplicada, com o Solutions atualizado. Suíte completa verde (backend 378, Playwright 309).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: c6055d6
+
+Rodada 2 do PR #155. Achados 1 a 4 resolvidos e sugestão do `compose.yaml` aplicada. Solutions com a chave `off:<projeto>:<nome>`, a lista de testes e as três propriedades novas; padrões do `compose.yaml` iguais aos do `application.properties`. `PhotoUrlsTest` percorre os quatro projetos e recusa mistura, host forjado, userinfo, `http` e outra porta. O teste da V16 reaplica o script duas vezes e quebraria com qualquer mudança nas categorias, no filtro de status ou na limpeza do cache. Sem bloqueio: comentários do serviço que ainda dizem "Open Food Facts".

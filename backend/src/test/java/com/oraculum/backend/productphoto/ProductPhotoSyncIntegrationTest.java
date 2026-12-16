@@ -32,11 +32,11 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
 
     @Test
     void perMinuteLimitComesFromTheConfiguredProperty() {
-        assertEquals(45, ReflectionTestUtils.getField(service, "perMinuteLimit"));
+        assertEquals(8, ReflectionTestUtils.getField(service, "perMinuteLimit"));
     }
 
     @Test
-    void creatingProductsCreatesPendingRowAndNeverCallsPixabay() throws Exception {
+    void creatingProductsCreatesPendingRowAndNeverCallsOpenFoodFacts() throws Exception {
         UUID product = product(user, "Rice");
 
         assertEquals("PENDING", photoStatus(product));
@@ -58,7 +58,7 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
         assertTrue(photoUrl(rice).startsWith(localPrefix(rice)), photoUrl(rice));
         assertArrayEquals(FakePhotoSearchClient.IMAGE_BYTES,
                 jdbc.queryForObject("SELECT image FROM product_photo WHERE product_id = ?", byte[].class, rice));
-        assertEquals(List.of("https://cdn.pixabay.com/photo/1/p_150.jpg"), fake.downloads);
+        assertEquals(List.of("https://images.openfoodfacts.org/photo/1/p_150.jpg"), fake.downloads);
         assertEquals("NOT_FOUND", photoStatus(unknown));
 
         var again = service(150).sync(user);
@@ -121,18 +121,21 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void foodCategoriesSearchWithTheFoodFilterAndKeepASeparateCache() throws Exception {
+    void eachCategorySearchesItsOpenFactsProjectWithASeparateCache() throws Exception {
         UUID apple = product(user, "Apple", "produce");
-        UUID theirs = product(otherUser, "Apple");
+        UUID soap = product(user, "Soap", "personal_care");
+        UUID food = product(user, "Ração", "pet");
+        UUID detergent = product(user, "Detergent", "cleaning");
+        UUID theirs = product(otherUser, "Soap", "other");
         ProductPhotoService service = service(150);
 
-        assertEquals(1, service.sync(user).processed());
+        assertEquals(4, service.sync(user).processed());
         assertEquals(1, service.sync(otherUser).processed());
 
-        assertEquals(List.of("Apple"), fake.foodQueries);
-        assertEquals(List.of("Apple", "Apple"), fake.queries);
-        assertEquals("FOUND", photoStatus(apple));
-        assertEquals("FOUND", photoStatus(theirs));
+        assertEquals(java.util.Set.of(PhotoSearchClient.Source.values()), java.util.Set.copyOf(fake.sources.subList(0, 4)));
+        assertEquals(PhotoSearchClient.Source.FOOD, fake.sources.get(4));
+        assertEquals(5, fake.queries.size());
+        for (UUID product : List.of(apple, soap, food, detergent, theirs)) assertEquals("FOUND", photoStatus(product));
     }
 
     @Test
@@ -187,8 +190,8 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
         UUID chosen = product(user, "Rice");
         UUID removed = product(user, "Beans");
         ProductPhotoService service = service(150);
-        service.choose(user, chosen, new ProductPhotoService.Choice("https://cdn.pixabay.com/photo/9/p_150.jpg",
-                "Me", "https://pixabay.com/users/me-1/", "https://pixabay.com/photos/9/"));
+        service.choose(user, chosen, new ProductPhotoService.Choice("https://images.openfoodfacts.org/photo/9/p_150.jpg",
+                "Me", "https://world.openfoodfacts.org/users/me-1/", "https://world.openfoodfacts.org/photos/9/"));
         service.remove(user, removed);
 
         var result = service.sync(user);
@@ -295,7 +298,7 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void syncRouteReturnsCountsAndNeverFailsWhenPixabayIsDown() throws Exception {
+    void syncRouteReturnsCountsAndNeverFailsWhenOpenFoodFactsIsDown() throws Exception {
         product(user, "Rice");
         fake.handler = query -> {
             throw new PhotoSearchClient.Unavailable("down");

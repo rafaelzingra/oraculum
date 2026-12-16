@@ -20,9 +20,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Fotos de produto (Feature 041). O {@code sync} reserva, busca fora de transação, baixa a miniatura e grava o
- * resultado. Termos do Pixabay: buscas ficam em cache por 24 h (por termo, para todas as famílias), só chamadas à API
- * contam na cota por minuto (que vale para a chave inteira) e a miniatura é guardada, sem hotlink permanente.
- * Cada reserva da cota cobre uma busca de produto, que pode fazer até 2 chamadas ao Pixabay (estrita e ampla).
+ * resultado. Fonte: Open Food Facts, que limita a busca a 10 chamadas por minuto por IP; as buscas ficam em cache por
+ * 24 h (por termo, para todas as famílias), só chamadas à API contam na cota e a foto é guardada no banco.
+ * Cada reserva da cota cobre uma chamada. Higiene, pet e limpeza buscam nos projetos irmãos ({@link PhotoSearchClient.Source}).
  */
 @Service
 public class ProductPhotoService {
@@ -32,8 +32,6 @@ public class ProductPhotoService {
     static final Duration TOTAL_BUDGET = Duration.ofSeconds(20);
     static final Duration SEARCH_CACHE = Duration.ofHours(24);
     static final Duration QUOTA_WINDOW = Duration.ofMinutes(1);
-    static final java.util.Set<String> FOOD_CATEGORIES = java.util.Set.of("produce", "meat_seafood",
-            "dairy_eggs_deli", "bakery", "pantry_staples", "beverages", "frozen", "snacks_sweets");
     static final String NOT_FOUND = "product.not_found";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<PhotoSearchClient.Photo>> PHOTOS = new TypeReference<>() {};
@@ -45,7 +43,7 @@ public class ProductPhotoService {
     /** Dados da foto escolhida (todos obrigatórios). */
     public record Choice(String url, String photographer, String photographerUrl, String sourceUrl) {}
 
-    /** Sem chave, falha do Pixabay ou teto do minuto atingido. */
+    /** Busca desligada, falha do Open Food Facts ou teto do minuto atingido. */
     public static class Unavailable extends RuntimeException {
         public Unavailable() {
             super("photo.unavailable");
@@ -66,7 +64,7 @@ public class ProductPhotoService {
 
     @Autowired
     public ProductPhotoService(FamilyRepository families, ProductPhotoRepository photos, PhotoSearchClient client,
-                               @Value("${app.photos.per-minute-limit:45}") int perMinuteLimit) {
+                               @Value("${app.photos.per-minute-limit:8}") int perMinuteLimit) {
         this(families, photos, client, perMinuteLimit, Clock.systemUTC());
     }
 
@@ -150,26 +148,22 @@ public class ProductPhotoService {
         photos.remove(familyId, productId);
     }
 
-    /** Conta a tentativa e confere a cota numa operação só; sem reserva, o Pixabay não é chamado. */
+    /** Conta a tentativa e confere a cota numa operação só; sem reserva, o Open Food Facts não é chamado. */
     private boolean reserve(UUID productId) {
         Instant now = clock.instant();
         return photos.tryRecordAttempt(productId, now, now.minus(QUOTA_WINDOW), perMinuteLimit);
     }
 
-    /** Categorias da 019 que são comida ou bebida: a busca usa a categoria "food" do Pixabay. */
-    static boolean food(String category) {
-        return FOOD_CATEGORIES.contains(category);
-    }
-
-    /** Termo normalizado e o tipo de busca (com ou sem filtro de comida), até 100 caracteres. */
-    static String cacheKey(String name, boolean food) {
-        String key = (food ? "food:" : "any:") + name.strip().toLowerCase(Locale.ROOT);
-        return key.length() > PixabayPhotoSearchClient.MAX_QUERY ? key.substring(0, PixabayPhotoSearchClient.MAX_QUERY) : key;
+    /** Termo normalizado e o projeto consultado, até 100 caracteres; o prefixo separa do cache das fontes anteriores. */
+    static String cacheKey(String name, PhotoSearchClient.Source source) {
+        String key = "off:" + source.name().toLowerCase(Locale.ROOT) + ":" + name.strip().toLowerCase(Locale.ROOT);
+        return key.length() > OpenFoodFactsPhotoSearchClient.MAX_QUERY
+                ? key.substring(0, OpenFoodFactsPhotoSearchClient.MAX_QUERY) : key;
     }
 
     /** Busca feita nas últimas 24 h para o mesmo termo, ou nulo. */
     private List<PhotoSearchClient.Photo> cached(ProductPhotoRepository.Claimed product) {
-        return photos.cachedSearch(cacheKey(product.name(), food(product.category())),
+        return photos.cachedSearch(cacheKey(product.name(), PhotoSearchClient.Source.of(product.category())),
                 clock.instant().minus(SEARCH_CACHE)).map(json -> {
             try {
                 return valid(JSON.readValue(json, PHOTOS));
@@ -179,12 +173,12 @@ public class ProductPhotoService {
         }).orElse(null);
     }
 
-    /** Chama o Pixabay (cota já reservada) e guarda o resultado válido, mesmo vazio, por 24 h. */
+    /** Chama o Open Food Facts (cota já reservada) e guarda o resultado válido, mesmo vazio, por 24 h. */
     private List<PhotoSearchClient.Photo> searchAndCache(ProductPhotoRepository.Claimed product) {
-        boolean food = food(product.category());
-        List<PhotoSearchClient.Photo> found = valid(client.search(product.name(), food));
+        PhotoSearchClient.Source source = PhotoSearchClient.Source.of(product.category());
+        List<PhotoSearchClient.Photo> found = valid(client.search(product.name(), source));
         try {
-            photos.cacheSearch(cacheKey(product.name(), food), JSON.writeValueAsString(found), clock.instant());
+            photos.cacheSearch(cacheKey(product.name(), source), JSON.writeValueAsString(found), clock.instant());
         } catch (java.io.IOException exception) {
             // Sem cache a busca ainda vale; a próxima tentativa chama a API de novo.
         }
