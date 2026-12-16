@@ -45,3 +45,9 @@ Resposta à rodada 1 do Revisor (commit ffea1d2, só testes e solutions.md):
 Status: PASS · etapa: implementacao · commit: 0a1d23c
 
 Rodada 2: os 4 achados da rodada 1 estão resolvidos. tsc, eslint e os e2e de header-cleanup e purchase-management passaram. Sem achados novos (não há teste para e-mail vazio no avatar; não é achado).
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: PASS · etapa: implementacao · commit: 9b5aa64
+
+Rodada 3. Branch em dia com a develop (com a 044 mergeada); suíte completa local verde (backend 374, Playwright 309), `tsc` e `eslint` limpos. Menu do avatar fecha com clique fora, Esc (foco volta ao `summary`) e "Sair", com listeners removidos no cleanup; "Sair" usa `POST /auth/expire-cookie`, limpa usuário, família e mensagens sem tocar no idioma, e na falha mantém a pessoa logada com aviso. Logo leva a `#dashboard` ou `#family` sem família, e não há link no login. Compras recolhidas por página, várias abertas, edição e exclusão abrem a compra. Textos novos por `t()` com as mesmas chaves em pt e en. Sem bloqueio: com o menu aberto por teclado, Tab para fora não o fecha; falta teste do avatar com e-mail vazio.
