@@ -130,6 +130,9 @@ jobs:
           package-manager-cache: false
       - run: chmod +x mvnw && ./mvnw -B -Punit-tests clean test
         working-directory: backend
+      - name: Lambda handler test
+        run: ./mvnw -B -Plambda -Punit-tests test-compile surefire:test@default-test -Dtest=StreamLambdaHandlerTest
+        working-directory: backend
       - name: Summarize unit test reports
         if: always()
         run: node scripts/ci/test-reports.mjs junit backend/target/surefire-reports unit-test-summary.md
