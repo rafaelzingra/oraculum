@@ -422,3 +422,16 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .notification-bell { position: static; }
   .notification-panel { position: fixed; top: 72px; right: .75rem; left: .75rem; width: auto; max-height: calc(100vh - 72px - 72px - env(safe-area-inset-bottom)); }
 }
+
+/* Feature 048: botões de ícone e cards de calendário mais compactos */
+.icon-button { display: grid; flex: 0 0 auto; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--color-muted); cursor: pointer; }
+.icon-button:hover, .icon-button:focus-visible { background: var(--color-primary-soft); color: var(--color-primary-ink); }
+.icon-button--danger:hover, .icon-button--danger:focus-visible { background: var(--color-error-bg); color: var(--color-error-ink); }
+.icon-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.icon-button:disabled { cursor: default; opacity: .6; }
+.calendar-event { gap: 0; padding: .35rem .6rem; }
+.calendar-bill { grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; align-items: center; }
+.calendar-bill > strong, .calendar-bill > span { grid-column: 1; }
+.calendar-bill .bill-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; margin: 0; }
+.calendar-bill > .calendar-form-actions, .calendar-bill > .message { grid-column: 1 / -1; }
+.calendar-bill .calendar-form-actions { margin-top: .2rem; }

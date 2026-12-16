@@ -86,3 +86,47 @@ test.describe('bills section', () => {
     await expect(section(page).getByRole('listitem')).toHaveCount(1)
   })
 })
+
+test.describe('compact cards and icon buttons (048)', () => {
+  const dentist = { id: 'evt_1', title: 'Dentist', allDay: false, start: '2026-12-13T10:00:00-03:00', end: '2026-12-13T11:00:00-03:00' }
+
+  test('a bill shows a pencil and an X with accessible names; X asks, Keep cancels', async ({ page }) => {
+    const mock = await setupCalendar(page, { bills })
+    await page.goto('/#calendar')
+    const edit = section(page).getByRole('button', { name: 'Edit Rent' })
+    const remove = section(page).getByRole('button', { name: 'Delete Rent' })
+    for (const button of [edit, remove]) {
+      await expect(button.locator('svg')).toHaveCount(1)
+      await expect(button).toHaveText('')
+      const box = (await button.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+    await remove.click()
+    await expect(section(page).getByRole('button', { name: 'Confirm delete Rent' })).toBeVisible()
+    await section(page).getByRole('button', { name: 'Keep' }).click()
+    await expect(section(page).getByRole('button', { name: 'Delete Rent' })).toBeVisible()
+    expect(mock.billDeletes).toEqual([])
+  })
+
+  test('bill and event cards are shorter and with less padding than the baseline', async ({ page }) => {
+    await setupCalendar(page, { bills, events: { '2026-11-29': [dentist] } })
+    await page.goto('/#calendar')
+    const cards = page.locator('.calendar-event')
+    await expect(cards.first()).toBeVisible()
+    const measure = () => cards.evaluateAll((elements) => elements.map((element) => {
+      const style = getComputedStyle(element)
+      return { height: element.getBoundingClientRect().height, padding: parseFloat(style.paddingTop), gap: parseFloat(style.rowGap) || 0 }
+    }))
+    const after = await measure()
+    await page.addStyleTag({ content: '.calendar-event { gap: .1rem !important; padding: .6rem .75rem !important; }' })
+    const before = await measure()
+    expect(after.length).toBe(before.length)
+    after.forEach((card, index) => {
+      expect(card.padding).toBeLessThan(before[index].padding)
+      expect(card.height).toBeLessThan(before[index].height)
+    })
+    await expect(page.getByRole('button', { name: 'Delete Dentist' })).toBeVisible()
+    expect((await page.getByRole('button', { name: 'Delete Dentist' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  })
+})

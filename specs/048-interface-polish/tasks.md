@@ -16,7 +16,7 @@
 ## Phase 2: Mercados e calendário (US2, US3)
 
 - [x] T003 [US2] **Compras recolhidas**: histórico por mercado no padrão recolhido, com data e total, com componente por compra e estado próprio, zerando na troca de página (teste de US2-3), sem mudar `PurchaseList` ([Solutions, Mercados](solutions.md#mercados-pagesstorepagetsx-appcss)).
-- [ ] T004 [US3] **Ícones e cards**: `IconButton` (lápis e X) nas contas, confirmação mantida, cards de contas e compromissos menores só por CSS, com "Excluir" do compromisso, confirmação e 44 px intactos e teste de altura/padding menores que o baseline ([Solutions, Calendário](solutions.md#calendário-componentsbillreminderlisttsx-calendareventitemtsx-appcss)).
+- [x] T004 [US3] **Ícones e cards**: `IconButton` (lápis e X) nas contas, confirmação mantida, cards de contas e compromissos menores só por CSS, com "Excluir" do compromisso, confirmação e 44 px intactos e teste de altura/padding menores que o baseline ([Solutions, Calendário](solutions.md#calendário-componentsbillreminderlisttsx-calendareventitemtsx-appcss)).
 
 ## Phase 3: Fechamento
 
