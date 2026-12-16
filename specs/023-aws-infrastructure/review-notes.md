@@ -97,3 +97,19 @@ Pendências citadas nas rodadas e já resolvidas:
 - Backup semanal (commit a0eba06); trust policy só na `main`, aceite do backup (SC-003) depois do merge na `main`.
 
 O aceite manual (T009: `terraform apply`, SC-002, SC-003) é do Rafael e vem depois do merge. Ele não bloqueia a implementação nem o PR: o agente escreve o Terraform, o handler, o workflow, o CI e o roteiro, roda `terraform fmt`/`validate` e os gates locais, sem comandos na AWS.
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 3d0d1ab
+
+Rodada 1.
+
+1. `StreamLambdaHandlerTest` (T001) nunca roda no CI: `pom.xml` exclui `**/lambda/**` fora do profile `lambda`, e `unit_tests` não usa `-Plambda` (o `backend_build` usa `-DskipTests`). Rodar o teste no CI.
+2. `infra/lambda.tf` (`function_url_public`) concede só `lambda:InvokeFunctionUrl`; a AWS pode exigir também `lambda:InvokeFunction` (`invoked_via_function_url`) para Function URL `NONE`. Confirmar na documentação e, se valer, adicionar a permissão e corrigir o `solutions.md`.
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1: os 2 achados aceitos e corrigidos.
+
+1. Aceito (af8cc33). Passo "Lambda handler test" no job `unit_tests`: `./mvnw -B -Plambda -Punit-tests test-compile surefire:test@default-test -Dtest=StreamLambdaHandlerTest`. O comando sugerido falhava na execução `test-classification` ("No tests were executed"); rodado localmente, 1 teste, BUILD SUCCESS.
+2. Aceito (bfc01a6). Novo `aws_lambda_permission.function_url_invoke` (`lambda:InvokeFunction`, `invoked_via_function_url=true`) em `infra/lambda.tf`; `solutions.md` corrigido. Não foi possível consultar a documentação da AWS na sessão: a regra veio do conhecimento do agente, vale o Rafael conferir em "Control access to Lambda function URLs". `fmt` e `validate` passam (provider aws 6.75.0 tem o argumento).
