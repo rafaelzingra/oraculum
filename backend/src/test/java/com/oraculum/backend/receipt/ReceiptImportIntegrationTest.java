@@ -124,11 +124,10 @@ class ReceiptImportIntegrationTest {
     }
 
     @Test
-    void suggestedProductHasNoPhotoFields() throws Exception {
+    void suggestedProductHasOnlyIdNameCategoryAndUnit() throws Exception {
         draft(user, STUB.qr()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].suggestedProduct.name").exists())
-                .andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").doesNotExist())
-                .andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").doesNotExist());
+                .andExpect(jsonPath("$.items[0].suggestedProduct.*").value(org.hamcrest.Matchers.hasSize(4)));
     }
 
     @Test
