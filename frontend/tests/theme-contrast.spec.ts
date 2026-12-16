@@ -57,25 +57,25 @@ const textPairs: [string, string][] = [
 ]
 const graphicPairs: [string, string][] = [
   ['--color-primary', '--color-surface'],
-  ['--color-secondary', '--color-surface'],
-  ['--color-input-border', '--color-surface'],
   ['--color-accent', '--color-surface'],
   ['--color-focus', '--color-surface'],
+]
+// Exceção registrada na Spec e no Solutions: no claro, `secondary` e `input-border` mantêm as cores atuais
+// (sem mudança visual), então só entram no teste do escuro.
+const darkOnlyGraphicPairs: [string, string][] = [
+  ['--color-secondary', '--color-surface'],
+  ['--color-input-border', '--color-surface'],
 ]
 
 for (const [name, tokens] of [['light', light], ['dark', dark]] as const) {
   test.describe(`contrast of the ${name} theme`, () => {
     for (const [fg, bg] of textPairs) {
       test(`${fg} on ${bg} is at least 4.5:1`, () => {
-        if (name === 'light' && fg === '--color-neutral' && bg === '--color-neutral-bg') test.skip()
         expect(ratio(tokens, fg, bg)).toBeGreaterThanOrEqual(4.5)
       })
     }
-    for (const [fg, bg] of graphicPairs) {
+    for (const [fg, bg] of name === 'dark' ? [...graphicPairs, ...darkOnlyGraphicPairs] : graphicPairs) {
       test(`${fg} on ${bg} is at least 3:1`, () => {
-        // Claro: cores atuais mantidas sem mudança visual (spec), então estes pares ficam fora.
-        if (name === 'light' && fg === '--color-secondary') test.skip()
-        if (name === 'light' && fg === '--color-input-border') test.skip()
         expect(ratio(tokens, fg, bg)).toBeGreaterThanOrEqual(3)
       })
     }

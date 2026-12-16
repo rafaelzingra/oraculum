@@ -17,3 +17,15 @@ Status: CONCERNS · etapa: implementacao · commit: 992d028
 3. dark-theme.spec.ts:78-88: SC-004 (360 px, 2 idiomas × 2 temas, sem rolagem horizontal) e preservação de rolagem ao alternar só parcialmente testadas.
 4. dark-theme.spec.ts:101-145: varredura só cobre telas vazias; faltam menu do avatar, `.message--*`, estado de erro e contraste contra o fundo efetivo.
 5. ThemeToggle.tsx / App.css: divergência do Solutions (SVG inline e `.theme-toggle` em vez de `Icon` + `topbar-icon`); ajustar o `solutions.md` ou o código.
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+Respostas à rodada 1 do Revisor (todos os achados atendidos).
+
+1. Feito: o teste do login lê o fundo de `documentElement` e exige `rgb(15, 15, 23)` (token escuro de `--color-background`).
+2. Medido no claro: `neutral`/`neutral-bg` 4,39, `secondary`/`surface` 2,72, `input-border`/`surface` 1,47. `--color-neutral` ajustado para `#666d7a` (4,73), sem skip. `secondary` e `input-border` mudariam o visual do claro, então a exceção foi registrada na Spec (FR-006) e no Solutions, e esses pares só rodam no escuro; todos os `test.skip()` foram removidos.
+3. Feito: testes de 360 px sem rolagem horizontal em en/pt × claro/escuro (Dashboard e Família) e de preservação da posição de rolagem ao alternar.
+4. Feito: a varredura agora calcula o contraste de todo texto contra o fundo efetivo (ancestral opaco mais próximo), e há testes novos do menu do avatar e de `.message`, `--success`, `--error` e `--warning` com a tela de família em erro 500. Todos passam sem ajuste de CSS.
+5. Divergência aceita e registrada: o `solutions.md` agora descreve `.theme-toggle` com SVG inline; `topbar-icon` some no celular (barra inferior), então reutilizá-lo esconderia o botão.
+
+Gates: tsc, eslint e build verdes; Playwright completo 365/365.

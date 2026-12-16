@@ -87,16 +87,78 @@ test.describe('theme choice', () => {
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 
+  for (const language of ['en', 'pt'] as const) {
+    for (const stored of ['light', 'dark']) {
+      test(`360px without horizontal scroll in ${language} with the ${stored} theme`, async ({ page }) => {
+        await setup(page, { language, stored })
+        expect(await theme(page)).toBe(stored)
+        expect(await noHorizontalScroll(page)).toBe(true)
+        await page.goto('/#family')
+        expect(await noHorizontalScroll(page)).toBe(true)
+      })
+    }
+  }
+
+  test('toggling keeps the scroll position', async ({ page }) => {
+    await setup(page)
+    await page.goto('/#family')
+    await page.evaluate(() => {
+      const spacer = document.createElement('div')
+      spacer.style.height = '3000px'
+      document.querySelector('main')?.appendChild(spacer)
+      window.scrollTo(0, 400)
+    })
+    const before = await page.evaluate(() => window.scrollY)
+    expect(before).toBeGreaterThan(0)
+    await toggle(page).click()
+    expect(await theme(page)).toBe('dark')
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  })
+
   test('login screen follows the stored theme', async ({ page }) => {
     await page.addInitScript(() => window.localStorage.setItem('oraculum.theme', 'dark'))
     await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
     await page.route('**/auth/me', (r) => r.fulfill({ status: 401, json: {} }))
     await page.goto('/')
     expect(await theme(page)).toBe('dark')
-    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor || getComputedStyle(document.documentElement).backgroundColor)
-    expect(background).not.toBe('rgb(249, 250, 251)')
+    const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+    expect(background).toBe('rgb(15, 15, 23)')
   })
 })
+
+
+// Varredura no escuro: fundo claro fixo e contraste do texto contra o fundo efetivo (ancestral opaco mais próximo).
+async function sweep(page: Page) {
+  return page.evaluate(() => {
+    const lum = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number)
+    const effectiveBackground = (element: HTMLElement) => {
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        const bg = parse(getComputedStyle(node).backgroundColor)
+        if (bg.length >= 3 && (bg[3] ?? 1) > 0.9) return bg
+      }
+      return parse(getComputedStyle(document.documentElement).backgroundColor)
+    }
+    const problems: string[] = []
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+      const rect = el.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0 || el.closest('img, svg')) continue
+      const style = getComputedStyle(el)
+      if (style.visibility === 'hidden' || style.display === 'none') continue
+      const bg = parse(style.backgroundColor)
+      if (bg.length >= 3 && (bg[3] ?? 1) > 0.5 && lum(bg) > 0.4) problems.push(`light bg ${el.tagName}.${el.className}: ${style.backgroundColor}`)
+      const ownText = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '')
+      if (!ownText) continue
+      const [a, b] = [lum(parse(style.color)), lum(effectiveBackground(el))]
+      const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      if (contrast < 4.5) problems.push(`low contrast ${contrast.toFixed(2)} ${el.tagName}.${el.className}: ${(el.textContent ?? '').trim().slice(0, 30)}`)
+    }
+    return problems
+  })
+}
 
 test.describe('dark sweep', () => {
   const screens = ['dashboard', 'family', 'shopping', 'pantry', 'markets', 'insights', 'calendar', 'recipes']
@@ -105,41 +167,30 @@ test.describe('dark sweep', () => {
       await setup(page, { stored: 'dark' })
       await page.goto(`/#${screen}`)
       await page.waitForTimeout(300)
-      const problems = await page.evaluate(() => {
-        const lum = (rgb: number[]) => {
-          const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b
-        }
-        const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number)
-        const found: string[] = []
-        for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
-          const rect = el.getBoundingClientRect()
-          if (rect.width === 0 || rect.height === 0 || el.closest('img, svg')) continue
-          const style = getComputedStyle(el)
-          if (style.visibility === 'hidden' || style.display === 'none') continue
-          const bg = parse(style.backgroundColor)
-          if (bg.length >= 3 && (bg[3] ?? 1) > 0.5 && lum(bg) > 0.4) found.push(`light bg ${el.tagName}.${el.className}: ${style.backgroundColor}`)
-        }
-        return found
-      })
-      expect(problems).toEqual([])
-      const sample = await page.evaluate(() => {
-        const lum = (rgb: number[]) => {
-          const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b
-        }
-        const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number)
-        const bg = parse(getComputedStyle(document.body).backgroundColor.startsWith('rgba(0, 0, 0, 0)') ? getComputedStyle(document.documentElement).backgroundColor : getComputedStyle(document.body).backgroundColor)
-        const worst: number[] = []
-        for (const el of Array.from(document.querySelectorAll<HTMLElement>('main h1, main h2, main p, main label'))) {
-          if (el.getBoundingClientRect().width === 0) continue
-          const fg = parse(getComputedStyle(el).color)
-          const [a, b] = [lum(fg), lum(bg)]
-          worst.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
-        }
-        return worst
-      })
-      for (const value of sample) expect(value).toBeGreaterThanOrEqual(4.5)
+      expect(await sweep(page)).toEqual([])
     })
   }
+
+  test('profile menu is readable in the dark theme', async ({ page }) => {
+    await setup(page, { stored: 'dark' })
+    await page.locator('.profile-menu summary').click()
+    await expect(page.locator('.profile-menu[open]')).toBeVisible()
+    expect(await sweep(page)).toEqual([])
+  })
+
+  test('status messages and error state are readable in the dark theme', async ({ page }) => {
+    await setup(page, { stored: 'dark' })
+    await page.route('**/families/me', (r) => r.fulfill({ status: 500, json: { message: 'boom' } }))
+    await page.goto('/#family')
+    await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      for (const kind of ['', ' message--success', ' message--error', ' message--warning']) {
+        const note = document.createElement('p')
+        note.className = `message${kind}`
+        note.textContent = `Status sample${kind}`
+        main.appendChild(note)
+      }
+    })
+    expect(await sweep(page)).toEqual([])
+  })
 })

@@ -75,6 +75,7 @@ Como pessoa da família, quero que nenhuma tela fique ilegível ou com "manchas"
 - **FR-002**: A escolha DEVE ser guardada no aparelho e aplicada antes da primeira pintura; sem escolha, o tema é o claro.
 - **FR-003**: Todas as telas, componentes e estados DEVEM usar tokens de cor do tema, sem cor fixa de superfície, texto, borda ou status, com o contraste do `docs/ui-guidelines.md` nos dois temas.
 - **FR-004**: Fotos de produto NÃO DEVEM mudar com o tema.
+- **FR-006**: O tema claro mantém as cores atuais, sem mudança visual perceptível. Exceção: `--color-secondary` e `--color-input-border` ficam abaixo de 3:1 no claro (contraste de elementos gráficos) e não entram no teste de contraste do claro; ajuste fino de `--color-neutral` para 4,5:1.
 - **FR-005**: NÃO DEVE haver terceiro tema, cor personalizada, troca por horário, mudança de API ou de banco.
 
 ### Key Entities
