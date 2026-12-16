@@ -101,7 +101,7 @@ public class ProductPhotoController {
     }
 
     /**
-     * Miniatura guardada (o Pixabay proíbe hotlink permanente). O {@code v} da URL muda a cada foto nova, então a
+     * Foto guardada no banco. O {@code v} da URL muda a cada foto nova, então a
      * resposta pode ficar no cache privado do navegador.
      */
     @GetMapping("/families/me/products/{productId}/photo/image")

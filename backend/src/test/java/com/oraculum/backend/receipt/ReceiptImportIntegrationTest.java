@@ -126,10 +126,10 @@ class ReceiptImportIntegrationTest {
     @Test
     void suggestedProductCarriesPhotoOrPendingAndMissingRowMeansNoPhoto() throws Exception {
         jdbc.update("INSERT INTO product_photo (product_id, family_id, status, photo_url) VALUES (?, ?, 'FOUND', ?)",
-                rice, family, "https://cdn.pixabay.com/photo/1/p_150.jpg");
+                rice, family, "https://images.openfoodfacts.org/photo/1/p_150.jpg");
 
         draft(user, STUB.qr()).andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").value("https://cdn.pixabay.com/photo/1/p_150.jpg"))
+                .andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").value("https://images.openfoodfacts.org/photo/1/p_150.jpg"))
                 .andExpect(jsonPath("$.items[0].suggestedProduct.photoPending").value(false));
         jdbc.update("UPDATE product_photo SET status = 'PENDING', photo_url = NULL WHERE product_id = ?", rice);
         draft(user, STUB.qr()).andExpect(jsonPath("$.items[0].suggestedProduct.photoUrl").isEmpty())

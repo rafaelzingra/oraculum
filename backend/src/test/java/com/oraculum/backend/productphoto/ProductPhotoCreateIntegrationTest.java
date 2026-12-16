@@ -48,7 +48,7 @@ class ProductPhotoCreateIntegrationTest {
     }
 
     @Test
-    void createdProductGetsAPendingRowWithoutAnyPixabayAttempt() throws Exception {
+    void createdProductGetsAPendingRowWithoutAnyOpenFoodFactsAttempt() throws Exception {
         int before = jdbc.queryForObject("SELECT COUNT(*) FROM photo_search_attempt", Integer.class);
 
         mockMvc.perform(post("/families/me/products").cookie(new Cookie("jwt", jwtService.generateToken(user)))
