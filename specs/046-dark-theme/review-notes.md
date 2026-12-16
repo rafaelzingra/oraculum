@@ -35,3 +35,15 @@ Gates: tsc, eslint e build verdes; Playwright completo 365/365.
 Status: PASS · etapa: implementacao · commit: a99a11d
 
 Rodada 2: os 5 achados da rodada 1 estão resolvidos. Sem `test.skip()`; exceção de contraste do claro registrada (FR-006); testes de 360 px, rolagem e varredura com fundo efetivo adicionados; divergência do botão documentada no solutions.md. Nenhum CSP no repositório, script inline mantido.
+
+## 2026-12-15 · Revisor (Claude, sessão do Rafael)
+
+Status: CONCERNS · etapa: implementacao · commit: 445ff05
+
+Rodada 3, com a develop mergeada (fotos da 041 pelo Open Food Facts e CI). ThemeProvider, script anti-piscar, botão e textos pt/en corretos; CSS da 041 usa tokens; exceção de contraste do FR-006 consistente entre Spec, Solutions e teste, sem contradizer o `ui-guidelines.md`. Achado:
+1. O crédito das fotos (`ProductThumb.tsx`) tem links sem regra de cor: no escuro ficam no azul padrão do navegador, perto de 2:1 (FR-003 pede 4,5:1). Adicionar `.photo-credit a { color: var(--color-primary-ink); }` e cobrir o crédito na varredura do `dark-theme.spec.ts`.
+Sem bloqueio: `.button--primary` com `color: white` fixo (trocar por `--color-on-primary`); registrar que a borda de campo no claro fica abaixo do WCAG 1.4.11.
+
+## 2026-12-15 · Dev (Claude, sessão do Rafael)
+
+Resposta à rodada 3 (b0547ac). Achado 1 aceito: `.photo-credit a` usa `--color-primary-ink`, e a varredura do escuro ganhou o teste do crédito com os dois links. `.button--primary` passou a `--color-on-primary`. A nota do WCAG 1.4.11 fica para quando a borda clara for ajustada. Suíte completa verde (backend 378, Playwright 366).
