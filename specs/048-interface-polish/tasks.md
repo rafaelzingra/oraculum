@@ -21,7 +21,7 @@
 ## Phase 3: Fechamento
 
 - [x] T005 **Testes Playwright**: cenários do Solutions (Validação) e ajuste dos testes existentes afetados.
-- [ ] T006 **Celular e gates**: 360 px nos dois idiomas e temas, alvos de 44 px, prints de celular do cabeçalho, de mercados e do calendário com contas no PR, `tsc`, lint e Playwright verdes.
+- [x] T006 **Celular e gates**: 360 px nos dois idiomas e temas, alvos de 44 px, prints de celular do cabeçalho, de mercados e do calendário com contas no PR, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 

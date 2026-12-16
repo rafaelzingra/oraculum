@@ -113,7 +113,6 @@ function ProfileMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
     <details className="profile-menu" ref={ref}>
       <summary aria-label={t('nav.account_options', { email })}>
         <span className="profile-avatar">{initial ? initial : <Icon name="user" />}</span>
-        <Icon name="chevron" />
       </summary>
       <div className="profile-actions">
         <p className="profile-email">{email}</p>
