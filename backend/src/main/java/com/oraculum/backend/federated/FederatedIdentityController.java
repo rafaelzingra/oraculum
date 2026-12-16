@@ -85,6 +85,7 @@ public class FederatedIdentityController {
                 .queryParam("redirect_uri", redirectUri)
                 .queryParam("state", state)
                 .queryParam("nonce", nonce)
+                .queryParam("prompt", "select_account")
                 .build().encode().toUriString();
         return new RedirectView(authorizationUrl);
     }
