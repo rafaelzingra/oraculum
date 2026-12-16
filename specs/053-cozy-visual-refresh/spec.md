@@ -15,7 +15,7 @@ O app funciona, mas parece um sistema de controle. Esta feature é só visual e 
 ### Decisões de Escopo (Grill)
 
 - Bonequinho automático e estável por pessoa, nada guardado (Q1); emoji do aparelho (Q2); Nunito empacotada, sem CDN (Q3); escuro com os mesmos matizes (Q4).
-- Saudação pelo horário (Q5), "Hoje na família" (Q6), emoji da agenda e "Vem aí" (Q7), progresso da lista (Q8), emoji por categoria (Q9), menu com emoji (Q10).
+- Saudação pelo horário, sem nome (Q5), "Hoje na família" (Q6, fontes Q11, estados Q13), emoji da agenda e "Vem aí" (Q7, Q12), progresso da lista (Q8), fundo pastel por categoria (Q9), menu com emoji (Q10).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -38,24 +38,25 @@ Como pessoa da família, quero abrir o app e ver quem somos e o que há para hoj
 
 **Acceptance Scenarios**:
 
-1. **Given** o Dashboard, **Then** mostra a saudação pelo horário com o primeiro nome ("Bom dia, Rafael! ☀️") e a data por extenso.
-2. **Given** uma família com membros, **Then** uma fileira de bonequinhos com o nome embaixo, cada um com emoji e cor estáveis entre acessos e telas; sem botão de convidar.
+1. **Given** o Dashboard, **Then** mostra a saudação pelo horário, sem nome ("Bom dia ☀️"), e a data por extenso.
+2. **Given** uma família com membros, **Then** uma fileira de bonequinhos com o nome embaixo, cada um com emoji e cor estáveis entre acessos e telas; sem botão de convidar. Enquanto carrega, mostra "Carregando..."; se a leitura falha, mensagem com "Tentar de novo" só nessa fileira; sem membros, a fileira não aparece.
 3. **Given** os dados já lidos pelo Dashboard, **Then** quatro cartões coloridos (itens na lista, eventos na semana, acabando na despensa, gastos do mês), cada um com emoji, número grande e linha curta; um bloco que falha mostra seu erro, como hoje, sem derrubar os outros.
-4. **Given** eventos hoje ou amanhã, **Then** "Hoje na família 🏡" lista cada um com emoji do tipo e horário ou "amanhã"; sem eventos, "Nada marcado por hoje 🌿".
+4. **Given** eventos, aniversários, feriados ou contas que vencem hoje ou amanhã, **Then** "Hoje na família 🏡" lista cada um com emoji do tipo e horário ou "amanhã" (também na virada do mês); sem itens, "Nada marcado por hoje 🌿"; carregando e erro como no cenário 2, e o erro só aparece se todas as fontes falharem (Calendar desconectado não é erro).
 
 ### User Story 3 - Lista de compras e agenda (Priority: P2)
 
 **Acceptance Scenarios**:
 
 1. **Given** a lista de compras, **Then** há barra de progresso com "N de M no carrinho" e a porcentagem; cada item mostra o emoji da categoria em fundo pastel; com todos marcados, "Tudo pronto! 🎉".
-2. **Given** a agenda, **Then** os dias com evento mostram o emoji do tipo e, abaixo do calendário, "Vem aí ✨" lista os próximos 5 eventos com emoji; sem eventos, estado vazio curto.
+2. **Given** a agenda, **Then** os dias com evento mostram o emoji do tipo e, abaixo do calendário, "Vem aí ✨" lista até 5 próximos itens (eventos, aniversários, feriados e contas) a partir de hoje, com emoji, usando só o que a agenda já carregou do mês exibido; sem itens, estado vazio curto.
 3. **Given** produtos em catálogo, despensa e cupom, **Then** o ícone de categoria (050) usa o mesmo emoji e fundo pastel.
 
 ### Edge Cases
 
 - Família de uma pessoa, ou de muitas: a fileira de bonequinhos rola na horizontal dentro dela, sem rolagem na página.
 - Aparelho sem emoji colorido: o texto ao lado continua suficiente.
-- Nome de conta ausente: saudação sem nome. Nome longo: quebra ou reticências, sem estourar 360 px.
+- Nome de membro longo: reticências, sem estourar 360 px.
+- Fim do mês: "Vem aí" pode ter menos de 5 itens; "Hoje na família" cruza o mês normalmente.
 - Aparelho com horário errado: a saudação segue o relógio local, sem consulta ao servidor.
 - Fonte não carregada: fallback para a fonte atual, sem quebra de layout.
 
@@ -86,12 +87,12 @@ Como pessoa da família, quero abrir o app e ver quem somos e o que há para hoj
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: Playwright confirma o conteúdo do Dashboard, da lista e da agenda (saudação por horário simulado, bonequinhos, quatro cartões, "Hoje na família", progresso, "Tudo pronto!", "Vem aí") nos dois idiomas.
+- **SC-001**: Playwright confirma o conteúdo do Dashboard, da lista e da agenda (saudação por horário simulado, bonequinhos com carregando/erro/vazio, quatro cartões, "Hoje na família" com os quatro tipos, amanhã na virada do mês e estados, progresso, "Tudo pronto!", "Vem aí") nos dois idiomas.
 - **SC-002**: Verificação de contraste nos dois temas nas telas principais e 360 px sem rolagem horizontal.
 - **SC-003**: Suíte do backend inalterada e verde, `tsc`, lint e Playwright verdes (incluindo `no-literal-text` e paridade pt/en); busca por `#` de cor fixa fora de `tokens.css` sem novos achados.
 - **SC-004**: PR com prints de celular nos dois temas.
 
 ## Assumptions
 
-- 044 a 048 e 050 estão em `develop`; `categoryEmoji` existe desde a 019.
-- O primeiro nome vem do perfil já usado pelo avatar (045).
+- 044 a 048 e 050 estão em `develop`; `categoryEmoji` (em `types/product.ts`) já cobre as 13 categorias de `productCategories`.
+- Não existe nome da conta no app; a saudação não usa nome.

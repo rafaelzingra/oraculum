@@ -20,7 +20,7 @@ Mudança só de frontend: tokens e fonte Nunito, shell, Dashboard, lista de comp
 
 **Constraints**: 360 px sem rolagem horizontal; contraste 4,5:1 nos dois temas; sem mudança de API; sem funcionalidade nova.
 
-**Scale/Scope**: `styles/tokens.css`, `index.css`, `App.css`, `Layouts.tsx`, `DashboardPage`, `ShoppingList`, `FamilyCalendar`, `ProductThumb`, demais páginas, dicionários.
+**Scale/Scope**: `styles/tokens.css`, `index.css`, `App.css`, `Layouts.tsx`, `DashboardPage`, `ShoppingList`, `FamilyCalendar`, `services/dashboard.ts`, `types/product.ts`, `ProductThumb`, demais páginas, dicionários.
 
 ## Constitution Check
 

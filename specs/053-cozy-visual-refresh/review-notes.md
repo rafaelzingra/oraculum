@@ -12,3 +12,12 @@ Rodada 1. Achados:
 2. `solutions.md` (`eventEmoji.ts`, "Hoje na família", "Vem aí") e `spec.md` (Story 2 cenário 4, Story 3 cenário 2): `CalendarEvent` e `NextEvent` não têm tipo; aniversários, feriados e contas ficam em `SpecialDate` e `BillReminder`, carregados só pela agenda. Faltam filtro de hoje e amanhã, fontes de "Vem aí" e comportamento na virada do mês. Pedido: definir fontes, como o tipo é obtido e se "Vem aí" cruza o mês.
 3. `spec.md` (Story 2 cenários 2 e 3) e `solutions.md` (Dashboard): a fileira de bonequinhos exige leitura nova (`listFamilyMembers`); faltam carregando, erro e vazio dessa fileira em spec, Solutions, T004/T008.
 4. `spec.md` (Assumptions) e `grill.md` (Q9): `categoryEmoji` está em `frontend/src/types/product.ts`, não em `labels.ts`, e já cobre as 13 categorias. Pedido: corrigir a referência; trocar a task por fundo pastel por categoria e teste que cubra todas as categorias de `productCategories`.
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Arquiteto. Os 4 achados foram corrigidos:
+
+1. Nome na saudação: tirado. A saudação é só "Bom dia ☀️", sem nome (Grill Q5 reescrita, alternativas registradas).
+2. Fontes de dados: Grill Q11 (Hoje na família lê eventos, datas especiais e contas, com tipo vindo da fonte, hoje e amanhã) e Q12 (Vem aí usa só o que a agenda já carregou, sem cruzar o mês). Solutions, spec e T004/T006 ajustados.
+3. Fileira de bonequinhos: Grill Q13 define carregando, erro com "Tentar de novo" e vazio, como bloco independente. Spec, Solutions, T004 e T008 ajustados.
+4. `categoryEmoji` fica em `types/product.ts` (referência corrigida). Q9 e T005 passam a acrescentar só o fundo pastel por categoria, com teste que cobre todas as `productCategories`.

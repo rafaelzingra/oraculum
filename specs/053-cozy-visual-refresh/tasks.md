@@ -11,22 +11,22 @@
 ## Phase 1: Base (US1)
 
 - [ ] T001 [US1] **Tokens e fonte**: tokens de cor, raio e sombra nos dois temas, `@fontsource-variable/nunito` em `main.tsx` e `index.css`, fallback e `swap` ([Solutions, Tokens e fonte](solutions.md#tokens-e-fonte)).
-- [ ] T002 [US1] **Componentes de apresentação**: `Avatar` com `avatars.ts`, `greeting.ts`, `eventEmoji.ts`, `ProgressBar`, `StatCard`, com testes unitários da saudação por horário e da estabilidade do bonequinho ([Solutions, Componentes novos](solutions.md#componentes-novos-só-apresentação)).
+- [ ] T002 [US1] **Componentes de apresentação**: `Avatar` com `avatars.ts`, `greeting.ts` (sem nome), `eventEmoji.ts` e `AgendaItem`, `ProgressBar`, `StatCard`, com testes unitários da saudação por horário, da estabilidade do bonequinho e do emoji por tipo ([Solutions, Componentes novos](solutions.md#componentes-novos-só-apresentação)).
 
 ## Phase 2: Shell e Dashboard (US1, US2)
 
 - [ ] T003 [US1] **Shell**: barra inferior flutuante, sidebar em cartão, emojis no menu, cabeçalho da 048 no novo estilo, textos pt/en ([Solutions, Por tela](solutions.md#por-tela)).
-- [ ] T004 [US2] **Dashboard**: saudação, fileira de bonequinhos, quatro cartões e "Hoje na família", com erro por bloco preservado e textos pt/en.
+- [ ] T004 [US2] **Dashboard**: saudação sem nome, quatro cartões, fileira de bonequinhos (`listFamilyMembers`) e "Hoje na família" (`loadToday` com as três fontes e a virada do mês), cada bloco com carregando, erro com "Tentar de novo" e vazio, erro por bloco preservado e textos pt/en ([Solutions, Por tela](solutions.md#por-tela)); teste unitário de `loadToday` (tipos, amanhã na virada do mês, falha parcial e total).
 
 ## Phase 3: Lista, agenda e demais telas (US3, US1)
 
-- [ ] T005 [US3] **Lista de compras**: progresso, emoji e fundo pastel por categoria (`ProductThumb` e `labels.ts` em catálogo, despensa e cupom), "Tudo pronto! 🎉".
-- [ ] T006 [US3] **Agenda**: emoji nos dias com evento e lista "Vem aí ✨".
+- [ ] T005 [US3] **Lista de compras**: progresso, fundo pastel por categoria (`ProductThumb` em catálogo, despensa e cupom; o emoji já vem de `categoryEmoji` em `types/product.ts`), "Tudo pronto! 🎉"; teste unitário de que toda categoria de `productCategories` tem emoji e fundo pastel.
+- [ ] T006 [US3] **Agenda**: emoji nos dias com item e lista "Vem aí ✨" (até 5, só dados já carregados, sem mês seguinte).
 - [ ] T007 [US1] **Demais telas**: Despensa, Compras Realizadas, Mercados, Análises, Receitas, Família, Notificações, login e convite no novo estilo; remover subtítulos redundantes e suas chaves de texto.
 
 ## Phase 4: Fechamento
 
-- [ ] T008 **Testes**: Playwright das telas novas e dos casos do Solutions (Validação) e ajuste dos specs que dependiam dos textos e do menu antigos; paridade pt/en e `no-literal-text`.
+- [ ] T008 **Testes**: Playwright das telas novas e dos casos do Solutions (Validação, incluindo estados da fileira de bonequinhos e de "Hoje na família") e ajuste dos specs que dependiam dos textos e do menu antigos; paridade pt/en e `no-literal-text`.
 - [ ] T009 **Contraste, celular e gates**: contraste nos dois temas, 360 px sem rolagem horizontal nos dois idiomas, prints de celular dos dois temas no PR, atualizar em `docs/ui-guidelines.md` a frase "Até a 053 ser concluída, tela nova segue o padrão das telas existentes", suíte do backend, `tsc`, lint e Playwright verdes.
 
 ## Dependências
