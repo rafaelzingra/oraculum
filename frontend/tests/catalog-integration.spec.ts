@@ -50,6 +50,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await page.reload()
   await openMarkets(page)
   await expect(page.getByRole('heading', { name: 'Market', level: 3 })).toBeVisible()
+  await page.getByRole('button', { name: /^Show details of the purchase/ }).click()
   await expect(page.locator('.purchase-items')).toContainText('Whole milk')
   await page.getByRole('button', { name: 'Delete Market' }).click()
   await page.getByRole('button', { name: 'Confirm delete Market' }).click()

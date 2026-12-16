@@ -279,6 +279,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 045 | Header Cleanup | ✅ Concluída | PR #153. |
 | 046 | Dark Theme | ✅ Concluída | PR #156. |
 | 047 | Notifications | ✅ Concluída | PR #158. |
+| 048 | Interface Polish | ✅ Concluída | PR #168. |
 | 049 | Notification Dates | ✅ Concluída | PR #164. |
 | 050 | Remove Product Photos | ✅ Concluída | PR #165. |
 

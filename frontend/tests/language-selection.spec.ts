@@ -18,16 +18,23 @@ async function signUp(page: Page, language: 'pt' | 'en') {
 
 const nav = (page: Page, name: string) => page.getByRole('navigation', { name })
 
+/** Botão único de idioma (048): o rótulo diz o idioma atual e o destino; o texto visível é o idioma atual. */
+const languageButton = (page: Page) => page.locator('.language-switch__button').filter({ visible: true }).first()
+async function switchTo(page: Page, target: 'PT' | 'EN') {
+  await page.getByRole('button', { name: new RegExp(`(Switch to|Mudar para) ${target}$`) }).click()
+  await expect(languageButton(page)).toHaveText(target)
+}
+
 test('opens in Portuguese and switches to English without reload keeping the typed form', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
   await page.getByLabel('E-mail').fill('someone@example.test')
   await page.evaluate(() => { (window as unknown as { marker: string }).marker = 'same-page' })
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
   await expect(page.getByLabel('Email')).toHaveValue('someone@example.test')
   expect(await page.evaluate(() => (window as unknown as { marker: string }).marker)).toBe('same-page')
-  await expect(page.getByRole('button', { name: 'EN', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Language EN. Switch to PT', exact: true })).toHaveText('EN')
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
 })
@@ -41,7 +48,7 @@ test('account language Portuguese: switching saves it, sends Accept-Language and
   await page.goto('/')
   await expect(nav(page, 'Navegação principal')).toBeVisible()
   const saved = page.waitForRequest((request) => request.url().endsWith('/auth/me/language') && request.method() === 'PUT')
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   expect((await saved).postDataJSON()).toEqual({ language: 'en' })
   await expect(nav(page, 'Main navigation')).toBeVisible()
   await page.getByRole('link', { name: 'Calendar', exact: true }).click()
@@ -64,7 +71,7 @@ test('a failed save keeps the screen language and shows a warning', async ({ pag
   await page.route('**/auth/me/language', (route) => route.fulfill({ status: 500, json: { error: 'x' } }))
   await page.goto('/')
   await expect(nav(page, 'Navegação principal')).toBeVisible()
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   await expect(nav(page, 'Main navigation')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Language not saved to your account.' })).toBeVisible()
 })
@@ -92,10 +99,10 @@ test('each screen shows its texts in Portuguese and, after the switch, in Englis
   for (const screen of screens) {
     await page.goto(`/${screen.hash}`)
     await expect(page.getByRole('heading', { name: screen.pt, exact: true }).first(), screen.hash).toBeVisible()
-    await page.getByRole('button', { name: 'EN', exact: true }).click()
+    await switchTo(page, 'EN')
     await expect(page.getByRole('heading', { name: screen.en, exact: true }).first(), screen.hash).toBeVisible()
     await expect(page.getByRole('heading', { name: screen.pt, exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'PT', exact: true }).click()
+    await switchTo(page, 'PT')
     await expect(page.getByRole('heading', { name: screen.pt, exact: true }).first()).toBeVisible()
   }
 })
@@ -110,7 +117,7 @@ test('switching keeps the typed form and does not reload what already loaded', a
   await expect(page.getByRole('heading', { name: 'Mercados', exact: true })).toBeVisible()
   await page.getByLabel('Nome do mercado').fill('Mercado do bairro')
   await expect.poll(() => reads.length).toBe(1)
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   await expect(page.getByLabel('Store name')).toHaveValue('Mercado do bairro')
   await page.waitForTimeout(300)
   expect(reads.length).toBe(1)
@@ -124,7 +131,7 @@ test('switching keeps the open month and does not reload the events already read
   await page.getByRole('button', { name: 'Próximo mês', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'janeiro de 2027', exact: true })).toBeVisible()
   await expect.poll(() => mock.eventRequests.length).toBe(2)
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   await expect(page.getByRole('heading', { level: 2, name: 'January 2027', exact: true })).toBeVisible()
   await page.waitForTimeout(300)
   expect(mock.eventRequests.length).toBe(2)
@@ -140,7 +147,7 @@ test('a load error in state is discarded on the switch and the read is retried',
   })
   await page.goto('/#pantry')
   await expect(page.getByText('Não foi possível carregar a despensa.')).toBeVisible()
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   await expect(page.getByText('Não foi possível carregar a despensa.')).toHaveCount(0)
   await expect(page.getByText('Could not load pantry.')).toHaveCount(0)
   // Leituras: a da tela (falha), a do sino (que lê a despensa depois das suas leituras) e a nova da tela após a troca.
@@ -154,7 +161,7 @@ test('an app notice on the family access follows the switch', async ({ page, con
   await page.getByRole('button', { name: 'Convidar pessoa' }).click()
   await page.getByRole('button', { name: 'Copiar link' }).click()
   await expect(page.getByText('Link copiado.')).toBeVisible()
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await switchTo(page, 'EN')
   await expect(page.getByText('Link copied.')).toBeVisible()
   await expect(page.getByText('Link copiado.')).toHaveCount(0)
 })
@@ -179,14 +186,59 @@ for (const language of ['pt', 'en'] as const) {
       await page.waitForTimeout(300)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), hash).toBe(true)
     }
-    for (const option of ['PT', 'EN']) {
-      const box = await page.getByRole('button', { name: option, exact: true }).boundingBox()
-      expect(box?.width).toBeGreaterThanOrEqual(44)
-      expect(box?.height).toBeGreaterThanOrEqual(44)
-    }
+    const box = await languageButton(page).boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
     for (const link of await nav(page, language === 'pt' ? 'Navegação principal' : 'Main navigation').getByRole('link').all()) {
       const box = await link.boundingBox()
       expect(box?.height).toBeGreaterThanOrEqual(44)
     }
   })
 }
+
+test('360 px: the save-failed warning stays inside the viewport and the public screen has none', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  await switchTo(page, 'EN')
+  await expect(page.getByRole('status').filter({ hasText: 'Language not saved to your account.' })).toHaveCount(0)
+  await signUp(page, 'pt')
+  await page.route('**/auth/me/language', (route) => route.fulfill({ status: 500, json: { error: 'x' } }))
+  await page.goto('/')
+  await expect(nav(page, 'Navegação principal')).toBeVisible()
+  await switchTo(page, 'EN')
+  const warning = page.getByRole('status').filter({ hasText: 'Language not saved to your account.' })
+  await expect(warning).toBeVisible()
+  const box = (await warning.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(360)
+})
+
+test('header controls: logo is an image linking home, four 44 px controls aligned right in order, no hover change', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signUp(page, 'pt')
+  await page.goto('/#family')
+  const logo = page.locator('.sidebar').getByRole('img', { name: 'Oraculum' })
+  await expect(logo).toBeVisible()
+  const link = page.locator('.sidebar a.brand')
+  await expect(link).toHaveAttribute('href', '#dashboard')
+  const before = await link.evaluate((element) => { const s = getComputedStyle(element); return [s.backgroundColor, s.color, s.textDecorationLine, s.opacity].join('|') })
+  await link.hover()
+  const after = await link.evaluate((element) => { const s = getComputedStyle(element); return [s.backgroundColor, s.color, s.textDecorationLine, s.opacity].join('|') })
+  expect(after).toBe(before)
+  const controls = page.locator('.topbar-actions > *')
+  expect(await controls.count()).toBe(4)
+  const boxes = await controls.evaluateAll((elements) => elements.map((element) => {
+    const rect = (element.querySelector('button, summary') ?? element).getBoundingClientRect()
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+  }))
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.y).toBeCloseTo(boxes[0].y, 0)
+  }
+  for (let index = 1; index < boxes.length; index += 1) {
+    expect(boxes[index].x).toBeGreaterThan(boxes[index - 1].x)
+    expect(boxes[index].x - (boxes[index - 1].x + boxes[index - 1].width)).toBeCloseTo(8, 0)
+  }
+  expect(boxes[0].x + 0).toBeGreaterThan(640)
+})

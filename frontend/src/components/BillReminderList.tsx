@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { deleteBillReminder } from '../services/billReminders'
 import type { BillReminder } from '../types/calendar'
 import { Button, EmptyState, Message } from './Visual'
+import { IconButton } from './IconButton'
 import { Pagination } from './Pagination'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
@@ -62,11 +63,11 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
                   </Button>
                 </div>
               ) : (
-                <div className="calendar-form-actions">
-                  <Button type="button" variant="secondary" aria-label={t('bill.edit_aria', { name: bill.name })}
-                    onClick={() => { setNotice(null); setConfirming(null); onEdit(bill) }}>{t('bill.edit_short')}</Button>
-                  <Button type="button" variant="danger" aria-label={t('bill.delete_aria', { name: bill.name })}
-                    onClick={() => { setNotice(null); setConfirming(bill.id) }}>{t('bill.delete')}</Button>
+                <div className="bill-actions">
+                  <IconButton icon="edit" label={t('bill.edit_aria', { name: bill.name })}
+                    onClick={() => { setNotice(null); setConfirming(null); onEdit(bill) }} />
+                  <IconButton icon="close" variant="danger" label={t('bill.delete_aria', { name: bill.name })}
+                    onClick={() => { setNotice(null); setConfirming(bill.id) }} />
                 </div>
               )}
             </li>

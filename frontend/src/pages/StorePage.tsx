@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
-import { listPurchases } from '../services/purchase'
+import { formatPurchaseTotal, listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
 import { PagedList } from '../components/PagedList'
 import { Pagination } from '../components/Pagination'
-import { disambiguate, purchaseLabel } from '../labels'
+import { disambiguate } from '../labels'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
@@ -14,6 +14,33 @@ import { translate } from '../i18n/translate'
 import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
 type Notice = { text: string; tone: MessageTone }
+
+/** Compra do histórico por mercado: recolhida (data e total) até o toque; desmonta na troca de página, voltando recolhida. */
+function MarketPurchase({ purchase }: { purchase: Purchase }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const label = { date: formatDate(purchase.date), store: purchase.store.name }
+  return (
+    <ListItem className="purchase-entry">
+      <button type="button" className="purchase-summary" aria-expanded={open} aria-controls={`market-purchase-${purchase.id}`}
+        aria-label={t(open ? 'purchase.collapse' : 'purchase.expand', label)} onClick={() => setOpen((current) => !current)}>
+        <strong>{formatDate(purchase.date)}</strong>
+        <strong>{formatPurchaseTotal(purchase.total)}</strong>
+      </button>
+      {open && (
+        <div className="purchase-details" id={`market-purchase-${purchase.id}`}>
+          <ul className="purchase-items">
+            {purchase.items.map((item, index) => (
+              <li key={`${purchase.id}-${index}`}>
+                {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </ListItem>
+  )
+}
 
 export function StorePage() {
   const { t } = useI18n()
@@ -304,17 +331,7 @@ export function StorePage() {
                       </div>
                       {storePurchases.length === 0 ? <EmptyState>{t('store.history_store_empty')}</EmptyState> : (
                         <PagedList items={storePurchases} render={(purchase) => (
-                            <ListItem className="purchase-entry" key={purchase.id}>
-                              <strong>{purchaseLabel(purchase)}</strong>
-                              <span>{t('store.purchase_date', { date: formatDate(purchase.date) })}</span>
-                              <ul className="purchase-items">
-                                {purchase.items.map((item, index) => (
-                                  <li key={`${purchase.id}-${index}`}>
-                                    {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
-                                  </li>
-                                ))}
-                              </ul>
-                            </ListItem>
+                            <MarketPurchase key={purchase.id} purchase={purchase} />
                           )} />
                       )}
                     </section>
