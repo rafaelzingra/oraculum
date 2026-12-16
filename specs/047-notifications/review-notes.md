@@ -15,3 +15,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 8286186
 1. Aceito. Limpeza de 30 dias agora só apaga chaves `event:`, `special:`, `bill:` e `list:`; `pantry:` e `suggestion:` ficam. K2 do Grill corrigido; teste de `pantry:` lido continuar lido adicionado em Solutions (Validação) e T002.
 2. Aceito. Chave do evento é `event:<id>:<dia de início>`; teste de evento de vários dias lido hoje continuar lido amanhã em Solutions e T003.
 3. Aceito. Teto de 50 removido (a lista rola); "Marcar todos" envia lotes de até 200 chaves, um `PUT` por lote; teste com mais de 200 não lidos em Solutions e T004.
+
+## 2026-12-16 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: e4ff9b3
+
+Rodada 2: os 3 achados da rodada 1 foram corrigidos (limpeza só de chaves com janela, chave do evento pelo dia de início, sem teto de 50 e lotes de 200). Nenhum achado novo.
