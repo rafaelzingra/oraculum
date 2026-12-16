@@ -48,9 +48,9 @@ Janela de 7 dias: hoje a hoje + 7 em `America/Sao_Paulo`, como `dashboard.ts` (r
 | `suggestion` | `.../shopping-list/suggestions` | produto sem aviso `pantry` | `suggestion:<productId>` | hoje 00:00 |
 
 - "Início da janela do dia" = dia do fato menos 7 dias, limitado a hoje (00:00 de `America/Sao_Paulo`). A ordem é `at` decrescente; empate por tipo (na ordem da tabela) e título.
-- Cada leitura roda isolada; falha, 409 de calendário desconectado ou sem família contribui com zero avisos. Só se todas falham o estado é erro.
+- Primeiro vem `GET /users/me/notification-reads`; se falha, o estado é erro e as demais fontes nem são consultadas (sem saber o que é lido, o número seria falso). Sem família, o resultado é zero avisos. Depois cada leitura da família roda isolada em paralelo; falha, 409 ou 404 de calendário desconectado contribui com zero avisos. Só se todas falham o estado é erro.
 - `read` = a chave está em `GET /users/me/notification-reads`. Marcar lido chama `PUT` (otimista; em falha desfaz e mostra aviso curto de erro).
-- Atualização: ao montar o app logado, em `visibilitychange` para visível e ao abrir o painel; respostas antigas são descartadas (o mais recente vence). Sem polling.
+- Atualização: ao montar o app logado, em `visibilitychange` para visível e ao abrir o painel; respostas antigas são descartadas (o mais recente vence). Sem polling. Trocar o idioma remonta os textos com os dados já lidos, sem nova leitura (044).
 
 ### Sino e painel (`layout/Layouts.tsx`, `components/NotificationBell.tsx`, `App.css`)
 

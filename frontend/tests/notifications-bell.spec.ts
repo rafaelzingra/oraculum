@@ -1,0 +1,169 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+// Feature 047: sino de notificações (mocks). A data fica no futuro próximo por feriados "daqui a pouco".
+const day = (offset: number) => {
+  const base = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()) + 'T12:00:00Z')
+  base.setUTCDate(base.getUTCDate() + offset)
+  return base.toISOString().slice(0, 10)
+}
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const holiday = (offset: number, title: string) => ({ date: day(offset), kind: 'HOLIDAY', title })
+const pantryItem = (n: number, status: string) => ({
+  productId: id(n), name: `Item ${n}`, category: 'pantry_staples', unit: 'unidade', status, adjusted: false, lastPurchaseDate: '2026-01-01',
+})
+
+type Options = {
+  width?: number
+  language?: 'en' | 'pt'
+  special?: unknown[]
+  pantry?: unknown[]
+  suggestions?: unknown[]
+  list?: unknown[]
+  reads?: string[]
+  readsStatus?: number
+  putStatus?: number
+}
+
+async function setup(page: Page, options: Options = {}) {
+  const state = { special: options.special ?? [], pantry: options.pantry ?? [], reads: [...(options.reads ?? [])], puts: [] as string[][], readsStatus: options.readsStatus ?? 200, putStatus: options.putStatus ?? 204 }
+  await page.setViewportSize({ width: options.width ?? 360, height: 800 })
+  await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', language: options.language ?? 'en' } }))
+  await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
+  await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/calendar/events**', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/calendar/special-dates**', (r) => r.fulfill({ json: state.special }))
+  await page.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/pantry', (r) => r.fulfill({ json: state.pantry }))
+  await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: options.suggestions ?? [] }))
+  await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: options.list ?? [] }))
+  await page.route('**/users/me/notification-reads', async (r) => {
+    if (r.request().method() === 'PUT') {
+      if (state.putStatus === 204) {
+        const keys = (r.request().postDataJSON() as { keys: string[] }).keys
+        state.puts.push(keys)
+        state.reads.push(...keys)
+      }
+      return r.fulfill({ status: state.putStatus, json: state.putStatus === 204 ? undefined : {} })
+    }
+    return state.readsStatus === 200 ? r.fulfill({ json: { keys: state.reads } }) : r.fulfill({ status: state.readsStatus, json: {} })
+  })
+  await page.goto('/#family')
+  return state
+}
+
+const bell = (page: Page) => page.getByRole('button', { name: /^Notifications, |^Notificações, / })
+const panel = (page: Page) => page.getByRole('region', { name: /Notifications|Notificações/ })
+const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+async function expectTouchTarget(locator: Locator) {
+  const box = await locator.boundingBox()
+  expect(box!.height).toBeGreaterThanOrEqual(44)
+  expect(box!.width).toBeGreaterThanOrEqual(44)
+}
+
+test('shows the unread count, caps it at 9+ and hides it at zero', async ({ page }) => {
+  await setup(page, { pantry: [pantryItem(1, 'out_of_stock'), pantryItem(2, 'running_low'), pantryItem(3, 'in_stock')] })
+  await expect(page.getByTestId('notification-badge')).toHaveText('2')
+  await expect(bell(page)).toHaveAccessibleName('Notifications, 2 unread')
+
+  const many = await page.context().newPage()
+  await setup(many, { pantry: Array.from({ length: 12 }, (_, index) => pantryItem(index + 1, 'out_of_stock')) })
+  await expect(many.getByTestId('notification-badge')).toHaveText('9+')
+
+  const none = await page.context().newPage()
+  await setup(none)
+  await expect(bell(none)).toHaveAccessibleName('Notifications, none unread')
+  await expect(none.getByTestId('notification-badge')).toHaveCount(0)
+})
+
+test('opens, closes on outside click and on Escape', async ({ page }) => {
+  await setup(page, { width: 1280, pantry: [pantryItem(1, 'out_of_stock')] })
+  await expect(bell(page)).toHaveAttribute('aria-expanded', 'false')
+  await bell(page).click()
+  await expect(bell(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(panel(page)).toBeVisible()
+  await page.mouse.click(500, 500)
+  await expect(panel(page)).toHaveCount(0)
+  await bell(page).click()
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toHaveCount(0)
+  await expect(bell(page)).toBeFocused()
+})
+
+test('tapping a notice goes to its destination and marks it read', async ({ page }) => {
+  const state = await setup(page, { pantry: [pantryItem(1, 'out_of_stock')], special: [holiday(2, 'Fest')] })
+  await bell(page).click()
+  await page.getByRole('link', { name: /Fest/ }).click()
+  await expect(page).toHaveURL(/#calendar$/)
+  await expect(panel(page)).toHaveCount(0)
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+  expect(state.puts).toEqual([[`special:${day(2)}:HOLIDAY:Fest`]])
+  await bell(page).click()
+  await expect(page.getByRole('link', { name: /Fest/ })).toHaveAttribute('data-read', 'true')
+  await page.getByRole('link', { name: /Item 1 ran out/ }).click()
+  await expect(page).toHaveURL(/#pantry$/)
+  await expect(page.getByTestId('notification-badge')).toHaveCount(0)
+})
+
+test('Mark all as read sends the unread keys and is disabled with none', async ({ page }) => {
+  const state = await setup(page, { pantry: [pantryItem(1, 'out_of_stock'), pantryItem(2, 'running_low')] })
+  await bell(page).click()
+  const all = page.getByRole('button', { name: 'Mark all as read' })
+  await all.click()
+  await expect(all).toBeDisabled()
+  await expect(page.getByTestId('notification-badge')).toHaveCount(0)
+  expect(state.puts.flat()).toHaveLength(2)
+})
+
+test('undoes the read mark when the server refuses', async ({ page }) => {
+  await setup(page, { pantry: [pantryItem(1, 'out_of_stock')], putStatus: 500 })
+  await bell(page).click()
+  await page.getByRole('button', { name: 'Mark all as read' }).click()
+  await expect(page.getByText('Could not mark as read.')).toBeVisible()
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+})
+
+test('shows the empty state', async ({ page }) => {
+  await setup(page)
+  await bell(page).click()
+  await expect(page.getByText('No notifications for now.')).toBeVisible()
+})
+
+test('shows the error state and recovers with Try again', async ({ page }) => {
+  const state = await setup(page, { pantry: [pantryItem(1, 'out_of_stock')], readsStatus: 500 })
+  await bell(page).click()
+  await expect(page.getByText('Could not load notifications.')).toBeVisible()
+  state.readsStatus = 200
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('link', { name: /Item 1 ran out/ })).toBeVisible()
+})
+
+test('refreshes when the tab becomes visible again', async ({ page }) => {
+  const state = await setup(page)
+  await expect(page.getByTestId('notification-badge')).toHaveCount(0)
+  state.pantry.push(pantryItem(1, 'out_of_stock'))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+})
+
+for (const language of ['en', 'pt'] as const) {
+  test(`fits 360px with 44px targets in ${language}`, async ({ page }) => {
+    await setup(page, { language, pantry: Array.from({ length: 12 }, (_, index) => pantryItem(index + 1, 'out_of_stock')), special: [holiday(1, 'Um feriado com um nome bem comprido para testar a quebra de linha')] })
+    await expectTouchTarget(bell(page))
+    await bell(page).click()
+    await expect(panel(page)).toBeVisible()
+    await expectTouchTarget(panel(page).getByRole('button').first())
+    await expectTouchTarget(panel(page).getByRole('link').first())
+    expect(await noHorizontalScroll(page)).toBe(true)
+    const box = await panel(page).boundingBox()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+  })
+}
+
+test('the panel is at most 360px wide on desktop', async ({ page }) => {
+  await setup(page, { width: 1280, pantry: [pantryItem(1, 'out_of_stock')] })
+  await bell(page).click()
+  const box = await panel(page).boundingBox()
+  expect(box!.width).toBeLessThanOrEqual(360)
+})

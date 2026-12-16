@@ -128,6 +128,8 @@ export function buildNotifications(
     || a.title.localeCompare(b.title))
 }
 
+export type NotificationData = { sources: NotificationSources; readKeys: string[]; now: Date }
+export type NotificationDataResult = { ok: true; data: NotificationData } | { ok: false }
 export type NotificationsResult = { ok: true; notifications: AppNotification[] } | { ok: false }
 
 /**
@@ -135,19 +137,17 @@ export type NotificationsResult = { ok: true; notifications: AppNotification[] }
  * Só é erro se todas as fontes da família falham (ou se as leituras da pessoa falham).
  * Sem família, só as leituras contam. Calendário não conectado ou a reconectar vale como zero avisos.
  */
-export async function loadNotifications(hasFamily: boolean, now: Date = new Date()): Promise<NotificationsResult> {
+export async function loadNotificationData(hasFamily: boolean, now: Date = new Date()): Promise<NotificationDataResult> {
   const today = todayKey(now)
   const to = addDays(today, NOTIFICATION_WINDOW_DAYS + 1)
-  const reads = fetchNotificationReads()
-  if (!hasFamily) {
-    const done = await reads
-    return done.ok ? { ok: true, notifications: [] } : { ok: false }
-  }
-  const [read, events, specialDates, bills, list, pantry, suggestions] = await Promise.all([
-    reads, listCalendarEvents(today, to), listSpecialDates(today, to), listBillReminders(), listShoppingList(),
+  // Sem as leituras da pessoa não há como saber o que é lido: é erro, e as demais fontes nem são consultadas.
+  const read = await fetchNotificationReads()
+  if (!read.ok) return { ok: false }
+  if (!hasFamily) return { ok: true, data: { sources: {}, readKeys: read.keys, now } }
+  const [events, specialDates, bills, list, pantry, suggestions] = await Promise.all([
+    listCalendarEvents(today, to), listSpecialDates(today, to), listBillReminders(), listShoppingList(),
     listPantry(), fetchSuggestions(),
   ])
-  if (!read.ok) return { ok: false }
   const answered = [
     events.ok || Boolean(events.notConnected) || Boolean(events.reconnectRequired),
     specialDates.ok, bills.ok, list.ok, pantry.ok, suggestions.ok,
@@ -161,5 +161,13 @@ export async function loadNotifications(hasFamily: boolean, now: Date = new Date
     pantry: pantry.ok ? pantry.items : undefined,
     suggestions: suggestions.ok ? suggestions.suggestions : undefined,
   }
-  return { ok: true, notifications: buildNotifications(sources, new Set(read.keys), now) }
+  return { ok: true, data: { sources, readKeys: read.keys, now } }
+}
+
+/** Lê e monta os avisos já no idioma atual. */
+export async function loadNotifications(hasFamily: boolean, now: Date = new Date()): Promise<NotificationsResult> {
+  const result = await loadNotificationData(hasFamily, now)
+  if (!result.ok) return { ok: false }
+  const { sources, readKeys } = result.data
+  return { ok: true, notifications: buildNotifications(sources, new Set(readKeys), now) }
 }

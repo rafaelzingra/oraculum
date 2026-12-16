@@ -24,8 +24,8 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T006 **Testes Playwright**: cenários do Solutions (Validação) e ajuste dos testes que esperam o sino desativado.
-- [ ] T007 **Celular e gates**: 360 px nos dois idiomas, alvos de 44 px, prints do sino com número e da lista aberta no PR, suíte do backend, `tsc`, lint e Playwright verdes.
+- [x] T006 **Testes Playwright**: cenários do Solutions (Validação) e ajuste dos testes que esperam o sino desativado.
+- [x] T007 **Celular e gates**: 360 px nos dois idiomas, alvos de 44 px, prints do sino com número e da lista aberta no PR, suíte do backend, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 

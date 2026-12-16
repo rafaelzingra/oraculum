@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useI18n } from '../i18n/I18nContext'
+import { Button } from './Visual'
 import type { AppNotification } from '../services/notifications'
 import { useNotifications } from './useNotifications'
 
@@ -18,7 +19,6 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
   const { status, items, unread, markFailed, refresh, retry, markRead } = useNotifications(hasFamily)
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
   const count = unread.length
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
       setOpen(false)
-      button.current?.focus()
+      container.current?.querySelector<HTMLButtonElement>('.notification-bell__button')?.focus()
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -54,9 +54,9 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
 
   return (
     <div className="notification-bell" ref={container}>
-      <button
-        ref={button}
+      <Button
         type="button"
+        variant="secondary"
         className="notification-bell__button"
         aria-label={count > 0 ? t('notifications.bell_label', { count }) : t('notifications.bell_none')}
         aria-expanded={open}
@@ -65,20 +65,20 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
       >
         {icon}
         {count > 0 && <span className="notification-bell__badge" data-testid="notification-badge" aria-hidden="true">{count > BADGE_MAX ? `${BADGE_MAX}+` : count}</span>}
-      </button>
+      </Button>
       {open && (
         <section className="notification-panel" id="notification-panel" aria-label={t('notifications.title')}>
           <header className="notification-panel__header">
             <h2>{t('notifications.title')}</h2>
-            <button type="button" className="notification-panel__action" disabled={count === 0}
-              onClick={() => void markRead(unread.map((notice) => notice.key))}>{t('notifications.mark_all')}</button>
+            <Button type="button" variant="secondary" className="notification-panel__action" disabled={count === 0}
+              onClick={() => void markRead(unread.map((notice) => notice.key))}>{t('notifications.mark_all')}</Button>
           </header>
           {markFailed && <p className="notification-panel__message" role="alert">{t('notifications.mark_failed')}</p>}
           {status === 'loading' && <p className="notification-panel__message" role="status">{t('notifications.loading')}</p>}
           {status === 'error' && (
             <div className="notification-panel__message" role="alert">
               <p>{t('notifications.error')}</p>
-              <button type="button" className="notification-panel__action" onClick={retry}>{t('notifications.retry')}</button>
+              <Button type="button" variant="secondary" className="notification-panel__action" onClick={retry}>{t('notifications.retry')}</Button>
             </div>
           )}
           {status === 'ready' && items.length === 0 && <p className="notification-panel__message">{t('notifications.empty')}</p>}
