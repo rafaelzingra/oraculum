@@ -26,6 +26,7 @@ class OpenFoodFactsPhotoSearchClientTest {
     private HttpServer server;
     private String baseUrl;
     private final AtomicInteger calls = new AtomicInteger();
+    private final AtomicInteger beautyCalls = new AtomicInteger();
     private final AtomicReference<String> rawQuery = new AtomicReference<>();
     private final AtomicReference<String> userAgent = new AtomicReference<>();
     private volatile int status = 200;
@@ -36,6 +37,13 @@ class OpenFoodFactsPhotoSearchClientTest {
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/beauty/cgi/search.pl", exchange -> {
+            beautyCalls.incrementAndGet();
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
         server.createContext("/cgi/search.pl", exchange -> {
             calls.incrementAndGet();
             rawQuery.set(exchange.getRequestURI().getRawQuery());
@@ -66,11 +74,18 @@ class OpenFoodFactsPhotoSearchClientTest {
         server.stop(0);
     }
 
+    /** Todos os projetos apontam para o servidor local; cada um num caminho próprio para o teste ver qual foi usado. */
+    private OpenFoodFactsPhotoSearchClient client(boolean enabled, String contact) {
+        return new OpenFoodFactsPhotoSearchClient(enabled, contact, java.util.Map.of(
+                PhotoSearchClient.Source.FOOD, baseUrl, PhotoSearchClient.Source.BEAUTY, baseUrl + "/beauty/",
+                PhotoSearchClient.Source.PET_FOOD, baseUrl + "/pet", PhotoSearchClient.Source.PRODUCTS, baseUrl + "/products"));
+    }
+
     @Test
     void disabledItNeverCallsTheNetwork() {
-        var client = new OpenFoodFactsPhotoSearchClient(false, baseUrl, "");
+        var client = client(false, "");
 
-        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Arroz"));
+        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Arroz", PhotoSearchClient.Source.FOOD));
         assertThrows(PhotoSearchClient.Unavailable.class, () -> client.download(baseUrl + "/images/x.jpg"));
         assertEquals(0, calls.get());
     }
@@ -85,9 +100,9 @@ class OpenFoodFactsPhotoSearchClientTest {
                  {"code":"abc","product_name":"Código ruim","image_front_small_url":"https://images.openfoodfacts.org/b.jpg"},
                  {"code":"7897","product_name":"Leite","brands":"Itambé","image_front_small_url":"https://images.openfoodfacts.org/c.jpg"}]}
                 """;
-        var client = new OpenFoodFactsPhotoSearchClient(true, baseUrl, "me@example.com");
+        var client = client(true, "me@example.com");
 
-        List<PhotoSearchClient.Photo> photos = client.search("Arroz & feijão");
+        List<PhotoSearchClient.Photo> photos = client.search("Arroz & feijão", PhotoSearchClient.Source.FOOD);
 
         assertEquals("Oraculum/1.0 (me@example.com)", userAgent.get());
         assertTrue(rawQuery.get().contains("search_terms=Arroz%20%26%20feij%C3%A3o"), rawQuery.get());
@@ -102,6 +117,25 @@ class OpenFoodFactsPhotoSearchClientTest {
     }
 
     @Test
+    void personalCareSearchesOpenBeautyFactsAndLinksToItsProductPage() {
+        body = """
+                {"products":[{"code":"789","product_name":"Sabonete","brands":"Dove",
+                  "image_front_small_url":"https://images.openbeautyfacts.org/images/products/789/front.200.jpg"}]}
+                """;
+
+        List<PhotoSearchClient.Photo> photos = client(true, "").search("Sabonete",
+                PhotoSearchClient.Source.of("personal_care"));
+
+        assertEquals(1, beautyCalls.get());
+        assertEquals(0, calls.get());
+        assertEquals("https://world.openbeautyfacts.org/product/789", photos.get(0).sourceUrl());
+        assertTrue(PhotoUrls.image(photos.get(0).url()) && PhotoUrls.site(photos.get(0).sourceUrl()));
+        assertEquals(PhotoSearchClient.Source.PET_FOOD, PhotoSearchClient.Source.of("pet"));
+        assertEquals(PhotoSearchClient.Source.PRODUCTS, PhotoSearchClient.Source.of("cleaning"));
+        assertEquals(PhotoSearchClient.Source.FOOD, PhotoSearchClient.Source.of("other"));
+    }
+
+    @Test
     void userAgentWithoutContactIsJustTheAppName() {
         assertEquals("Oraculum/1.0", OpenFoodFactsPhotoSearchClient.userAgent(" "));
         assertEquals("Oraculum/1.0 (ab)", OpenFoodFactsPhotoSearchClient.userAgent("a\r\nb"));
@@ -111,19 +145,19 @@ class OpenFoodFactsPhotoSearchClientTest {
     void failuresBecomeUnavailableWithoutLeakingTheBody() {
         status = 500;
         body = "boom";
-        var client = new OpenFoodFactsPhotoSearchClient(true, baseUrl, "");
+        var client = client(true, "");
 
-        var error = assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Arroz"));
+        var error = assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Arroz", PhotoSearchClient.Source.FOOD));
 
         assertFalse(error.getMessage().contains("boom"));
         status = 200;
         body = "not json";
-        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Arroz"));
+        assertThrows(PhotoSearchClient.Unavailable.class, () -> client.search("Arroz", PhotoSearchClient.Source.FOOD));
     }
 
     @Test
     void downloadReturnsTheBytesOnlyForSmallImagesAndNeverFollowsRedirects() {
-        var client = new OpenFoodFactsPhotoSearchClient(true, baseUrl, "");
+        var client = client(true, "");
 
         var downloaded = client.download(baseUrl + "/images/x.jpg");
         assertArrayEquals(JPEG, downloaded.bytes());
