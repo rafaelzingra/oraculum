@@ -6,7 +6,7 @@
 
 **Organization**: Tarefas por user story. Regras e decisões ficam na Spec e no Solutions; as tarefas só os referenciam.
 
-**Bloqueio**: as tasks são feitas na `feat/023-aws-infrastructure`, criada a partir da `spec/023-aws-infrastructure` sem esperar merge, com PR único de docs e código (modo autônomo, `docs/workflow.md`). Um commit por task citando o ID. O modo autônomo não roda `terraform apply` nem comandos `aws`: T009 é do Rafael, depois do merge.
+**Bloqueio**: nenhum recurso AWS é criado sem aprovação do Rafael, com o custo estimado (Product Vision, Feature 023). As tasks são feitas na `feat/023-aws-infrastructure`, criada a partir da `spec/023-aws-infrastructure` sem esperar merge, com PR único de docs e código (modo autônomo, `docs/workflow.md`). Um commit por task citando o ID. O modo autônomo não roda `terraform apply` nem comandos `aws`: T009 é do Rafael, depois do merge.
 
 ## Phase 1: User Story 3 - Backend na Lambda (Priority: P1)
 
@@ -19,7 +19,7 @@
 - [ ] T002 [US1] **Base**: `infra/` com versions, backend S3, variáveis, saídas, `default_tags`, `.gitignore` e lock file ([Solutions](solutions.md#estrutura)).
 - [ ] T003 [US2] **Frontend e CloudFront** (FR-003, FR-004): `frontend.tf` e `cdn.tf` ([Solutions](solutions.md#recursos-terraform)).
 - [ ] T004 [US3] **Lambda e SSM** (FR-002, FR-005, FR-009): `lambda.tf` e `ssm.tf`.
-- [ ] T005 [US4] **Budgets e backup** (FR-007, FR-008): `budget.tf`, `backup.tf` (OIDC existente por `github_oidc_provider_arn`) e `.github/workflows/db-backup.yml` ([Solutions](solutions.md#backup)).
+- [ ] T005 [US4] **Backup** (FR-007, FR-008): sem recurso de Budgets (o budget existe fora do Terraform); `backup.tf` (OIDC existente por `github_oidc_provider_arn`) e `.github/workflows/db-backup.yml` ([Solutions](solutions.md#backup)).
 
 ## Phase 3: Fechamento
 

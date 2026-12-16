@@ -14,12 +14,12 @@ Não há ambiente de produção. A ADR-002 define a arquitetura; esta feature a 
 
 ### Decisões de Escopo
 
-- **Terraform** em `infra/`, região `sa-east-1`, estado em S3 com lock nativo (Grill Q2).
+- **Terraform** em `infra/`, região `us-east-1` (ADR-002 revista), estado em S3 com lock nativo (Grill Q2).
 - **Rede e entrega**: S3 privado + CloudFront (OAC) com a API na mesma origem; HTTPS no domínio `*.cloudfront.net`, sem domínio próprio (Q4, Q5).
 - **Backend**: Lambda Java 21 com SnapStart, alias e Function URL, com header secreto de origem (Q1, Q6).
 - **Banco**: Neon Free criado à mão; o Terraform só guarda as connection strings no SSM (Q3).
 - **Segredos** no SSM Parameter Store e variáveis de ambiente da Lambda via Terraform (ADR-002).
-- **Custo e backup**: AWS Budgets (Q8) e `pg_dump` diário para S3 pelo GitHub Actions com OIDC (Q7).
+- **Custo e backup**: o budget `oraculum-mensal` já existe e fica fora do Terraform (Q8); `pg_dump` diário para S3 pelo GitHub Actions com OIDC (Q7).
 - Fora de escopo, como no Product Vision: ambiente de desenvolvimento na AWS, alta disponibilidade, VPC, NAT Gateway, API Gateway, RDS, ECS, Kubernetes, observabilidade além de logs básicos. Também fora: deploy automático, migrations em produção e conferência do header na aplicação (024).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -32,7 +32,7 @@ Como Rafael, quero criar e recriar a infraestrutura de produção com Terraform,
 
 **Acceptance Scenarios**:
 
-1. **Given** o bucket de estado e as variáveis, **When** `terraform apply` roda, **Then** são criados S3 do frontend, CloudFront, Lambda (versão publicada, alias e Function URL), SSM, Budgets, bucket e role de backup.
+1. **Given** o bucket de estado e as variáveis, **When** `terraform apply` roda, **Then** são criados S3 do frontend, CloudFront, Lambda (versão publicada, alias e Function URL), SSM, bucket e role de backup, e o budget existente não é tocado.
 2. **Given** a infraestrutura criada, **When** `terraform plan` roda de novo, **Then** não há mudanças.
 3. **Given** qualquer arquivo versionado, **Then** nenhum segredo aparece neles.
 
@@ -65,7 +65,7 @@ Como Rafael, quero ser avisado se o custo passar de US$ 1 e ter cópia do banco 
 
 **Acceptance Scenarios**:
 
-1. **Given** o Budgets, **Then** há alerta por e-mail em 80% (real) e 100% (previsto) de US$ 1 por mês.
+1. **Given** o budget `oraculum-mensal` criado à mão, **Then** o Terraform não o cria nem o altera, e o `plan` não o mostra.
 2. **Given** o workflow de backup, **When** roda (agendado ou manual), **Then** um dump do endpoint direto aparece no bucket com data no nome, e dumps com mais de 30 dias expiram.
 3. **Given** o bucket de backup, **Then** é privado e a role do GitHub só grava no prefixo `backups/`.
 
@@ -90,7 +90,7 @@ Sem tela. A interface é o Terraform, o roteiro em `docs/aws-infrastructure.md` 
 - **FR-004**: A mesma distribuição encaminha `/auth/*`, `/families/*` e `/actuator/*` à Function URL, sem cache, repassando cookies, query string e o header `Authorization` e adicionando o header secreto de origem.
 - **FR-005**: A Lambda usa Java 21, SnapStart em versões publicadas, alias, concorrência reservada baixa, fora de VPC, e recebe as variáveis da aplicação ([Solutions](solutions.md#lambda)).
 - **FR-006**: O backend tem ponto de entrada de Lambda e o profile Maven `lambda` gera o zip; o modo local e os testes não mudam.
-- **FR-007**: Budgets mensal de US$ 1 com alertas de 80% e 100%.
+- **FR-007**: O alerta de custo é o budget `oraculum-mensal` (US$ 1 por mês), existente e fora do Terraform; nenhum recurso de Budgets é declarado em `infra/`.
 - **FR-008**: Backup diário e sob demanda do banco pelo endpoint direto para S3 privado, com retenção de 30 dias e acesso por OIDC de menor privilégio.
 - **FR-009**: Logs da Lambda no CloudWatch com retenção de 14 dias; nada além de logs básicos.
 - **FR-010**: O CI valida `terraform fmt -check` e `validate` nas mudanças em `infra/`.
@@ -105,9 +105,9 @@ Nenhuma entidade de negócio. Recursos de infraestrutura conforme o Solutions.
 - **SC-001**: `terraform validate` e `fmt -check` verdes no CI; `./mvnw -Plambda package` gera o zip e as suítes existentes continuam verdes.
 - **SC-002**: Após o apply feito pelo Rafael, a URL do CloudFront serve a SPA e a API na mesma origem, e o segundo `plan` não tem diferenças e uma rota inexistente da API retorna 404 com corpo JSON (aceite manual pós-merge, fora do PR).
 - **SC-003**: Um backup roda e o dump aparece no S3.
-- **SC-004**: Custo previsto em torno de US$ 0, abaixo do teto de R$ 5.
+- **SC-004**: Custo previsto abaixo de US$ 0,10 por mês só com cotas grátis sem prazo (ADR-002), abaixo do teto de R$ 5.
 
 ## Assumptions
 
-- A conta AWS, o projeto Neon, as credenciais do Google e o e-mail do orçamento são fornecidos pelo Rafael.
+- A conta AWS (perfil `oraculum`), o projeto Neon e as credenciais do Google são fornecidos pelo Rafael; o budget já existe. Nenhum recurso AWS é criado sem aprovação do Rafael, com o custo estimado.
 - A SPA e o backend chegam à produção pelo roteiro manual desta feature até a 024 automatizar.

@@ -19,12 +19,11 @@ infra/
   cdn.tf        # CloudFront
   lambda.tf     # IAM, função, alias, URL, logs
   ssm.tf        # parâmetros
-  budget.tf
   backup.tf     # bucket, lifecycle, OIDC, role
 .github/workflows/db-backup.yml
 ```
 
-`backend.tf`: bucket de estado informado por `-backend-config` (nome não versionado), `use_lockfile=true`, `encrypt=true`. Bootstrap (uma vez, documentado): `aws s3api create-bucket` em `sa-east-1`, versionamento, criptografia padrão e bloqueio de acesso público. Provider com `default_tags` (`project=oraculum`).
+`backend.tf`: bucket de estado informado por `-backend-config` (nome não versionado), `use_lockfile=true`, `encrypt=true`. Bootstrap (uma vez, documentado, feito pelo Rafael depois de aprovar o custo): `aws s3api create-bucket --profile oraculum` em `us-east-1`, versionamento, criptografia padrão e bloqueio de acesso público. Provider com `region = "us-east-1"` fixo (o perfil padrão do Rafael é outra região) e `default_tags` (`project=oraculum`); o roteiro usa `AWS_PROFILE=oraculum`.
 
 ### Variáveis e saídas
 
@@ -33,7 +32,6 @@ infra/
 | `public_base_url` | não | padrão `""`; URL pública (`https://<id>.cloudfront.net`); alimenta `FRONTEND_URL` e o redirect do Google |
 | `neon_pooler_url`, `neon_user`, `neon_password` | sim (url não) | `DB_URL` (endpoint `-pooler`), `DB_USERNAME`, `DB_PASSWORD` |
 | `google_client_id`, `google_client_secret` | secret sim | `GOOGLE_OIDC_*` |
-| `budget_email` | não | destino do Budgets |
 | `github_repository` | não | `owner/repo` na confiança OIDC |
 | `lambda_zip_path` | não | zip do backend para a criação |
 | `github_oidc_provider_arn` | não | padrão `""`; ARN de um provider OIDC do GitHub já existente na conta |
@@ -46,7 +44,7 @@ Gerados pelo Terraform (`random_password`): `JWT_SECRET` (64 caracteres) e o seg
 - **CloudFront** (`cdn.tf`): `aws_cloudfront_origin_access_control` para S3; origem S3 como padrão (`redirect-to-https`, política gerenciada `CachingOptimized`, `default_root_object=index.html`); fallback de SPA só no behavior S3, por uma CloudFront Function de `viewer-request` que reescreve para `/index.html` as URIs sem extensão de arquivo; **sem `custom_error_response`**, que valeria para a distribuição inteira e transformaria o 404 da API em 200 com HTML (FR-003); origem `lambda` com o domínio da Function URL (`https_only`) e `custom_header X-Origin-Secret`. Três `ordered_cache_behavior` (`/auth/*`, `/families/*`, `/actuator/*`): métodos todos, `CachingDisabled` e origin request policy `AllViewerExceptHostHeader` (cookies, query, `Authorization`; o Host da Function URL fica o da origem). `PriceClass_100`, certificado padrão do CloudFront, HTTP/2 e 3. Limite de 5 behaviors do ADR-002 respeitado (3 usados).
 - **Lambda** (`lambda.tf`): ver abaixo.
 - **SSM** (`ssm.tf`): `aws_ssm_parameter` `SecureString` (chave padrão da conta) em `/oraculum/prod/<nome>` para `db-url`, `db-username`, `db-password`, `jwt-secret`, `google-client-id`, `google-client-secret`, `origin-secret`. A Lambda lê os valores dos recursos (variáveis de ambiente, ADR-002); o SSM é a cópia canônica e o que a 024 consulta.
-- **Budgets** (`budget.tf`): `aws_budgets_budget` `COST`, mensal, US$ 1, notificações em 80% `ACTUAL` e 100% `FORECASTED` para `budget_email`.
+- **Budgets**: nenhum recurso. O budget `oraculum-mensal` (US$ 1, alertas por e-mail) já existe, criado à mão, e fica fora do Terraform (Grill Q8).
 - **Backup** (`backup.tf`): bucket privado e criptografado, versionamento desligado, lifecycle de expiração em 30 dias no prefixo `backups/`; `aws_iam_openid_connect_provider` do GitHub (`token.actions.githubusercontent.com`), criado só quando a variável `github_oidc_provider_arn` está vazia (o provider é único por conta; com `EntityAlreadyExists`, informar o ARN existente), e a 024 reutiliza o mesmo provider; role assumível só por `repo:<github_repository>:ref:refs/heads/main` e `workflow_dispatch` da `main`, com `s3:PutObject` em `backups/*`. A 024 adiciona a role de deploy.
 
 ### Lambda
@@ -71,4 +69,4 @@ Job `terraform_validate` no `.github/workflows/ci.yml` (`hashicorp/setup-terrafo
 ## Testes e Validação
 
 - Automático: `terraform fmt -check`, `validate` e `./mvnw -Plambda package` (zip contém handler e `lib/`); suítes de backend e Playwright inalteradas; um teste unitário do handler com uma requisição HTTP v2 de `/actuator/health`.
-- Aceite pós-merge (Rafael, SC-002/SC-003; não bloqueia o merge, registrado em PR ou issue): `plan`/`apply` nos dois passos; `GET` de rota inexistente da API (ex.: `/families/inexistente`) retorna 404 com corpo JSON e a rota SPA retorna 200 com HTML; SPA no S3; migrations; checar SPA, rota SPA, `/actuator/health`, login e cookies pela URL do CloudFront, acesso direto negado ao bucket, backup manual e dump no S3, Budgets criado, segundo `plan` sem diferenças.
+- Aceite pós-merge (Rafael, SC-002/SC-003; não bloqueia o merge, registrado em PR ou issue; antes do primeiro `apply`, o roteiro mostra os recursos e o custo estimado da ADR-002 para aprovação): `plan`/`apply` nos dois passos; `GET` de rota inexistente da API (ex.: `/families/inexistente`) retorna 404 com corpo JSON e a rota SPA retorna 200 com HTML; SPA no S3; migrations; checar SPA, rota SPA, `/actuator/health`, login e cookies pela URL do CloudFront, acesso direto negado ao bucket, backup manual e dump no S3, budget `oraculum-mensal` intacto, segundo `plan` sem diferenças.

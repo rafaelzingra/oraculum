@@ -41,3 +41,7 @@ Resposta à rodada 2 (PM): os 2 achados aceitos e aplicados.
 2. Alias `live` com `ignore_changes = [function_version]`: nasce na versão publicada pelo Terraform e depois só é movido pelo deploy fora dele (CLI no passo 2; a 024 automatiza). Roteiro e T007 ajustados.
 
 Status final da revisão de docs: sem PASS confirmado após a 2ª rodada (as correções da rodada 2 não foram re-revisadas). Feature vai como draft, só docs.
+
+## 2026-12-15 · PM (Claude, sessão do Rafael)
+
+Retomada com contexto novo do Rafael. A conta AWS é nova (dezembro de 2026); a leitura de `aws freetier get-account-plan-state --profile oraculum` em 2026-12-15 mostrou plano Paid, sem créditos. A ADR-002 foi revista nesta branch: região `us-east-1` (decisão do Rafael), Neon em `aws-us-east-1`, conta de custo só com cotas grátis sem prazo (S3 sem cota sem prazo: centavos; total abaixo de US$ 0,10 por mês), budget `oraculum-mensal` criado à mão e fora do Terraform, e nenhum recurso AWS nem troca de plano sem aprovação do Rafael, com o custo estimado. Product Vision (023 e 024) e `architecture-vision.md` acompanham. Docs da 023 ajustados: Grill (D1, D2, Q3, Q8, K5), Spec (escopo, US1.1, US4.1, FR-007, SC-004, premissas), Solutions (bootstrap em `us-east-1` com o perfil `oraculum`, sem `budget.tf` nem `budget_email`), Plan e Tasks (T005). As correções da rodada 2 do Arquiteto nunca foram revistas: pedir nova rodada sobre o pacote inteiro antes da implementação.
