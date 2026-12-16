@@ -121,21 +121,21 @@ class ProductPhotoSyncIntegrationTest extends ProductPhotoIntegrationSupport {
     }
 
     @Test
-    void nonFoodCategoriesBecomeIconWithoutSearchingOrSpendingQuota() throws Exception {
+    void eachCategorySearchesItsOpenFactsProjectWithASeparateCache() throws Exception {
         UUID apple = product(user, "Apple", "produce");
         UUID soap = product(user, "Soap", "personal_care");
+        UUID food = product(user, "Ração", "pet");
         UUID detergent = product(user, "Detergent", "cleaning");
+        UUID theirs = product(otherUser, "Soap", "other");
         ProductPhotoService service = service(150);
 
-        assertEquals(3, service.sync(user).processed());
+        assertEquals(4, service.sync(user).processed());
+        assertEquals(1, service.sync(otherUser).processed());
 
-        assertEquals(List.of("Apple"), fake.queries);
-        assertEquals(1, attempts());
-        assertEquals("FOUND", photoStatus(apple));
-        assertEquals("NOT_FOUND", photoStatus(soap));
-        assertEquals("NOT_FOUND", photoStatus(detergent));
-        assertEquals(List.of(), service.options(user, soap));
-        assertEquals(1, fake.queries.size());
+        assertEquals(java.util.Set.of(PhotoSearchClient.Source.values()), java.util.Set.copyOf(fake.sources.subList(0, 4)));
+        assertEquals(PhotoSearchClient.Source.FOOD, fake.sources.get(4));
+        assertEquals(5, fake.queries.size());
+        for (UUID product : List.of(apple, soap, food, detergent, theirs)) assertEquals("FOUND", photoStatus(product));
     }
 
     @Test

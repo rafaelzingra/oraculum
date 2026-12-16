@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Primary;
 /** Open Food Facts simulado dos testes da Feature 041: registra as buscas e responde como o teste mandar. */
 public class FakePhotoSearchClient implements PhotoSearchClient {
     final List<String> queries = new CopyOnWriteArrayList<>();
+    final List<Source> sources = new CopyOnWriteArrayList<>();
     static final byte[] IMAGE_BYTES = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
     final List<String> downloads = new CopyOnWriteArrayList<>();
     volatile Function<String, List<Photo>> handler = FakePhotoSearchClient::defaultPhotos;
@@ -33,14 +34,16 @@ public class FakePhotoSearchClient implements PhotoSearchClient {
 
     void reset() {
         queries.clear();
+        sources.clear();
         downloads.clear();
         handler = FakePhotoSearchClient::defaultPhotos;
         downloader = url -> new Image(IMAGE_BYTES, "image/jpeg");
     }
 
     @Override
-    public List<Photo> search(String query) {
+    public List<Photo> search(String query, Source source) {
         queries.add(query);
+        sources.add(source);
         return handler.apply(query);
     }
 
