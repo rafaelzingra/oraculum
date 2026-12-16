@@ -77,7 +77,7 @@ test('presents the reference shell while keeping future destinations unavailable
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const controls = page.locator('.application-layout button, .application-layout input')
   const covered = await controls.evaluateAll((elements) => elements.filter((element) =>
-    element.matches('button.button') || Boolean(element.closest('.field, .binary-control, .language-switch'))).length)
+    element.matches('button.button') || Boolean(element.closest('.field, .binary-control, .language-switch, .theme-toggle'))).length)
   expect(covered / await controls.count()).toBeGreaterThanOrEqual(0.9)
   await familyLink.click()
   await expect(page.locator('#family')).toBeVisible()

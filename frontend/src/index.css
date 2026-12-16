@@ -13,4 +13,4 @@
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, input { font: inherit; }
 button, a, input { outline-offset: 3px; }
-:focus-visible { outline: 3px solid #8e61eb; }
+:focus-visible { outline: 3px solid var(--color-focus); }
