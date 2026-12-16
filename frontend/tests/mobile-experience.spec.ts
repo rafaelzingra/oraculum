@@ -100,7 +100,7 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Notifications, / })).toBeVisible()
     await expectTouchTarget(page.getByRole('button', { name: /^Notifications, / }))
-    await expect(page.locator('.topbar').getByText('Oraculum')).toBeVisible()
+    await expect(page.locator('.topbar').getByRole('img', { name: 'Oraculum' })).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
 
     for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {

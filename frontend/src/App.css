@@ -38,7 +38,8 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .profile-avatar svg { width: 1.2rem; height: 1.2rem; }
 .profile-email { margin: 0 0 .45rem; padding: .25rem .4rem; color: var(--color-text); font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
 a.brand { text-decoration: none; border-radius: 9px; }
-.sidebar a.brand { padding: 0; }
+.sidebar a.brand { padding: 0; color: var(--color-primary-ink); }
+.sidebar a.brand:hover { background: transparent; color: var(--color-primary-ink); }
 a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .profile-actions { position: absolute; z-index: 6; top: calc(100% + .4rem); right: 0; min-width: 10rem; padding: .45rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); box-shadow: var(--shadow); }
 .profile-actions .button { width: 100%; justify-content: flex-start; }
@@ -435,3 +436,4 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .calendar-bill .bill-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; margin: 0; }
 .calendar-bill > .calendar-form-actions, .calendar-bill > .message { grid-column: 1 / -1; }
 .calendar-bill .calendar-form-actions { margin-top: .2rem; }
+@media (max-width: 720px) { .language-switch { position: static; } }
