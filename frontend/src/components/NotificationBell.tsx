@@ -19,7 +19,8 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
   const { status, items, unread, markFailed, refresh, retry, markRead } = useNotifications(hasFamily)
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
-  const count = unread.length
+  // Depois de uma falha de atualização o número antigo não vale: o selo some (Spec).
+  const count = status === 'ready' ? unread.length : 0
 
   useEffect(() => {
     if (!open) return undefined
@@ -90,6 +91,7 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
                     data-read={notice.read} onClick={(event) => openNotice(event, notice)}>
                     {!notice.read && <span className="visually-hidden">{t('notifications.unread_marker')}: </span>}
                     {notice.title}
+                    <span className="notification-item__ago"> · {notice.ago}</span>
                   </a>
                 </li>
               ))}

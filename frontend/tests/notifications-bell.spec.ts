@@ -167,3 +167,26 @@ test('the panel is at most 360px wide on desktop', async ({ page }) => {
   const box = await panel(page).boundingBox()
   expect(box!.width).toBeLessThanOrEqual(360)
 })
+
+test('hides the count after a successful load followed by a failed refresh', async ({ page }) => {
+  const state = await setup(page, { pantry: [pantryItem(1, 'out_of_stock')] })
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+  state.readsStatus = 500
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByTestId('notification-badge')).toHaveCount(0)
+  await expect(bell(page)).toHaveAccessibleName('Notifications, none unread')
+})
+
+test('shows the relative date on every notice, in both languages', async ({ page }) => {
+  await setup(page, {
+    pantry: [pantryItem(1, 'out_of_stock')],
+    list: [{ id: id(9), productId: id(8), name: 'Milk', category: 'pantry_staples', unit: 'unidade', status: 'necessary', fixed: false, addedByMe: false, addedByEmail: 'a@b.c', addedAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString() }],
+  })
+  await bell(page).click()
+  await expect(page.getByRole('link', { name: /Item 1 ran out · today/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /a@b.c added Milk to the shopping list · [23] days ago/ })).toBeVisible()
+  const pt = await page.context().newPage()
+  await setup(pt, { language: 'pt', pantry: [pantryItem(1, 'out_of_stock')] })
+  await bell(pt).click()
+  await expect(pt.getByRole('link', { name: /Item 1 acabou · hoje/ })).toBeVisible()
+})

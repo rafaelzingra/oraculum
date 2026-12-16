@@ -118,3 +118,13 @@ test('a failing source contributes zero notices and only all failing is an error
     globalThis.fetch = original
   }
 })
+
+test('each notice carries the relative date of at: today, yesterday, N days ago', () => {
+  const list = [
+    listItem('a', { addedAt: '2026-12-13T09:00:00-03:00' }),
+    listItem('b', { addedAt: '2026-12-12T20:00:00-03:00' }),
+    listItem('c', { addedAt: '2026-12-10T10:00:00-03:00' }),
+  ]
+  const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.ago]))
+  expect(ago).toEqual({ a: 'today', b: 'yesterday', c: '3 days ago' })
+})

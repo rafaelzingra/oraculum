@@ -25,6 +25,8 @@ export type AppNotification = {
   title: string
   /** Epoch em ms que ordena a lista (mais recente primeiro). */
   at: number
+  /** Data relativa de `at`: hoje, ontem ou há N dias. */
+  ago: string
   target: NotificationTarget
   read: boolean
 }
@@ -59,6 +61,14 @@ function windowStart(day: string, today: string): number {
   return startOfDay(start < today ? start : today)
 }
 
+/** Data relativa de `at` em relação a hoje (America/Sao_Paulo): hoje, ontem ou há N dias. */
+function agoLabel(at: number, today: string): string {
+  const days = Math.max(0, Math.round((startOfDay(today) - startOfDay(todayKey(new Date(at)))) / (24 * 60 * 60 * 1000)))
+  if (days === 0) return translate('notifications.ago_today')
+  if (days === 1) return translate('notifications.ago_yesterday')
+  return translate('notifications.ago_days', { count: days })
+}
+
 export function buildNotifications(
   sources: NotificationSources,
   readKeys: ReadonlySet<string>,
@@ -70,7 +80,7 @@ export function buildNotifications(
   const result: AppNotification[] = []
   const add = (type: NotificationType, key: string, title: string, at: number) => {
     const bounded = key.slice(0, MAX_KEY_LENGTH)
-    result.push({ key: bounded, type, title, at, target: targets[type], read: readKeys.has(bounded) })
+    result.push({ key: bounded, type, title, at, ago: agoLabel(at, today), target: targets[type], read: readKeys.has(bounded) })
   }
 
   for (const event of sources.events ?? []) {

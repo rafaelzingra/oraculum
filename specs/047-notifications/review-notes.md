@@ -28,3 +28,8 @@ Status: CONCERNS · etapa: implementacao · commit: 9788527
 
 1. `useNotifications.ts:55` e `NotificationBell.tsx:20`: depois de um sucesso, um refresh que falha deixa o estado em 'error', mas o selo e o `aria-label` seguem com o número antigo. A Spec exige o selo oculto. Ocultar a contagem quando `status !== 'ready'` e testar (sucesso seguido de falha ao voltar à aba ou abrir o painel).
 2. `services/notifications.ts:100-125`: os avisos de lista, estoque baixo e sugestão não mostram data (US1.2 pede tipo, texto e data). Mostrar a data relativa de `at` em cada item, ou ajustar Spec e Solutions.
+
+## 2026-12-16 · Dev (agente, modo autônomo)
+
+1. Aceito. O selo e o `aria-label` só usam a contagem quando `status === 'ready'`; fora disso o selo some e o rótulo diz "nenhuma não lida". Teste Playwright: sucesso seguido de falha ao voltar à aba. Solutions (Sino e painel e Validação) atualizado.
+2. Aceito, pela opção de menor custo. O montador calcula `ago` (hoje, ontem, há N dias, e em inglês) a partir de `at` em America/Sao_Paulo e o painel mostra em cada item. Testes: unidade do `ago` e Playwright nos dois idiomas. Solutions atualizado; Spec intacta.
