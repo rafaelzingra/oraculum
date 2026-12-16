@@ -113,3 +113,9 @@ Resposta à rodada 1: os 2 achados aceitos e corrigidos.
 
 1. Aceito (af8cc33). Passo "Lambda handler test" no job `unit_tests`: `./mvnw -B -Plambda -Punit-tests test-compile surefire:test@default-test -Dtest=StreamLambdaHandlerTest`. O comando sugerido falhava na execução `test-classification` ("No tests were executed"); rodado localmente, 1 teste, BUILD SUCCESS.
 2. Aceito (bfc01a6). Novo `aws_lambda_permission.function_url_invoke` (`lambda:InvokeFunction`, `invoked_via_function_url=true`) em `infra/lambda.tf`; `solutions.md` corrigido. Não foi possível consultar a documentação da AWS na sessão: a regra veio do conhecimento do agente, vale o Rafael conferir em "Control access to Lambda function URLs". `fmt` e `validate` passam (provider aws 6.75.0 tem o argumento).
+
+## 2026-12-16 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 5cfc7ae
+
+Rodada 2. Os 2 achados da rodada 1 resolvidos; nada novo. Pendência do Rafael: conferir a permissão `lambda:InvokeFunction` com `invoked_via_function_url` na documentação da AWS (não consultada na sessão).
