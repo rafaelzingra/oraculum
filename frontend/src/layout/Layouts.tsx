@@ -3,6 +3,7 @@ import { Button } from '../components/Visual'
 import { navigateHash, shoppingRoute } from '../shoppingRoute'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { OraculumLogo } from '../components/OraculumLogo'
 import { NotificationBell } from '../components/NotificationBell'
 import { useI18n } from '../i18n/I18nContext'
 
@@ -34,7 +35,7 @@ function Icon({ name }: { name: IconName }) {
 
 function Brand({ href, onNavigate }: { href?: string; onNavigate?: () => void }) {
   const { t } = useI18n()
-  const content = <><span className="brand-mark"><Icon name="home" /></span> Oraculum</>
+  const content = <OraculumLogo />
   if (!href) return <div className="brand">{content}</div>
   return (
     <a className="brand" href={href} aria-label={t('nav.home_link')} onClick={(event) => {
