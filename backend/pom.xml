@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- O ponto de entrada da Lambda so compila no profile lambda (dependencias do adaptador). -->
+		<lambda.compile.exclude>**/lambda/**</lambda.compile.exclude>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -115,6 +117,18 @@
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<excludes>
+						<exclude>${lambda.compile.exclude}</exclude>
+					</excludes>
+					<testExcludes>
+						<testExclude>${lambda.compile.exclude}</testExclude>
+					</testExcludes>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-dependency-plugin</artifactId>
 				<executions>
 					<execution>
@@ -183,6 +197,41 @@
 	</build>
 
 	<profiles>
+		<profile>
+			<id>lambda</id>
+			<properties>
+				<lambda.compile.exclude>**/none/**</lambda.compile.exclude>
+			</properties>
+			<dependencies>
+				<dependency>
+					<groupId>com.amazonaws.serverless</groupId>
+					<artifactId>aws-serverless-java-container-springboot3</artifactId>
+					<version>2.1.8</version>
+				</dependency>
+			</dependencies>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-assembly-plugin</artifactId>
+						<configuration>
+							<finalName>oraculum-lambda</finalName>
+							<appendAssemblyId>false</appendAssemblyId>
+							<descriptors>
+								<descriptor>src/assembly/lambda.xml</descriptor>
+							</descriptors>
+						</configuration>
+						<executions>
+							<execution>
+								<id>lambda-zip</id>
+								<phase>package</phase>
+								<goals><goal>single</goal></goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 		<profile>
 			<id>unit-tests</id>
 			<build>

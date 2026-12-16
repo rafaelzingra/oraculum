@@ -12,7 +12,7 @@
 
 **Independent Test**: conforme a US3 da [Spec](spec.md).
 
-- [ ] T001 [US3] **Handler e pacote** (Plan, etapa 1): `StreamLambdaHandler`, profile Maven `lambda` com o zip, `management.health.db.enabled` por variável ([Solutions](solutions.md#lambda)). Teste unitário do handler; `./mvnw -Plambda package` gera o zip; suítes e Playwright seguem verdes e o modo local não muda.
+- [x] T001 [US3] **Handler e pacote** (Plan, etapa 1): `StreamLambdaHandler`, profile Maven `lambda` com o zip, `management.health.db.enabled` por variável ([Solutions](solutions.md#lambda)). Teste unitário do handler; `./mvnw -Plambda package` gera o zip; suítes e Playwright seguem verdes e o modo local não muda.
 
 ## Phase 2: User Stories 1, 2 e 4 - Terraform (Priority: P1/P2)
 
