@@ -24,7 +24,7 @@
 ## Phase 3: Fechamento
 
 - [x] T006 **CI**: job `terraform_validate` (FR-010) no gate (`needs` do `results`, `fullJobs` e relatório em `scripts/ci/check-results.mjs`, testes em `scripts/ci/tests`) e `terraform fmt`/`validate` locais verdes ([Solutions](solutions.md#ci)).
-- [ ] T007 **Documentação**: `docs/aws-infrastructure.md` (FR-011, incluindo OIDC existente e publicação e troca do alias pela CLI no passo 2) e link em `docs/local-development.md`.
+- [x] T007 **Documentação**: `docs/aws-infrastructure.md` (FR-011, incluindo OIDC existente e publicação e troca do alias pela CLI no passo 2) e link em `docs/local-development.md`.
 
 ## Aceite pós-merge (fora do PR)
 
