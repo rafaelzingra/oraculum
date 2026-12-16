@@ -34,7 +34,6 @@ export const shellPt = {
   'nav.recipes': 'Receitas',
   'nav.menu_label': 'Menu de navegação',
   'nav.menu': 'Menu',
-  'nav.notifications_unavailable': 'Notificações indisponíveis',
   'notifications.title': 'Notificações',
   'notifications.bell_label': 'Notificações, {count} não lidas',
   'notifications.bell_none': 'Notificações, nenhuma não lida',

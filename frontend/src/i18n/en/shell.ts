@@ -36,7 +36,6 @@ export const shellEn: Record<keyof typeof shellPt, string> = {
   'nav.recipes': 'Recipes',
   'nav.menu_label': 'Navigation menu',
   'nav.menu': 'Menu',
-  'nav.notifications_unavailable': 'Notifications unavailable',
   'notifications.title': 'Notifications',
   'notifications.bell_label': 'Notifications, {count} unread',
   'notifications.bell_none': 'Notifications, none unread',

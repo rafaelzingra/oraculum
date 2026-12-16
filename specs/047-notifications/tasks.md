@@ -20,7 +20,7 @@
 
 ## Phase 3: Sino (US1)
 
-- [ ] T005 [US1] **Sino e painel**: `NotificationBell` no lugar do botão desativado, selo (9+), painel com fechamento por fora e Esc, avisos como links, "Marcar todos", estados vazio, carregando e erro, textos nos dois idiomas, remover `nav.notifications_unavailable` ([Solutions, Sino e painel](solutions.md#sino-e-painel-layoutlayoutstsx-componentsnotificationbelltsx-appcss)).
+- [x] T005 [US1] **Sino e painel**: `NotificationBell` no lugar do botão desativado, selo (9+), painel com fechamento por fora e Esc, avisos como links, "Marcar todos", estados vazio, carregando e erro, textos nos dois idiomas, remover `nav.notifications_unavailable` ([Solutions, Sino e painel](solutions.md#sino-e-painel-layoutlayoutstsx-componentsnotificationbelltsx-appcss)).
 
 ## Phase 4: Fechamento
 

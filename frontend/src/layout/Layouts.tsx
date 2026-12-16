@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
 import { navigateHash, shoppingRoute } from '../shoppingRoute'
 import { LanguageSwitch } from '../components/LanguageSwitch'
+import { NotificationBell } from '../components/NotificationBell'
 import { useI18n } from '../i18n/I18nContext'
 
 type IconName = 'home' | 'dashboard' | 'family' | 'shopping' | 'pantry' | 'market' | 'insights' | 'calendar' | 'recipes' | 'notifications' | 'user' | 'menu' | 'chevron'
@@ -213,9 +214,8 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
           <div className="topbar-brand"><Brand href={homeHash} onNavigate={goHome} /></div>
           <div className="topbar-actions">
             <LanguageSwitch />
-            <Button type="button" variant="secondary" className="topbar-icon" aria-label={t('nav.notifications_unavailable')} disabled>
-              <Icon name="notifications" />
-            </Button>
+            <NotificationBell icon={<Icon name="notifications" />} hasFamily={hasFamily}
+              onOpenTarget={(hash) => navigateToView(viewFromHash(hash), hash)} />
             <ProfileMenu email={email} onSignOut={onExpire} />
           </div>
         </header>
