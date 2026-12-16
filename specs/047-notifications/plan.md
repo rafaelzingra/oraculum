@@ -14,7 +14,7 @@ Sino com número e lista de avisos. Frontend monta os avisos com as leituras exi
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: PostgreSQL; migration V16 (colunas em `shopping_list_item`, tabela `notification_read`).
+**Storage**: PostgreSQL; migration V17 (colunas em `shopping_list_item`, tabela `notification_read`).
 
 **Testing**: JUnit e testes de integração; testes de unidade do montador de avisos; Playwright com mocks.
 

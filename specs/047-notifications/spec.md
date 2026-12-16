@@ -103,4 +103,4 @@ Como pessoa da família, quero saber o que mudou na lista e o que está acabando
 ## Assumptions
 
 - 025 a 030, 044 e 045 estão em `develop`; o sino do cabeçalho existe, desativado.
-- O banco está na V15; a migration desta feature é a V16.
+- O banco está na V16 (a V16 é da 041, projetos irmãos do Open Food Facts); a migration desta feature é a V17.

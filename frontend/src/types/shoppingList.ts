@@ -13,7 +13,7 @@ export type ShoppingListItem = {
   fixed: boolean
   photoUrl?: string | null
   photoPending?: boolean
-  /** Feature 047: autor e data; ausentes ou nulos em itens anteriores à V16. */
+  /** Feature 047: autor e data; ausentes ou nulos em itens anteriores à V17. */
   addedAt?: string | null
   addedByMe?: boolean
   addedByEmail?: string | null

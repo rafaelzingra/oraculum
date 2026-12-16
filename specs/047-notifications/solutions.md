@@ -16,9 +16,9 @@ Todas as rotas exigem sessão (401 sem). Erros seguem `{error, code}` com texto 
 
 `GET /families/me/shopping-list` e a resposta de `POST /families/me/shopping-list/items` ganham em cada item:
 
-- `addedAt`: ISO-8601 UTC ou `null` (itens anteriores à V16).
+- `addedAt`: ISO-8601 UTC ou `null` (itens anteriores à V17).
 - `addedByMe`: boolean (o autor é quem chamou).
-- `addedByEmail`: e-mail do autor ou `null` (itens anteriores à V16 ou autor removido).
+- `addedByEmail`: e-mail do autor ou `null` (itens anteriores à V17 ou autor removido).
 
 Nada mais muda. O `POST` que encontra o item já existente não altera autor nem data.
 
@@ -29,7 +29,7 @@ Nada mais muda. O `POST` que encontra o item já existente não altera autor nem
 
 ## Decisões Técnicas
 
-### Banco (migration V16, `backend/src/main/resources/db/migration`)
+### Banco (migration V17, `backend/src/main/resources/db/migration`)
 
 - `shopping_list_item`: `added_by UUID NULL REFERENCES app_user(id) ON DELETE SET NULL` e `added_at TIMESTAMPTZ NULL`. `insertIfMissing` grava os dois com o usuário e `now()`. Sem preencher itens antigos (Q6).
 - Nova tabela `notification_read (user_id UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, key VARCHAR(200) NOT NULL, read_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, key))`. Escrita com `ON CONFLICT DO NOTHING`. Pacote novo `notification` (controller, serviço, repositório) seguindo o padrão dos demais; a rota é da pessoa, não da família, e funciona sem família.

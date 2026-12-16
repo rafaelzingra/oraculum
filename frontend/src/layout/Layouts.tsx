@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
 import { navigateHash, shoppingRoute } from '../shoppingRoute'
 import { LanguageSwitch } from '../components/LanguageSwitch'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { NotificationBell } from '../components/NotificationBell'
 import { useI18n } from '../i18n/I18nContext'
 
@@ -214,6 +215,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
           <div className="topbar-brand"><Brand href={homeHash} onNavigate={goHome} /></div>
           <div className="topbar-actions">
             <LanguageSwitch />
+            <ThemeToggle />
             <NotificationBell icon={<Icon name="notifications" />} hasFamily={hasFamily}
               onOpenTarget={(hash) => navigateToView(viewFromHash(hash), hash)} />
             <ProfileMenu email={email} onSignOut={onExpire} />

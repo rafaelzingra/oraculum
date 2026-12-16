@@ -96,6 +96,41 @@ class ProductPhotoSchemaIntegrationTest {
         }
     }
 
+    @Test
+    void v16ReturnsOnlyNoPhotoRowsOfTheSiblingCategoriesToPendingAndClearsTheCache() throws Exception {
+        UUID family = UUID.randomUUID();
+        try (Connection connection = DriverManager.getConnection(url, username, password)) {
+            Statement statement = connection.createStatement();
+            statement.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
+            String[][] rows = {
+                {"personal_care", "NOT_FOUND"}, {"pet", "NOT_FOUND"}, {"cleaning", "NOT_FOUND"}, {"other", "NOT_FOUND"},
+                {"cleaning", "FOUND"}, {"pet", "REMOVED"},
+            };
+            UUID[] products = new UUID[rows.length];
+            for (int i = 0; i < rows.length; i++) {
+                products[i] = UUID.randomUUID();
+                statement.execute("INSERT INTO product (id, family_id, name, category, unit) VALUES ('" + products[i]
+                        + "', '" + family + "', 'Item " + i + "', '" + rows[i][0] + "', 'unidade')");
+                statement.execute("INSERT INTO product_photo (product_id, family_id, status, claimed_until) VALUES ('" + products[i]
+                        + "', '" + family + "', '" + rows[i][1] + "', now())");
+            }
+            statement.execute("INSERT INTO photo_search_cache (query, photos, fetched_at) VALUES ('off:food:sabão', '[]', now())");
+
+            String script = Files.readString(Path.of(TestMigrations.class.getResource(
+                    "/db/migration/V16__product_photo_open_facts_siblings.sql").toURI()));
+            statement.execute(script);
+            statement.execute(script);
+
+            String[] expected = {"PENDING", "PENDING", "PENDING", "NOT_FOUND", "FOUND", "REMOVED"};
+            for (int i = 0; i < rows.length; i++) {
+                assertEquals(1, count(connection, "SELECT count(*) FROM product_photo WHERE product_id = '" + products[i]
+                        + "' AND status = '" + expected[i] + "'"), rows[i][0] + " " + rows[i][1]);
+            }
+            assertEquals(3, count(connection, "SELECT count(*) FROM product_photo WHERE status = 'PENDING' AND claimed_until IS NULL"));
+            assertEquals(0, count(connection, "SELECT count(*) FROM photo_search_cache"));
+        }
+    }
+
     private static int count(Connection connection, String sql) throws SQLException {
         ResultSet rows = connection.createStatement().executeQuery(sql);
         rows.next();

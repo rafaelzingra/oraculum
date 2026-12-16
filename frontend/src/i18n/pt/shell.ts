@@ -1,5 +1,7 @@
 export const shellPt = {
   'language.label': 'Idioma',
+  'theme.use_dark': 'Usar tema escuro',
+  'theme.use_light': 'Usar tema claro',
   'language.save_failed': 'O idioma não foi guardado na conta.',
   'common.api_unreachable': 'API inacessível.',
   'auth.request_failed': 'A requisição de autenticação falhou.',

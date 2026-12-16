@@ -2,6 +2,8 @@ import type { shellPt } from '../pt/shell'
 
 export const shellEn: Record<keyof typeof shellPt, string> = {
   'language.label': 'Language',
+  'theme.use_dark': 'Use dark theme',
+  'theme.use_light': 'Use light theme',
   'language.save_failed': 'Language not saved to your account.',
   'common.api_unreachable': 'API unreachable.',
   'auth.request_failed': 'The authentication request failed.',

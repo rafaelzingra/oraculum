@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
  * Fotos de produto (Feature 041). O {@code sync} reserva, busca fora de transação, baixa a miniatura e grava o
  * resultado. Fonte: Open Food Facts, que limita a busca a 10 chamadas por minuto por IP; as buscas ficam em cache por
  * 24 h (por termo, para todas as famílias), só chamadas à API contam na cota e a foto é guardada no banco.
- * Cada reserva da cota cobre uma chamada. Limpeza, higiene e pet não estão no Open Food Facts: ficam no ícone sem busca.
+ * Cada reserva da cota cobre uma chamada. Higiene, pet e limpeza buscam nos projetos irmãos ({@link PhotoSearchClient.Source}).
  */
 @Service
 public class ProductPhotoService {
@@ -32,8 +32,6 @@ public class ProductPhotoService {
     static final Duration TOTAL_BUDGET = Duration.ofSeconds(20);
     static final Duration SEARCH_CACHE = Duration.ofHours(24);
     static final Duration QUOTA_WINDOW = Duration.ofMinutes(1);
-    /** Categorias da 019 fora do Open Food Facts (só alimentos): nem chegam a ser buscadas. */
-    static final java.util.Set<String> NOT_FOOD_CATEGORIES = java.util.Set.of("cleaning", "personal_care", "pet");
     static final String NOT_FOUND = "product.not_found";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<PhotoSearchClient.Photo>> PHOTOS = new TypeReference<>() {};
@@ -87,10 +85,6 @@ public class ProductPhotoService {
         int processed = 0;
         for (int i = 0; i < claimed.size(); i++) {
             ProductPhotoRepository.Claimed item = claimed.get(i);
-            if (!searchable(item.category())) {
-                if (photos.notFound(familyId, item.productId())) processed++;
-                continue;
-            }
             List<PhotoSearchClient.Photo> found = System.nanoTime() > deadline ? null : cached(item);
             if (found == null && (System.nanoTime() > deadline || !reserve(item.productId()))) {
                 photos.release(familyId, claimed.subList(i, claimed.size()).stream()
@@ -115,7 +109,6 @@ public class ProductPhotoService {
         UUID familyId = requireFamily(userId);
         ProductPhotoRepository.Claimed product = photos.product(familyId, productId)
                 .orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
-        if (!searchable(product.category())) return List.of();
         List<PhotoSearchClient.Photo> cached = cached(product);
         if (cached != null) return cached;
         if (!reserve(productId)) throw new Unavailable();
@@ -161,21 +154,16 @@ public class ProductPhotoService {
         return photos.tryRecordAttempt(productId, now, now.minus(QUOTA_WINDOW), perMinuteLimit);
     }
 
-    /** O Open Food Facts só tem alimentos e bebidas; "other" também é buscado (costuma ser comida não reconhecida). */
-    static boolean searchable(String category) {
-        return !NOT_FOOD_CATEGORIES.contains(category);
-    }
-
-    /** Termo normalizado, até 100 caracteres; o prefixo separa do cache das fontes anteriores. */
-    static String cacheKey(String name) {
-        String key = "off:" + name.strip().toLowerCase(Locale.ROOT);
+    /** Termo normalizado e o projeto consultado, até 100 caracteres; o prefixo separa do cache das fontes anteriores. */
+    static String cacheKey(String name, PhotoSearchClient.Source source) {
+        String key = "off:" + source.name().toLowerCase(Locale.ROOT) + ":" + name.strip().toLowerCase(Locale.ROOT);
         return key.length() > OpenFoodFactsPhotoSearchClient.MAX_QUERY
                 ? key.substring(0, OpenFoodFactsPhotoSearchClient.MAX_QUERY) : key;
     }
 
     /** Busca feita nas últimas 24 h para o mesmo termo, ou nulo. */
     private List<PhotoSearchClient.Photo> cached(ProductPhotoRepository.Claimed product) {
-        return photos.cachedSearch(cacheKey(product.name()),
+        return photos.cachedSearch(cacheKey(product.name(), PhotoSearchClient.Source.of(product.category())),
                 clock.instant().minus(SEARCH_CACHE)).map(json -> {
             try {
                 return valid(JSON.readValue(json, PHOTOS));
@@ -187,9 +175,10 @@ public class ProductPhotoService {
 
     /** Chama o Open Food Facts (cota já reservada) e guarda o resultado válido, mesmo vazio, por 24 h. */
     private List<PhotoSearchClient.Photo> searchAndCache(ProductPhotoRepository.Claimed product) {
-        List<PhotoSearchClient.Photo> found = valid(client.search(product.name()));
+        PhotoSearchClient.Source source = PhotoSearchClient.Source.of(product.category());
+        List<PhotoSearchClient.Photo> found = valid(client.search(product.name(), source));
         try {
-            photos.cacheSearch(cacheKey(product.name()), JSON.writeValueAsString(found), clock.instant());
+            photos.cacheSearch(cacheKey(product.name(), source), JSON.writeValueAsString(found), clock.instant());
         } catch (java.io.IOException exception) {
             // Sem cache a busca ainda vale; a próxima tentativa chama a API de novo.
         }

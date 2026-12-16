@@ -10,7 +10,7 @@
 
 ## Phase 1: Backend (US3, US1)
 
-- [x] T001 [US3] **Migration e autor do item**: V16 com `added_by`, `added_at` e `notification_read`; `insertIfMissing` grava autor e data; item da lista devolve `addedAt`, `addedByMe`, `addedByEmail` ([Solutions, Contrato e Banco](solutions.md#contrato-de-api)).
+- [x] T001 [US3] **Migration e autor do item**: V17 com `added_by`, `added_at` e `notification_read`; `insertIfMissing` grava autor e data; item da lista devolve `addedAt`, `addedByMe`, `addedByEmail` ([Solutions, Contrato e Banco](solutions.md#contrato-de-api)).
 - [x] T002 [US1] **Leituras por pessoa**: pacote `notification` com `GET` e `PUT /users/me/notification-reads`, validações, limpeza de 30 dias só de `event:`, `special:`, `bill:` e `list:` (teste: `pantry:` lido continua lido), mensagem nos dois idiomas, testes de integração ([Solutions](solutions.md#leituras)).
 
 ## Phase 2: Avisos (US2, US3)
