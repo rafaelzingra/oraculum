@@ -89,7 +89,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      # Cache do Maven por job: o cache: maven do setup-java tem uma chave só e imutável, salva pelo
+      # primeiro job que termina, e os outros baixavam do Central a cada run (HTTP 429).
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-backend_build-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-backend_build-${{ runner.os }}-
       - run: chmod +x mvnw && ./mvnw -B spotless:check checkstyle:check -DskipTests package
         working-directory: backend
 
@@ -104,7 +113,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-unit_tests-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-unit_tests-${{ runner.os }}-
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -153,7 +169,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-integration_tests-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-integration_tests-${{ runner.os }}-
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -211,7 +234,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-playwright-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-playwright-${{ runner.os }}-
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
