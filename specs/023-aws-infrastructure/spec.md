@@ -19,7 +19,7 @@ Não há ambiente de produção. A ADR-002 define a arquitetura; esta feature a 
 - **Backend**: Lambda Java 21 com SnapStart, alias e Function URL, com header secreto de origem (Q1, Q6).
 - **Banco**: Neon Free criado à mão; o Terraform só guarda as connection strings no SSM (Q3).
 - **Segredos** no SSM Parameter Store e variáveis de ambiente da Lambda via Terraform (ADR-002).
-- **Custo e backup**: o budget `oraculum-mensal` já existe e fica fora do Terraform (Q8); `pg_dump` diário para S3 pelo GitHub Actions com OIDC (Q7).
+- **Custo e backup**: o budget `oraculum-mensal` já existe e fica fora do Terraform (Q8); `pg_dump` semanal para S3 pelo GitHub Actions com OIDC (Q7).
 - Fora de escopo, como no Product Vision: ambiente de desenvolvimento na AWS, alta disponibilidade, VPC, NAT Gateway, API Gateway, RDS, ECS, Kubernetes, observabilidade além de logs básicos. Também fora: deploy automático, migrations em produção e conferência do header na aplicação (024).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -91,7 +91,7 @@ Sem tela. A interface é o Terraform, o roteiro em `docs/aws-infrastructure.md` 
 - **FR-005**: A Lambda usa Java 21, SnapStart em versões publicadas, alias, concorrência reservada baixa, fora de VPC, e recebe as variáveis da aplicação ([Solutions](solutions.md#lambda)).
 - **FR-006**: O backend tem ponto de entrada de Lambda e o profile Maven `lambda` gera o zip; o modo local e os testes não mudam.
 - **FR-007**: O alerta de custo é o budget `oraculum-mensal` (US$ 1 por mês), existente e fora do Terraform; nenhum recurso de Budgets é declarado em `infra/`.
-- **FR-008**: Backup diário e sob demanda do banco pelo endpoint direto para S3 privado, com retenção de 30 dias e acesso por OIDC de menor privilégio.
+- **FR-008**: Backup semanal e sob demanda do banco pelo endpoint direto para S3 privado, com retenção de 30 dias e acesso por OIDC de menor privilégio.
 - **FR-009**: Logs da Lambda no CloudWatch com retenção de 14 dias; nada além de logs básicos.
 - **FR-010**: O CI valida `terraform fmt -check` e `validate` nas mudanças em `infra/`.
 - **FR-011**: `docs/aws-infrastructure.md` documenta pré-requisitos, bootstrap do estado, variáveis, os dois passos do apply, verificação e restauração do backup.

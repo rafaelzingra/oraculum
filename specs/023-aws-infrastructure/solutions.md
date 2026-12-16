@@ -56,7 +56,7 @@ Gerados pelo Terraform (`random_password`): `JWT_SECRET` (64 caracteres) e o seg
 
 ### Backup
 
-`.github/workflows/db-backup.yml`: gatilhos `schedule` (diário) e `workflow_dispatch`; `permissions: id-token: write, contents: read`. Passos: `aws-actions/configure-aws-credentials` (role `backup_role_arn` e região em variáveis do repositório, não segredos), instalar `postgresql-client-17`, `pg_dump --format=custom` com a URL direta do Neon no segredo `NEON_DIRECT_URL`, enviar a `s3://<bucket>/backups/oraculum-<UTC>.dump` e falhar se o arquivo estiver vazio. Restauração documentada com `pg_restore`.
+`.github/workflows/db-backup.yml`: gatilhos `schedule` (semanal) e `workflow_dispatch`; `permissions: id-token: write, contents: read`. Passos: `aws-actions/configure-aws-credentials` (role `backup_role_arn` e região em variáveis do repositório, não segredos), instalar `postgresql-client-17`, `pg_dump --format=custom` com a URL direta do Neon no segredo `NEON_DIRECT_URL`, enviar a `s3://<bucket>/backups/oraculum-<UTC>.dump` e falhar se o arquivo estiver vazio. Restauração documentada com `pg_restore`.
 
 ### CI
 
