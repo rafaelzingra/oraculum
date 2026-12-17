@@ -1,5 +1,8 @@
 export const insightsPt = {
   'dashboard.today': 'Hoje',
+  'dashboard.greeting_morning': 'Bom dia',
+  'dashboard.greeting_afternoon': 'Boa tarde',
+  'dashboard.greeting_evening': 'Boa noite',
   'dashboard.tomorrow': 'Amanhã',
   'dashboard.not_connected': 'Não conectado',
   'dashboard.reconnect': 'Reconectar',

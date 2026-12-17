@@ -2,6 +2,9 @@ import type { insightsPt } from '../pt/insights'
 
 export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.today': 'Today',
+  'dashboard.greeting_morning': 'Good morning',
+  'dashboard.greeting_afternoon': 'Good afternoon',
+  'dashboard.greeting_evening': 'Good evening',
   'dashboard.tomorrow': 'Tomorrow',
   'dashboard.not_connected': 'Not connected',
   'dashboard.reconnect': 'Reconnect',
