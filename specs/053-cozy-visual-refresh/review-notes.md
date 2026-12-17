@@ -39,3 +39,22 @@ Status: PASS · etapa: solutions-plan-tasks · commit: b0323f8
 Docs da 053 aprovados. O achado da rodada 2 foi corrigido: "Hoje na família" (Grill Q11, Solutions, T004) e "Vem aí" (Q12) calculam o vencimento das contas por `billDay` (`calendarDates.ts`), e a T004 testa uma conta com `dueDay` 31 em fevereiro. Implementação autorizada no modo autônomo, na `feat/053` a partir desta branch, com PR único para `develop`.
 
 Decisões do Grill: Q1 a Q13 aceitas como decididas no modo autônomo (incluindo Q5, saudação sem nome).
+
+## 2026-12-17 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 7816549
+
+Rodada 1. Achados:
+
+1. `frontend/src/services/agenda.ts`: módulo novo não citado no Solutions. Pedido: documentar em "Componentes novos".
+2. `frontend/src/main.tsx`: importava todos os subsets do Nunito; o Solutions prevê só latin e latin-ext.
+
+## 2026-12-17 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor, commit 22f776e. Os 2 achados eram triviais e foram corrigidos: Solutions cita `services/agenda.ts`; a fonte passou a usar dois `@font-face` (latin e latin-ext) em `index.css`, sem o import do pacote inteiro. Lint, build e cozy-visual verdes.
+
+## 2026-12-17 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 22f776e
+
+Rodada 2. Os 2 achados da rodada 1 estão resolvidos. Nada novo.
