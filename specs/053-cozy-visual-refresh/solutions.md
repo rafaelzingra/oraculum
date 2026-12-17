@@ -15,7 +15,7 @@ Nenhuma mudança. As telas continuam lendo os serviços atuais (`dashboard.ts`, 
 ## Tokens e fonte
 
 - `styles/tokens.css`: novos tokens nos dois temas (046): `--bg-cozy` (creme / roxo-acinzentado escuro), `--pastel-lilac|mint|peach|yellow|pink|blue` e seus `-ink` de texto, `--radius-card` (20-24 px), `--radius-pill`, `--shadow-soft`. Cartões e cor principal roxa mantêm os tokens atuais.
-- Fonte: dependência `@fontsource-variable/nunito` (subsets latin e latin-ext, `font-display: swap`) importada em `main.tsx`; `index.css` passa a `"Nunito Variable", "Segoe UI", Tahoma, sans-serif`. Sem CDN.
+- Fonte: dependência `@fontsource-variable/nunito` (subsets latin e latin-ext, `font-display: swap`) declarada em `@font-face` no `index.css` (só os arquivos latin e latin-ext do pacote); `index.css` passa a `"Nunito Variable", "Segoe UI", Tahoma, sans-serif`. Sem CDN.
 - Emojis: texto Unicode na fonte do aparelho; `aria-hidden` quando só decorativos, com o texto ao lado como nome acessível.
 
 ## Componentes novos (só apresentação)
@@ -24,6 +24,7 @@ Nenhuma mudança. As telas continuam lendo os serviços atuais (`dashboard.ts`, 
 - `greeting.ts`: função pura do horário local (`Date`) para a chave de tradução e o emoji (Q5), sem nome; testável com horário simulado.
 - `eventEmoji.ts`: `AgendaKind = 'event' | 'bill' | 'birthday' | 'holiday'` para emoji (📌, 💡, 🎂, 🎄). O tipo não existe em `CalendarEvent` nem em `NextEvent`: vem da fonte (`CalendarEvent` é `event`, `BillReminder` é `bill`, `SpecialDate.kind` `BIRTHDAY`/`HOLIDAY` é `birthday`/`holiday`).
 - `AgendaItem`: `{ kind, id, title, day (YYYY-MM-DD), timeLabel? }`, montado por funções puras em `dashboard.ts` (Hoje na família) e em `FamilyCalendar` (Vem aí).
+- `services/agenda.ts`: casa das funções puras compartilhadas `effectiveDay`, `agendaOrder`, `eventItem`, `specialItem`, `billItem`, `nextBillDay` e `buildUpcoming`; `dashboard.ts` e `FamilyCalendar` só as usam.
 - `ProgressBar`: valor e total, com texto "N de M no carrinho" e porcentagem.
 - `StatCard`: emoji, número grande, linha curta e cor pastel.
 
