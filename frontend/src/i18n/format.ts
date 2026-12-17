@@ -27,6 +27,11 @@ export function formatWeekday(value: Date | string, style: 'long' | 'short' = 'l
   return new Intl.DateTimeFormat(locale(), { weekday: style }).format(toDate(value))
 }
 
+/** Data por extenso: "domingo, 13 de dezembro" (pt) ou "Sunday, December 13" (en). */
+export function formatLongDate(value: Date | string): string {
+  return new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(toDate(value))
+}
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(locale(), options).format(value)
 }
