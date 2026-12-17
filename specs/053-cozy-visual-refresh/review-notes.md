@@ -31,3 +31,11 @@ Rodada 2. Os 4 achados da rodada 1 foram resolvidos. Achado pendente:
 1. `solutions.md` (Dashboard, "Hoje na família") e `grill.md` Q11: a conta entra quando `dueDay` é igual a hoje ou amanhã, mas `billDay(year, month, dueDay)` em `frontend/src/services/calendarDates.ts` limita o dia ao último do mês (`dueDay` 29 a 31 vence no último dia de fevereiro). A comparação direta deixaria essas contas de fora no fim de meses curtos e divergiria da agenda e de `notifications.ts`. Pedido: usar `billDay` para o mês de hoje e o de amanhã, e acrescentar a T004 um teste de `loadToday` com `dueDay` 31 em fevereiro.
 
 Não trivial (muda a regra de quais contas aparecem): a feature segue como draft só de docs com este achado pendente.
+
+## 2026-12-17 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: b0323f8
+
+Docs da 053 aprovados. O achado da rodada 2 foi corrigido: "Hoje na família" (Grill Q11, Solutions, T004) e "Vem aí" (Q12) calculam o vencimento das contas por `billDay` (`calendarDates.ts`), e a T004 testa uma conta com `dueDay` 31 em fevereiro. Implementação autorizada no modo autônomo, na `feat/053` a partir desta branch, com PR único para `develop`.
+
+Decisões do Grill: Q1 a Q13 aceitas como decididas no modo autônomo (incluindo Q5, saudação sem nome).
