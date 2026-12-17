@@ -27,7 +27,7 @@
 ## Phase 4: Fechamento
 
 - [x] T008 **Testes**: Playwright das telas novas e dos casos do Solutions (Validação, incluindo estados da fileira de bonequinhos e de "Hoje na família") e ajuste dos specs que dependiam dos textos e do menu antigos; paridade pt/en e `no-literal-text`.
-- [ ] T009 **Contraste, celular e gates**: contraste nos dois temas, 360 px sem rolagem horizontal nos dois idiomas, prints de celular dos dois temas no PR, atualizar em `docs/ui-guidelines.md` a frase "Até a 053 ser concluída, tela nova segue o padrão das telas existentes", suíte do backend, `tsc`, lint e Playwright verdes.
+- [x] T009 **Contraste, celular e gates**: contraste nos dois temas, 360 px sem rolagem horizontal nos dois idiomas, prints de celular dos dois temas no PR, atualizar em `docs/ui-guidelines.md` a frase "Até a 053 ser concluída, tela nova segue o padrão das telas existentes", suíte do backend, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 
