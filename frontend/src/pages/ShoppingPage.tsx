@@ -95,8 +95,8 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
     <>
       <div className="page-heading">
         <div>
-          <h1>{t('shopping_page.title')}</h1>
-          <p className="subtitle">{section === 'menu' ? t('shopping_page.menu_subtitle') : t('shopping_page.subtitle')}</p>
+          <h1><span className="page-emoji" aria-hidden="true">🛒</span>{t('shopping_page.title')}</h1>
+          {section === 'menu' && <p className="subtitle">{t('shopping_page.menu_subtitle')}</p>}
         </div>
       </div>
       {section === 'menu' && <ShoppingMenu />}

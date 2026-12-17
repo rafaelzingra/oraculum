@@ -26,7 +26,6 @@ export const calendarPt = {
   'calendar.disconnected': 'Google Agenda desconectado.',
   'calendar.disconnect_failed': 'Não foi possível desconectar. Tente de novo.',
   'calendar.title': 'Calendário',
-  'calendar.subtitle': 'O Google Agenda compartilhado da sua família.',
   'calendar.loading': 'Carregando o calendário...',
   'calendar.try_again': 'Tentar de novo',
   'calendar.connect_title': 'Conectar o Google Agenda',

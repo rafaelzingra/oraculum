@@ -33,7 +33,6 @@ export const insightsPt = {
   'dashboard.out_of_stock': '{count} em falta',
   'dashboard.spent': 'Gasto neste mês',
   'insights.title': 'Análises',
-  'insights.subtitle': 'Para onde vai o dinheiro da sua família, mês a mês.',
   'insights.loading': 'Carregando as análises...',
   'insights.empty': 'Nenhuma compra ainda.',
   'insights.month': 'Mês',

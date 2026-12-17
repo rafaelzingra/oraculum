@@ -21,7 +21,6 @@ export const catalogPt = {
   'product.updated': 'Produto atualizado.',
   'product.created': 'Produto criado.',
   'catalog.title': 'Produtos',
-  'catalog.subtitle': 'O catálogo de produtos da sua família.',
   'catalog.add': 'Adicionar produto',
   'catalog.name': 'Nome do produto',
   'catalog.category': 'Categoria do produto',

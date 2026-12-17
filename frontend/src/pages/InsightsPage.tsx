@@ -65,8 +65,7 @@ export function InsightsPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>{t('insights.title')}</h1>
-          <p className="subtitle">{t('insights.subtitle')}</p>
+          <h1><span className="page-emoji" aria-hidden="true">📊</span>{t('insights.title')}</h1>
         </div>
       </div>
       {loading ? <Message>{t('insights.loading')}</Message> : error ? <Message tone="error">{error}</Message> : purchases.length === 0 ? (

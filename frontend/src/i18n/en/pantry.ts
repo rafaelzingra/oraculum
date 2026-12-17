@@ -6,7 +6,6 @@ export const pantryEn: Record<keyof typeof pantryPt, string> = {
   'pantry.out_of_stock': 'Out of stock',
   'pantry.all': 'All',
   'pantry.title': 'Pantry',
-  'pantry.subtitle': 'What you probably have at home, estimated from your purchases.',
   'pantry.estimated': 'Estimated from your purchases. It can be wrong.',
   'pantry.loading': 'Loading pantry...',
   'pantry.removed': 'Removed {name}',

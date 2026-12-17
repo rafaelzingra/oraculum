@@ -28,7 +28,6 @@ export const calendarEn: Record<keyof typeof calendarPt, string> = {
   'calendar.disconnected': 'Google Calendar disconnected.',
   'calendar.disconnect_failed': 'Could not disconnect. Try again.',
   'calendar.title': 'Calendar',
-  'calendar.subtitle': 'Your family\'s shared Google Calendar.',
   'calendar.loading': 'Loading calendar...',
   'calendar.try_again': 'Try again',
   'calendar.connect_title': 'Connect Google Calendar',

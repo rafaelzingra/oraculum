@@ -82,8 +82,7 @@ export function RecipesPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1 tabIndex={-1} ref={pagination.headingRef}>{t('recipes.title')}</h1>
-          <p className="subtitle">{t('recipes.subtitle')}</p>
+          <h1 tabIndex={-1} ref={pagination.headingRef}><span className="page-emoji" aria-hidden="true">🍳</span>{t('recipes.title')}</h1>
         </div>
       </div>
       <Message>{t('recipes.estimated')}</Message>

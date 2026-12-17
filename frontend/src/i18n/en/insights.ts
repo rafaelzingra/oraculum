@@ -35,7 +35,6 @@ export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.out_of_stock': '{count} out of stock',
   'dashboard.spent': 'Spent this month',
   'insights.title': 'Insights',
-  'insights.subtitle': 'Where your family\'s money goes, month by month.',
   'insights.loading': 'Loading insights...',
   'insights.empty': 'No purchases yet.',
   'insights.month': 'Month',

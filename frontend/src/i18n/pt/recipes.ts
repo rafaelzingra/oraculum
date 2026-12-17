@@ -4,7 +4,6 @@ export const recipesPt = {
   'recipes.missing': 'Faltam ingredientes',
   'recipes.quick': 'Rápidas',
   'recipes.title': 'Receitas',
-  'recipes.subtitle': 'Ideias com base no que você provavelmente tem em casa.',
   'recipes.estimated': 'As sugestões são estimadas pela sua despensa e pelos nomes dos produtos.',
   'recipes.loading': 'Carregando as receitas...',
   'recipes.no_products': 'Registre compras para receber sugestões de receitas.',

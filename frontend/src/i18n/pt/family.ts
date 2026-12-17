@@ -1,8 +1,6 @@
 export const familyPt = {
   'family.title': 'Família',
-  'family.manage': 'Gerencie sua família e seus membros.',
   'family.session_state': 'Autenticado',
-  'family.shared_space': 'O espaço compartilhado da sua família.',
   'family.loading': 'Carregando a família...',
   'family.edit_name': 'Editar nome da família',
   'family.save_family': 'Salvar família',
@@ -13,7 +11,6 @@ export const familyPt = {
   'family.name': 'Nome da família',
   'family.create': 'Criar família',
   'family.members_title': 'Membros da família',
-  'family.members_subtitle': 'Pessoas da sua família.',
   'family.member_name': 'Nome do membro',
   'family.add_member': 'Adicionar membro',
   'family.primary_is': 'Responsável principal: {name}',

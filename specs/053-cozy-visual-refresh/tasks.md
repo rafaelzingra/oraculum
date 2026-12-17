@@ -22,7 +22,7 @@
 
 - [x] T005 [US3] **Lista de compras**: progresso, fundo pastel por categoria (`ProductThumb` em catálogo, despensa e cupom; o emoji já vem de `categoryEmoji` em `types/product.ts`), "Tudo pronto! 🎉"; teste unitário de que toda categoria de `productCategories` tem emoji e fundo pastel.
 - [x] T006 [US3] **Agenda**: emoji nos dias com item e lista "Vem aí ✨" (até 5, só dados já carregados, sem mês seguinte).
-- [ ] T007 [US1] **Demais telas**: Despensa, Compras Realizadas, Mercados, Análises, Receitas, Família, Notificações, login e convite no novo estilo; remover subtítulos redundantes e suas chaves de texto.
+- [x] T007 [US1] **Demais telas**: Despensa, Compras Realizadas, Mercados, Análises, Receitas, Família, Notificações, login e convite no novo estilo; remover subtítulos redundantes e suas chaves de texto.
 
 ## Phase 4: Fechamento
 

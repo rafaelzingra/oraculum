@@ -225,14 +225,12 @@ export function StorePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>{t('store.title')}</h1>
-          <p className="subtitle">{t('store.manage')}</p>
+          <h1><span className="page-emoji" aria-hidden="true">🏪</span>{t('store.title')}</h1>
         </div>
       </div>
       <Panel>
         <div className="panel-heading">
           <h2 tabIndex={-1} ref={pagination.headingRef}>{t('store.list_title')}</h2>
-          <p className="subtitle">{t('store.list_subtitle')}</p>
         </div>
         <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
@@ -314,7 +312,6 @@ export function StorePage() {
       <Panel>
         <div className="panel-heading">
           <h2>{t('store.history_title')}</h2>
-          <p className="subtitle">{t('store.history_subtitle')}</p>
         </div>
         {historyLoading ? <Message>{t('store.history_loading')}</Message> : (
           <>
