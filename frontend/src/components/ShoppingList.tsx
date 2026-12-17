@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ProductThumb } from './ProductThumb'
+import { ProgressBar } from './ProgressBar'
 import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
 import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
 import { categoryLabel, type Product } from '../types/product'
@@ -222,6 +223,16 @@ export function ShoppingList({ products }: ShoppingListProps) {
     )
   }
 
+  function renderProgress() {
+    const done = items.filter((item) => item.status === 'completed').length
+    return (
+      <>
+        <ProgressBar value={done} total={items.length} label={t('shopping.progress', { done, total: items.length })} />
+        {done === items.length && <p className="all-done" role="status">{t('shopping.all_ready')} <span aria-hidden="true">🎉</span></p>}
+      </>
+    )
+  }
+
   function renderItems(status: ShoppingListStatus, title: string) {
     const matchingItems = items.filter((item) => item.status === status)
     const collapsible = status === 'completed' && matchingItems.length > 0
@@ -277,7 +288,6 @@ export function ShoppingList({ products }: ShoppingListProps) {
     <Panel id="shopping-list">
       <div className="panel-heading">
         <h2>{t('shopping.title')}</h2>
-        <p className="subtitle">{t('shopping.subtitle')}</p>
       </div>
       <form className="form inline-form" onSubmit={(event) => { event.preventDefault(); void addItem() }}>
         <label className="field">
@@ -300,6 +310,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
         <>
           {renderSuggestions()}
           {loadError && <Message tone="error">{loadError}</Message>}
+          {!loadError && items.length > 0 && renderProgress()}
           {!loadError && items.length === 0 ? <EmptyState>{t('shopping.empty')}</EmptyState> : (
             !loadError && <>{renderItems('necessary', t('shopping.needed'))}{renderItems('completed', t('shopping.completed'))}</>
           )}
