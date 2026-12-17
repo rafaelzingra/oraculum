@@ -35,15 +35,15 @@ test.describe('month and day', () => {
     await setupCalendar(page, { events: { '2026-11-29': december } })
     await page.goto('/#calendar')
     await day(page, '15 December 2026').click()
-    const events = page.getByRole('listitem')
+    const events = page.locator('.calendar-day-panel').getByRole('listitem')
     await expect(events).toHaveCount(1)
     await expect(events.first()).toContainText('Dentist')
     await expect(events.first()).toContainText('10:00 - 11:00')
     await day(page, '20 December 2026').click()
-    await expect(page.getByRole('listitem')).toHaveCount(2)
-    await expect(page.getByRole('listitem').nth(0)).toContainText('Trip')
-    await expect(page.getByRole('listitem').nth(0)).toContainText('All day')
-    await expect(page.getByRole('listitem').nth(1)).toContainText('Breakfast')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toHaveCount(2)
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem').nth(0)).toContainText('Trip')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem').nth(0)).toContainText('All day')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem').nth(1)).toContainText('Breakfast')
   })
 
   test('multi-day and past-midnight events appear on every day they occupy', async ({ page }) => {
@@ -51,13 +51,13 @@ test.describe('month and day', () => {
     await page.goto('/#calendar')
     for (const label of ['20 December 2026', '21 December 2026', '22 December 2026']) {
       await day(page, label).click()
-      await expect(page.getByRole('listitem').filter({ hasText: 'Trip' })).toHaveCount(1)
+      await expect(page.locator('.calendar-day-panel').getByRole('listitem').filter({ hasText: 'Trip' })).toHaveCount(1)
     }
     await day(page, '23 December 2026').click()
     await expect(page.getByText('No events on this day.')).toBeVisible()
     for (const label of ['24 December 2026', '25 December 2026']) {
       await day(page, label).click()
-      await expect(page.getByRole('listitem').filter({ hasText: 'Party' })).toHaveCount(1)
+      await expect(page.locator('.calendar-day-panel').getByRole('listitem').filter({ hasText: 'Party' })).toHaveCount(1)
     }
   })
 
@@ -69,7 +69,7 @@ test.describe('month and day', () => {
     await page.goto('/#calendar')
     await expect(page.getByText('No events on this day.')).toBeVisible()
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-    await expect(page.getByRole('listitem')).toContainText('Moved from Google')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('Moved from Google')
     expect(mock.eventRequests).toEqual([
       { from: '2026-11-29', to: '2027-01-10' }, { from: '2026-11-29', to: '2027-01-10' },
     ])
@@ -85,7 +85,7 @@ test.describe('month and day', () => {
     await page.getByRole('button', { name: 'Next month' }).click()
     await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible()
     await day(page, '5 January 2027').click()
-    await expect(page.getByRole('listitem')).toContainText('Gym')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('Gym')
     await page.getByRole('button', { name: 'Previous month' }).click()
     await expect(page.getByRole('heading', { name: 'December 2026', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Next month' }).click()

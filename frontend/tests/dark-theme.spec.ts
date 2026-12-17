@@ -122,7 +122,7 @@ test.describe('theme choice', () => {
     await page.goto('/')
     expect(await theme(page)).toBe('dark')
     const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
-    expect(background).toBe('rgb(15, 15, 23)')
+    expect(background).toBe('rgb(23, 20, 31)')
   })
 })
 

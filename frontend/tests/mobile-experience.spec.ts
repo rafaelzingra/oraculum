@@ -69,7 +69,8 @@ const navLink = (page: Page, name: string) => navigation(page).getByRole('link',
 
 async function goTo(page: Page, name: string) {
   await navLink(page, name).click()
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeInViewport()
+  const heading = name === 'Dashboard' ? { level: 1, name: /^Good (morning|afternoon|evening)/ } : { level: 1, name }
+  await expect(page.getByRole('heading', heading)).toBeInViewport()
 }
 
 async function expectTouchTarget(locator: Locator) {
@@ -135,7 +136,7 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.locator('.topbar-brand')).toBeHidden()
     const sidebar = await bottomBar(page).boundingBox()
-    expect(sidebar!.x).toBe(0)
+    expect(sidebar!.x).toBe(16)
     expect(sidebar!.height).toBeGreaterThan(700)
     await goTo(page, 'Shopping')
     await goToShoppingTile(page, 'Shopping list')

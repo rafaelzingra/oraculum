@@ -60,7 +60,7 @@ test('persists family and primary member management through the real backend', a
   await page.getByRole('button', { name: /^Save member / }).click()
   await expect(page.getByText('Primary responsible: First renamed')).toBeVisible()
   await page.reload()
-  await expect(page.getByText('Updated family', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Updated family', level: 1 })).toBeVisible()
   await expect(page.getByText('Primary responsible: First renamed')).toBeVisible()
   await page.getByRole('button', { name: 'Make Second primary' }).click()
   await expect(page.getByText('Primary responsible: Second')).toBeVisible()

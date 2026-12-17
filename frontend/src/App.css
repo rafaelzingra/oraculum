@@ -186,7 +186,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .topbar-brand { display: block; grid-column: 1; }
   .topbar-icon, .button.menu-toggle { display: none; }
   .topbar-actions { grid-column: 2; grid-row: 1; }
-  .sidebar { position: fixed; inset: auto .6rem calc(.6rem + env(safe-area-inset-bottom)) .6rem; z-index: 10; display: block; height: auto; max-height: none; margin: 0; overflow: visible; padding: .25rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+  .sidebar { position: fixed; inset: auto .2rem calc(.6rem + env(safe-area-inset-bottom)) .2rem; z-index: 10; display: block; height: auto; max-height: none; margin: 0; overflow: visible; padding: 0; border: 0; border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-soft); }
   .sidebar > .brand, .navigation-unavailable { display: none; }
   .sidebar nav { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
   .sidebar nav a { flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .35rem .1rem; border-radius: 18px; font-size: .625rem; letter-spacing: -.01em; text-align: center; overflow: hidden; }
@@ -214,10 +214,10 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .receipt-fab { display: none; }
 
 @media (max-width: 720px) {
-  .receipt-fab { position: fixed; z-index: 9; right: 1rem; bottom: calc(72px + env(safe-area-inset-bottom) + .75rem); display: inline-flex; min-height: 48px; padding: .7rem 1.1rem; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
+  .receipt-fab { position: fixed; z-index: 9; right: 1rem; bottom: calc(80px + env(safe-area-inset-bottom) + .75rem); display: inline-flex; min-height: 48px; padding: .7rem 1.1rem; border-radius: 999px; box-shadow: var(--shadow); text-decoration: none; }
   .receipt-fab svg { width: 1.2rem; height: 1.2rem; }
   body:has(.receipt-review) .receipt-fab { display: none; }
-  .application-content:has(.receipt-fab) { padding-bottom: calc(72px + 48px + 1.5rem + env(safe-area-inset-bottom)); }
+  .application-content:has(.receipt-fab) { padding-bottom: calc(80px + 48px + 1.5rem + env(safe-area-inset-bottom)); }
 }
 
 /* Feature 038: menu em grade de Shopping e cabeçalho das seções. */
@@ -436,7 +436,9 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .pastel--blue { background: var(--pastel-blue); color: var(--pastel-blue-ink); }
 .greeting { display: grid; gap: .25rem; }
 .greeting h1 { font-size: clamp(1.8rem, 4vw, 2.3rem); }
-.greeting-date { color: var(--color-muted); font-size: .95rem; font-weight: 600; text-transform: capitalize; }
+.greeting-date { color: var(--color-muted); font-size: .95rem; font-weight: 600; }
+.greeting-date::first-letter { text-transform: uppercase; }
+.shopping-item > .product-thumb { grid-column: auto; }
 .avatar-row { display: flex; gap: .9rem; margin: 0; padding: .25rem .1rem .5rem; list-style: none; overflow-x: auto; }
 .avatar { display: grid; justify-items: center; gap: .3rem; width: 4.6rem; min-width: 0; }
 .avatar-face { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-size: 1.8rem; box-shadow: var(--shadow-soft); }

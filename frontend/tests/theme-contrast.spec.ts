@@ -54,6 +54,12 @@ const textPairs: [string, string][] = [
   ['--color-neutral', '--color-neutral-bg'],
   ['--color-success-ink', '--color-surface'],
   ['--color-error-ink', '--color-surface'],
+  // Feature 053: fundo aconchegante e pastéis com o texto de cada um.
+  ['--color-text', '--bg-cozy'],
+  ['--color-muted', '--bg-cozy'],
+  ['--color-primary-ink', '--bg-cozy'],
+  ...['lilac', 'mint', 'peach', 'yellow', 'pink', 'blue'].map((tone): [string, string] => [`--pastel-${tone}-ink`, `--pastel-${tone}`]),
+  ['--color-text', '--pastel-lilac'],
 ]
 const graphicPairs: [string, string][] = [
   ['--color-primary', '--color-surface'],

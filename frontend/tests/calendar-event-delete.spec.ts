@@ -26,7 +26,7 @@ test.describe('delete event', () => {
     await expect(page.getByRole('button', { name: 'Confirm delete Dentist' })).toBeVisible()
     await page.getByRole('button', { name: 'Keep' }).click()
     await expect(page.getByRole('button', { name: 'Confirm delete Dentist' })).toHaveCount(0)
-    await expect(page.getByText('Dentist')).toBeVisible()
+    await expect(page.locator('.calendar-day-panel').getByText('Dentist')).toBeVisible()
     expect(mock.eventDeletes).toEqual([])
   })
 
