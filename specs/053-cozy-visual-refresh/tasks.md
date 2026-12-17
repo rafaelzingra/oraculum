@@ -10,7 +10,7 @@
 
 ## Phase 1: Base (US1)
 
-- [ ] T001 [US1] **Tokens e fonte**: tokens de cor, raio e sombra nos dois temas, `@fontsource-variable/nunito` em `main.tsx` e `index.css`, fallback e `swap` ([Solutions, Tokens e fonte](solutions.md#tokens-e-fonte)).
+- [x] T001 [US1] **Tokens e fonte**: tokens de cor, raio e sombra nos dois temas, `@fontsource-variable/nunito` em `main.tsx` e `index.css`, fallback e `swap` ([Solutions, Tokens e fonte](solutions.md#tokens-e-fonte)).
 - [ ] T002 [US1] **Componentes de apresentação**: `Avatar` com `avatars.ts`, `greeting.ts` (sem nome), `eventEmoji.ts` e `AgendaItem`, `ProgressBar`, `StatCard`, com testes unitários da saudação por horário, da estabilidade do bonequinho e do emoji por tipo ([Solutions, Componentes novos](solutions.md#componentes-novos-só-apresentação)).
 
 ## Phase 2: Shell e Dashboard (US1, US2)

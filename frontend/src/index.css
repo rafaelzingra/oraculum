@@ -1,9 +1,9 @@
 @import './styles/tokens.css';
 
 :root {
-  font-family: "Segoe UI", Tahoma, sans-serif;
+  font-family: "Nunito Variable", "Segoe UI", Tahoma, sans-serif;
   color: var(--color-text);
-  background: var(--color-background);
+  background: var(--bg-cozy);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
