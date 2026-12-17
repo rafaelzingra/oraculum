@@ -72,3 +72,23 @@ test('Calendar not connected is ignored, even if the others fail', async () => {
   const empty = await withFetch({ events: { status: 409 }, special: none, bills: none }, () => loadToday(new Date('2026-12-13T15:00:00Z')))
   expect(empty).toEqual({ state: 'ok', value: [] })
 })
+
+test('"Vem aí" keeps up to 5 items from today on, with bills at their next occurrence', async () => {
+  const { buildUpcoming, nextBillDay } = await import('../src/services/agenda')
+  const events = [
+    { id: 'p', title: 'Past', allDay: false, start: '2026-12-01T10:00:00-03:00', end: '2026-12-01T11:00:00-03:00' },
+    { id: 'n', title: 'Now', allDay: false, start: '2026-12-20T10:00:00-03:00', end: '2026-12-20T11:00:00-03:00' },
+  ]
+  const dates = [
+    { date: '2026-12-05', kind: 'BIRTHDAY' as const, title: 'Old' },
+    { date: '2026-12-25', kind: 'HOLIDAY' as const, title: 'Christmas' },
+  ]
+  const bills = [{ id: 'a', name: 'Past bill', dueDay: 2 }, { id: 'b', name: 'Late bill', dueDay: 30 }]
+  const items = buildUpcoming(events, dates, bills, '2026-12-13')
+  expect(items.map((item) => `${item.day}:${item.title}`)).toEqual([
+    '2026-12-20:Now', '2026-12-25:Christmas', '2026-12-30:Late bill', '2027-01-02:Past bill',
+  ])
+  expect(buildUpcoming(events, dates, bills, '2026-12-13', 2)).toHaveLength(2)
+  expect(nextBillDay({ id: 'x', name: 'x', dueDay: 31 }, '2027-02-10')).toBe('2027-02-28')
+  expect(nextBillDay({ id: 'x', name: 'x', dueDay: 5 }, '2026-12-13')).toBe('2027-01-05')
+})

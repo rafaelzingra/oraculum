@@ -46,6 +46,8 @@ export const calendarEn: Record<keyof typeof calendarPt, string> = {
   'calendar.previous_month': 'Previous month',
   'calendar.next_month': 'Next month',
   'calendar.today': 'Today',
+  'calendar.upcoming_title': 'Coming up',
+  'calendar.upcoming_empty': 'Nothing coming up this month',
   'calendar.event_one': 'event',
   'calendar.event_other': 'events',
   'calendar.bill_one': 'bill',

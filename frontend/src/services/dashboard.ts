@@ -5,7 +5,8 @@ import type { Purchase } from '../types/purchase'
 import type { AgendaItemData } from '../components/eventEmoji'
 import type { BillReminder, SpecialDate } from '../types/calendar'
 import type { FamilyMember } from '../types/member'
-import { addDays, billDay, eventDays, monthName } from './calendarDates'
+import { agendaOrder, billItem, effectiveDay, eventItem, specialItem } from './agenda'
+import { addDays, billDay, monthName } from './calendarDates'
 import { translate } from '../i18n/translate'
 import { listBillReminders } from './billReminders'
 import { listCalendarEvents, listSpecialDates } from './calendar'
@@ -40,15 +41,6 @@ export type Dashboard = {
 /** YYYY-MM-DD de hoje em America/Sao_Paulo, como o Calendar. */
 export function todayKey(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-}
-
-/** Primeiro dia do evento a contar a partir de hoje: em curso desde antes de hoje vale "hoje". */
-function effectiveDay(event: CalendarEvent, today: string): string | null {
-  const days = eventDays(event)
-  const last = days[days.length - 1]
-  if (last < today) return null
-  const first = days[0]
-  return first < today ? today : first
 }
 
 export function dayLabelFor(day: string, today: string): string {
@@ -124,11 +116,6 @@ export async function loadMembers(): Promise<Block<FamilyMember[]>> {
   return result.ok ? { state: 'ok', value: result.members } : { state: 'error', message: result.message }
 }
 
-function agendaOrder(a: AgendaItemData, b: AgendaItemData): number {
-  return a.day.localeCompare(b.day) || Number(a.timeLabel !== undefined) - Number(b.timeLabel !== undefined)
-    || (a.timeLabel ?? '').localeCompare(b.timeLabel ?? '') || a.title.localeCompare(b.title)
-}
-
 /** Itens de hoje e amanhã das três fontes: dia inteiro antes de com horário, hoje antes de amanhã. */
 export function buildToday(events: CalendarEvent[], dates: SpecialDate[], bills: BillReminder[], today: string): AgendaItemData[] {
   const days = [today, addDays(today, 1)]
@@ -136,17 +123,16 @@ export function buildToday(events: CalendarEvent[], dates: SpecialDate[], bills:
   for (const event of events) {
     const day = effectiveDay(event, today)
     if (day === null || !days.includes(day)) continue
-    items.push({ kind: 'event', id: event.id, title: event.title, day, timeLabel: event.allDay ? undefined : event.start.slice(11, 16) })
+    items.push(eventItem(event, day))
   }
   for (const date of dates) {
     if (!days.includes(date.date)) continue
-    const kind = date.kind === 'BIRTHDAY' ? 'birthday' : 'holiday'
-    items.push({ kind, id: `${kind}-${date.date}-${date.title}`, title: date.title, day: date.date })
+    items.push(specialItem(date))
   }
   for (const day of days) {
     const [year, month, number] = day.split('-').map(Number)
     for (const bill of bills) {
-      if (billDay(year, month - 1, bill.dueDay) === number) items.push({ kind: 'bill', id: `${bill.id}-${day}`, title: bill.name, day })
+      if (billDay(year, month - 1, bill.dueDay) === number) items.push(billItem(bill, day))
     }
   }
   return items.sort(agendaOrder)

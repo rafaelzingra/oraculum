@@ -44,6 +44,8 @@ export const calendarPt = {
   'calendar.previous_month': 'Mês anterior',
   'calendar.next_month': 'Próximo mês',
   'calendar.today': 'Hoje',
+  'calendar.upcoming_title': 'Vem aí',
+  'calendar.upcoming_empty': 'Nada por vir neste mês',
   'calendar.event_one': 'evento',
   'calendar.event_other': 'eventos',
   'calendar.bill_one': 'conta',

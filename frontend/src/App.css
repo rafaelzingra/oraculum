@@ -306,11 +306,9 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .calendar-day--outside { color: var(--color-muted); opacity: .6; }
 .calendar-day--today { font-weight: 800; box-shadow: inset 0 0 0 2px var(--color-primary); }
 .calendar-day[aria-pressed="true"] { background: var(--color-primary-dark); color: var(--color-on-primary); opacity: 1; }
-.calendar-marks { display: flex; gap: .2rem; align-items: center; }
-.calendar-dot { width: .4rem; height: .4rem; border-radius: 50%; background: currentcolor; }
-.calendar-bill-mark { width: .4rem; height: .4rem; border-radius: 1px; background: currentcolor; transform: rotate(45deg); }
-.calendar-birthday-mark { width: .4rem; height: .4rem; border-radius: 50%; border: 2px solid var(--color-accent); box-sizing: border-box; }
-.calendar-holiday-mark { width: .5rem; height: 2px; background: var(--color-text); }
+.calendar-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .05rem; max-width: 100%; font-size: .62rem; line-height: 1.1; }
+.calendar-upcoming { display: grid; gap: .6rem; }
+.calendar-upcoming h3 { margin: 0; font-size: 1.05rem; }
 .calendar-event.calendar-birthday { border-left-color: var(--color-accent); }
 .calendar-event.calendar-holiday { border-left-color: var(--color-text); }
 .calendar-error { display: grid; gap: .5rem; }
