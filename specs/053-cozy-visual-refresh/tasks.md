@@ -15,7 +15,7 @@
 
 ## Phase 2: Shell e Dashboard (US1, US2)
 
-- [ ] T003 [US1] **Shell**: barra inferior flutuante, sidebar em cartão, emojis no menu, cabeçalho da 048 no novo estilo, textos pt/en ([Solutions, Por tela](solutions.md#por-tela)).
+- [x] T003 [US1] **Shell**: barra inferior flutuante, sidebar em cartão, emojis no menu, cabeçalho da 048 no novo estilo, textos pt/en ([Solutions, Por tela](solutions.md#por-tela)).
 - [ ] T004 [US2] **Dashboard**: saudação sem nome, quatro cartões, fileira de bonequinhos (`listFamilyMembers`) e "Hoje na família" (`loadToday` com as três fontes e a virada do mês), cada bloco com carregando, erro com "Tentar de novo" e vazio, erro por bloco preservado e textos pt/en ([Solutions, Por tela](solutions.md#por-tela)); teste unitário de `loadToday` (tipos, amanhã na virada do mês, conta com `dueDay` 31 em fevereiro aparecendo no dia 28, falha parcial e total).
 
 ## Phase 3: Lista, agenda e demais telas (US3, US1)
