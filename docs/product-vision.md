@@ -257,6 +257,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 021 | Mobile Experience | ✅ Concluída | PR #97. |
 | 022 | Database Migrations | ✅ Concluída | PR #106. |
 | 023 | AWS Infrastructure | ✅ Concluída | PR #162. |
+| 024 | Production Deployment | ✅ Concluída | PR #174. |
 | 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
