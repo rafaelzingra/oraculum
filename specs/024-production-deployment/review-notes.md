@@ -27,3 +27,9 @@ Rodada 2. Os três achados da rodada 1 estão resolvidos (output `function_url` 
 Status: PASS · etapa: implementacao · commit: 9808fff
 
 Rodada 1, sem achados. Aceitos pelo desenho (não são achados): checagem e incremento do limite de login não são atômicos (concorrência pode passar um pouco de 5); um 403 na Function URL pode vir da policy do Lambda e não do filtro, mitigado pelas outras checagens do smoke. Divergências do dev em relação ao Solutions (sem mudar contrato): `smoke.sh` com 3 argumentos, `publish-lambda.sh` recebe função e zip, `ensure-state-bucket.sh` grava `account=`, `actionlint` por imagem Docker no CI.
+
+## 2026-12-18 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: aceite · commit: 8d663e9
+
+T006 da 024 (T009 da 023) aceito: primeiro deploy de produção concluído e família criada em https://d2onl5w8fdpap5.cloudfront.net. Detalhes e correções no [tasks.md](tasks.md#aceite-pós-merge-fora-do-pr).
