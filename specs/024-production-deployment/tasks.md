@@ -11,7 +11,7 @@
 ## Phase 1: User Stories 2 e 3 - Proteções (Priority: P1)
 
 - [x] T001 [US2] **Login Google sem estado** (FR-007): `generateLoginState`/`parseLoginState` no `JwtService`, `start` e `callback` sem o mapa `pending`, com os testes do [Solutions, Testes](solutions.md#testes-e-validação) (incluindo duas instâncias do controller).
-- [ ] T002 [US3] **Header de origem** (FR-008): `OriginSecretFilter` e propriedade `app.origin-secret`, com testes ([Solutions](solutions.md#header-de-origem)).
+- [x] T002 [US3] **Header de origem** (FR-008): `OriginSecretFilter` e propriedade `app.origin-secret`, com testes ([Solutions](solutions.md#header-de-origem)).
 - [ ] T003 [US3] **Limite de login** (FR-009): migration V19, lógica em `AuthService`, 429 no `AuthController`, mensagem de i18n nos dois idiomas e tratamento no frontend, limpeza das linhas expiradas no mesmo upsert, com testes de backend (incluindo integração contra o Postgres: persistência das falhas com a exceção do login e 429 sem verificar a senha) e de frontend/Playwright onde o fluxo de login já é coberto ([Solutions](solutions.md#limite-de-tentativas-de-login) e [Testes](solutions.md#testes-e-validação)).
 - [ ] T004 [US3] **Headers de segurança** (FR-010): política gerenciada em `infra/cdn.tf`; `terraform fmt` e `validate` verdes ([Solutions](solutions.md#headers-de-segurança)).
 
