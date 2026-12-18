@@ -69,7 +69,11 @@ data "aws_iam_policy_document" "backup_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+      # Repositórios com "immutable subject" mandam o sub com IDs; aceita os dois formatos.
+      values = compact([
+        "repo:${var.github_repository}:ref:refs/heads/main",
+        var.github_oidc_sub_prefix == "" ? "" : "${var.github_oidc_sub_prefix}:ref:refs/heads/main",
+      ])
     }
   }
 }
