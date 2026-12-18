@@ -1,0 +1,26 @@
+import type { pt } from './pt'
+import { calendarEn } from './en/calendar'
+import { catalogEn } from './en/catalog'
+import { familyEn } from './en/family'
+import { insightsEn } from './en/insights'
+import { invitationEn } from './en/invitation'
+import { pantryEn } from './en/pantry'
+import { purchaseEn } from './en/purchase'
+import { receiptEn } from './en/receipt'
+import { recipesEn } from './en/recipes'
+import { shellEn } from './en/shell'
+import { shoppingEn } from './en/shopping'
+
+export const en: Record<keyof typeof pt, string> = {
+  ...calendarEn,
+  ...catalogEn,
+  ...familyEn,
+  ...insightsEn,
+  ...invitationEn,
+  ...pantryEn,
+  ...purchaseEn,
+  ...receiptEn,
+  ...recipesEn,
+  ...shellEn,
+  ...shoppingEn,
+}

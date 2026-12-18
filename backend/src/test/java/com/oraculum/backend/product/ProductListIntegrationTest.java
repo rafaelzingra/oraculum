@@ -52,14 +52,14 @@ class ProductListIntegrationTest {
     void returnsOnlyEveryProductOfCurrentFamilyIncludingDuplicates() throws Exception {
         for (String unit : new String[] {"unidade", "grama", "quilograma", "mililitro", "litro", "litro"}) {
             jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
-                    UUID.randomUUID(), family, "Tea", "Drinks", unit);
+                    UUID.randomUUID(), family, "Tea", "beverages", unit);
         }
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
-                UUID.randomUUID(), otherFamily, "Secret", "Other", "grama");
+                UUID.randomUUID(), otherFamily, "Secret", "other", "grama");
         mockMvc.perform(get("/families/me/products").cookie(cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(6))
-                .andExpect(jsonPath("$[?(@.name == 'Tea' && @.category == 'Drinks' && @.unit == 'litro')]",
+                .andExpect(jsonPath("$[?(@.name == 'Tea' && @.category == 'beverages' && @.unit == 'litro')]",
                         hasSize(2)))
                 .andExpect(jsonPath("$[?(@.name == 'Secret')]").isEmpty());
     }

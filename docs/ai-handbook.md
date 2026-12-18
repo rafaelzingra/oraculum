@@ -537,27 +537,38 @@ Preferir:
 
 # Playwright Requirements
 
-Toda feature que possua interação de usuário deve possuir cenários E2E em Playwright.
+Playwright é o teste mais caro do projeto: cobre só o caminho feliz de cada fluxo.
+
+Toda feature com interação de usuário entrega no máximo:
+
+- 1 ou 2 cenários de tela por fluxo principal (backend simulado com `page.route`)
+- 1 cenário `*-integration.spec.ts` contra o backend real, quando a feature grava dados
+
+Não escrever em Playwright, salvo pedido explícito na spec ou bug que já aconteceu:
+
+- resposta perdida ou resultado desconhecido (sem repetir, recarrega o estado)
+- falha de carga diferente de lista vazia, sessão expirada, 401/403
+- clique duplo ou envio sobreposto enquanto salva
+- validação de campo, normalização e limites (ficam no backend ou em função pura)
+- 44 px, rolagem horizontal e 360 px de cada tela (já cobertos por `mobile-experience.spec.ts`)
+
+Regra de negócio e cálculo ficam em teste de unidade do backend ou em teste de função pura do frontend (sem `page`, como `insights.spec.ts`), que não abre navegador.
 
 Exemplos:
 
 Feature 003:
 
 - criar família
-- consultar família
-- impedir segunda família
 
 Feature 004:
 
-- adicionar membro
-- visualizar membro
-- impedir duplicidade
+- adicionar e visualizar membro
 
 ---
 
 # Quality Gates
 
-Todo Pull Request que não seja comprovadamente exclusivo de documentação deve executar obrigatoriamente:
+Os gates oficiais são:
 
 - Frontend Build
 - Backend Build
@@ -568,9 +579,18 @@ Todo Pull Request que não seja comprovadamente exclusivo de documentação deve
 - Checkstyle
 - Spotless
 
-Pull Requests compostos exclusivamente por documentação reconhecida devem executar as validações documentais aplicáveis, sem obrigatoriedade dos gates acima.
+Cada Pull Request e cada atualização de `develop` executa somente os gates que fazem sentido para as áreas alteradas:
 
-A classificação deve considerar todas as alterações da revisão. Alterações de código, configuração, dependências ou comportamento, caminhos não reconhecidos e classificação incompleta ou incerta não podem utilizar o conjunto reduzido.
+| Alteração | Gates executados |
+|-----------|------------------|
+| Somente documentação (`*.md` fora de `frontend/src`, `backend/src` e `.github/workflows`) | Validação documental |
+| `frontend/**` (com ou sem documentação) | Frontend Build, ESLint, auditoria de dependências e Playwright |
+| `backend/**` (com ou sem documentação) | Backend Build, Checkstyle, Spotless, Unit Tests, Integration Tests e Playwright |
+| Frontend e backend juntos, CI (`.github/workflows`, `scripts/ci`), infraestrutura da raiz (`compose.yaml`) ou qualquer caminho não reconhecido | Todos os gates |
+
+Documentação nunca dispara Playwright nem testes de integração.
+
+A classificação deve considerar todas as alterações da revisão. Caminhos não reconhecidos, links simbólicos, submódulos e classificação incompleta ou incerta executam todos os gates. A regra é aplicada por `scripts/ci/classify-changes.mjs`, lido da revisão base.
 
 Dependabot deve permanecer habilitado.
 
@@ -591,6 +611,8 @@ O merge deve ser bloqueado quando uma validação obrigatória aplicável falhar
 - Vulnerabilidade crítica for encontrada
 - Vulnerabilidade alta não aprovada for encontrada
 
+Enquanto o repositório for privado no plano gratuito, sem branch protection, o bloqueio é por processo: PR com gate obrigatório falhando não é mergeado. A Feature 008 (bloqueio automático) foi cancelada por esse motivo.
+
 ---
 
 # Definition of Done
@@ -599,7 +621,7 @@ Uma feature não é considerada concluída quando:
 
 - funciona apenas manualmente
 - não possui testes automatizados correspondentes
-- não possui cenários Playwright para fluxos críticos
+- não possui cenário Playwright do caminho feliz dos fluxos principais
 
 Toda feature deve entregar:
 
@@ -626,6 +648,10 @@ não pode aprovar o próprio trabalho.
 Self-approval é proibido.
 
 A revisão deve ser realizada por um revisor independente.
+
+Os documentos da spec são entregues para revisão por commit e push na branch `spec/*`, conforme `docs/workflow.md` (Paradas para revisão).
+
+Recados e correções do revisor ficam em `specs/<feature-id>-<feature-name>/review-notes.md`; o dev lê antes de cada etapa e responde lá. O merge só acontece com a última entrada respondida pelo revisor com `Status: PASS` (`docs/workflow.md`, Paradas para revisão).
 
 ---
 
@@ -680,6 +706,10 @@ Listar:
 - Spotless
 
 Informar resultado das execuções.
+
+## Screenshots
+
+Obrigatório só em PR de feature nova ou com alteração de tela (PR de docs ou instruções não leva): prints das telas novas ou alteradas em viewport de celular (podem ser os screenshots do Playwright). Salvar em `specs/<feature-id>-<feature-name>/screenshots/` e mostrar cada print como imagem no corpo do PR, para revisão pelo GitHub no celular: `![<tela>](https://github.com/<dono>/<repo>/blob/<sha>/specs/<feature-id>-<feature-name>/screenshots/<arquivo>.png?raw=true)`, com o SHA do commit que contém o print (não o nome da branch, que some depois do merge). Caminho ou link de texto para o arquivo não conta.
 
 ## Risks
 
@@ -737,6 +767,8 @@ Evitar combinar:
 - documentação e comportamento
 
 Preferir commits pequenos e rastreáveis.
+
+Na implementação, fazer um commit ao concluir cada task, citando o ID da task (exemplo: `feat: implementar backend da US1 (T001)`). O push pode ficar para o fim.
 
 ---
 
@@ -796,6 +828,11 @@ Grill existe para:
 
 Após a resolução, o Grill deve registrar decisões de forma concisa e apontar para a fonte oficial correspondente.
 
+Perguntas obrigatórias (todo Grill responde, mesmo que a resposta seja "nenhuma"):
+
+1. **Dependências reais**: cada dependência citada no Product Vision já está entregue? Se não estiver, a feature precisa ser implementável sem ela, ou a dependência é real e a feature espera.
+2. **Insumos externos** (dados reais, credenciais, contas, fixtures): quem fornece e até quando. Insumo sem dono e sem prazo não pode virar critério de conclusão de task.
+
 ## Solutions
 
 Solutions deve focar em:
@@ -805,6 +842,8 @@ Solutions deve focar em:
 - justificativas arquiteturais
 
 Evitar copiar regras de negócio já registradas na Spec.
+
+Solutions é o único lugar do contrato de API (endpoints, payloads, códigos de resposta). A Interface da Spec descreve só o comportamento visível; Plan e Tasks citam a seção de Solutions em vez de reescrever o contrato.
 
 ## Plan
 

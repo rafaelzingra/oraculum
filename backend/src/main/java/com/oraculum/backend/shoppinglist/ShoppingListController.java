@@ -32,9 +32,9 @@ public class ShoppingListController {
     public ResponseEntity<?> list(Authentication authentication, HttpServletRequest request) {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        if (!request.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "Parâmetros inválidos.");
+        if (!request.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "request.invalid_params");
         try {
-            return ResponseEntity.ok(shoppingList.list(userId).stream().map(this::response).toList());
+            return ResponseEntity.ok(shoppingList.list(userId).stream().map(item -> response(item, userId)).toList());
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -46,11 +46,11 @@ public class ShoppingListController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         UUID productId = productId(request, body);
-        if (productId == null) return rejected(HttpStatus.BAD_REQUEST, "Dados do item inválidos.");
+        if (productId == null) return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_item");
         try {
             ShoppingListService.AddResult result = shoppingList.add(userId, productId);
             return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
-                    .body(response(result.item()));
+                    .body(response(result.item(), userId));
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -65,10 +65,46 @@ public class ShoppingListController {
         UUID parsedItemId = parseUuid(itemId);
         ShoppingListStatus parsedStatus = statusFrom(request, body);
         if (parsedItemId == null || parsedStatus == null) {
-            return rejected(HttpStatus.BAD_REQUEST, "Dados do status inválidos.");
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_status");
         }
         try {
-            return ResponseEntity.ok(response(shoppingList.updateStatus(userId, parsedItemId, parsedStatus)));
+            return ResponseEntity.ok(response(shoppingList.updateStatus(userId, parsedItemId, parsedStatus), userId));
+        } catch (FamilyOperationException exception) {
+            return rejected(status(exception), exception.getMessage());
+        }
+    }
+
+    @PatchMapping("/items/{itemId}/fixed")
+    public ResponseEntity<?> updateFixed(Authentication authentication, HttpServletRequest request,
+                                         @PathVariable String itemId,
+                                         @RequestBody(required = false) JsonNode body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        UUID parsedItemId = parseUuid(itemId);
+        boolean valid = request.getParameterMap().isEmpty() && body != null && body.isObject()
+                && body.size() == 1 && body.has("fixed") && body.get("fixed").isBoolean();
+        if (parsedItemId == null || !valid) {
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_fixed");
+        }
+        try {
+            return ResponseEntity.ok(response(
+                    shoppingList.updateFixed(userId, parsedItemId, body.get("fixed").booleanValue()), userId));
+        } catch (FamilyOperationException exception) {
+            return rejected(status(exception), exception.getMessage());
+        }
+    }
+
+    /** Finaliza a compra sem registrá-la (Grill Q1): mesmo ciclo da criação de compra; devolve a lista resultante. */
+    @PostMapping("/finish")
+    public ResponseEntity<?> finish(Authentication authentication, HttpServletRequest request,
+                                    @RequestBody(required = false) JsonNode body) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!request.getParameterMap().isEmpty() || body != null) {
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.finish_no_data");
+        }
+        try {
+            return ResponseEntity.ok(shoppingList.finish(userId).stream().map(item -> response(item, userId)).toList());
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -81,7 +117,7 @@ public class ShoppingListController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         UUID parsedItemId = parseUuid(itemId);
         if (parsedItemId == null || !request.getParameterMap().isEmpty()) {
-            return rejected(HttpStatus.BAD_REQUEST, "Identificador do item inválido.");
+            return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_item_id");
         }
         try {
             shoppingList.remove(userId, parsedItemId);
@@ -93,7 +129,7 @@ public class ShoppingListController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ShoppingListDtos.ErrorResponse> malformedRequest() {
-        return rejected(HttpStatus.BAD_REQUEST, "Dados da lista inválidos.");
+        return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_list");
     }
 
     private UUID productId(HttpServletRequest request, JsonNode body) {
@@ -133,8 +169,10 @@ public class ShoppingListController {
         return ResponseEntity.status(status).body(new ShoppingListDtos.ErrorResponse(message));
     }
 
-    private ShoppingListDtos.ItemResponse response(ShoppingListItem item) {
+    private ShoppingListDtos.ItemResponse response(ShoppingListItem item, UUID userId) {
         return new ShoppingListDtos.ItemResponse(item.id().toString(), item.productId().toString(),
-                item.name(), item.category(), item.unit(), item.status().value());
+                item.name(), item.category(), item.unit(), item.status().value(), item.fixed(),
+                item.addedAt() == null ? null : item.addedAt().toString(),
+                item.addedBy() != null && item.addedBy().equals(userId), item.addedByEmail());
     }
 }

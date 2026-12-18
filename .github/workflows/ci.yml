@@ -16,60 +16,52 @@ jobs:
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
     steps:
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Determine validation scope
         id: scope
         env:
-          CI_EVENT_NAME: ${{ github.event_name }}
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "$CI_EVENT_NAME" != "pull_request" ]; then
+          if ! [[ "$CI_BASE_SHA" =~ ^[a-fA-F0-9]{40}$ && "$CI_SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]] \
+            || [[ "$CI_BASE_SHA" =~ ^0{40}$ ]] || ! git cat-file -e "$CI_BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::warning::Base revision unavailable; running all gates."
             echo "scope=full" >> "$GITHUB_OUTPUT"
             exit 0
-          fi
-          if ! [[ "$CI_BASE_SHA" =~ ^[a-fA-F0-9]{40}$ && "$CI_SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]]; then
-            echo "::error::Missing or invalid PR revisions."
-            exit 1
-          fi
-          if ! git cat-file -e "$CI_BASE_SHA^{commit}"; then
-            echo "::error::Base revision is unavailable."
-            exit 1
           fi
           if git cat-file -e "$CI_BASE_SHA:scripts/ci/classify-changes.mjs" 2>/dev/null; then
             git show "$CI_BASE_SHA:scripts/ci/classify-changes.mjs" > "$RUNNER_TEMP/classify-changes.mjs"
             node "$RUNNER_TEMP/classify-changes.mjs"
           else
-            echo "::warning::Trusted classifier unavailable; running all PR gates."
+            echo "::warning::Trusted classifier unavailable; running all gates."
             echo "scope=full" >> "$GITHUB_OUTPUT"
           fi
 
   documentation:
     name: Documentation validation
     needs: [classify]
-    if: github.event_name == 'pull_request' && needs.classify.outputs.scope == 'docs'
+    if: needs.classify.outputs.scope == 'docs'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Check documentation diff
         env:
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: git diff --check "$CI_BASE_SHA...$CI_SOURCE_SHA" --
 
   frontend_build:
-    name: Frontend build
+    name: Frontend build, ESLint and audit
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -79,45 +71,74 @@ jobs:
       - run: node --test scripts/ci/tests/ci-events.test.mjs scripts/ci/tests/check-results.test.mjs scripts/ci/tests/ci-isolation.test.mjs scripts/ci/tests/test-reports.test.mjs
       - run: npm run build
         working-directory: frontend
+      - name: ESLint
+        run: npm run lint:eslint
+        working-directory: frontend
+      - name: Dependency vulnerabilities (high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
 
   backend_build:
-    name: Backend build
+    name: Backend build, Checkstyle and Spotless
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - run: chmod +x mvnw && ./mvnw -B -DskipTests package
+      # Cache do Maven por job: o cache: maven do setup-java tem uma chave só e imutável, salva pelo
+      # primeiro job que termina, e os outros baixavam do Central a cada run (HTTP 429).
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-backend_build-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-backend_build-${{ runner.os }}-
+      - run: chmod +x mvnw && ./mvnw -B spotless:check checkstyle:check -DskipTests package
+        working-directory: backend
+      - name: Package the Lambda zip
+        run: ./mvnw -B -q -Plambda -DskipTests package
         working-directory: backend
 
   unit_tests:
     name: Backend unit tests
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - uses: actions/setup-node@v4
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-unit_tests-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-unit_tests-${{ runner.os }}-
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
+          package-manager-cache: false
       - run: chmod +x mvnw && ./mvnw -B -Punit-tests clean test
+        working-directory: backend
+      - name: Lambda handler test
+        run: ./mvnw -B -Plambda -Punit-tests test-compile surefire:test@default-test -Dtest=StreamLambdaHandlerTest
         working-directory: backend
       - name: Summarize unit test reports
         if: always()
         run: node scripts/ci/test-reports.mjs junit backend/target/surefire-reports unit-test-summary.md
       - name: Publish unit test summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unit-test-summary
           path: unit-test-summary.md
@@ -126,7 +147,7 @@ jobs:
   integration_tests:
     name: Backend integration tests
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -149,15 +170,30 @@ jobs:
       JWT_SECRET: ci-disposable-secret-at-least-thirty-two-characters
       SPRING_SECURITY_USER_PASSWORD: ci-disposable-security-password
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - uses: actions/setup-node@v4
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-integration_tests-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-integration_tests-${{ runner.os }}-
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
+          package-manager-cache: false
+      - name: Migrate database
+        working-directory: backend
+        env:
+          FLYWAY_URL: jdbc:postgresql://localhost:5432/oraculum_ci
+          FLYWAY_USER: ci_user
+          FLYWAY_PASSWORD: ci_password
+        run: chmod +x mvnw && ./mvnw -B flyway:migrate
       - run: chmod +x mvnw && ./mvnw -B -Pintegration-tests clean test
         working-directory: backend
       - name: Summarize integration test reports
@@ -165,7 +201,7 @@ jobs:
         run: node scripts/ci/test-reports.mjs junit backend/target/surefire-reports integration-test-summary.md
       - name: Publish integration test summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: integration-test-summary
           path: integration-test-summary.md
@@ -174,7 +210,7 @@ jobs:
   playwright:
     name: Playwright
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -199,41 +235,77 @@ jobs:
       ORACULUM_BACKEND_URL: http://127.0.0.1:8080
       CI: 'true'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - uses: actions/setup-node@v4
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-playwright-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-playwright-${{ runner.os }}-
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Start backend and wait for health
+      - name: Build backend jar
+        working-directory: backend
+        run: chmod +x mvnw && ./mvnw -B -q -DskipTests package
+      - name: Migrate database
+        working-directory: backend
+        env:
+          FLYWAY_URL: jdbc:postgresql://localhost:5432/oraculum_ci
+          FLYWAY_USER: ci_user
+          FLYWAY_PASSWORD: ci_password
+        run: chmod +x mvnw && ./mvnw -B flyway:migrate
+      - name: Start backend
         working-directory: backend
         run: |
-          chmod +x mvnw
-          ./mvnw -B spring-boot:run > "$RUNNER_TEMP/backend.log" 2>&1 &
-          backend_pid=$!
+          java -jar target/backend-*.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/backend.pid"
+      - run: npm ci --no-audit
+        working-directory: frontend
+      - name: Resolve Playwright version
+        id: playwright-version
+        working-directory: frontend
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: frontend
+        run: npx playwright install-deps chromium
+      - run: node --test tests/proxy-check.mjs
+        working-directory: frontend
+      - name: Wait for backend health
+        run: |
+          backend_pid=$(cat "$RUNNER_TEMP/backend.pid")
           for attempt in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
               exit 0
             fi
             if ! kill -0 "$backend_pid" 2>/dev/null; then
               echo "::error::Backend terminated before becoming ready."
+              cat "$RUNNER_TEMP/backend.log"
               exit 1
             fi
             sleep 2
           done
           echo "::error::Backend did not become healthy within 180 seconds."
           exit 1
-      - run: npm ci --no-audit
-        working-directory: frontend
-      - run: node --test tests/proxy-check.mjs
-        working-directory: frontend
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
       - run: npm run test:e2e -- --reporter=line,json
         working-directory: frontend
         env:
@@ -243,65 +315,52 @@ jobs:
         run: node scripts/ci/test-reports.mjs playwright frontend/test-results-ci.json playwright-test-summary.md
       - name: Publish Playwright summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-test-summary
           path: playwright-test-summary.md
           if-no-files-found: error
 
-  eslint:
-    name: Frontend ESLint
+  terraform_validate:
+    name: Terraform validate
     needs: [classify]
-    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.x'
+      - run: terraform fmt -check -recursive
+        working-directory: infra
+      - run: terraform init -backend=false
+        working-directory: infra
+      - run: terraform validate
+        working-directory: infra
+
+  deploy_scripts:
+    name: Deploy scripts and workflow
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci --no-audit
-        working-directory: frontend
-      - run: npm run lint:eslint
-        working-directory: frontend
-      - run: npm run lint
-        working-directory: frontend
-
-  checkstyle:
-    name: Backend Checkstyle
-    needs: [classify]
-    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - run: chmod +x mvnw && ./mvnw -B checkstyle:check
-        working-directory: backend
-
-  spotless:
-    name: Backend Spotless
-    needs: [classify]
-    if: always() && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.classify.outputs.scope == 'full'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - run: chmod +x mvnw && ./mvnw -B spotless:check
-        working-directory: backend
+      - name: Shell syntax
+        run: for script in scripts/deploy/*.sh; do bash -n "$script"; done
+      - name: ShellCheck
+        run: shellcheck scripts/deploy/*.sh
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml
+      - name: Script tests
+        run: node --test scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/smoke.test.mjs
 
   results:
     name: CI results
     if: always()
-    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, eslint, checkstyle, spotless]
+    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, terraform_validate, deploy_scripts]
     runs-on: ubuntu-latest
     env:
       CI_EVENT_NAME: ${{ github.event_name }}
@@ -311,7 +370,7 @@ jobs:
       CI_TESTED_SHA: ${{ github.sha }}
       CI_REPORT_PATH: ci-report.md
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Identify revisions
         run: |
           echo "Tested revision: $CI_TESTED_SHA"
@@ -321,7 +380,7 @@ jobs:
       - run: node scripts/ci/check-results.mjs
       - name: Publish CI report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-report
           path: ci-report.md

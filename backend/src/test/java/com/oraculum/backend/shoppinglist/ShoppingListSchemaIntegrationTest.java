@@ -9,11 +9,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.UUID;
 
-import com.oraculum.backend.BackendApplication;
+import com.oraculum.backend.TestMigrations;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
 
 @Tag("integration")
 class ShoppingListSchemaIntegrationTest {
@@ -33,7 +31,7 @@ class ShoppingListSchemaIntegrationTest {
             admin.createStatement().execute("CREATE SCHEMA " + schema);
         }
         try {
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 var statement = connection.createStatement();
                 statement.execute("INSERT INTO family (id, name) VALUES ('" + family + "', 'Family')");
@@ -47,7 +45,7 @@ class ShoppingListSchemaIntegrationTest {
                 assertThrows(SQLException.class, () -> insertItem(connection, family, product, "invalid"));
             }
 
-            try (ConfigurableApplicationContext ignored = startApplication(url, username, password);
+            try (var ignored = startApplication(url, username, password);
                     Connection connection = DriverManager.getConnection(url, username, password)) {
                 assertEquals(1, countItems(connection, family));
                 var rows = connection.createStatement().executeQuery(
@@ -68,7 +66,7 @@ class ShoppingListSchemaIntegrationTest {
             statement.setObject(1, product);
             statement.setObject(2, family);
             statement.setString(3, "Milk");
-            statement.setString(4, "Dairy");
+            statement.setString(4, "dairy_eggs_deli");
             statement.setString(5, "litro");
             statement.executeUpdate();
         }
@@ -92,9 +90,7 @@ class ShoppingListSchemaIntegrationTest {
         return rows.getInt(1);
     }
 
-    private ConfigurableApplicationContext startApplication(String url, String username, String password) {
-        return new SpringApplicationBuilder(BackendApplication.class)
-                .run("--server.port=0", "--spring.datasource.url=" + url,
-                        "--spring.datasource.username=" + username, "--spring.datasource.password=" + password);
+    private TestMigrations.Initialized startApplication(String url, String username, String password) {
+        return TestMigrations.reinitialize(url, username, password);
     }
 }

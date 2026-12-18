@@ -1,5 +1,6 @@
 package com.oraculum.backend.product;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -35,29 +36,40 @@ class ProductServiceTest {
     @Test
     void trimsOnlyOuterSpacesAndAcceptsEveryUnit() {
         for (String unit : new String[] {"unidade", "grama", "quilograma", "mililitro", "litro"}) {
-            service.create(user, "\u00a0  Green  Tea \ufeff", "  Hot  Drinks  ", unit);
-            verify(products).create(family, "Green  Tea", "Hot  Drinks", unit);
+            service.create(user, "\u00a0  Green  Tea \ufeff", "beverages", unit);
+            verify(products).create(family, "Green  Tea", "beverages", unit);
         }
     }
 
     @Test
     void countsUnicodeCodePointsAtBothLimits() {
-        service.create(user, "😀😀", "😀".repeat(50), "litro");
-        verify(products).create(family, "😀😀", "😀".repeat(50), "litro");
+        service.create(user, "😀😀", "other", "litro");
+        verify(products).create(family, "😀😀", "other", "litro");
         for (String value : new String[] {"", " ", "😀", "😀".repeat(51)}) {
-            assertThrows(FamilyOperationException.class, () -> service.create(user, value, "Category", "litro"));
+            assertThrows(FamilyOperationException.class, () -> service.create(user, value, "other", "litro"));
+        }
+        assertThrows(FamilyOperationException.class, () -> service.create(user, null, "other", "litro"));
+    }
+
+    @Test
+    void acceptsOnlyTheExactCategoryCodes() {
+        for (String category : ProductService.CATEGORIES) {
+            service.create(user, "Name", category, "litro");
+            verify(products).create(family, "Name", category, "litro");
+        }
+        assertEquals(13, ProductService.CATEGORIES.size());
+        for (String value : new String[] {"", " other", "Other", "Cleaning", "limpeza", "Food", "Category"}) {
             assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", value, "litro"));
         }
-        assertThrows(FamilyOperationException.class, () -> service.create(user, null, "Category", "litro"));
         assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", null, "litro"));
     }
 
     @Test
     void rejectsMissingOrInvalidUnitAndMissingFamily() {
-        assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", "Category", null));
-        assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", "Category", "pacote"));
+        assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", "other", null));
+        assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", "other", "pacote"));
         when(families.findByUserId(user)).thenReturn(Optional.empty());
-        assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", "Category", "unidade"));
+        assertThrows(FamilyOperationException.class, () -> service.create(user, "Name", "other", "unidade"));
         verify(products, never()).create(any(), anyString(), anyString(), anyString());
     }
 }

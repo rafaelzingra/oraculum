@@ -27,7 +27,7 @@ class ShoppingListCreateServiceTest {
     private final UUID familyId = UUID.randomUUID();
     private final UUID productId = UUID.randomUUID();
     private final ShoppingListItem item = new ShoppingListItem(UUID.randomUUID(), familyId, productId,
-            "Milk", "Dairy", "litro", ShoppingListStatus.NECESSARY);
+            "Milk", "Dairy", "litro", ShoppingListStatus.NECESSARY, false);
 
     @Test
     void addsProductForAuthenticatedFamilyAndReturnsPersistedItem() {
@@ -35,7 +35,7 @@ class ShoppingListCreateServiceTest {
                 .thenReturn(Optional.of(new Family(familyId, "Family", OffsetDateTime.now())));
         when(items.productBelongsToFamily(familyId, productId)).thenReturn(true);
         when(items.insertIfMissing(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(familyId),
-                org.mockito.ArgumentMatchers.eq(productId))).thenReturn(true);
+                org.mockito.ArgumentMatchers.eq(productId), org.mockito.ArgumentMatchers.eq(userId))).thenReturn(true);
         when(items.findByFamilyAndProduct(familyId, productId)).thenReturn(Optional.of(item));
 
         ShoppingListService.AddResult result = service.add(userId, productId);
@@ -50,7 +50,7 @@ class ShoppingListCreateServiceTest {
                 .thenReturn(Optional.of(new Family(familyId, "Family", OffsetDateTime.now())));
         when(items.productBelongsToFamily(familyId, productId)).thenReturn(true);
         when(items.insertIfMissing(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(familyId),
-                org.mockito.ArgumentMatchers.eq(productId))).thenReturn(false);
+                org.mockito.ArgumentMatchers.eq(productId), org.mockito.ArgumentMatchers.eq(userId))).thenReturn(false);
         when(items.findByFamilyAndProduct(familyId, productId)).thenReturn(Optional.of(item));
 
         ShoppingListService.AddResult result = service.add(userId, productId);
@@ -67,7 +67,7 @@ class ShoppingListCreateServiceTest {
         assertThrows(FamilyOperationException.class, () -> service.add(userId, productId));
         verify(items, org.mockito.Mockito.never())
                 .insertIfMissing(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any());
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 
         when(families.findByUserId(userId)).thenReturn(Optional.empty());
         assertThrows(FamilyOperationException.class, () -> service.add(userId, productId));

@@ -1,5 +1,9 @@
 package com.oraculum.backend.member;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -7,18 +11,30 @@ import java.util.UUID;
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FamilyMemberService {
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+    private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
+
     private final FamilyMemberRepository memberRepository;
     private final FamilyRepository familyRepository;
+    private final Clock clock;
 
+    @Autowired
     public FamilyMemberService(FamilyMemberRepository memberRepository,
                                FamilyRepository familyRepository) {
+        this(memberRepository, familyRepository, Clock.system(ZONE));
+    }
+
+    FamilyMemberService(FamilyMemberRepository memberRepository, FamilyRepository familyRepository,
+                        Clock clock) {
         this.memberRepository = memberRepository;
         this.familyRepository = familyRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -26,7 +42,7 @@ public class FamilyMemberService {
         Family family = requireFamily(userId);
         String name = requestedName == null ? "" : requestedName.trim();
         if (name.length() < 2 || name.length() > 50) {
-            throw new FamilyOperationException("Nome de membro inválido.", false);
+            throw new FamilyOperationException("member.invalid_name", false);
         }
         return memberRepository.create(family.id(), name, false);
     }
@@ -41,13 +57,38 @@ public class FamilyMemberService {
         Family family = requireFamily(userId);
         String name = requestedName == null ? "" : requestedName.trim();
         if (name.length() < 2 || name.length() > 50) {
-            throw new FamilyOperationException("Nome de membro inválido.", false);
+            throw new FamilyOperationException("member.invalid_name", false);
         }
         if (!memberRepository.updateName(memberId, family.id(), name)) {
-            throw new FamilyOperationException("Membro não encontrado na família atual.", false);
+            throw new FamilyOperationException("member.not_found", false);
         }
         return memberRepository.findByIdAndFamilyId(memberId, family.id())
                 .orElseThrow(() -> new IllegalStateException("Falha ao atualizar o membro."));
+    }
+
+    @Transactional
+    public FamilyMember updateBirthDate(UUID userId, UUID memberId, String requested) {
+        Family family = requireFamily(userId);
+        LocalDate birthDate = parseBirthDate(requested);
+        if (!memberRepository.updateBirthDate(memberId, family.id(), birthDate)) {
+            throw new FamilyOperationException("member.not_found", false);
+        }
+        return memberRepository.findByIdAndFamilyId(memberId, family.id())
+                .orElseThrow(() -> new IllegalStateException("Falha ao atualizar o membro."));
+    }
+
+    private LocalDate parseBirthDate(String requested) {
+        if (requested == null) return null;
+        LocalDate date;
+        try {
+            date = LocalDate.parse(requested);
+        } catch (DateTimeParseException exception) {
+            throw new InvalidBirthDateException();
+        }
+        if (date.isBefore(MIN_BIRTH_DATE) || date.isAfter(LocalDate.now(clock))) {
+            throw new InvalidBirthDateException();
+        }
+        return date;
     }
 
     @Transactional
@@ -55,10 +96,10 @@ public class FamilyMemberService {
         Family family = requireFamily(userId);
         familyRepository.lockFamily(family.id());
         if (responsible == null) {
-            throw new FamilyOperationException("Responsabilidade inválida.", false);
+            throw new FamilyOperationException("member.invalid_responsibility", false);
         }
         if (!memberRepository.updateResponsible(memberId, family.id(), responsible)) {
-            throw new FamilyOperationException("Membro não encontrado na família atual.", false);
+            throw new FamilyOperationException("member.not_found", false);
         }
         return memberRepository.findByIdAndFamilyId(memberId, family.id())
                 .orElseThrow(() -> new IllegalStateException("Falha ao atualizar o membro."));
@@ -69,7 +110,7 @@ public class FamilyMemberService {
         Family family = requireFamily(userId);
         familyRepository.lockFamily(family.id());
         if (!memberRepository.delete(memberId, family.id())) {
-            throw new FamilyOperationException("Membro não encontrado na família atual.", false);
+            throw new FamilyOperationException("member.not_found", false);
         }
     }
 
@@ -78,9 +119,9 @@ public class FamilyMemberService {
         Family family = requireFamily(userId);
         familyRepository.lockFamily(family.id());
         FamilyMember member = memberRepository.findByIdAndFamilyId(memberId, family.id())
-                .orElseThrow(() -> new FamilyOperationException("Membro não encontrado na família atual.", false));
+                .orElseThrow(() -> new FamilyOperationException("member.not_found", false));
         if (!member.responsible()) {
-            throw new FamilyOperationException("O membro não é responsável.", false);
+            throw new FamilyOperationException("member.not_responsible", false);
         }
         memberRepository.clearPrimary(family.id());
         if (!memberRepository.setPrimary(memberId, family.id())) {
@@ -99,6 +140,6 @@ public class FamilyMemberService {
 
     private Family requireFamily(UUID userId) {
         Optional<Family> family = familyRepository.findByUserId(userId);
-        return family.orElseThrow(() -> new FamilyOperationException("Família não encontrada.", true));
+        return family.orElseThrow(() -> new FamilyOperationException("family.not_found", true));
     }
 }

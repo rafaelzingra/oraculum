@@ -3,6 +3,7 @@ export type FamilyMember = {
   name: string
   responsible: boolean
   primary: boolean
+  birthDate?: string | null
 }
 
 export type FamilyMemberResult = {

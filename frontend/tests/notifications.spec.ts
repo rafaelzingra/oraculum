@@ -1,0 +1,150 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
+import { expect, test } from '@playwright/test'
+import { buildNotifications, loadNotifications } from '../src/services/notifications'
+import { chunk, markReadInBatches } from '../src/services/notificationReads'
+import type { CalendarEvent } from '../src/types/calendar'
+import type { PantryItem } from '../src/types/pantry'
+import type { ShoppingListItem } from '../src/types/shoppingList'
+
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
+
+const now = new Date('2026-12-13T15:00:00-03:00')
+const none = new Set<string>()
+const allDay = (id: string, start: string, end: string): CalendarEvent => ({ id, title: id, allDay: true, start, end })
+const pantryItem = (productId: string, status: PantryItem['status']): PantryItem =>
+  ({ productId, name: productId, category: 'x', unit: 'litro', status, adjusted: false, lastPurchaseDate: '2026-12-01' })
+const listItem = (id: string, extra: Partial<ShoppingListItem>) =>
+  ({ id, name: id, addedByMe: false, addedByEmail: 'a@b.c', addedAt: '2026-12-12T10:00:00Z', ...extra }) as ShoppingListItem
+
+test('the window is today through today + 7, inclusive', () => {
+  const dates = ['2026-12-12', '2026-12-13', '2026-12-20', '2026-12-21'].map((date) => ({ date, kind: 'HOLIDAY' as const, title: date }))
+  const result = buildNotifications({ specialDates: dates }, none, now)
+  expect(result.map((notice) => notice.key)).toEqual(['special:2026-12-13:HOLIDAY:2026-12-13', 'special:2026-12-20:HOLIDAY:2026-12-20'])
+  expect(result[0].target).toBe('#calendar')
+})
+
+test('a bill due on day 31 falls on the last day of a short month and across the year boundary', () => {
+  const february = new Date('2027-02-25T12:00:00-03:00')
+  const bills = [{ id: 'b', name: 'Rent', dueDay: 31 }]
+  expect(buildNotifications({ bills }, none, february).map((notice) => notice.key)).toEqual(['bill:b:2027-02-28'])
+  const december = new Date('2026-12-28T12:00:00-03:00')
+  expect(buildNotifications({ bills: [{ id: 'c', name: 'Gas', dueDay: 2 }] }, none, december).map((notice) => notice.key))
+    .toEqual(['bill:c:2027-01-02'])
+  expect(buildNotifications({ bills }, none, now).map((notice) => notice.key)).toEqual([])
+})
+
+test('a multi-day event keeps one stable key so a read stays read tomorrow', () => {
+  const trip = allDay('trip', '2026-12-12', '2026-12-16')
+  const todayKeys = buildNotifications({ events: [trip] }, none, now).map((notice) => notice.key)
+  expect(todayKeys).toEqual(['event:trip:2026-12-12'])
+  const tomorrow = new Date('2026-12-14T09:00:00-03:00')
+  const read = buildNotifications({ events: [trip] }, new Set(todayKeys), tomorrow)
+  expect(read[0].read).toBe(true)
+  expect(buildNotifications({ events: [allDay('past', '2026-12-10', '2026-12-13')] }, none, now)).toEqual([])
+})
+
+test('orders by distance from today, ties by type, then the newest list item', () => {
+  const sources = {
+    events: [allDay('later', '2026-12-20', '2026-12-21'), allDay('soon', '2026-12-14', '2026-12-15'), allDay('now', '2026-12-13', '2026-12-14')],
+    bills: [{ id: 'b', name: 'Rent', dueDay: 18 }],
+    list: [listItem('milk', { addedAt: '2026-12-13T12:00:00Z' }), listItem('eggs', { addedAt: '2026-12-13T13:00:00Z' })],
+    pantry: [pantryItem('rice', 'out_of_stock')],
+  }
+  const result = buildNotifications(sources, none, now)
+  expect(result.map((notice) => notice.title)).toEqual([
+    'now', 'a@b.c added eggs to the shopping list', 'a@b.c added milk to the shopping list', 'rice ran out',
+    'soon', 'Bill Rent: due', 'later',
+  ])
+  expect(result[0].day).toBe('2026-12-13')
+  expect(result[3].when).toBeUndefined()
+})
+
+test('a fact today ranks above a bill in 5 days, and the pantry above a bill tomorrow', () => {
+  const result = buildNotifications({
+    events: [allDay('today', '2026-12-13', '2026-12-14')],
+    bills: [{ id: 'a', name: 'Gas', dueDay: 18 }, { id: 'b', name: 'Rent', dueDay: 14 }],
+    pantry: [pantryItem('rice', 'running_low')],
+  }, none, now)
+  expect(result.map((notice) => notice.type)).toEqual(['event', 'pantry', 'bill', 'bill'])
+  expect(result[2].day).toBe('2026-12-14')
+})
+
+test('facts carry today, tomorrow and in N days', () => {
+  const dates = ['2026-12-13', '2026-12-14', '2026-12-16'].map((date) => ({ date, kind: 'HOLIDAY' as const, title: date }))
+  const result = buildNotifications({ specialDates: dates }, none, now)
+  expect(result.map((notice) => notice.when)).toEqual(['today', 'tomorrow', 'in 3 days'])
+  expect(result.map((notice) => notice.title)).toEqual(dates.map((item) => item.title))
+})
+
+test('list notices skip own, old and unknown-author items', () => {
+  const items = [
+    listItem('own', { addedByMe: true }), listItem('old', { addedAt: '2026-12-01T10:00:00Z' }),
+    listItem('legacy', { addedAt: null, addedByEmail: null }), listItem('noauthor', { addedByEmail: null }),
+    listItem('ok', {}),
+  ]
+  const result = buildNotifications({ list: items }, none, now)
+  expect(result.map((notice) => notice.title)).toEqual(['a@b.c added ok to the shopping list'])
+  expect(result[0].key).toBe('list:ok:2026-12-12T10:00:00Z')
+})
+
+test('a suggestion with a pantry notice is merged into it', () => {
+  const suggestion = (productId: string) => ({ productId, name: productId, category: 'x', unit: 'litro' as const, reason: 'running_low' as const })
+  const result = buildNotifications({
+    pantry: [pantryItem('rice', 'running_low'), pantryItem('beans', 'in_stock')],
+    suggestions: [suggestion('rice'), suggestion('beans')],
+  }, none, now)
+  expect(result.map((notice) => notice.key).sort()).toEqual(['pantry:rice:running_low:2026-12-01', 'suggestion:beans'])
+})
+
+test('read comes from the key set', () => {
+  const result = buildNotifications({ pantry: [pantryItem('rice', 'out_of_stock')] }, new Set(['pantry:rice:out_of_stock:2026-12-01']), now)
+  expect(result[0].read).toBe(true)
+})
+
+test('splits more than 200 unread keys into batches and reports only failed batches', async () => {
+  const keys = Array.from({ length: 450 }, (_, index) => `k${index}`)
+  expect(chunk(keys, 200).map((batch) => batch.length)).toEqual([200, 200, 50])
+  const sizes: number[] = []
+  const failed = await markReadInBatches(keys, async (batch) => {
+    sizes.push(batch.length)
+    return batch[0] !== 'k200'
+  })
+  expect(sizes).toEqual([200, 200, 50])
+  expect(failed).toHaveLength(200)
+  expect(failed[0]).toBe('k200')
+})
+
+test('a failing source contributes zero notices and only all failing is an error', async () => {
+  const original = globalThis.fetch
+  const answer = (failing: (url: string) => boolean) => async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (failing(url)) return new Response('{}', { status: 500 })
+    if (url.includes('notification-reads')) return Response.json({ keys: [] })
+    if (url.includes('special-dates')) return Response.json([{ date: '2026-12-14', kind: 'HOLIDAY', title: 'Fest' }])
+    return Response.json([])
+  }
+  try {
+    globalThis.fetch = answer((url) => !url.includes('special-dates') && !url.includes('notification-reads')) as typeof fetch
+    const partial = await loadNotifications(true, now)
+    expect(partial.ok && partial.notifications.map((notice) => notice.title)).toEqual(['Fest'])
+    globalThis.fetch = answer((url) => !url.includes('notification-reads')) as typeof fetch
+    expect(await loadNotifications(true, now)).toEqual({ ok: false })
+    globalThis.fetch = answer((url) => url.includes('notification-reads')) as typeof fetch
+    expect(await loadNotifications(true, now)).toEqual({ ok: false })
+    globalThis.fetch = answer(() => false) as typeof fetch
+    expect(await loadNotifications(false, now)).toEqual({ ok: true, notifications: [] })
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
+test('a list notice carries the relative date it was added: today, yesterday, N days ago', () => {
+  const list = [
+    listItem('a', { addedAt: '2026-12-13T09:00:00-03:00' }),
+    listItem('b', { addedAt: '2026-12-12T20:00:00-03:00' }),
+    listItem('c', { addedAt: '2026-12-10T10:00:00-03:00' }),
+  ]
+  const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.when]))
+  expect(ago).toEqual({ a: 'today', b: 'yesterday', c: '3 days ago' })
+})

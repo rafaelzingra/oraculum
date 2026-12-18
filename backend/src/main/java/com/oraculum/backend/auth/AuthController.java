@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,10 +28,10 @@ public class AuthController {
         try {
             User user = authService.register(request.email(), request.password());
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(new AuthDtos.AuthResponse(user.id().toString(), user.email()));
+                    .body(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language()));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest()
-                    .body(new AuthDtos.ErrorResponse("Dados de cadastro inválidos."));
+                    .body(new AuthDtos.ErrorResponse("auth.invalid_registration"));
         }
     }
 
@@ -47,9 +48,12 @@ public class AuthController {
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
+        } catch (TooManyLoginAttemptsException exception) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(new AuthDtos.ErrorResponse("auth.too_many_attempts"));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new AuthDtos.ErrorResponse("Credenciais inválidas."));
+                    .body(new AuthDtos.ErrorResponse("auth.invalid_credentials"));
         }
     }
 
@@ -66,6 +70,25 @@ public class AuthController {
                 .build();
     }
 
+    @PutMapping("/me/language")
+    public ResponseEntity<?> updateLanguage(Authentication authentication,
+                                            @RequestBody(required = false) AuthDtos.LanguageRequest request) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String language = request == null ? null : request.language();
+        if (!"pt".equals(language) && !"en".equals(language)) {
+            return ResponseEntity.badRequest().body(new AuthDtos.ErrorResponse("auth.invalid_language"));
+        }
+        try {
+            java.util.UUID userId = java.util.UUID.fromString(authentication.getPrincipal().toString());
+            authService.updateLanguage(userId, language);
+            return ResponseEntity.noContent().build();
+        } catch (RuntimeException exception) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+    }
+
     @GetMapping("/me")
     public ResponseEntity<?> me(Authentication authentication) {
         if (authentication == null || authentication.getPrincipal() == null) {
@@ -74,7 +97,7 @@ public class AuthController {
         try {
             java.util.UUID userId = java.util.UUID.fromString(authentication.getPrincipal().toString());
             User user = authService.findById(userId);
-            return ResponseEntity.ok(new AuthDtos.AuthResponse(user.id().toString(), user.email()));
+            return ResponseEntity.ok(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language()));
         } catch (RuntimeException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

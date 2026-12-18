@@ -1,6 +1,13 @@
+import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
+import { dayKey } from '../services/calendarDates'
 import type { FamilyMember } from '../types/member'
+import { Pagination } from '../components/Pagination'
+import { disambiguate } from '../labels'
+import { usePagination } from '../pagination'
+import { useI18n } from '../i18n/I18nContext'
+import { formatDate } from '../i18n/format'
 
 export type Notice = { text: string; tone: MessageTone }
 
@@ -16,6 +23,7 @@ type FamilyPageProps = {
   memberName: string
   editingMember: string | null
   editedMemberName: string
+  editedBirthDate: string
   memberMessage: Notice | null
   membersLoading: boolean
   membersLoadError: string | null
@@ -34,6 +42,7 @@ type FamilyPageProps = {
   onCancelMemberEdit: () => void
   onSaveMember: (member: FamilyMember) => void
   onEditedMemberNameChange: (name: string) => void
+  onEditedBirthDateChange: (date: string) => void
   onResponsibleChange: (member: FamilyMember, responsible: boolean) => void
   onSetPrimary: (memberId?: string) => void
   onRemoveMember: (member: FamilyMember) => void
@@ -51,6 +60,7 @@ export function FamilyPage({
   memberName,
   editingMember,
   editedMemberName,
+  editedBirthDate,
   memberMessage,
   membersLoading,
   membersLoadError,
@@ -69,32 +79,33 @@ export function FamilyPage({
   onCancelMemberEdit,
   onSaveMember,
   onEditedMemberNameChange,
+  onEditedBirthDateChange,
   onResponsibleChange,
   onSetPrimary,
   onRemoveMember,
 }: FamilyPageProps) {
+  const { t } = useI18n()
+  const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>{family?.name || 'Family'}</h1>
-          <p className="subtitle">Manage your family and its members.</p>
+          <h1><span className="page-emoji" aria-hidden="true">🏡</span>{family?.name || t('family.title')}</h1>
         </div>
-        <span className="session-state">Authenticated</span>
+        <span className="session-state">{t('family.session_state')}</span>
       </div>
       <Panel id="family">
         {!family && (
           <div className="panel-heading">
-            <h2>Family</h2>
-            <p className="subtitle">Your family's shared space.</p>
+            <h2>{t('family.title')}</h2>
           </div>
         )}
-        {familyLoading ? <Message>Loading family...</Message> : family ? (
+        {familyLoading ? <Message>{t('family.loading')}</Message> : family ? (
           editingFamily ? (
             <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
-              <Field label="Edit family name" value={editedFamilyName} onChange={(event) => onEditedFamilyNameChange(event.target.value)} />
-              <Button type="button" onClick={onSaveFamily}>Save family</Button>
-              <Button type="button" variant="secondary" onClick={onCancelFamilyEdit}>Cancel family edit</Button>
+              <Field label={t('family.edit_name')} value={editedFamilyName} onChange={(event) => onEditedFamilyNameChange(event.target.value)} />
+              <Button type="button" onClick={onSaveFamily}>{t('family.save_family')}</Button>
+              <Button type="button" variant="secondary" onClick={onCancelFamilyEdit}>{t('family.cancel_edit')}</Button>
             </form>
           ) : (
             <div className="family-details">
@@ -106,17 +117,16 @@ export function FamilyPage({
               </span>
               <div className="family-details-copy">
                 {!membersLoading && !membersLoadError && (
-                  <span className="family-members-count">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
+                  <span className="family-members-count">{t(members.length === 1 ? 'family.member_count_one' : 'family.member_count_other', { count: members.length })}</span>
                 )}
-                <span className="family-id">Family ID: {family.id}</span>
               </div>
-              <Button type="button" variant="secondary" onClick={onBeginFamilyEdit}>Edit family</Button>
+              <Button type="button" variant="secondary" onClick={onBeginFamilyEdit}>{t('family.edit')}</Button>
             </div>
           )
         ) : !familyLoadError ? (
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
-            <Field label="Family name" type="text" value={familyName} onChange={(event) => onFamilyNameChange(event.target.value)} minLength={2} maxLength={50} required />
-            <Button type="button" onClick={onCreateFamily}>Create family</Button>
+            <Field label={t('family.name')} type="text" value={familyName} onChange={(event) => onFamilyNameChange(event.target.value)} minLength={2} maxLength={50} required />
+            <Button type="button" onClick={onCreateFamily}>{t('family.create')}</Button>
           </form>
         ) : null}
         {familyLoadError && <Message tone="error">{familyLoadError}</Message>}
@@ -125,70 +135,73 @@ export function FamilyPage({
       {family && (
         <Panel id="members">
           <div className="panel-heading">
-            <h2>Family members</h2>
-            <p className="subtitle">People in your family.</p>
+            <h2 tabIndex={-1} ref={pagination.headingRef}>{t('family.members_title')}</h2>
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
-            <Field label="Member name" type="text" value={memberName} onChange={(event) => onMemberNameChange(event.target.value)} minLength={2} maxLength={50} required />
-            <Button type="button" disabled={membersLoading || membersMutating} onClick={onCreateMember}>Add member</Button>
+            <Field label={t('family.member_name')} type="text" value={memberName} onChange={(event) => onMemberNameChange(event.target.value)} minLength={2} maxLength={50} required />
+            <Button type="button" disabled={membersLoading || membersMutating} onClick={onCreateMember}>{t('family.add_member')}</Button>
           </form>
           {!membersLoading && !membersLoadError && (
             <div>
               {primary ? (
                 <>
-                  <p>Primary responsible: {primaryLabel}</p>
-                  <Button type="button" variant="secondary" disabled={membersMutating} onClick={() => onSetPrimary()}>Remove primary designation</Button>
+                  <p>{t('family.primary_is', { name: primaryLabel ?? '' })}</p>
+                  <Button type="button" variant="secondary" disabled={membersMutating} onClick={() => onSetPrimary()}>{t('family.remove_primary')}</Button>
                 </>
-              ) : <p>No primary responsible selected.</p>}
+              ) : <p>{t('family.no_primary')}</p>}
             </div>
           )}
-          {membersLoading ? <Message>Loading family members...</Message> : (
+          {membersLoading ? <Message>{t('family.members_loading')}</Message> : (
             <>
               {members.length > 0 ? (
                 <List className="member-grid">
-                  {members.map((member) => {
-                    const duplicate = members.filter((item) => item.name === member.name).length > 1
-                    const label = duplicate ? `${member.name} ${member.id}` : member.name
+                  {pagination.pageItems.map((member) => {
+                    const label = disambiguate(members, member)
                     return (
                       <ListItem key={member.id} className="member-card">
                         <div className="member-identity">
                           <span className="member-avatar" aria-hidden="true">{member.name.trim().slice(0, 1).toUpperCase()}</span>
                           <div className="member-copy">
-                            <strong className="member-name">{member.name}</strong>
-                            {duplicate && <span className="family-id">{member.id}</span>}
+                            <strong className="member-name">{label}</strong>
+                            {member.birthDate && <span className="member-birth">{t('family.born', { date: formatDate(member.birthDate) })}</span>}
                             <span className={`member-role${member.primary ? ' member-role--primary' : member.responsible ? ' member-role--responsible' : ''}`}>
-                              {member.primary ? 'Primary responsible' : member.responsible ? 'Responsible' : 'Family member'}
+                              {member.primary ? t('family.role_primary') : member.responsible ? t('family.role_responsible') : t('family.role_member')}
                             </span>
                           </div>
                         </div>
                         <div className="member-actions">
                           {editingMember === member.id ? (
                             <>
-                              <Field label={`Edit member name ${member.id}`} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
-                              <Button type="button" disabled={membersMutating} aria-label={`Save member ${member.id}`} onClick={() => onSaveMember(member)}>Save</Button>
-                              <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Cancel edit ${member.id}`} onClick={onCancelMemberEdit}>Cancel</Button>
+                              <Field label={t('family.edit_member_name', { label })} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
+                              <Field label={t('family.birth_date', { label })} type="date" min="1900-01-01" max={dayKey(new Date())} value={editedBirthDate}
+                                onChange={(event) => onEditedBirthDateChange(event.target.value)} />
+                              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={t('family.reset_birth_date', { label })} onClick={() => onEditedBirthDateChange('')}>{t('family.clear')}</Button>
+                              <Button type="button" disabled={membersMutating} aria-label={t('family.save_member_aria', { label })} onClick={() => onSaveMember(member)}>{t('family.save')}</Button>
+                              <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.cancel_edit_aria', { label })} onClick={onCancelMemberEdit}>{t('family.cancel')}</Button>
                             </>
                           ) : (
-                            <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Edit ${label}`} onClick={() => onBeginMemberEdit(member)}>Edit</Button>
+                            <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.edit_aria', { label })} onClick={() => onBeginMemberEdit(member)}>{t('family.edit_short')}</Button>
                           )}
-                          <BinaryControl label="Responsible" aria-label={`${label} responsible`} disabled={membersMutating} checked={member.responsible}
+                          <BinaryControl label={t('family.responsible_checkbox')} aria-label={t('family.responsible_aria', { label })} disabled={membersMutating} checked={member.responsible}
                             onChange={(event) => onResponsibleChange(member, event.target.checked)} />
                           {member.responsible && !member.primary && (
-                            <Button type="button" variant="secondary" disabled={membersMutating} aria-label={`Make ${label} primary`} onClick={() => onSetPrimary(member.id)}>Make primary</Button>
+                            <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.make_primary_aria', { label })} onClick={() => onSetPrimary(member.id)}>{t('family.make_primary')}</Button>
                           )}
-                          <Button type="button" variant="danger" disabled={membersMutating} aria-label={`Remove ${label}`} onClick={() => onRemoveMember(member)}>Remove</Button>
+                          <Button type="button" variant="danger" disabled={membersMutating} aria-label={t('family.remove_aria', { label })} onClick={() => onRemoveMember(member)}>{t('family.remove')}</Button>
                         </div>
                       </ListItem>
                     )
                   })}
                 </List>
-              ) : !membersLoadError && <EmptyState>No family members yet.</EmptyState>}
+              ) : !membersLoadError && <EmptyState>{t('family.no_members')}</EmptyState>}
+              {members.length > 0 && !membersLoadError && <Pagination pagination={pagination} />}
             </>
           )}
           {membersLoadError && <Message tone="error">{membersLoadError}</Message>}
           {memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
         </Panel>
       )}
+      {family && <FamilyAccess key={family.id} />}
     </>
   )
 }

@@ -18,7 +18,7 @@ Verifique as ferramentas no PowerShell:
 - `docker compose version`
 - `docker info`
 
-Não instale Node.js, Java ou Maven no host para esta feature. Frontend e backend fornecem esses runtimes dentro dos containers.
+Para só rodar a aplicação, não é preciso Node.js, Java ou Maven no host: frontend e backend fornecem esses runtimes dentro dos containers. Os testes locais (seção "Testes locais") pedem Java 21 e Node no host.
 
 Versões fixadas pela feature:
 
@@ -43,7 +43,7 @@ Na raiz do repositório, execute:
 docker compose up --build
 ```
 
-Esse comando inicia frontend, backend e PostgreSQL. Mantenha o processo ativo durante o desenvolvimento.
+Esse comando inicia PostgreSQL, aplica as migrations (serviço `migrate`, que termina sozinho), e só então sobe backend e frontend. Mantenha o processo ativo durante o desenvolvimento.
 
 Acessos locais:
 
@@ -52,11 +52,12 @@ Acessos locais:
 
 ## Validação
 
-1. Abra o frontend em http://localhost:5173.
-2. Confirme que o estado inicial muda para "Local environment healthy" quando o backend e o PostgreSQL estão disponíveis.
-3. Consulte http://localhost:8080/actuator/health e confirme que o estado geral é `UP`.
-4. Pare o serviço PostgreSQL ou o container `postgresql` e confirme que o frontend não continua indicando estado saudável.
-5. Reinicie o PostgreSQL e confirme que a aplicação volta ao estado saudável.
+1. Consulte http://localhost:8080/actuator/health e confirme que o estado geral é `UP`.
+2. Abra o frontend em http://localhost:5173 e confirme que a tela de login carrega.
+3. Pare o serviço PostgreSQL ou o container `postgresql` e confirme que o health check deixa de responder `UP`.
+4. Reinicie o PostgreSQL e confirme que o health check volta a `UP`.
+
+O frontend não mostra mais o estado do health check: ele é só para quem desenvolve.
 
 O frontend não participa do cálculo da saúde. Ele apenas consome a resposta da API.
 
@@ -66,6 +67,40 @@ O frontend não participa do cálculo da saúde. Ele apenas consome a resposta d
 - Backend: alterações em arquivos Java são recompiladas e o Spring Boot DevTools reinicia o contexto da aplicação no container.
 - Não execute `docker compose up` novamente após uma alteração normal em frontend ou backend.
 - Execute novamente o Compose ou reconstrua os serviços quando alterar Dockerfiles, imagens base, dependências, arquivos do Compose ou manifests de dependências.
+
+## Testes locais
+
+Com Docker, Java 21 e Node no host, na raiz do repositório:
+
+```powershell
+node scripts/dev/test.mjs            # backend (unit + integração) e Playwright
+node scripts/dev/test.mjs backend    # só backend
+node scripts/dev/test.mjs e2e        # só Playwright, com o backend real
+node scripts/dev/test.mjs e2e -- tests/receipt-import.spec.ts
+```
+
+O script sobe o banco descartável `postgresql-test` (porta 5433, perfil `test` do Compose), roda os testes e derruba o banco e o backend ao sair, inclusive com Ctrl+C. Ele aplica as migrations (`flyway:migrate`) no banco descartável antes dos testes, não usa o banco de desenvolvimento, porque os testes de schema apagam tabelas, e pode rodar com o `docker compose up` ativo (backend de teste na 8081, Vite na 5174).
+
+## Migrations
+
+O schema do banco é criado e evoluído por migrations Flyway em `backend/src/main/resources/db/migration`. O backend não cria tabelas ao subir; o Compose roda o serviço `migrate` antes dele. Para aplicar à mão (por exemplo, depois de criar uma migration), em `backend/`:
+
+```powershell
+./mvnw -B flyway:migrate
+./mvnw -B flyway:info      # situação das migrations
+```
+
+Variáveis de ambiente, com o padrão local entre parênteses:
+
+- `FLYWAY_URL` (`jdbc:postgresql://localhost:5432/oraculum`): em produção, o endpoint direto do banco, nunca o pooler.
+- `FLYWAY_USER` (`oraculum`) e `FLYWAY_PASSWORD` (`oraculum`).
+
+Regras:
+
+- Cada migration é um arquivo `V<n>__<descricao_em_ingles>.sql` (por exemplo `V2__add_store_notes.sql`), com a próxima versão em sequência.
+- Nunca edite uma migration já aplicada: o Flyway valida o checksum e o `migrate` falha. Para corrigir, crie uma nova versão.
+- Um banco existente sem histórico do Flyway é registrado na versão 0 e a `V1` (idempotente) roda sobre ele, sem perda de dados.
+- Os testes locais e a CI aplicam as migrations no banco descartável antes de rodar.
 
 ## Dados locais e parada
 
@@ -139,3 +174,7 @@ Confira conexão com a internet, proxy corporativo e credenciais do Docker. Nenh
 1. Consulte http://localhost:8080/actuator/health.
 2. Consulte `docker compose logs -f frontend backend`.
 3. Confirme que o frontend usa o proxy local configurado para o backend.
+
+## Produção na AWS
+
+O ambiente de produção (Terraform, apply, migrations, backup) está em [aws-infrastructure.md](aws-infrastructure.md). O desenvolvimento continua local.

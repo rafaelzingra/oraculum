@@ -3,10 +3,14 @@ package com.oraculum.backend.member;
 import java.util.UUID;
 
 import com.oraculum.backend.family.FamilyOperationException;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -99,6 +103,37 @@ public class FamilyMemberController {
         }
     }
 
+    @PatchMapping("/{memberId}/birth-date")
+    public ResponseEntity<?> updateBirthDate(Authentication authentication, @PathVariable UUID memberId,
+                                             @RequestBody(required = false) JsonNode request) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        try {
+            if (request == null || !request.has("birthDate")
+                    || !(request.get("birthDate").isNull() || request.get("birthDate").isTextual())) {
+                throw new InvalidBirthDateException();
+            }
+            JsonNode value = request.get("birthDate");
+            return ResponseEntity.ok(response(memberService.updateBirthDate(userId, memberId,
+                    value.isNull() ? null : value.asText())));
+        } catch (InvalidBirthDateException exception) {
+            return ResponseEntity.badRequest()
+                    .body(new FamilyMemberDtos.ErrorResponse(exception.getMessage(), "INVALID_BIRTH_DATE"));
+        } catch (FamilyOperationException exception) {
+            return ResponseEntity.status(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST)
+                    .body(new FamilyMemberDtos.ErrorResponse(exception.getMessage()));
+        }
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<FamilyMemberDtos.ErrorResponse> malformed(HttpServletRequest request) {
+        if (request.getRequestURI().endsWith("/birth-date")) {
+            return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse(
+                    "member.invalid_birth_date", "INVALID_BIRTH_DATE"));
+        }
+        return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse("request.invalid"));
+    }
+
     @PutMapping("/{memberId}/primary")
     public ResponseEntity<?> selectPrimary(Authentication authentication, @PathVariable UUID memberId) {
         UUID userId = authenticatedUserId(authentication);
@@ -122,6 +157,7 @@ public class FamilyMemberController {
 
     private FamilyMemberDtos.FamilyMemberResponse response(FamilyMember member) {
         return new FamilyMemberDtos.FamilyMemberResponse(
-                member.id().toString(), member.name(), member.responsible(), member.primary());
+                member.id().toString(), member.name(), member.responsible(), member.primary(),
+                member.birthDate() == null ? null : member.birthDate().toString());
     }
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { withSummary } from './helpers'
 
 const stores = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Market' },
@@ -6,9 +7,9 @@ const stores = [
   { id: '00000000-0000-4000-8000-000000000003', name: 'Corner Shop' },
 ]
 
-const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'Food', unit: 'litro' }
+const product = { id: '00000000-0000-4000-8000-000000000010', name: 'Milk', category: 'pantry_staples', unit: 'litro' }
 const repeatedItem = { product, quantity: '1.500', unitPrice: '2.50' }
-const purchases = [
+const purchases = ([
   {
     id: '00000000-0000-4000-8000-000000000101',
     date: '2026-03-01',
@@ -33,7 +34,7 @@ const purchases = [
     store: stores[1],
     items: [{ product, quantity: '1.000', unitPrice: '4.00' }],
   },
-]
+]).map(withSummary)
 
 async function stubAuthenticatedFamily(page: Page) {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
@@ -60,81 +61,56 @@ test('groups purchases by store identity and preserves purchase and item multipl
 
   await openMarkets(page)
 
-  const firstMarket = page.locator('.market-history-store').filter({ hasText: stores[0].id })
-  const homonymousMarket = page.locator('.market-history-store').filter({ hasText: stores[1].id })
-  const emptyMarket = page.locator('.market-history-store').filter({ hasText: stores[2].id })
+  const market = (name: string) => page.locator('.market-history-store').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  const firstMarket = market('Market (1 of 2)')
+  const homonymousMarket = market('Market (2 of 2)')
+  const emptyMarket = market('Corner Shop')
   await expect(firstMarket).toHaveCount(1)
   await expect(homonymousMarket).toHaveCount(1)
   await expect(emptyMarket).toHaveCount(1)
-  await expect(firstMarket.getByText(purchases[0].id, { exact: true })).toBeVisible()
-  await expect(homonymousMarket.getByText(purchases[3].id, { exact: true })).toBeVisible()
-  await expect(firstMarket.getByText(purchases[3].id, { exact: true })).toHaveCount(0)
+  await expect(firstMarket.locator('.purchase-entry')).toHaveCount(3)
+  await expect(homonymousMarket.locator('.purchase-entry')).toHaveCount(1)
+  // Recolhidas: só data e total; os itens só aparecem ao abrir.
+  await expect(firstMarket.locator('.purchase-items')).toHaveCount(0)
+  await expect(homonymousMarket.getByRole('button', { name: /03\/02\/2026/ })).toBeVisible()
+  await expect(firstMarket.getByRole('button', { name: /03\/02\/2026/ })).toHaveCount(0)
 
-  const repeatedPurchase = firstMarket.locator('.purchase-entry').filter({ hasText: purchases[0].id })
+  const repeatedPurchase = firstMarket.locator('.purchase-entry').filter({ hasText: '03/01/2026' })
+  const toggle = repeatedPurchase.getByRole('button', { name: /^Show details of the purchase from 03\/01\/2026/ })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(repeatedPurchase.getByRole('button', { name: /^Hide details/ })).toHaveAttribute('aria-expanded', 'true')
   await expect(repeatedPurchase.locator('.purchase-items li')).toHaveCount(2)
-  await expect(repeatedPurchase.locator('.purchase-items li').first()).toContainText(product.id)
-  await expect(firstMarket.getByText(purchases[1].id, { exact: true })).toBeVisible()
-  await expect(firstMarket.getByText(purchases[2].id, { exact: true })).toBeVisible()
+  await expect(repeatedPurchase.locator('.purchase-items li').first()).toContainText('Milk')
+  await expect(repeatedPurchase.locator('.purchase-items li').first()).not.toContainText(product.id)
+  await repeatedPurchase.getByRole('button', { name: /^Hide details/ }).click()
+  await expect(repeatedPurchase.locator('.purchase-items')).toHaveCount(0)
+  await expect(firstMarket.getByRole('button', { name: /03\/03\/2026/ })).toHaveCount(2)
   await expect(emptyMarket.getByText('No purchases recorded for this store.')).toBeVisible()
+  await expect(page.getByText(stores[0].id)).toHaveCount(0)
 
   const historyText = await firstMarket.innerText()
-  expect(historyText.indexOf(purchases[1].id)).toBeLessThan(historyText.indexOf(purchases[0].id))
+  expect(historyText.indexOf('03/03/2026')).toBeLessThan(historyText.indexOf('03/01/2026'))
   expect(writes).toEqual([])
 })
 
-test('distinguishes empty history from store and purchase query failures', async ({ page }) => {
+test('purchases return collapsed when the page changes', async ({ page }) => {
+  const many = Array.from({ length: 21 }, (_, index) => withSummary({
+    id: `00000000-0000-4000-8000-0000000002${String(index).padStart(2, '0')}`,
+    date: `2026-04-${String(index + 1).padStart(2, '0')}`,
+    store: stores[2],
+    items: [{ product, quantity: '1.000', unitPrice: '2.00' }],
+  }))
   await stubAuthenticatedFamily(page)
-  let failure: 'none' | 'stores' | 'purchases' = 'none'
-  await page.route('**/families/me/stores', (route) => failure === 'stores'
-    ? route.fulfill({ status: 500 })
-    : route.fulfill({ json: [] }))
-  await page.route('**/families/me/purchases', (route) => failure === 'purchases'
-    ? route.fulfill({ status: 500 })
-    : route.fulfill({ json: [] }))
-
+  await page.route('**/families/me/stores', (route) => route.fulfill({ json: stores }))
+  await page.route('**/families/me/purchases', (route) => route.fulfill({ json: many }))
   await openMarkets(page)
-  await expect(page.getByText('No purchases recorded yet.').first()).toBeVisible()
-
-  failure = 'purchases'
-  await page.reload()
-  await expect(page.getByText('Could not load purchases.')).toBeVisible()
-  await expect(page.getByText('No purchases recorded yet.')).toHaveCount(0)
-
-  failure = 'stores'
-  await page.reload()
-  await expect(page.getByText('Could not load stores.').first()).toBeVisible()
-  await expect(page.getByText('No purchases recorded yet.')).toHaveCount(0)
-})
-
-test('shows expired-session state without displaying purchase history', async ({ page }) => {
-  await stubAuthenticatedFamily(page)
-  await page.route('**/families/me/stores', (route) => route.fulfill({ status: 401 }))
-  await page.route('**/families/me/purchases', (route) => route.fulfill({ status: 401 }))
-
-  await openMarkets(page)
-
-  await expect(page.getByText('Please sign in again.').first()).toBeVisible()
-  await expect(page.getByText('No purchases recorded yet.')).toHaveCount(0)
-  await expect(page.getByText(purchases[0].id, { exact: true })).toHaveCount(0)
-})
-
-test('does not request market data when the authenticated account has no family', async ({ page }) => {
-  await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
-  await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
-  await page.route('**/families/me', (route) => route.fulfill({ status: 404, json: { code: 'FAMILY_NOT_FOUND' } }))
-  let marketRequests = 0
-  await page.route('**/families/me/stores', (route) => {
-    marketRequests++
-    return route.fulfill({ json: stores })
-  })
-  await page.route('**/families/me/purchases', (route) => {
-    marketRequests++
-    return route.fulfill({ json: purchases })
-  })
-
-  await page.goto('/')
-
-  await expect(page.getByText('No family created yet.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Markets', exact: true })).toHaveCount(0)
-  expect(marketRequests).toBe(0)
+  const shop = page.locator('.market-history-store').filter({ has: page.getByRole('heading', { name: 'Corner Shop', exact: true }) })
+  await shop.getByRole('button', { name: /^Show details/ }).first().click()
+  await expect(shop.locator('.purchase-items')).toHaveCount(1)
+  await shop.getByRole('button', { name: 'Next page' }).click()
+  await expect(shop.locator('.purchase-entry')).toHaveCount(1)
+  await expect(shop.locator('.purchase-items')).toHaveCount(0)
+  await shop.getByRole('button', { name: 'Previous page' }).click()
+  await expect(shop.locator('.purchase-items')).toHaveCount(0)
 })

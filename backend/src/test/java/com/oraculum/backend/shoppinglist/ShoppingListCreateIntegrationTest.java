@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,8 +31,9 @@ class ShoppingListCreateIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtService jwtService;
-    @SpyBean private ShoppingListRepository items;
+    @MockitoSpyBean private ShoppingListRepository items;
     private UUID user;
+    private UUID member;
     private UUID family;
     private UUID otherFamily;
     private UUID product;
@@ -57,9 +58,38 @@ class ShoppingListCreateIntegrationTest {
         org.mockito.Mockito.reset(items);
         jdbc.update("DELETE FROM shopping_list_item WHERE family_id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM product WHERE family_id IN (?, ?)", family, otherFamily);
-        jdbc.update("DELETE FROM user_family WHERE user_id = ?", user);
+        jdbc.update("DELETE FROM user_family WHERE user_id IN (?, ?)", user, member);
         jdbc.update("DELETE FROM family WHERE id IN (?, ?)", family, otherFamily);
         jdbc.update("DELETE FROM app_user WHERE id = ?", user);
+        jdbc.update("DELETE FROM app_user WHERE id = ?", member);
+    }
+
+    @Test
+    void recordsAuthorAndKeepsItWhenAnotherMemberAddsTheSameProduct() throws Exception {
+        String body = "{\"productId\":\"" + product + "\"}";
+        mockMvc.perform(post("/families/me/shopping-list/items").cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.addedByMe").value(true))
+                .andExpect(jsonPath("$.addedByEmail").value(user + "@example.test"))
+                .andExpect(jsonPath("$.addedAt").isString());
+        member = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email) VALUES (?, ?)", member, member + "@example.test");
+        jdbc.update("INSERT INTO user_family (user_id, family_id) VALUES (?, ?)", member, family);
+        mockMvc.perform(post("/families/me/shopping-list/items")
+                        .cookie(new Cookie("jwt", jwtService.generateToken(member)))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.addedByMe").value(false))
+                .andExpect(jsonPath("$.addedByEmail").value(user + "@example.test"));
+        mockMvc.perform(get("/families/me/shopping-list")
+                        .cookie(new Cookie("jwt", jwtService.generateToken(member))))
+                .andExpect(jsonPath("$[0].addedByMe").value(false));
+        jdbc.update("UPDATE shopping_list_item SET added_by = NULL, added_at = NULL WHERE family_id = ?", family);
+        mockMvc.perform(get("/families/me/shopping-list").cookie(cookie()))
+                .andExpect(jsonPath("$[0].addedAt").doesNotExist())
+                .andExpect(jsonPath("$[0].addedByEmail").doesNotExist())
+                .andExpect(jsonPath("$[0].addedByMe").value(false));
     }
 
     @Test
@@ -132,7 +162,7 @@ class ShoppingListCreateIntegrationTest {
             invocation.callRealMethod();
             throw new IllegalStateException("failure after insert");
         }).when(items).insertIfMissing(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any());
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         assertThrows(ServletException.class, () -> mockMvc.perform(post("/families/me/shopping-list/items")
                 .cookie(cookie())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -146,7 +176,7 @@ class ShoppingListCreateIntegrationTest {
 
     private void insertProduct(UUID productId, UUID familyId, String name) {
         jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
-                productId, familyId, name, "Grocery", "unidade");
+                productId, familyId, name, "pantry_staples", "unidade");
     }
 
     private int countItems(UUID familyId) {

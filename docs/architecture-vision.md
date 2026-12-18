@@ -64,43 +64,48 @@ Infraestrutura como código:
 
 ## Hosting Strategy
 
+Decisão detalhada, custos e riscos em `docs/adr/ADR-002-serverless-low-cost-hosting.md`. Teto de custo da produção: R$ 5 por mês.
+
+Região AWS: `us-east-1` (Norte da Virgínia), sem VPC própria (ADR-002, revista em 2026-12-15).
+
 ### Frontend
 
 Hospedagem:
 
-- S3
+- S3 privado
 
 Distribuição:
 
-- CloudFront
+- CloudFront, na mesma distribuição que a API
 
 Objetivo:
 
 - Hospedar aplicação SPA estática
-- Reduzir custos
-- Permanecer dentro do Free Tier sempre que possível
+- Servir frontend e API na mesma origem (sem CORS, cookie `SameSite=Strict`)
 
 ### Backend
 
 Hospedagem:
 
-- EC2
+- AWS Lambda, runtime Java 21, com SnapStart
+- Adaptador `aws-serverless-java-container`
+- Exposto por Lambda Function URL, acessada só pelo CloudFront
 
 Objetivo:
 
-- Executar aplicação Spring Boot
-- Simplificar operação
-- Reduzir custos
+- Executar a aplicação Spring Boot sem servidor ligado o tempo todo
+- Custo dentro do grátis da Lambda
 
 ### Database
 
 Hospedagem:
 
-- PostgreSQL em container Docker na EC2
+- PostgreSQL gerenciado no Neon (plano Free, região AWS São Paulo)
+- Aplicação usa o endpoint com pool; migrations e backup usam o endpoint direto
 
 Objetivo:
 
-- Reduzir custo operacional durante a fase inicial do projeto
+- PostgreSQL sem custo, sem mudar o código JDBC
 
 ## CI/CD
 
@@ -118,9 +123,13 @@ Pipelines previstos:
 
 ### Backend
 
-- Build
-- Build Docker
-- Deploy para EC2
+- Build do pacote da Lambda
+- Migrations do banco
+- Publicação de nova versão da Lambda e troca do alias
+
+### Database
+
+- Backup agendado (`pg_dump`) para o S3
 
 ### Infrastructure
 
@@ -131,12 +140,16 @@ Pipelines previstos:
 
 ### Development
 
+Ambiente local (Feature 001), sem infraestrutura na AWS.
+
 Objetivo:
 
-- Integração contínua
-- Validação técnica
+- Desenvolvimento e validação técnica
+- Integração contínua no GitHub Actions
 
 ### Production
+
+Único ambiente: AWS (frontend e backend) e Neon (banco), dentro do teto de R$ 5 por mês.
 
 Objetivo:
 
@@ -160,3 +173,7 @@ Objetivo:
 7. Não utilizar ECS/Fargate nesta fase.
 
 8. Não utilizar RDS nesta fase.
+
+9. Não colocar a Lambda em VPC (exigiria NAT Gateway).
+
+10. Não utilizar API Gateway nesta fase (a Function URL atende).

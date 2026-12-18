@@ -10,3 +10,14 @@ target/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Modo autônomo dos agentes (estado, logs e relatórios locais)
+.agents/
+
+# Terraform (estado, variáveis locais e cache de providers)
+*.tfvars
+.terraform/
+*.tfstate*
+.env.*
+!.env.example
+.neon

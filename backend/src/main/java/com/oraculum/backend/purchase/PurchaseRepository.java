@@ -35,8 +35,19 @@ public class PurchaseRepository {
     }
 
     public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store) {
-        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id) VALUES (?, ?, ?, ?)",
-                id, family, date, store);
+        insertPurchase(id, family, date, store, null);
+    }
+
+    public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store, String accessKey) {
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                id, family, date, store, accessKey);
+    }
+
+    public boolean existsAccessKey(UUID family, String accessKey) {
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM purchase WHERE family_id = ? AND access_key = ?)",
+                Boolean.class, family, accessKey);
+        return Boolean.TRUE.equals(exists);
     }
 
     public void insertItem(Item item) {
@@ -47,19 +58,19 @@ public class PurchaseRepository {
     }
 
     public List<PurchaseDtos.PurchaseResponse> list(UUID family) {
-        Map<UUID, PurchaseDtos.PurchaseResponse> purchases = new LinkedHashMap<>();
+        record Header(String id, String date, PurchaseDtos.StoreResponse store, List<PurchaseDtos.ItemResponse> items) {}
+        Map<UUID, Header> purchases = new LinkedHashMap<>();
         jdbc.query("SELECT p.id AS purchase_id, p.purchase_date, s.id AS store_id, s.name AS store_name,"
                         + " pr.id AS product_id, pr.name AS product_name, pr.category, i.unit, i.quantity, i.unit_price"
                         + " FROM purchase p JOIN store s ON s.id = p.store_id AND s.family_id = p.family_id"
                         + " JOIN purchase_item i ON i.purchase_id = p.id AND i.family_id = p.family_id"
                         + " JOIN product pr ON pr.id = i.product_id AND pr.family_id = i.family_id"
-                        + " WHERE p.family_id = ? ORDER BY p.id, i.item_order",
+                        + " WHERE p.family_id = ? ORDER BY p.purchase_date DESC, p.id, i.item_order",
                 rs -> {
                     UUID id = rs.getObject("purchase_id", UUID.class);
                     var purchase = purchases.get(id);
                     if (purchase == null) {
-                        purchase = new PurchaseDtos.PurchaseResponse(id.toString(),
-                                rs.getObject("purchase_date", LocalDate.class).toString(),
+                        purchase = new Header(id.toString(), rs.getObject("purchase_date", LocalDate.class).toString(),
                                 new PurchaseDtos.StoreResponse(rs.getString("store_id"), rs.getString("store_name")),
                                 new java.util.ArrayList<>());
                         purchases.put(id, purchase);
@@ -69,6 +80,27 @@ public class PurchaseRepository {
                                     rs.getString("category"), rs.getString("unit")),
                             rs.getBigDecimal("quantity").toPlainString(), rs.getBigDecimal("unit_price").toPlainString()));
                 }, family);
-        return List.copyOf(purchases.values());
+        return purchases.values().stream()
+                .map(p -> new PurchaseDtos.PurchaseResponse(p.id(), p.date(), p.store(), List.copyOf(p.items())))
+                .toList();
+    }
+
+    /** Bloqueia a compra da família até o fim da transação; vazio se não existir. */
+    public boolean lockPurchase(UUID family, UUID id) {
+        return !jdbc.queryForList("SELECT id FROM purchase WHERE family_id = ? AND id = ? FOR UPDATE", family, id)
+                .isEmpty();
+    }
+
+    public void deleteItems(UUID family, UUID purchaseId) {
+        jdbc.update("DELETE FROM purchase_item WHERE family_id = ? AND purchase_id = ?", family, purchaseId);
+    }
+
+    public void updatePurchase(UUID family, UUID id, LocalDate date, UUID store) {
+        jdbc.update("UPDATE purchase SET purchase_date = ?, store_id = ? WHERE family_id = ? AND id = ?",
+                date, store, family, id);
+    }
+
+    public void deletePurchase(UUID family, UUID id) {
+        jdbc.update("DELETE FROM purchase WHERE family_id = ? AND id = ?", family, id);
     }
 }

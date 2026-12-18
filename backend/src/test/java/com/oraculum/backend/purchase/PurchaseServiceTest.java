@@ -19,6 +19,10 @@ import java.util.UUID;
 import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
+import com.oraculum.backend.product.ProductService;
+import com.oraculum.backend.receipt.ReceiptMappingRepository;
+import com.oraculum.backend.shoppinglist.ShoppingListRepository;
+import com.oraculum.backend.store.StoreService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +32,8 @@ class PurchaseServiceTest {
     void preservesRepeatedItemsWithTheirValues() {
         var families = mock(FamilyRepository.class);
         var purchases = mock(PurchaseRepository.class);
-        var service = new PurchaseService(families, purchases);
+        var service = new PurchaseService(families, purchases, mock(ProductService.class),
+                mock(StoreService.class), mock(ReceiptMappingRepository.class), mock(ShoppingListRepository.class));
         UUID user = UUID.randomUUID();
         UUID family = UUID.randomUUID();
         UUID store = UUID.randomUUID();
@@ -36,7 +41,7 @@ class PurchaseServiceTest {
         when(families.findByUserId(user)).thenReturn(Optional.of(new Family(family, "Family", OffsetDateTime.now())));
         when(purchases.findStore(family, store)).thenReturn(Optional.of("Store"));
         when(purchases.findProduct(family, product))
-                .thenReturn(Optional.of(new PurchaseRepository.Product(product, "Milk", "Food", "litro")));
+                .thenReturn(Optional.of(new PurchaseRepository.Product(product, "Milk", "dairy_eggs_deli", "litro")));
         var result = service.create(user, new PurchaseService.CreateRequest("2026-01-01", store, List.of(
                 new PurchaseService.ItemRequest(product, "1.5", "0"),
                 new PurchaseService.ItemRequest(product, "2", "3.40"))));
@@ -50,7 +55,8 @@ class PurchaseServiceTest {
     void resolvesReferencesOnlyInCurrentFamilyAndRejectsMissingOnes() {
         var families = mock(FamilyRepository.class);
         var purchases = mock(PurchaseRepository.class);
-        var service = new PurchaseService(families, purchases);
+        var service = new PurchaseService(families, purchases, mock(ProductService.class),
+                mock(StoreService.class), mock(ReceiptMappingRepository.class), mock(ShoppingListRepository.class));
         UUID user = UUID.randomUUID();
         UUID family = UUID.randomUUID();
         UUID store = UUID.randomUUID();
@@ -64,6 +70,25 @@ class PurchaseServiceTest {
         assertThrows(FamilyOperationException.class, () -> service.create(user, request));
         verify(purchases).findProduct(family, product);
         verify(purchases, never()).insertPurchase(any(), any(), any(), any());
+    }
+
+    @Test
+    void derivesCountAndTotalRoundingEachItemHalfUp() {
+        var milk = new PurchaseDtos.ProductResponse(UUID.randomUUID().toString(), "Milk", "dairy_eggs_deli", "litro");
+        var store = new PurchaseDtos.StoreResponse(UUID.randomUUID().toString(), "Market");
+        var repeated = new PurchaseDtos.PurchaseResponse("id", "2026-01-01", store, List.of(
+                new PurchaseDtos.ItemResponse(milk, "0.333", "1.01"),
+                new PurchaseDtos.ItemResponse(milk, "0.333", "1.01"),
+                new PurchaseDtos.ItemResponse(milk, "1.500", "0.00")));
+        assertEquals(3, repeated.itemCount());
+        assertEquals("0.68", repeated.total());
+        var rounding = new PurchaseDtos.PurchaseResponse("id", "2026-01-01", store, List.of(
+                new PurchaseDtos.ItemResponse(milk, "0.500", "0.01"),
+                new PurchaseDtos.ItemResponse(milk, "2", "3.40")));
+        assertEquals("6.81", rounding.total());
+        var limit = new PurchaseDtos.PurchaseResponse("id", "2026-01-01", store,
+                List.of(new PurchaseDtos.ItemResponse(milk, "999999.999", "999999.99")));
+        assertEquals("999999989000.00", limit.total());
     }
 
     @Test

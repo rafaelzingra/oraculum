@@ -1,0 +1,121 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to AWS
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check ref and configuration
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          NEON_POOLER_URL: ${{ vars.NEON_POOLER_URL }}
+          NEON_DIRECT_JDBC_URL: ${{ vars.NEON_DIRECT_JDBC_URL }}
+          NEON_USER: ${{ secrets.NEON_USER }}
+          NEON_PASSWORD: ${{ secrets.NEON_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: bash scripts/deploy/check-config.sh
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Ensure Terraform state bucket
+        id: state
+        run: bash scripts/deploy/ensure-state-bucket.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Lambda zip
+        working-directory: backend
+        run: ./mvnw -B -Plambda -DskipTests package
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.x'
+          terraform_wrapper: false
+      - name: Terraform init
+        working-directory: infra
+        run: terraform init -input=false -backend-config="bucket=${{ steps.state.outputs.bucket }}"
+      - name: Terraform apply
+        working-directory: infra
+        env:
+          TF_VAR_neon_pooler_url: ${{ vars.NEON_POOLER_URL }}
+          TF_VAR_neon_user: ${{ secrets.NEON_USER }}
+          TF_VAR_neon_password: ${{ secrets.NEON_PASSWORD }}
+          TF_VAR_google_client_id: ${{ secrets.GOOGLE_CLIENT_ID }}
+          TF_VAR_google_client_secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          TF_VAR_github_repository: ${{ github.repository }}
+          TF_VAR_lambda_zip_path: ../backend/target/oraculum-lambda.zip
+          TF_VAR_github_oidc_provider_arn: arn:aws:iam::${{ steps.state.outputs.account }}:oidc-provider/token.actions.githubusercontent.com
+        run: bash ../scripts/deploy/apply.sh
+      - name: Read Terraform outputs
+        id: tf
+        working-directory: infra
+        run: |
+          {
+            echo "cloudfront_domain=$(terraform output -raw cloudfront_domain)"
+            echo "distribution_id=$(terraform output -raw cloudfront_distribution_id)"
+            echo "frontend_bucket=$(terraform output -raw frontend_bucket)"
+            echo "function_name=$(terraform output -raw lambda_function_name)"
+            echo "function_url=$(terraform output -raw function_url)"
+            echo "backup_role_arn=$(terraform output -raw backup_role_arn)"
+            echo "backup_bucket=$(terraform output -raw backup_bucket)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Run migrations
+        working-directory: backend
+        env:
+          FLYWAY_URL: ${{ vars.NEON_DIRECT_JDBC_URL }}
+          FLYWAY_USER: ${{ secrets.NEON_USER }}
+          FLYWAY_PASSWORD: ${{ secrets.NEON_PASSWORD }}
+        run: ./mvnw -B flyway:migrate
+      - name: Publish Lambda version and move alias
+        id: lambda
+        run: |
+          version=$(bash scripts/deploy/publish-lambda.sh "${{ steps.tf.outputs.function_name }}" backend/target/oraculum-lambda.zip)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build and publish frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          aws s3 sync dist "s3://${{ steps.tf.outputs.frontend_bucket }}" --delete
+          invalidation=$(aws cloudfront create-invalidation --distribution-id "${{ steps.tf.outputs.distribution_id }}" --paths '/*' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "${{ steps.tf.outputs.distribution_id }}" --id "$invalidation"
+      - name: Smoke checks
+        run: bash scripts/deploy/smoke.sh "https://${{ steps.tf.outputs.cloudfront_domain }}" "${{ steps.tf.outputs.function_url }}" "https://${{ steps.tf.outputs.frontend_bucket }}.s3.amazonaws.com/"
+      - name: Summary
+        if: success()
+        run: |
+          {
+            echo "## Deploy concluído"
+            echo
+            echo "- URL: https://${{ steps.tf.outputs.cloudfront_domain }}"
+            echo "- Versão da Lambda publicada: ${{ steps.lambda.outputs.version }}"
+            echo "- Redirect de login no Google: https://${{ steps.tf.outputs.cloudfront_domain }}/auth/federated/google/callback"
+            echo "- Redirect do Google Agenda: https://${{ steps.tf.outputs.cloudfront_domain }}/families/me/calendar/callback"
+            echo "- Variável do backup AWS_BACKUP_ROLE_ARN: ${{ steps.tf.outputs.backup_role_arn }}"
+            echo "- Variável do backup BACKUP_BUCKET: ${{ steps.tf.outputs.backup_bucket }}"
+          } >> "$GITHUB_STEP_SUMMARY"

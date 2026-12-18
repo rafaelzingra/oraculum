@@ -1,0 +1,69 @@
+# Oraculum UI Guidelines
+
+Diretrizes de interface para todas as features com tela. A referência visual normativa é `specs/006-frontend-design-foundation/Designer.png` (shell, componentes e cores, implementados na Feature 006). As telas de referência por módulo estão em `docs/ui/mocks/` e são citadas no campo "Interface" de cada feature do Product Vision. Os mocks de módulo são de desktop. Para o celular, a referência é `docs/ui/mocks/mobile_shopping_list.png` e `docs/ui/mocks/mobile_dashboard.png` (360 px, fonte em `docs/ui/mocks/mobile.html`), e eles prevalecem sobre os de desktop no que for do celular.
+
+Os dados exibidos nos mocks (nomes, valores, produtos, receitas) são exemplos visuais, não requisitos. Um elemento presente no mock não cria funcionalidade: só entra o que a feature define.
+
+## Uso principal
+
+O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela deve funcionar a partir de 360 px de largura sem rolagem horizontal, além do desktop.
+
+## Shell
+
+- Desktop: sidebar persistente, barra superior e conteúdo em cartões (Feature 006).
+- Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (Dashboard, Compras, Despensa, Calendário); a barra superior mantém só identidade e ações essenciais.
+- Sem busca global no cabeçalho nem tela de configurações (Feature 045). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
+- O sino de notificações fica visual até a Feature 047.
+
+## Padrões no celular
+
+- Tabelas viram listas de cartões (ex.: Compras Realizadas).
+- Lista de compras usável com uma mão: alvo de toque de pelo menos 44 px, marcar item com um toque, adicionar item sem sair da tela.
+- Ação principal da tela em botão flutuante no canto inferior direito, acima da barra inferior (ex.: "Ler cupom", "Registrar compra").
+- Apagar item de lista por gesto (deslizar) ou menu, sem lixeira em cada linha. Item marcado fica riscado e vai para o grupo recolhido "Completed (N)" no fim da lista.
+- Lista que pode passar de 20 itens usa o controle de páginas único (`Pagination`, 20 por página) e busca por nome quando a pessoa precisa achar um item.
+- Formulários em uma coluna, teclado numérico para quantidade e preço.
+- Cupom entra pela leitura do QR Code da NFC-e com a câmera do celular, pelo próprio navegador. Foto e OCR do cupom estão fora de escopo (Product Vision).
+
+## Contraste
+
+- Texto e ícones que transmitem informação têm contraste de pelo menos 4,5:1 com o fundo (WCAG AA). Texto grande (24 px, ou 19 px em negrito) pode ter 3:1.
+- As cores de status (sucesso, aviso, erro) e a secundária não passam como texto sobre branco. Elas ficam em bolinhas, ícones grandes e fundos; o texto usa o tom escuro (`--color-success-ink`, `--color-warning-ink`, `--color-error-ink`, `--color-primary-dark`).
+- Status nunca é indicado só por cor: sempre há texto junto.
+
+## Estilo visual
+
+A partir da Feature 053, o estilo é o "casinha aconchegante" (referência: `docs/ui/mocks/aconchegante-celular.png` e `docs/ui/mocks/aconchegante-desktop.png`).
+
+- Fundo creme, cartões brancos ou pastel (lilás, menta, pêssego, amarelo) com cantos bem arredondados e sombra leve. A cor principal continua roxa.
+- Fonte arredondada e pesos fortes nos títulos e números; números importantes grandes, com uma linha curta embaixo.
+- Emojis como ícones (menu, cartões, títulos de seção, categorias); o logo é o do protótipo: 🔮 e "Oraculum" em negrito na fonte do app (escolha do Rafael, 2026-12-17, no lugar do logo da 048). Bonequinhos dos membros são pessoas, nunca bichos. Botões do cabeçalho (tema, sino) usam emoji, em botão branco arredondado com sombra leve. Emoji nunca é a única informação: sempre há texto junto.
+- Pessoas aparecem como bonequinhos em círculo colorido, com o nome embaixo quando houver espaço.
+- Pouco texto: sem subtítulo que repete o título, frases curtas e com tom de conversa ("Vem aí ✨", "Tudo pronto! 🎉"). Mensagens de dados da família não mudam.
+- Barra inferior do celular flutuante e arredondada, com o destino atual destacado.
+- As regras de contraste, tema e idioma acima continuam valendo.
+
+## Tema
+
+Tema claro por padrão, com opção de escuro (Feature 046). Depois dela, toda cor nova de tela usa os tokens do tema, nunca cor fixa, e o contraste acima vale nos dois temas.
+
+## Idioma
+
+A interface é em português por padrão, com opção de inglês (Feature 044). Até a 044 ser concluída, texto novo de tela segue o padrão das telas existentes. Depois dela, todo texto novo de tela, inclusive mensagem de erro exibida e vinda do backend, entra nos dois idiomas no mesmo PR; texto fixo no código, fora das traduções, não passa na revisão. Dados digitados ou importados pela família não são traduzidos.
+
+## Estados
+
+Toda tela define estado vazio, carregando e erro, distintos entre si. Erro nunca aparece como lista vazia.
+
+Tela nunca mostra ID técnico, nem em `aria-label`; registros de mesmo nome se diferenciam por dado que a pessoa entende.
+
+## Seção "Interface" na spec
+
+Specs com tela têm uma seção curta "Interface" com:
+
+- Tela de referência (mock) ou "sem mock".
+- Ações principais.
+- Estados (vazio, carregando, erro) relevantes.
+- Comportamento no celular.
+
+Detalhes visuais (cores, espaçamentos, componentes) não são repetidos na spec: valem este documento e a Feature 006.

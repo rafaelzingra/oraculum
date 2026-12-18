@@ -69,6 +69,9 @@ Ao analisar o código:
 - Ler apenas arquivos relevantes.
 - Evitar analisar o projeto inteiro.
 - Buscar o menor conjunto de arquivos necessário.
+- Product Vision: ler só a seção da feature, os Guardrails e as decisões que ela cita, não o documento inteiro.
+- Mocks e imagens de UI: ler só quando a feature tem tela nova.
+- Testes: não repetir suítes ou perfis já cobertos por uma execução verde sem mudança de arquivo (exemplo: depois de `mvn test` completo verde, não rodar `-P unit-tests` e `-P integration-tests` de novo).
 
 ---
 

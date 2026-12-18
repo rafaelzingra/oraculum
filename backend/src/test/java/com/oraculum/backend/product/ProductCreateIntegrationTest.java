@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,7 +34,7 @@ class ProductCreateIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtService jwtService;
-    @SpyBean private ProductRepository products;
+    @MockitoSpyBean private ProductRepository products;
     private UUID user;
     private UUID family;
     private UUID otherFamily;
@@ -63,11 +63,11 @@ class ProductCreateIntegrationTest {
         for (int i = 0; i < 2; i++) {
             mockMvc.perform(post("/families/me/products").cookie(cookie())
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"name\":\"  Milk  \",\"category\":\"Dairy\",\"unit\":\"litro\"}"))
+                            .content("{\"name\":\"  Milk  \",\"category\":\"dairy_eggs_deli\",\"unit\":\"litro\"}"))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").isString())
                     .andExpect(jsonPath("$.name").value("Milk"))
-                    .andExpect(jsonPath("$.category").value("Dairy"))
+                    .andExpect(jsonPath("$.category").value("dairy_eggs_deli"))
                     .andExpect(jsonPath("$.unit").value("litro"));
         }
         assertEquals(2, countProducts());
@@ -79,10 +79,13 @@ class ProductCreateIntegrationTest {
     @Test
     void rejectsInvalidPayloadAndOwnershipOverridesWithoutWriting() throws Exception {
         String[] invalid = {
-            "{}", "null", "[]", "{\"name\":7,\"category\":\"Food\",\"unit\":\"grama\"}",
-            "{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"pacote\"}",
-            "{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"grama\",\"familyId\":\"" + otherFamily + "\"}",
-            "{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"grama\",\"userId\":\"" + user + "\"}",
+            "{}", "null", "[]", "{\"name\":7,\"category\":\"dairy_eggs_deli\",\"unit\":\"grama\"}",
+            "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"pacote\"}",
+            "{\"name\":\"Milk\",\"category\":\"Dairy\",\"unit\":\"litro\"}",
+            "{\"name\":\"Milk\",\"category\":\"Dairy, Eggs & Deli\",\"unit\":\"litro\"}",
+            "{\"name\":\"Milk\",\"category\":\" dairy_eggs_deli \",\"unit\":\"litro\"}",
+            "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"grama\",\"familyId\":\"" + otherFamily + "\"}",
+            "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"grama\",\"userId\":\"" + user + "\"}",
             "{\"name\":"
         };
         for (String body : invalid) {
@@ -94,7 +97,7 @@ class ProductCreateIntegrationTest {
         }
         mockMvc.perform(post("/families/me/products").param("familyId", otherFamily.toString()).cookie(cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"grama\"}"))
+                        .content("{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"grama\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
         assertEquals(0, countProducts());
@@ -102,7 +105,7 @@ class ProductCreateIntegrationTest {
 
     @Test
     void requiresAuthenticationAndFamily() throws Exception {
-        String body = "{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"grama\"}";
+        String body = "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"grama\"}";
         mockMvc.perform(post("/families/me/products").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
         jdbc.update("DELETE FROM user_family WHERE user_id = ?", user);
@@ -121,7 +124,7 @@ class ProductCreateIntegrationTest {
         }).when(products).create(any(), anyString(), anyString(), anyString());
         assertThrows(ServletException.class, () -> mockMvc.perform(post("/families/me/products").cookie(cookie())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Milk\",\"category\":\"Food\",\"unit\":\"grama\"}")));
+                .content("{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"grama\"}")));
         assertEquals(0, countProducts());
     }
 

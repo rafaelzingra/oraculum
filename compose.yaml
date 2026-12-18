@@ -2,6 +2,15 @@ services:
   frontend:
     build:
       context: ./frontend
+    # O node_modules fica num volume que sobrevive às subidas: reinstala só quando o package-lock.json mudou.
+    command:
+      - sh
+      - -c
+      - >-
+        h=$$(sha1sum package-lock.json);
+        [ "$$h" = "$$(cat node_modules/.lock-hash 2>/dev/null)" ]
+        || { npm ci --no-audit --no-fund && echo "$$h" > node_modules/.lock-hash; };
+        exec npm run dev -- --host 0.0.0.0
     ports:
       - "5173:5173"
     volumes:
@@ -10,6 +19,24 @@ services:
     depends_on:
       backend:
         condition: service_started
+
+  # Aplica as migrations Flyway no banco de desenvolvimento e termina; o backend só sobe depois.
+  migrate:
+    build:
+      context: ./backend
+    command: ["./mvnw", "-B", "flyway:migrate"]
+    environment:
+      FLYWAY_URL: "${FLYWAY_URL:-jdbc:postgresql://postgresql:5432/oraculum}"
+      FLYWAY_USER: "${FLYWAY_USER:-oraculum}"
+      FLYWAY_PASSWORD: "${FLYWAY_PASSWORD:-oraculum}"
+    volumes:
+      - ./backend:/workspace
+      - backend-maven-cache:/root/.m2
+      - backend-target:/workspace/target
+    restart: "no"
+    depends_on:
+      postgresql:
+        condition: service_healthy
 
   backend:
     build:
@@ -24,16 +51,21 @@ services:
       JWT_SECRET: "${JWT_SECRET:-oraculum-local-development-secret-at-least-32-characters}"
       JWT_EXPIRATION_SECONDS: "${JWT_EXPIRATION_SECONDS:-14400}"
       FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5173}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
+      GEMINI_BASE_URL: "${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com}"
       GOOGLE_OIDC_CLIENT_ID: "${GOOGLE_OIDC_CLIENT_ID:-}"
       GOOGLE_OIDC_CLIENT_SECRET: "${GOOGLE_OIDC_CLIENT_SECRET:-}"
       GOOGLE_OIDC_REDIRECT_URI: "${GOOGLE_OIDC_REDIRECT_URI:-http://localhost:8080/auth/federated/google/callback}"
+      GOOGLE_CALENDAR_REDIRECT_URI: "${GOOGLE_CALENDAR_REDIRECT_URI:-http://localhost:8080/families/me/calendar/callback}"
+      CALENDAR_TOKEN_KEY: "${CALENDAR_TOKEN_KEY:-}"
     volumes:
       - ./backend:/workspace
       - backend-maven-cache:/root/.m2
       - backend-target:/workspace/target
     depends_on:
-      postgresql:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   postgresql:
     image: postgres:17-alpine
@@ -48,6 +80,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Banco descartável para os testes locais (scripts/dev/test.mjs). Os testes de schema apagam tabelas,
+  # por isso não usam o banco de desenvolvimento. Só sobe com --profile test; os dados somem ao derrubar.
+  postgresql-test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: oraculum_test
+      POSTGRES_USER: oraculum_test
+      POSTGRES_PASSWORD: oraculum_test
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oraculum_test -d oraculum_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 volumes:
   frontend-node-modules:

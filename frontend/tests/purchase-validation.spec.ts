@@ -1,7 +1,11 @@
+import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
 import { normalizePurchaseDecimal, purchaseMatches } from '../src/services/purchase'
 
-const product = { id: '00000000-0000-4000-8000-000000000001', name: 'Milk', category: 'Food', unit: 'litro' as const }
+// Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
+applyLanguage('en')
+
+const product = { id: '00000000-0000-4000-8000-000000000001', name: 'Milk', category: 'pantry_staples', unit: 'litro' as const }
 const input = {
   date: '2026-01-01',
   storeId: '00000000-0000-4000-8000-000000000002',
@@ -18,6 +22,8 @@ const purchase = {
     { product, quantity: '1.500', unitPrice: '2.00' },
     { product, quantity: '1.500', unitPrice: '0.00' },
   ],
+  itemCount: 2,
+  total: '3.00',
 }
 
 test('validates comma input without rounding or accepting other formats', () => {

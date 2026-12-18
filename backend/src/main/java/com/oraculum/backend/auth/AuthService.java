@@ -12,22 +12,24 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthValidator validator;
+    private final LoginAttemptService loginAttempts;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, AuthValidator validator) {
+                       JwtService jwtService, AuthValidator validator, LoginAttemptService loginAttempts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.validator = validator;
+        this.loginAttempts = loginAttempts;
     }
 
     public User register(String email, String password) {
         String normalizedEmail = validator.normalizeEmail(email);
         if (!validator.isValidEmail(normalizedEmail) || !validator.isValidPassword(password)) {
-            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+            throw new IllegalArgumentException("auth.invalid_registration");
         }
         if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+            throw new IllegalArgumentException("auth.invalid_registration");
         }
 
         UUID id = UUID.randomUUID();
@@ -35,19 +37,30 @@ public class AuthService {
         try {
             userRepository.create(id, normalizedEmail, hash);
         } catch (DataIntegrityViolationException exception) {
-            throw new IllegalArgumentException("Dados de cadastro inválidos.");
+            throw new IllegalArgumentException("auth.invalid_registration");
         }
         return userRepository.findById(id).orElseThrow();
     }
 
     public String login(String email, String password) {
         String normalizedEmail = validator.normalizeEmail(email);
+        if (loginAttempts.isLocked(normalizedEmail)) {
+            throw new TooManyLoginAttemptsException();
+        }
         var user = userRepository.findByEmail(normalizedEmail);
         if (user.isEmpty() || user.get().passwordHash() == null
                 || !passwordEncoder.matches(password, user.get().passwordHash())) {
-            throw new IllegalArgumentException("Credenciais inválidas.");
+            loginAttempts.recordFailure(normalizedEmail);
+            throw new IllegalArgumentException("auth.invalid_credentials");
         }
+        loginAttempts.clear(normalizedEmail);
         return jwtService.generateToken(user.get().id());
+    }
+
+    public void updateLanguage(UUID id, String language) {
+        if (!userRepository.updateLanguage(id, language)) {
+            throw new IllegalArgumentException("auth.unauthenticated");
+        }
     }
 
     public User findById(UUID id) {

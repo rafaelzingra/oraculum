@@ -1,7 +1,13 @@
 import { appendFileSync, writeFileSync } from 'node:fs'
 
-const commonJobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright']
-const prJobs = [...commonJobs, 'eslint', 'checkstyle', 'spotless']
+// ESLint and the npm audit run inside frontend_build; Checkstyle and Spotless inside backend_build.
+const fullJobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright', 'terraform_validate', 'deploy_scripts']
+const requiredByScope = {
+  docs: ['documentation'],
+  frontend: ['frontend_build', 'playwright'],
+  backend: ['backend_build', 'unit_tests', 'integration_tests', 'playwright'],
+  full: fullJobs,
+}
 const event = process.env.CI_EVENT_NAME
 const scope = process.env.CI_SCOPE
 
@@ -10,7 +16,7 @@ if (event !== 'pull_request' && event !== 'push') {
   process.exit(1)
 }
 
-if (!['full', 'docs'].includes(scope) || (event === 'push' && scope !== 'full')) {
+if (!Object.hasOwn(requiredByScope, scope ?? '')) {
   console.error(`Invalid CI_SCOPE for ${event}: ${scope}`)
   process.exit(1)
 }
@@ -39,8 +45,8 @@ for (const [label, sha] of [
 lines.push('')
 
 lines.push(`Classification: ${scope}`, '')
-const required = ['classify', ...(scope === 'docs' ? ['documentation'] : event === 'pull_request' ? prJobs : commonJobs)]
-const optional = ['documentation', ...prJobs].filter((job) => !required.includes(job))
+const required = ['classify', ...requiredByScope[scope]]
+const optional = ['documentation', ...fullJobs].filter((job) => !required.includes(job))
 for (const job of [...required, ...optional]) {
   const rawResult = results[job]?.result
   const result = rawResult == null ? 'missing' : allowedResults.has(rawResult) ? rawResult : 'invalid'

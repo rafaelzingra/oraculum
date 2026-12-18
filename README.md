@@ -25,15 +25,12 @@ O objetivo do Oraculum é centralizar as informações mais importantes do cotid
 
 A plataforma evolui gradualmente para apoiar:
 
-- 📅 Compromissos da família
-- 🎂 Datas importantes e aniversários
-- 🛒 Planejamento de compras
-- 🏠 Controle da despensa
-- 💰 Histórico de preços
-- 📈 Insights sobre hábitos de consumo
-- 🍳 Sugestão de receitas
-- 🤖 Assistentes inteligentes
-- 🔗 Integrações de calendário
+- 📅 Calendário da família no Google Calendar, com aniversários, feriados e lembretes de contas
+- 🛒 Lista de compras que se monta a partir do histórico
+- 🧾 Registro de compras por foto do cupom
+- 🏠 Despensa estimada a partir das compras
+- 📈 Dashboard e insights de gastos
+- 🍳 Sugestão de receitas com a despensa
 
 ---
 
@@ -71,21 +68,7 @@ Esse processo reduz ambiguidades, melhora a rastreabilidade das decisões e ajud
 
 O projeto encontra-se em desenvolvimento ativo.
 
-## Foundations
-
-✅ Feature 001 — Local Development Environment
-
-✅ Feature 002 — Authentication Foundation
-
-✅ Feature 003 — Family Foundation
-
-✅ Feature 004 — Family Members Foundation
-
-✅ Foundations de Qualidade e Segurança
-
-✅ Product Catalog Foundation
-
-🚧 Próximas features em planejamento e implementação
+O status de cada feature é mantido somente no [Product Vision](docs/product-vision.md#product-roadmap).
 
 ---
 
@@ -174,49 +157,7 @@ docs/ai-handbook.md
 
 # 🗺️ Roadmap
 
-## Foundation
-
-✅ Local Development Environment
-
-✅ Authentication Foundation
-
-✅ Family Foundation
-
-✅ Family Members Foundation
-
-✅ Product Catalog Foundation
-
----
-
-## Shopping Module
-
-⬜ Shopping List
-
-⬜ Purchase Registration
-
-⬜ Pantry Management
-
-⬜ Receipt Processing
-
-⬜ Purchase Insights
-
----
-
-## Calendar Module
-
-⬜ Family Calendar
-
-⬜ Calendar Integrations
-
----
-
-## Intelligence Module
-
-⬜ Family Insights
-
-⬜ Smart Assistant
-
-⬜ Recipe Assistant
+O roadmap oficial, com prioridades e status das features, está no [Product Vision](docs/product-vision.md#product-roadmap).
 
 ---
 

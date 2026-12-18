@@ -1,17 +1,17 @@
 package com.oraculum.backend.pantry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,58 +23,40 @@ import org.junit.jupiter.api.Test;
 
 @Tag("unit")
 class PantryServiceTest {
-    @Test
-    void validatesQuantitiesWithExactDecimalPrecision() {
-        assertEquals(new BigDecimal("0.001"), PantryService.quantity("0.001"));
-        assertEquals(new BigDecimal("1.500"), PantryService.quantity("1.5"));
-        assertEquals(new BigDecimal("999999.999"), PantryService.quantity("999999.999"));
-        for (String value : new String[] {"0", "-1", "1.0000", "1000000", "1e2", ".1", "1.", "1,5", " 1", ""}) {
-            assertThrows(FamilyOperationException.class, () -> PantryService.quantity(value), value);
-        }
+    private final FamilyRepository families = mock(FamilyRepository.class);
+    private final PantryRepository repository = mock(PantryRepository.class);
+    private final UUID user = UUID.randomUUID();
+    private final UUID family = UUID.randomUUID();
+    private final UUID product = UUID.randomUUID();
+    /** 02:30 UTC do dia 14 ainda é dia 13 em São Paulo. */
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-14T02:30:00Z"), PantryService.ZONE);
+    private final PantryService service = new PantryService(families, repository, clock);
+
+    private PantryRepository.Row row(LocalDate purchase, String action, LocalDate adjustedOn) {
+        return new PantryRepository.Row(product, "Rice", "pantry_staples", "quilograma", purchase, action, adjustedOn, null,
+                null);
     }
 
     @Test
-    void preservesRepeatedEntriesAndResolvesFamilyFromAuthenticatedUser() {
-        var families = mock(FamilyRepository.class);
-        var pantry = mock(PantryRepository.class);
-        var service = new PantryService(families, pantry);
-        UUID user = UUID.randomUUID();
-        UUID family = UUID.randomUUID();
-        UUID productId = UUID.randomUUID();
-        var product = new PantryRepository.Product(productId, "Milk", "Food", "litro");
-        when(families.findByUserId(user))
-                .thenReturn(Optional.of(new Family(family, "Family", OffsetDateTime.now())));
-        when(pantry.findProduct(family, productId)).thenReturn(Optional.of(product));
-        when(pantry.createEntry(any(), eq(family), eq(productId), any())).thenAnswer(invocation -> {
-            UUID id = invocation.getArgument(0);
-            BigDecimal quantity = invocation.getArgument(3);
-            return new PantryRepository.Entry(id, productId, quantity, OffsetDateTime.now());
-        });
+    void adjustmentUsesTodayInSaoPauloAndReturnsTheUpdatedItem() {
+        when(families.findByUserId(user)).thenReturn(Optional.of(new Family(family, "F", null)));
+        LocalDate today = LocalDate.of(2026, 12, 13);
+        when(repository.findRows(family, product)).thenReturn(List.of(row(today.minusDays(40), null, null)))
+                .thenReturn(List.of(row(today.minusDays(40), "still_have", today)));
 
-        var first = service.create(user, new PantryService.CreateRequest(productId, "1.5"));
-        var second = service.create(user, new PantryService.CreateRequest(productId, "1.5"));
+        PantryDtos.ItemResponse response = service.adjust(user, product, "still_have");
 
-        assertNotEquals(first.id(), second.id());
-        assertEquals("1.500", first.quantity());
-        assertEquals("1.500", second.quantity());
-        verify(pantry, times(2)).createEntry(any(), eq(family), eq(productId), any());
+        verify(repository).saveAdjustment(family, product, "still_have", today);
+        assertEquals("in_stock", response.status());
+        assertEquals(true, response.adjusted());
     }
 
     @Test
-    void rejectsProductsUnavailableToFamilyAndMissingFamily() {
-        var families = mock(FamilyRepository.class);
-        var pantry = mock(PantryRepository.class);
-        var service = new PantryService(families, pantry);
-        UUID user = UUID.randomUUID();
-        UUID family = UUID.randomUUID();
-        UUID product = UUID.randomUUID();
-        when(families.findByUserId(user))
-                .thenReturn(Optional.of(new Family(family, "Family", OffsetDateTime.now())));
-
-        assertThrows(FamilyOperationException.class,
-                () -> service.create(user, new PantryService.CreateRequest(product, "1")));
-        when(families.findByUserId(user)).thenReturn(Optional.empty());
-        assertThrows(FamilyOperationException.class,
-                () -> service.create(user, new PantryService.CreateRequest(product, "1")));
+    void unknownProductAndInvalidActionWriteNothing() {
+        when(families.findByUserId(user)).thenReturn(Optional.of(new Family(family, "F", null)));
+        when(repository.findRows(family, product)).thenReturn(List.of());
+        assertThrows(PantryService.PantryNotFoundException.class, () -> service.adjust(user, product, "ran_out"));
+        assertThrows(FamilyOperationException.class, () -> service.adjust(user, product, "other"));
+        verify(repository, never()).saveAdjustment(any(), any(), any(), any());
     }
 }

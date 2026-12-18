@@ -1,8 +1,11 @@
 import { isProductUnit, type Product } from '../types/product'
-import type { Purchase, PurchaseInput } from '../types/purchase'
+import type { ImportedPurchaseInput, Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { sessionStatus } from './auth'
+import { catalogMutation } from './catalog'
 import { mutate, type MutationResult } from './mutation'
+import { translate } from '../i18n/translate'
+import { formatMoney } from '../i18n/format'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -35,7 +38,8 @@ function isPurchase(value: unknown): value is Purchase {
   if (!record(value) || typeof value.id !== 'string' || !uuid.test(value.id)
     || typeof value.date !== 'string' || !validDate(value.date)
     || !record(value.store) || typeof value.store.id !== 'string' || !uuid.test(value.store.id)
-    || typeof value.store.name !== 'string' || !Array.isArray(value.items) || value.items.length === 0) return false
+    || typeof value.store.name !== 'string' || !Array.isArray(value.items) || value.items.length === 0
+    || value.itemCount !== value.items.length || typeof value.total !== 'string' || !/^[0-9]+\.[0-9]{2}$/.test(value.total)) return false
   return value.items.every((item: unknown) => record(item) && record(item.product)
     && typeof item.product.id === 'string' && uuid.test(item.product.id)
     && typeof item.product.name === 'string' && typeof item.product.category === 'string'
@@ -66,20 +70,20 @@ export async function listPurchases(): Promise<
 > {
   try {
     const response = await fetch('/families/me/purchases')
-    if (response.status === 401) return { ok: false, message: 'Please sign in again.', authExpired: true }
+    if (response.status === 401) return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     if (response.status === 403) {
       const session = await sessionStatus()
-      if (session === 'expired') return { ok: false, message: 'Please sign in again.', authExpired: true }
+      if (session === 'expired') return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
       return { ok: false, message: session === 'authenticated'
-        ? 'Could not load purchases. Access unavailable.' : 'Could not load purchases. Could not verify your session.' }
+        ? translate('purchase.load_access') : translate('purchase.load_session') }
     }
-    if (response.status === 409) return { ok: false, message: 'Family not found.' }
-    if (!response.ok) return { ok: false, message: 'Could not load purchases.' }
+    if (response.status === 409) return { ok: false, message: translate('catalog.family_missing') }
+    if (!response.ok) return { ok: false, message: translate('purchase.load_failed') }
     const value: unknown = await response.json()
     if (Array.isArray(value) && value.every(isPurchase)) return { ok: true, purchases: value }
-    return { ok: false, message: 'Invalid purchase response.' }
+    return { ok: false, message: translate('purchase.invalid_response') }
   } catch {
-    return { ok: false, message: 'Could not load purchases.' }
+    return { ok: false, message: translate('purchase.load_failed') }
   }
 }
 
@@ -92,13 +96,83 @@ export async function createPurchase(input: PurchaseInput, products: Product[], 
     && stores.some((store) => store.id === value.store.id && store.name === value.store.name)
     && value.items.every((item) => products.some((product) => product.id === item.product.id
       && product.name === item.product.name && product.category === item.product.category && product.unit === item.product.unit)),
-  'Purchase registered.', 201)
+  translate('purchase.registered'), 201)
   if (result.outcome === 'unknown' && result.authExpired) {
     const session = await sessionStatus()
     if (session !== 'expired') return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
-      ? 'Outcome unknown. Access to purchases is unavailable.' : 'Outcome unknown. Could not verify your session.' }
+      ? translate('purchase.unknown_access') : translate('purchase.unknown_session') }
   }
   return result
+}
+
+/**
+ * Confirma uma compra importada pelo mesmo endpoint da Feature 014. O sucesso só é confirmado quando a resposta
+ * corresponde ao envio; produtos e estabelecimento novos são comparados por nome, categoria e unidade.
+ */
+export async function createImportedPurchase(input: ImportedPurchaseInput, products: Product[], stores: Store[]): Promise<MutationResult<Purchase>> {
+  const result = await mutate('/families/me/purchases', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }, (value): value is Purchase => isPurchase(value) && importedPurchaseMatches(value, input, products, stores),
+  translate('purchase.registered'), 201)
+  if (result.outcome === 'unknown' && result.authExpired) {
+    const session = await sessionStatus()
+    if (session !== 'expired') return { outcome: 'unknown', authExpired: false, message: session === 'authenticated'
+      ? translate('purchase.unknown_access') : translate('purchase.unknown_session') }
+  }
+  return result
+}
+
+function importedPurchaseMatches(purchase: Purchase, input: ImportedPurchaseInput, products: Product[], stores: Store[]): boolean {
+  if (purchase.date !== input.date || purchase.items.length !== input.items.length) return false
+  if (input.storeId !== undefined) {
+    if (!stores.some((store) => store.id === input.storeId && store.id === purchase.store.id && store.name === purchase.store.name)) return false
+  } else if (!input.newStore || purchase.store.name !== input.newStore.name) {
+    return false
+  }
+  const remaining = [...purchase.items]
+  for (const item of input.items) {
+    const expected = item.productId !== undefined
+      ? products.find((product) => product.id === item.productId)
+      : input.newProducts?.find((product) => product.key === item.newProductKey)
+    if (!expected) return false
+    const index = remaining.findIndex((entry) => (item.productId === undefined || entry.product.id === item.productId)
+      && entry.product.name === expected.name && entry.product.category === expected.category
+      && entry.product.unit === expected.unit
+      && decimalKey(entry.quantity) === decimalKey(item.quantity)
+      && decimalKey(entry.unitPrice) === decimalKey(item.unitPrice))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+  }
+  return true
+}
+
+/** Mesma ordem do backend: data mais recente primeiro, depois identificação (Grill Q5). */
+export function sortPurchases(purchases: Purchase[]): Purchase[] {
+  return [...purchases].sort((a, b) => a.date === b.date ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.date < b.date ? 1 : -1)
+}
+
+/** Total do backend ("152.40") no formato do idioma da tela ("R$ 152,40" em pt, "R$ 152.40" em en). */
+export function formatPurchaseTotal(total: string): string {
+  return formatMoney(Number(total))
+}
+
+/** Sucesso só com resposta que corresponde ao envio, como no registro (Spec, US2 cenário 6). */
+export function updatePurchase(id: string, input: PurchaseInput, products: Product[], stores: Store[]) {
+  return catalogMutation(`/families/me/purchases/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }, (value): value is Purchase => isPurchase(value) && value.id === id && purchaseMatches(value, input)
+    && stores.some((store) => store.id === value.store.id && store.name === value.store.name)
+    && value.items.every((item) => products.some((product) => product.id === item.product.id
+      && product.name === item.product.name && product.category === item.product.category && product.unit === item.product.unit)))
+}
+
+export function deletePurchase(id: string) {
+  return catalogMutation(`/families/me/purchases/${id}`, { method: 'DELETE' },
+    (value): value is undefined => value === undefined)
 }
 
 export { validDate as validPurchaseDate }

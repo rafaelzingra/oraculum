@@ -55,7 +55,7 @@ public class FamilyController {
         Optional<Family> family = familyService.findByUserId(userId);
         if (family.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new FamilyDtos.ErrorResponse("Família não encontrada.", "FAMILY_NOT_FOUND"));
+                    .body(new FamilyDtos.ErrorResponse("family.not_found", "FAMILY_NOT_FOUND"));
         }
 
         Family current = family.get();
@@ -85,7 +85,8 @@ public class FamilyController {
         try {
             return ResponseEntity.ok(memberService.clearPrimary(userId).stream()
                     .map(member -> new FamilyMemberDtos.FamilyMemberResponse(
-                            member.id().toString(), member.name(), member.responsible(), member.primary()))
+                            member.id().toString(), member.name(), member.responsible(), member.primary(),
+                            member.birthDate() == null ? null : member.birthDate().toString()))
                     .toList());
         } catch (FamilyOperationException exception) {
             return ResponseEntity.status(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST)
