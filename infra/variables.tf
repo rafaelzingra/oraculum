@@ -48,6 +48,12 @@ variable "lambda_zip_path" {
   type        = string
 }
 
+variable "github_oidc_sub_prefix" {
+  description = "Prefixo do sub do token OIDC no formato com IDs (repo:owner@id/repo@id). Vazio aceita só repo:owner/repo."
+  type        = string
+  default     = ""
+}
+
 variable "github_oidc_provider_arn" {
   description = "ARN de um provider OIDC do GitHub já existente na conta. Vazio cria o provider."
   type        = string
