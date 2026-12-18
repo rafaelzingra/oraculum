@@ -174,3 +174,7 @@ Confira conexão com a internet, proxy corporativo e credenciais do Docker. Nenh
 1. Consulte http://localhost:8080/actuator/health.
 2. Consulte `docker compose logs -f frontend backend`.
 3. Confirme que o frontend usa o proxy local configurado para o backend.
+
+## Produção na AWS
+
+O ambiente de produção (Terraform, apply, migrations, backup) está em [aws-infrastructure.md](aws-infrastructure.md). O desenvolvimento continua local.

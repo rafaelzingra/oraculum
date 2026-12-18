@@ -66,7 +66,7 @@ Infraestrutura como código:
 
 Decisão detalhada, custos e riscos em `docs/adr/ADR-002-serverless-low-cost-hosting.md`. Teto de custo da produção: R$ 5 por mês.
 
-Região AWS: `sa-east-1` (São Paulo), sem VPC própria.
+Região AWS: `us-east-1` (Norte da Virgínia), sem VPC própria (ADR-002, revista em 2026-12-15).
 
 ### Frontend
 

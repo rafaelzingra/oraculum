@@ -256,6 +256,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 020 | Purchase Management | ✅ Concluída | PR #96. |
 | 021 | Mobile Experience | ✅ Concluída | PR #97. |
 | 022 | Database Migrations | ✅ Concluída | PR #106. |
+| 023 | AWS Infrastructure | ✅ Concluída | PR #162. |
 | 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
 | 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
 | 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
@@ -538,7 +539,7 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Resultado esperado:** infraestrutura de produção da ADR-002 provisionada por Terraform: S3 + CloudFront servindo frontend e API na mesma origem, backend em Lambda com SnapStart e Function URL, banco PostgreSQL no Neon Free, HTTPS, segredos no SSM Parameter Store, alerta de custo no AWS Budgets e backup agendado do banco no S3.
 - **Fora de escopo:** ambiente de desenvolvimento na AWS, alta disponibilidade, VPC, NAT Gateway, API Gateway, RDS, ECS, Kubernetes, observabilidade além de logs básicos.
 - **Depende de:** 022.
-- **Decisões tomadas:** desenvolvimento local, produção na AWS em `sa-east-1`; conta AWS anterior a 2025, sem free tier de 12 meses; teto de R$ 5 por mês; hospedagem e riscos da ADR-002. Domínio próprio é opcional.
+- **Decisões tomadas:** desenvolvimento local, produção na AWS em `us-east-1` (Rafael, 2026-12-15, ADR-002 revista); conta AWS nova, de dezembro de 2026, com a conta de custo feita só com as cotas grátis sem prazo e a produção no plano Paid; Neon Free em `aws-us-east-1`; teto de R$ 5 por mês; hospedagem e riscos da ADR-002. Domínio próprio é opcional. O alerta de custo é o budget `oraculum-mensal` (US$ 1), criado à mão pelo Rafael, e o Terraform não o cria nem o altera. Comandos na AWS usam o perfil `oraculum` da AWS CLI. Nenhum recurso AWS é criado nem o plano da conta é trocado sem aprovação do Rafael, com o custo estimado; o `terraform apply` é dele.
 
 ### Feature 024 - Production Deployment
 
@@ -546,7 +547,7 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Resultado esperado:** merge em `main` aplica as migrations e publica frontend (S3 + invalidation) e backend (nova versão da Lambda e troca do alias) em produção pelo GitHub Actions; login Google funciona com várias instâncias da Lambda (sem estado em memória); proteções básicas ativas (security headers, limite de tentativas de login).
 - **Fora de escopo:** promoção entre ambientes, deploy sem indisponibilidade, rollback automático.
 - **Depende de:** 007, 023.
-- **Decisões tomadas:** só existe o ambiente de produção na AWS; riscos e mitigações da ADR-002 (cold start, pausa do Neon, conexões, Function URL só via CloudFront).
+- **Decisões tomadas:** só existe o ambiente de produção na AWS, em `us-east-1`; riscos e mitigações da ADR-002 (cold start, pausa do Neon, conexões, Function URL só via CloudFront). Como na 023, nenhum recurso AWS novo nem troca de plano sem aprovação do Rafael, com o custo estimado.
 
 ### Feature 052 - Admin Panel
 
