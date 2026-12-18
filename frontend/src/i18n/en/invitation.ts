@@ -48,4 +48,5 @@ export const invitationEn: Record<keyof typeof invitationPt, string> = {
   'federated.callback_failed': 'Federated sign-in callback failed.',
   'federated.validate_failed': 'Could not validate federated sign-in.',
   'federated.auth_failed': 'Could not sign in with the provider.',
+  'federated.access_not_allowed': 'This app is for personal use and your Google account does not have access.',
 }
