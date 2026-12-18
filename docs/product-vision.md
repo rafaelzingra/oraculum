@@ -286,9 +286,9 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 050 | Remove Product Photos | ✅ Concluída | PR #165. |
 | 053 | Cozy Visual Refresh | ✅ Concluída | PR #170. |
 
-Features de 020 a 033, de 038 a 042 e de 044 a 053 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. As features de 045 a 047 também foram adicionadas depois e ficam, nessa ordem, logo após a 044. As features de 048 a 051 também foram adicionadas depois e ficam, nessa ordem, logo após a 047; nenhuma depende da 023, então podem andar em paralelo a ela. A 052 também foi adicionada depois e fica logo após a 024. A 053 também foi adicionada depois e fica logo após a 051. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+Features de 020 a 033, de 038 a 042 e de 044 a 054 sem linha nesta tabela: ⬜ Planejadas. A 034 foi adicionada depois e fica logo após a 019 na ordem do roadmap. A 035 também foi adicionada depois e fica logo após a 021. A 036 também foi adicionada depois e fica logo após a 035. A 037 também foi adicionada depois e fica logo após a 036. As features de 038 a 042 também foram adicionadas depois e ficam, nessa ordem, logo após a 037. A 043 também foi adicionada depois e fica logo após a 028. A 044 também foi adicionada depois e fica logo após a 042. As features de 045 a 047 também foram adicionadas depois e ficam, nessa ordem, logo após a 044. As features de 048 a 051 também foram adicionadas depois e ficam, nessa ordem, logo após a 047; nenhuma depende da 023, então podem andar em paralelo a ela. A 052 também foi adicionada depois e fica logo após a 024. A 053 também foi adicionada depois e fica logo após a 051. A 054 também foi adicionada depois e fica logo após a 052. O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-16.
+Atualizado em 2026-12-18.
 
 ## Guardrails das features
 
@@ -558,6 +558,14 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Depende de:** 023, 024.
 - **Decisões tomadas:** pedido do Rafael (2026-12-16). Admin é quem tem o e-mail numa lista em variável de ambiente; para os demais a tela não aparece e a API responde 403 (ou 404). O custo vem do AWS Budgets (`DescribeBudget`, grátis), não do Cost Explorer, que cobra por consulta. Métricas da Lambda vêm do CloudWatch, com cache para não passar do teto de R$ 5 por mês. Os acessos são contados no banco do app, no login, sem ferramenta externa de analytics. A região é a da 023. De onde vem o último deploy (GitHub Actions ou versão da Lambda) e o tempo do cache são definidos no Grill.
 - **Interface:** sem mock; painel de cards seguindo `docs/ui-guidelines.md`; o PR traz prints de celular e desktop.
+
+### Feature 054 - Deploy Workflow Stages
+
+- **Problema:** o workflow de deploy da 024 é um único job ("Deploy to AWS") com todos os passos dentro; na tela do GitHub Actions não dá para ver em que etapa o deploy está, qual falhou nem quanto cada uma levou sem abrir o log inteiro.
+- **Resultado esperado:** o deploy aparece no grafo e no summary do GitHub Actions dividido em etapas principais, cada uma um job com nome claro, na ordem: (1) checar configuração e bucket de estado do Terraform; (2) deploy da infra AWS (`terraform apply`); (3) migrations no Neon; (4) publicar a Lambda (nova versão e alias); (5) deploy do frontend (build, S3 e invalidação do CloudFront); (6) checagens finais. Uma etapa só começa se a anterior passou, e a que falhou fica marcada no grafo. Cada etapa escreve no summary uma linha curta com o resultado (por exemplo: bucket criado ou existente, recursos alterados no apply, migrations aplicadas, versão da Lambda, arquivos enviados), e o summary final mantém o que a 024 já mostra (URL, redirects do Google, variáveis do backup).
+- **Fora de escopo:** mudar o que o deploy faz (ordem, recursos, segredos, OIDC, gatilhos em `main`), rollback automático, aprovação manual entre etapas, novos ambientes, notificações.
+- **Depende de:** 024.
+- **Decisões tomadas:** pedido do Rafael (2026-12-18), que acompanha o deploy pelo summary. O zip da Lambda é gerado uma vez e passado entre jobs como artifact; as saídas do Terraform passam como outputs de job, sem segredo (segredos continuam vindo de secrets em cada job que precisa). Cada job assume a role `oraculum-github-deploy` por OIDC. Se o frontend e a publicação da Lambda rodam em paralelo ou em sequência fica para o Grill, desde que as checagens finais rodem só depois dos dois.
 
 ---
 
