@@ -132,7 +132,7 @@ Pela URL do CloudFront:
 - O bucket do frontend nega acesso direto (403 pela URL do S3).
 - O budget `oraculum-mensal` continua intacto e um segundo `terraform plan` não mostra diferenças.
 
-Prefixos novos da API exigem um behavior novo em `infra/cdn.tf` (`api_path_patterns`; limite de 5 behaviors).
+Prefixos novos da API exigem um behavior novo em `infra/cdn.tf` (`api_path_patterns`; limite de 5 behaviors). Um prefixo com rota na própria raiz (como `POST /families`) usa o padrão sem barra (`/families*`), porque `/families/*` não casa com `/families`.
 
 ## Backup e restauração
 

@@ -17,7 +17,7 @@
 ## Phase 2: User Stories 1, 2 e 4 - Terraform (Priority: P1/P2)
 
 - [x] T002 [US1] **Base**: `infra/` com versions, backend S3, variáveis, saídas, `default_tags`, `.gitignore` e lock file ([Solutions](solutions.md#estrutura)).
-- [x] T003 [US2] **Frontend e CloudFront** (FR-003, FR-004): `frontend.tf` e `cdn.tf` com os quatro behaviors `/auth/*`, `/families/*`, `/users/*`, `/actuator/*` ([Solutions](solutions.md#recursos-terraform)).
+- [x] T003 [US2] **Frontend e CloudFront** (FR-003, FR-004): `frontend.tf` e `cdn.tf` com os quatro behaviors `/auth/*`, `/families*`, `/users/*`, `/actuator/*` ([Solutions](solutions.md#recursos-terraform)).
 - [x] T004 [US3] **Lambda e SSM** (FR-002, FR-005, FR-009): `lambda.tf` e `ssm.tf`.
 - [x] T005 [US4] **Backup** (FR-007, FR-008): sem recurso de Budgets (o budget existe fora do Terraform); `backup.tf` (OIDC existente por `github_oidc_provider_arn`) e `.github/workflows/db-backup.yml` ([Solutions](solutions.md#backup)).
 

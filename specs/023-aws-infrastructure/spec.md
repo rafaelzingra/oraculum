@@ -45,7 +45,7 @@ Como usuário, quero abrir o endereço HTTPS e usar o app como no ambiente local
 **Acceptance Scenarios**:
 
 1. **Given** a distribuição criada, **When** abro a URL `https://<id>.cloudfront.net/`, **Then** recebo a SPA e rotas do frontend (`/purchases`) caem no `index.html`.
-2. **Given** a mesma origem, **When** chamo `/auth/*`, `/families/*`, `/users/*` ou `/actuator/health`, **Then** a requisição chega à Lambda, com cookies e sem CORS, e HTTP vira HTTPS.
+2. **Given** a mesma origem, **When** chamo `/auth/*`, `/families`, `/families/*`, `/users/*` ou `/actuator/health`, **Then** a requisição chega à Lambda, com cookies e sem CORS, e HTTP vira HTTPS.
 3. **Given** o bucket do frontend, **Then** ele não é acessível diretamente, só pela distribuição.
 4. **Given** uma chamada ao `/actuator/health`, **Then** ela não consulta o banco (ADR-002).
 
@@ -87,7 +87,7 @@ Sem tela. A interface é o Terraform, o roteiro em `docs/aws-infrastructure.md` 
 - **FR-001**: Todos os recursos AWS são criados por Terraform em `infra/`; só o bucket de estado é criado à mão, por comando documentado.
 - **FR-002**: Nenhum segredo ou valor de conta no repositório; valores entram por variáveis sensíveis (`*.tfvars` ignorado) e vão ao SSM como `SecureString`.
 - **FR-003**: Frontend em S3 privado servido pelo CloudFront com OAC, HTTPS obrigatório e fallback de SPA para `index.html` ([Solutions](solutions.md#recursos-terraform)).
-- **FR-004**: A mesma distribuição encaminha `/auth/*`, `/families/*`, `/users/*` e `/actuator/*` à Function URL, sem cache, repassando cookies, query string e o header `Authorization` e adicionando o header secreto de origem.
+- **FR-004**: A mesma distribuição encaminha `/auth/*`, `/families*` (inclui `POST /families`), `/users/*` e `/actuator/*` à Function URL, sem cache, repassando cookies, query string e o header `Authorization` e adicionando o header secreto de origem.
 - **FR-005**: A Lambda usa Java 21, SnapStart em versões publicadas, alias, sem concorrência reservada (a cota da conta, 10, limita o custo), fora de VPC, e recebe as variáveis da aplicação ([Solutions](solutions.md#lambda)).
 - **FR-006**: O backend tem ponto de entrada de Lambda e o profile Maven `lambda` gera o zip; o modo local e os testes não mudam.
 - **FR-007**: O alerta de custo é o budget `oraculum-mensal` (US$ 1 por mês), existente e fora do Terraform; nenhum recurso de Budgets é declarado em `infra/`.
