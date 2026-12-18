@@ -46,7 +46,7 @@ jobs:
       - name: Build Lambda zip
         working-directory: backend
         run: ./mvnw -B -Plambda -DskipTests package
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: '1.10.x'
           terraform_wrapper: false
