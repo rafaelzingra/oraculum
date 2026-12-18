@@ -338,10 +338,29 @@ jobs:
       - run: terraform validate
         working-directory: infra
 
+  deploy_scripts:
+    name: Deploy scripts and workflow
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Shell syntax
+        run: for script in scripts/deploy/*.sh; do bash -n "$script"; done
+      - name: ShellCheck
+        run: shellcheck scripts/deploy/*.sh
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml
+      - name: Script tests
+        run: node --test scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/smoke.test.mjs
+
   results:
     name: CI results
     if: always()
-    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, terraform_validate]
+    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, terraform_validate, deploy_scripts]
     runs-on: ubuntu-latest
     env:
       CI_EVENT_NAME: ${{ github.event_name }}

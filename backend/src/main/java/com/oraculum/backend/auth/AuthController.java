@@ -48,6 +48,9 @@ public class AuthController {
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
+        } catch (TooManyLoginAttemptsException exception) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(new AuthDtos.ErrorResponse("auth.too_many_attempts"));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new AuthDtos.ErrorResponse("auth.invalid_credentials"));
