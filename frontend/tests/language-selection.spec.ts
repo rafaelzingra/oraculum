@@ -242,3 +242,15 @@ test('header controls: logo is an image linking home, four 44 px controls aligne
   }
   expect(boxes[0].x + 0).toBeGreaterThan(640)
 })
+
+test('login is blocked with 429 after five wrong passwords', async ({ page }) => {
+  const email = `limit-${crypto.randomUUID()}@example.test`
+  const password = 'Valid123!'
+  expect((await page.request.post('/auth/register', { data: { email, password } })).ok()).toBe(true)
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    expect((await page.request.post('/auth/login', { data: { email, password: 'wrong' } })).status()).toBe(401)
+  }
+  const blocked = await page.request.post('/auth/login', { data: { email, password }, headers: { 'Accept-Language': 'en' } })
+  expect(blocked.status()).toBe(429)
+  expect((await blocked.json()).error).toBe('Too many login attempts. Try again in 15 minutes.')
+})

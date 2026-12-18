@@ -12,13 +12,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthValidator validator;
+    private final LoginAttemptService loginAttempts;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, AuthValidator validator) {
+                       JwtService jwtService, AuthValidator validator, LoginAttemptService loginAttempts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.validator = validator;
+        this.loginAttempts = loginAttempts;
     }
 
     public User register(String email, String password) {
@@ -42,11 +44,16 @@ public class AuthService {
 
     public String login(String email, String password) {
         String normalizedEmail = validator.normalizeEmail(email);
+        if (loginAttempts.isLocked(normalizedEmail)) {
+            throw new TooManyLoginAttemptsException();
+        }
         var user = userRepository.findByEmail(normalizedEmail);
         if (user.isEmpty() || user.get().passwordHash() == null
                 || !passwordEncoder.matches(password, user.get().passwordHash())) {
+            loginAttempts.recordFailure(normalizedEmail);
             throw new IllegalArgumentException("auth.invalid_credentials");
         }
+        loginAttempts.clear(normalizedEmail);
         return jwtService.generateToken(user.get().id());
     }
 

@@ -88,3 +88,14 @@ test('presents the reference shell while keeping future destinations unavailable
   expect(brand.height).toBeGreaterThanOrEqual(44)
   expect(brand.width).toBeGreaterThanOrEqual(44)
 })
+
+test('shows the too-many-attempts message when login answers 429', async ({ page }) => {
+  await page.route('**/auth/login', (route) =>
+    route.fulfill({ status: 429, json: { error: 'Too many login attempts. Try again in 15 minutes.' } }))
+  await page.goto('/')
+  await page.getByLabel('Email').fill('person@example.com')
+  await page.getByLabel('Password').fill('Wrong123!')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+  await expect(page.getByText('Too many login attempts. Try again in 15 minutes.')).toBeVisible()
+})
