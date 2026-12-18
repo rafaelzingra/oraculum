@@ -74,6 +74,7 @@ resource "aws_lambda_function" "backend" {
       GEMINI_API_KEY                             = var.gemini_api_key
       ORIGIN_SECRET                              = random_password.origin_secret.result
       MANAGEMENT_HEALTH_DB_ENABLED               = "false"
+      MANAGEMENT_HEALTH_DISKSPACE_ENABLED        = "false"
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE      = "0"
       JAVA_TOOL_OPTIONS                          = "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
