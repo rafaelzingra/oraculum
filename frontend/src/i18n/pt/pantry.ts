@@ -4,7 +4,6 @@ export const pantryPt = {
   'pantry.out_of_stock': 'Em falta',
   'pantry.all': 'Todos',
   'pantry.title': 'Despensa',
-  'pantry.subtitle': 'O que você provavelmente tem em casa, estimado pelas suas compras.',
   'pantry.estimated': 'Estimado pelas suas compras. Pode estar errado.',
   'pantry.loading': 'Carregando a despensa...',
   'pantry.removed': '{name} removido',

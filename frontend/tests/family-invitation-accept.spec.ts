@@ -70,7 +70,7 @@ test.describe('US2 — accept an invitation', () => {
     expect(page.url()).not.toContain('invite')
     expect(state.accepts).toBe(1)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Join Silva' })).toHaveCount(0)
   })
 

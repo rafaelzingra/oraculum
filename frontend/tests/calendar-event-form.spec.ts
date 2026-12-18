@@ -17,8 +17,8 @@ test.describe('create event', () => {
     await form.getByRole('button', { name: 'Save event' }).click()
 
     await expect(page.getByRole('form', { name: 'New event' })).toHaveCount(0)
-    await expect(page.getByRole('listitem')).toContainText('Dentist')
-    await expect(page.getByRole('listitem')).toContainText('10:00 - 11:00')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('Dentist')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('10:00 - 11:00')
     await expect(page.getByRole('button', { name: /^15 December 2026, 1 event/ })).toBeVisible()
     expect(mock.posts).toEqual([{ title: 'Dentist', date: '2026-12-15', allDay: false, startTime: '10:00',
       endTime: '11:00', description: 'Bring the card' }])
@@ -36,8 +36,8 @@ test.describe('create event', () => {
     await expect(form.getByLabel('End')).toHaveCount(0)
     await form.getByLabel('Title').fill('Holiday')
     await form.getByRole('button', { name: 'Save event' }).click()
-    await expect(page.getByRole('listitem')).toContainText('Holiday')
-    await expect(page.getByRole('listitem')).toContainText('All day')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('Holiday')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('All day')
     expect(mock.posts).toEqual([{ title: 'Holiday', date: '2026-12-13', allDay: true }])
   })
 
@@ -80,7 +80,7 @@ test.describe('create event', () => {
     await expect(form.getByLabel('Start')).toHaveValue('10:00')
     await form.getByRole('button', { name: 'Save event' }).click()
     await expect(page.getByRole('form', { name: 'New event' })).toHaveCount(0)
-    await expect(page.getByRole('listitem')).toContainText('Dentist')
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toContainText('Dentist')
     expect(mock.posts).toHaveLength(2)
   })
 

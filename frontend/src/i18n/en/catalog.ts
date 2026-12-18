@@ -23,7 +23,6 @@ export const catalogEn: Record<keyof typeof catalogPt, string> = {
   'product.updated': 'Product updated.',
   'product.created': 'Product created.',
   'catalog.title': 'Products',
-  'catalog.subtitle': 'Your family\'s product catalog.',
   'catalog.add': 'Add product',
   'catalog.name': 'Product name',
   'catalog.category': 'Product category',

@@ -24,7 +24,7 @@ test.describe('birthdays and holidays', () => {
 
     await day(page, '20 December 2026').click()
     await expect(page.getByText('No events on this day.')).toHaveCount(0)
-    const items = page.getByRole('listitem')
+    const items = page.locator('.calendar-day-panel').getByRole('listitem')
     await expect(items).toHaveCount(1)
     await expect(items.first()).toContainText("Ana's birthday (turns 8)")
     await expect(items.first()).toContainText('All day')
@@ -106,7 +106,7 @@ test.describe('birthdays and holidays', () => {
     await expect(page.getByText('Could not load birthdays and holidays.')).toHaveCount(0)
     await expect(day(page, '25 December 2026, 1 birthday, 1 holiday$')).toBeVisible()
     await day(page, '25 December 2026').click()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Christmas Day' })).toBeVisible()
+    await expect(page.locator('.calendar-day-panel').getByRole('listitem').filter({ hasText: 'Christmas Day' })).toBeVisible()
   })
 
   test('deleting an event keeps the birthday and holiday of that day (043)', async ({ page }) => {

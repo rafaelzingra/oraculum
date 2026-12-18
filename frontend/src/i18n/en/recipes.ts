@@ -6,7 +6,6 @@ export const recipesEn: Record<keyof typeof recipesPt, string> = {
   'recipes.missing': 'Missing ingredients',
   'recipes.quick': 'Quick',
   'recipes.title': 'Recipes',
-  'recipes.subtitle': 'Ideas based on what you probably have at home.',
   'recipes.estimated': 'Suggestions are estimated from your pantry and product names.',
   'recipes.loading': 'Loading recipes...',
   'recipes.no_products': 'Register purchases to get recipe suggestions.',

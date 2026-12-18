@@ -90,8 +90,7 @@ export function FamilyPage({
     <>
       <div className="page-heading">
         <div>
-          <h1>{family?.name || t('family.title')}</h1>
-          <p className="subtitle">{t('family.manage')}</p>
+          <h1><span className="page-emoji" aria-hidden="true">🏡</span>{family?.name || t('family.title')}</h1>
         </div>
         <span className="session-state">{t('family.session_state')}</span>
       </div>
@@ -99,7 +98,6 @@ export function FamilyPage({
         {!family && (
           <div className="panel-heading">
             <h2>{t('family.title')}</h2>
-            <p className="subtitle">{t('family.shared_space')}</p>
           </div>
         )}
         {familyLoading ? <Message>{t('family.loading')}</Message> : family ? (
@@ -138,7 +136,6 @@ export function FamilyPage({
         <Panel id="members">
           <div className="panel-heading">
             <h2 tabIndex={-1} ref={pagination.headingRef}>{t('family.members_title')}</h2>
-            <p className="subtitle">{t('family.members_subtitle')}</p>
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
             <Field label={t('family.member_name')} type="text" value={memberName} onChange={(event) => onMemberNameChange(event.target.value)} minLength={2} maxLength={50} required />

@@ -117,7 +117,6 @@ export function FamilyAccess() {
     <Panel id="access" className="family-access">
       <div className="panel-heading">
         <h2>{t('access.title')}</h2>
-        <p className="subtitle">{t('access.subtitle')}</p>
       </div>
       {users === null ? <Message>{t('access.loading')}</Message> : users.ok ? (
         <List className="access-list">

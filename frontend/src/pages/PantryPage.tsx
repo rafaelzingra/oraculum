@@ -173,8 +173,7 @@ export function PantryPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1 tabIndex={-1} ref={pagination.headingRef}>{t('pantry.title')}</h1>
-          <p className="subtitle">{t('pantry.subtitle')}</p>
+          <h1 tabIndex={-1} ref={pagination.headingRef}><span className="page-emoji" aria-hidden="true">🥫</span>{t('pantry.title')}</h1>
         </div>
       </div>
       <Message>{t('pantry.estimated')}</Message>

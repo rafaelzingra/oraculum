@@ -63,7 +63,7 @@ async function setup(page: Page, options: Options = {}) {
   return { requests, eventQueries }
 }
 
-const card = (page: Page, title: string) => page.locator('.dashboard-card', { hasText: title })
+const card = (page: Page, title: string) => page.locator('.stat-card', { hasText: title })
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
 const events = [
@@ -84,7 +84,7 @@ test('opens on the dashboard with the four values and the next events', async ({
     purchases: (r) => r.fulfill({ json: purchases }),
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
   await expect(card(page, 'Upcoming events')).toContainText('6 events')
   await expect(card(page, 'Items on list')).toContainText('2 items')
   await expect(card(page, 'Running low')).toContainText('2 products')
@@ -103,11 +103,12 @@ test('opens on the dashboard with the four values and the next events', async ({
   await expect(next.nth(3)).toContainText('Class')
   await expect(next.nth(3)).toContainText('15 Dec, 09:00')
 
-  expect(eventQueries).toEqual(['?from=2026-12-13&to=2026-12-20'])
+  // Os próximos eventos (7 dias) e o "Hoje na família" (hoje e amanhã) leem o Calendar cada um.
+  expect([...eventQueries].sort()).toEqual(['?from=2026-12-13&to=2026-12-15', '?from=2026-12-13&to=2026-12-20'])
   expect(requests.filter((name) => name === 'shopping-list')).toHaveLength(1)
   expect(requests.filter((name) => name === 'pantry')).toHaveLength(1)
   expect(requests.filter((name) => name === 'purchases')).toHaveLength(1)
-  expect(requests.filter((name) => name === 'events')).toHaveLength(1)
+  expect(requests.filter((name) => name === 'events')).toHaveLength(2)
   expect(requests).not.toContain('calendar')
   expect(requests).not.toContain('connect')
   expect(await noHorizontalScroll(page)).toBe(true)
@@ -116,7 +117,7 @@ test('opens on the dashboard with the four values and the next events', async ({
 test('the month total equals the one on Insights', async ({ page }) => {
   await setup(page, { purchases: (r) => r.fulfill({ json: purchases }) })
   await page.goto('/')
-  const total = (await card(page, 'Spent this month').locator('.insight-value').textContent())?.trim()
+  const total = (await card(page, 'Spent this month').locator('.stat-value').textContent())?.trim()
   expect(total).toBe('R$ 175.50')
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
   await expect(page.locator('.insight-card', { hasText: 'Total spent' }).locator('.insight-value')).toHaveText(total!)
@@ -170,7 +171,7 @@ test('one failing source keeps the others and Try again reloads only it', async 
   expect(requests.filter((name) => name === 'pantry')).toHaveLength(2)
   expect(requests.filter((name) => name === 'shopping-list')).toHaveLength(1)
   expect(requests.filter((name) => name === 'purchases')).toHaveLength(1)
-  expect(requests.filter((name) => name === 'events')).toHaveLength(1)
+  expect(requests.filter((name) => name === 'events')).toHaveLength(2)
 })
 
 test('the cards and View calendar lead to their screens', async ({ page }) => {
@@ -200,7 +201,7 @@ test('the Dashboard menu item returns to the dashboard', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Pantry', level: 1 })).toBeVisible()
   const menu = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Dashboard', exact: true })
   await menu.click()
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
   await expect(menu).toHaveAttribute('aria-current', 'page')
   expect(new URL(page.url()).hash).toBe('#dashboard')
 })
@@ -209,8 +210,8 @@ test('a user without a family opens Family with the Dashboard disabled', async (
   const { requests } = await setup(page, { family: false })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Family', level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toHaveCount(0)
-  await expect(page.getByText('Dashboard', { exact: true })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toHaveCount(0)
+  await expect(page.locator('.navigation-unavailable', { hasText: 'Dashboard' })).toHaveAttribute('aria-disabled', 'true')
   expect(requests).toEqual([])
 })
 

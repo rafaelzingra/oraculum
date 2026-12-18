@@ -203,7 +203,6 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     <Panel id="products">
       <div className="panel-heading">
         <h2 tabIndex={-1} ref={pagination.headingRef}>{t('catalog.title')}</h2>
-        <p className="subtitle">{t('catalog.subtitle')}</p>
         <Button type="button" variant="secondary" aria-expanded={showForm} aria-controls="product-form"
           onClick={() => setShowForm((open) => !open)}>{t('catalog.add')}</Button>
       </div>

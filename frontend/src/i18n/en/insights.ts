@@ -2,6 +2,9 @@ import type { insightsPt } from '../pt/insights'
 
 export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.today': 'Today',
+  'dashboard.greeting_morning': 'Good morning',
+  'dashboard.greeting_afternoon': 'Good afternoon',
+  'dashboard.greeting_evening': 'Good evening',
   'dashboard.tomorrow': 'Tomorrow',
   'dashboard.not_connected': 'Not connected',
   'dashboard.reconnect': 'Reconnect',
@@ -15,7 +18,9 @@ export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.next_events': 'Next events',
   'dashboard.view_calendar': 'View calendar',
   'dashboard.title': 'Dashboard',
-  'dashboard.subtitle': 'Your family at a glance.',
+  'dashboard.members_label': 'Family members',
+  'dashboard.today_title': 'Today in the family',
+  'dashboard.today_empty': 'Nothing planned for today',
   'dashboard.upcoming': 'Upcoming events',
   'dashboard.event_one': '{count} event',
   'dashboard.event_other': '{count} events',
@@ -30,7 +35,6 @@ export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.out_of_stock': '{count} out of stock',
   'dashboard.spent': 'Spent this month',
   'insights.title': 'Insights',
-  'insights.subtitle': 'Where your family\'s money goes, month by month.',
   'insights.loading': 'Loading insights...',
   'insights.empty': 'No purchases yet.',
   'insights.month': 'Month',

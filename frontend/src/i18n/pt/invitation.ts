@@ -1,6 +1,5 @@
 export const invitationPt = {
   'access.title': 'Pessoas com acesso',
-  'access.subtitle': 'Contas que veem e alteram os dados da sua família.',
   'access.loading': 'Carregando as pessoas com acesso...',
   'access.invite_title': 'Convidar uma pessoa',
   'access.full': 'Sua família já tem {max} pessoas com acesso, o máximo. Convites não estão disponíveis.',

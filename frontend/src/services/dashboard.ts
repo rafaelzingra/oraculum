@@ -2,10 +2,16 @@ import type { CalendarEvent } from '../types/calendar'
 import type { PantryItem } from '../types/pantry'
 import type { ShoppingListItem } from '../types/shoppingList'
 import type { Purchase } from '../types/purchase'
-import { addDays, eventDays, monthName } from './calendarDates'
+import type { AgendaItemData } from '../components/eventEmoji'
+import type { BillReminder, SpecialDate } from '../types/calendar'
+import type { FamilyMember } from '../types/member'
+import { agendaOrder, billItem, effectiveDay, eventItem, specialItem } from './agenda'
+import { addDays, billDay, monthName } from './calendarDates'
 import { translate } from '../i18n/translate'
-import { listCalendarEvents } from './calendar'
+import { listBillReminders } from './billReminders'
+import { listCalendarEvents, listSpecialDates } from './calendar'
 import { buildInsights, currentMonth, formatCents } from './insights'
+import { listFamilyMembers } from './member'
 import { listPantry } from './pantry'
 import { listPurchases } from './purchase'
 import { listShoppingList } from './shoppingList'
@@ -35,15 +41,6 @@ export type Dashboard = {
 /** YYYY-MM-DD de hoje em America/Sao_Paulo, como o Calendar. */
 export function todayKey(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-}
-
-/** Primeiro dia do evento a contar a partir de hoje: em curso desde antes de hoje vale "hoje". */
-function effectiveDay(event: CalendarEvent, today: string): string | null {
-  const days = eventDays(event)
-  const last = days[days.length - 1]
-  if (last < today) return null
-  const first = days[0]
-  return first < today ? today : first
 }
 
 export function dayLabelFor(day: string, today: string): string {
@@ -112,4 +109,48 @@ export async function loadSpent(): Promise<Block<SpentSummary>> {
 export async function loadDashboard(): Promise<Dashboard> {
   const [events, list, pantry, spent] = await Promise.all([loadEvents(), loadList(), loadPantry(), loadSpent()])
   return { events, list, pantry, spent }
+}
+
+export async function loadMembers(): Promise<Block<FamilyMember[]>> {
+  const result = await listFamilyMembers()
+  return result.ok ? { state: 'ok', value: result.members } : { state: 'error', message: result.message }
+}
+
+/** Itens de hoje e amanhã das três fontes: dia inteiro antes de com horário, hoje antes de amanhã. */
+export function buildToday(events: CalendarEvent[], dates: SpecialDate[], bills: BillReminder[], today: string): AgendaItemData[] {
+  const days = [today, addDays(today, 1)]
+  const items: AgendaItemData[] = []
+  for (const event of events) {
+    const day = effectiveDay(event, today)
+    if (day === null || !days.includes(day)) continue
+    items.push(eventItem(event, day))
+  }
+  for (const date of dates) {
+    if (!days.includes(date.date)) continue
+    items.push(specialItem(date))
+  }
+  for (const day of days) {
+    const [year, month, number] = day.split('-').map(Number)
+    for (const bill of bills) {
+      if (billDay(year, month - 1, bill.dueDay) === number) items.push(billItem(bill, day))
+    }
+  }
+  return items.sort(agendaOrder)
+}
+
+/**
+ * "Hoje na família": eventos, aniversários, feriados e contas de hoje e amanhã.
+ * Calendar desconectado ou a reconectar vale como sem eventos; só erra se as três leituras falharem (Grill Q11, Q13).
+ */
+export async function loadToday(now: Date = new Date()): Promise<Block<AgendaItemData[]>> {
+  const today = todayKey(now)
+  const [events, dates, bills] = await Promise.all([
+    listCalendarEvents(today, addDays(today, 2)), listSpecialDates(today, addDays(today, 2)), listBillReminders(),
+  ])
+  const calendarFailed = !events.ok && !events.notConnected && !events.reconnectRequired
+  if (calendarFailed && !dates.ok && !bills.ok) return { state: 'error', message: events.message }
+  return {
+    state: 'ok',
+    value: buildToday(events.ok ? events.events : [], dates.ok ? dates.dates : [], bills.ok ? bills.bills : [], today),
+  }
 }

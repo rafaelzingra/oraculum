@@ -5,6 +5,10 @@ import {
   addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthName, specialByDay,
 } from '../services/calendarDates'
 import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
+import { buildUpcoming } from '../services/agenda'
+import { dayLabelFor } from '../services/dashboard'
+import { AgendaItem } from './AgendaItem'
+import { eventEmoji } from './eventEmoji'
 import { BillReminderForm } from './BillReminderForm'
 import { BillReminderList } from './BillReminderList'
 import { CalendarEventForm } from './CalendarEventForm'
@@ -125,6 +129,8 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const specialError = specialErrors[from]
   const days = useMemo(() => Array.from({ length: GRID_DAYS }, (_, index) => addDays(from, index)), [from])
   const billDays = useMemo(() => billsByDay(days, bills ?? []), [days, bills])
+  const upcoming = useMemo(() => buildUpcoming(events ?? [], specialByMonth[from] ?? [], bills ?? [], today),
+    [events, specialByMonth, from, bills, today])
   const dayEvents = byDay.get(selected) ?? []
   const dayBills = billDays.get(selected) ?? []
   const daySpecial = specialDays.get(selected) ?? []
@@ -211,16 +217,26 @@ export function FamilyCalendar({ onReconnect }: Props) {
                 <span>{Number(day.slice(8))}</span>
                 {(count > 0 || billCount > 0 || special.length > 0) && (
                   <span className="calendar-marks" aria-hidden="true">
-                    {count > 0 && <span className="calendar-dot" />}
-                    {billCount > 0 && <span className="calendar-bill-mark" />}
-                    {birthdayCount > 0 && <span className="calendar-birthday-mark" />}
-                    {holidayCount > 0 && <span className="calendar-holiday-mark" />}
+                    {count > 0 && <span className="calendar-dot">{eventEmoji('event')}</span>}
+                    {billCount > 0 && <span className="calendar-bill-mark">{eventEmoji('bill')}</span>}
+                    {birthdayCount > 0 && <span className="calendar-birthday-mark">{eventEmoji('birthday')}</span>}
+                    {holidayCount > 0 && <span className="calendar-holiday-mark">{eventEmoji('holiday')}</span>}
                   </span>
                 )}
               </button>
             )
           })}
         </div>
+        {!loading && (
+          <section className="calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
+            <h3>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
+            {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
+              <ul className="today-list">
+                {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />)}
+              </ul>
+            )}
+          </section>
+        )}
         {specialError && (
           <div className="calendar-error">
             <Message tone="error">{specialError}</Message>

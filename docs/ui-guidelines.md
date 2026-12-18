@@ -33,7 +33,7 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 
 ## Estilo visual
 
-A partir da Feature 053, o estilo é o "casinha aconchegante" (referência: `docs/ui/mocks/aconchegante-celular.png` e `docs/ui/mocks/aconchegante-desktop.png`). Até a 053 ser concluída, tela nova segue o padrão das telas existentes.
+A partir da Feature 053, o estilo é o "casinha aconchegante" (referência: `docs/ui/mocks/aconchegante-celular.png` e `docs/ui/mocks/aconchegante-desktop.png`).
 
 - Fundo creme, cartões brancos ou pastel (lilás, menta, pêssego, amarelo) com cantos bem arredondados e sombra leve. A cor principal continua roxa.
 - Fonte arredondada e pesos fortes nos títulos e números; números importantes grandes, com uma linha curta embaixo.

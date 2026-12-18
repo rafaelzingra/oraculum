@@ -80,8 +80,7 @@ export function CalendarPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>{t('calendar.title')}</h1>
-          <p className="subtitle">{t('calendar.subtitle')}</p>
+          <h1><span className="page-emoji" aria-hidden="true">📅</span>{t('calendar.title')}</h1>
         </div>
       </div>
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}
