@@ -34,6 +34,7 @@ neon_user            = "<usuario>"
 neon_password        = "<senha>"
 google_client_id     = "<id>"
 google_client_secret = "<secret>"
+gemini_api_key       = "<chave do Google AI Studio>"
 github_repository    = "<owner>/<repo>"
 lambda_zip_path      = "../backend/target/oraculum-lambda.zip"
 # github_oidc_provider_arn = "arn:aws:iam::<conta>:oidc-provider/token.actions.githubusercontent.com"
@@ -53,7 +54,7 @@ terraform apply          # passo 1: public_base_url = ""
 terraform output cloudfront_domain
 ```
 
-Passo 2: informe `public_base_url = "https://<cloudfront_domain>"` no `terraform.tfvars` e rode `terraform apply` de novo. Isso atualiza `FRONTEND_URL` e `GOOGLE_OIDC_REDIRECT_URI` apenas em `$LATEST`. O alias `live` ignora `function_version` (o Terraform nunca desfaz um deploy), então publique e mova o alias pela CLI:
+Passo 2: informe `public_base_url = "https://<cloudfront_domain>"` no `terraform.tfvars` e rode `terraform apply` de novo. Isso atualiza `FRONTEND_URL`, `GOOGLE_OIDC_REDIRECT_URI` e `GOOGLE_CALENDAR_REDIRECT_URI` apenas em `$LATEST`. O alias `live` ignora `function_version` (o Terraform nunca desfaz um deploy), então publique e mova o alias pela CLI:
 
 ```bash
 FN=$(terraform output -raw lambda_function_name)
@@ -62,7 +63,7 @@ aws lambda update-alias --function-name $FN --name live --function-version $VERS
 aws lambda get-function-configuration --function-name $FN --qualifier live --query 'Environment.Variables.FRONTEND_URL'
 ```
 
-O mesmo procedimento vale para cada envio manual do zip: `aws lambda update-function-code --function-name $FN --zip-file fileb://backend/target/oraculum-lambda.zip`, depois `publish-version` e `update-alias`. No console do Google, cadastre o redirect `https://<cloudfront_domain>/auth/federated/google/callback`.
+O mesmo procedimento vale para cada envio manual do zip: `aws lambda update-function-code --function-name $FN --zip-file fileb://backend/target/oraculum-lambda.zip`, depois `publish-version` e `update-alias`. No console do Google, cadastre os redirects `https://<cloudfront_domain>/auth/federated/google/callback` (login) e `https://<cloudfront_domain>/families/me/calendar/callback` (Google Agenda).
 
 ## SPA e migrations
 

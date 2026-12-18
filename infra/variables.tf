@@ -32,6 +32,12 @@ variable "google_client_secret" {
   sensitive   = true
 }
 
+variable "gemini_api_key" {
+  description = "Chave do Gemini (Google AI Studio) para a leitura de cupom com IA."
+  type        = string
+  sensitive   = true
+}
+
 variable "github_repository" {
   description = "Repositório no formato owner/repo, usado na confiança OIDC."
   type        = string

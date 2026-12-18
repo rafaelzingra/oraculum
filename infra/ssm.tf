@@ -7,6 +7,8 @@ locals {
     "google-client-id"     = var.google_client_id
     "google-client-secret" = var.google_client_secret
     "origin-secret"        = random_password.origin_secret.result
+    "calendar-token-key"   = random_bytes.calendar_token_key.base64
+    "gemini-api-key"       = var.gemini_api_key
   }
 }
 

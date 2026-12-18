@@ -8,6 +8,11 @@ resource "random_password" "origin_secret" {
   special = false
 }
 
+# Chave AES-256 dos tokens do Google Agenda (CalendarTokenCipher): 32 bytes em base64.
+resource "random_bytes" "calendar_token_key" {
+  length = 32
+}
+
 data "aws_iam_policy_document" "lambda_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -63,6 +68,9 @@ resource "aws_lambda_function" "backend" {
       GOOGLE_OIDC_CLIENT_ID                      = var.google_client_id
       GOOGLE_OIDC_CLIENT_SECRET                  = var.google_client_secret
       GOOGLE_OIDC_REDIRECT_URI                   = "${var.public_base_url}/auth/federated/google/callback"
+      GOOGLE_CALENDAR_REDIRECT_URI               = "${var.public_base_url}/families/me/calendar/callback"
+      CALENDAR_TOKEN_KEY                         = random_bytes.calendar_token_key.base64
+      GEMINI_API_KEY                             = var.gemini_api_key
       ORIGIN_SECRET                              = random_password.origin_secret.result
       MANAGEMENT_HEALTH_DB_ENABLED               = "false"
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"
