@@ -27,7 +27,7 @@ Terraform em `infra/` para a produção da ADR-002, ponto de entrada da Lambda e
 - **Simplicidade e reutilização — PASS**: recursos mínimos da ADR-002; Neon manual em vez de provider extra.
 - **Segurança — PASS**: bucket privado, OAC, SSM SecureString, OIDC sem chave de longa duração, menor privilégio; risco da Function URL registrado (K3).
 - **Produto e escopo — PASS**: sem dev na AWS, VPC, HA nem deploy contínuo.
-- **Custo — PASS**: budget existente fora do Terraform, concorrência reservada, retenção de logs e backups; menos de US$ 0,10 por mês só com cotas sem prazo.
+- **Custo — PASS**: budget existente fora do Terraform, cota de 10 execuções simultâneas da conta (sem reserva), retenção de logs e backups; menos de US$ 0,10 por mês só com cotas sem prazo.
 - **Governança — PASS**: modo autônomo, `feat/023-aws-infrastructure` com PR único; `apply` e comandos AWS ficam com o Rafael; a ADR-002 e o Product Vision foram revistos pelo Rafael em 2026-12-15 (conta nova, `us-east-1`, budget existente).
 
 ## Estratégia de Execução

@@ -88,7 +88,7 @@ Sem tela. A interface é o Terraform, o roteiro em `docs/aws-infrastructure.md` 
 - **FR-002**: Nenhum segredo ou valor de conta no repositório; valores entram por variáveis sensíveis (`*.tfvars` ignorado) e vão ao SSM como `SecureString`.
 - **FR-003**: Frontend em S3 privado servido pelo CloudFront com OAC, HTTPS obrigatório e fallback de SPA para `index.html` ([Solutions](solutions.md#recursos-terraform)).
 - **FR-004**: A mesma distribuição encaminha `/auth/*`, `/families/*`, `/users/*` e `/actuator/*` à Function URL, sem cache, repassando cookies, query string e o header `Authorization` e adicionando o header secreto de origem.
-- **FR-005**: A Lambda usa Java 21, SnapStart em versões publicadas, alias, concorrência reservada baixa, fora de VPC, e recebe as variáveis da aplicação ([Solutions](solutions.md#lambda)).
+- **FR-005**: A Lambda usa Java 21, SnapStart em versões publicadas, alias, sem concorrência reservada (a cota da conta, 10, limita o custo), fora de VPC, e recebe as variáveis da aplicação ([Solutions](solutions.md#lambda)).
 - **FR-006**: O backend tem ponto de entrada de Lambda e o profile Maven `lambda` gera o zip; o modo local e os testes não mudam.
 - **FR-007**: O alerta de custo é o budget `oraculum-mensal` (US$ 1 por mês), existente e fora do Terraform; nenhum recurso de Budgets é declarado em `infra/`.
 - **FR-008**: Backup semanal e sob demanda do banco pelo endpoint direto para S3 privado, com retenção de 30 dias e acesso por OIDC de menor privilégio.

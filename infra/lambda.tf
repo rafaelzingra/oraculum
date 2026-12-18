@@ -52,7 +52,8 @@ resource "aws_lambda_function" "backend" {
   filename         = var.lambda_zip_path
   source_code_hash = filebase64sha256(var.lambda_zip_path)
 
-  reserved_concurrent_executions = 5
+  # Sem concorrência reservada: com a cota da conta em 10, a AWS recusa reservar (exige 100 livres).
+  # A própria cota de 10 execuções simultâneas limita o custo.
 
   snap_start {
     apply_on = "PublishedVersions"

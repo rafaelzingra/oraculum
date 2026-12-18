@@ -125,3 +125,9 @@ Rodada 2. Os 2 achados da rodada 1 resolvidos; nada novo. Pendência do Rafael: 
 Status: PASS · etapa: implementacao · commit: c83c16d
 
 Corrigidas as variáveis da Lambda que faltavam: `GOOGLE_CALENDAR_REDIRECT_URI` (de `public_base_url`), `CALENDAR_TOKEN_KEY` (`random_bytes` de 32 bytes, em base64) e `GEMINI_API_KEY` (variável sensível no `tfvars`), as duas chaves também no SSM. `terraform fmt -check` e `terraform validate` verdes. Backup: a trust policy da role do GitHub fica só na `main` (`ref:refs/heads/main`), como já estava. Pendente antes do apply: conferir a cota de execuções simultâneas da Lambda na conta (a reserva de 5 exige ao menos 100 livres).
+
+## 2026-12-17 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: implementacao
+
+Cota de execuções simultâneas da Lambda na conta: 10 (Service Quotas, L-B99A9384). Com ela, `reserved_concurrent_executions = 5` falharia no apply (a AWS exige 100 livres), então a reserva saiu; a própria cota limita o custo. Spec, Grill, Plan e Solutions ajustados.

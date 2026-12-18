@@ -36,7 +36,7 @@
 - **K2 - Important**: Segredos entram no estado do Terraform. Mitigação: bucket de estado privado, criptografado e versionado; nada de valor em arquivo versionado (`*.tfvars` no `.gitignore`).
 - **K3 - Important**: Function URL sem conferência do header até a 024. Mitigação: Q6.
 - **K4 - Minor**: Dependência circular entre CloudFront e a URL pública na Lambda. Mitigação: Q4, dois passos.
-- **K5 - Minor**: Custo fora do previsto. Mitigação: budget existente (Q8), concorrência reservada baixa na Lambda e conta de custo da ADR-002 (menos de US$ 0,10 por mês).
+- **K5 - Minor**: Custo fora do previsto. Mitigação: budget existente (Q8), cota da conta de 10 execuções simultâneas na Lambda (sem reserva: a AWS exige 100 livres) e conta de custo da ADR-002 (menos de US$ 0,10 por mês).
 
 ## Itens para Solutions
 
