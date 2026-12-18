@@ -2,11 +2,9 @@ package com.oraculum.backend.federated;
 
 import java.net.URI;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.nimbusds.jose.JWSVerifier;
 import com.nimbusds.jose.jwk.JWK;
@@ -48,7 +46,6 @@ public class FederatedIdentityController {
     @Value("${google.oidc.redirect-uri:http://localhost:8080/auth/federated/google/callback}") private String googleRedirectUri;
     @Value("${app.frontend-url:http://localhost:5173}") private String frontendUrl;
 
-    private final ConcurrentHashMap<String, PendingLogin> pending = new ConcurrentHashMap<>();
     private final RestTemplate restTemplate = new RestTemplate();
 
     public FederatedIdentityController(FederatedIdentityService identityService, JwtService jwtService) {
@@ -71,9 +68,8 @@ public class FederatedIdentityController {
             return new RedirectView(failureUrl);
         }
 
-        String state = UUID.randomUUID().toString();
         String nonce = UUID.randomUUID().toString();
-        pending.put(state, new PendingLogin(provider, nonce, Instant.now().plus(Duration.ofMinutes(10))));
+        String state = jwtService.generateLoginState(provider, nonce);
 
         UriComponentsBuilder builder = UriComponentsBuilder
                 .fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
@@ -97,9 +93,8 @@ public class FederatedIdentityController {
         if (error != null) {
             return redirectFailure("Autenticação federada cancelada.");
         }
-        PendingLogin pendingLogin = state == null ? null : pending.remove(state);
-        if (pendingLogin == null || !pendingLogin.provider().equals(provider)
-                || pendingLogin.expiresAt().isBefore(Instant.now())
+        JwtService.LoginState loginState = parseState(state);
+        if (loginState == null || !loginState.provider().equals(provider)
                 || code == null || code.isBlank()) {
             return redirectFailure("Falha no callback federado.");
         }
@@ -126,7 +121,7 @@ public class FederatedIdentityController {
                 return redirectFailure("Falha ao validar autenticação federada.");
             }
 
-            Claims claims = validateIdToken(provider, clientId, pendingLogin.nonce(),
+            Claims claims = validateIdToken(provider, clientId, loginState.nonce(),
                     tokenResponse.get("id_token").toString());
             UUID accountId = identityService.resolve(provider, claims.subject(), claims.email(), claims.emailVerified());
             String token = jwtService.generateToken(accountId);
@@ -195,6 +190,17 @@ public class FederatedIdentityController {
         return new Claims(claims.getSubject(), email, emailVerified);
     }
 
+    private JwtService.LoginState parseState(String state) {
+        if (state == null || state.isBlank()) {
+            return null;
+        }
+        try {
+            return jwtService.parseLoginState(state);
+        } catch (RuntimeException exception) {
+            return null;
+        }
+    }
+
     private ResponseEntity<?> redirectFailure(String message) {
         String location = UriComponentsBuilder.fromUriString(frontendUrl)
                 .queryParam("federatedError", message)
@@ -202,9 +208,6 @@ public class FederatedIdentityController {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, location)
                 .build();
-    }
-
-    private record PendingLogin(String provider, String nonce, Instant expiresAt) {
     }
 
     private record Claims(String subject, String email, boolean emailVerified) {
