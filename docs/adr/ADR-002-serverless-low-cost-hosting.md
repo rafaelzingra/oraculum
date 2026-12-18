@@ -28,7 +28,7 @@ Backend:
 - Exposto por Lambda Function URL, que só recebe tráfego vindo do CloudFront.
 
 Roteamento:
-- Uma única distribuição CloudFront, com origem S3 como padrão e a Function URL como origem para os caminhos da API (hoje `/auth/*`, `/families/*`, `/users/*`, `/actuator/*`).
+- Uma única distribuição CloudFront, com origem S3 como padrão e a Function URL como origem para os caminhos da API (hoje `/auth/*`, `/families*`, `/users/*`, `/actuator/*`).
 - Frontend e API ficam na mesma origem: o `fetch` relativo e o cookie `jwt` `SameSite=Strict` continuam funcionando sem CORS.
 
 Banco:
