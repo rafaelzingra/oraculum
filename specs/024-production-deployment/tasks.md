@@ -17,7 +17,7 @@
 
 ## Phase 2: User Story 1 - Workflow de deploy (Priority: P1)
 
-- [ ] T005 [US1] **Scripts e workflow** (FR-001 a FR-006): `scripts/deploy/` (`check-config.sh`, `ensure-state-bucket.sh`, `apply.sh`, `publish-lambda.sh`, `smoke.sh`) com testes em `scripts/deploy/tests`, e `.github/workflows/deploy.yml`, mais o output `function_url` em `infra/outputs.tf` ([Solutions, Workflow](solutions.md#workflow)); `actionlint` e `shellcheck` verdes.
+- [x] T005 [US1] **Scripts e workflow** (FR-001 a FR-006): `scripts/deploy/` (`check-config.sh`, `ensure-state-bucket.sh`, `apply.sh`, `publish-lambda.sh`, `smoke.sh`) com testes em `scripts/deploy/tests`, e `.github/workflows/deploy.yml`, mais o output `function_url` em `infra/outputs.tf` ([Solutions, Workflow](solutions.md#workflow)); `actionlint` e `shellcheck` verdes.
 
 ## Phase 3: Fechamento
 

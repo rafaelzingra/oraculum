@@ -25,3 +25,7 @@ output "backup_bucket" {
 output "backup_role_arn" {
   value = aws_iam_role.backup.arn
 }
+
+output "function_url" {
+  value = aws_lambda_function_url.live.function_url
+}
