@@ -11,6 +11,16 @@ O `apply` é manual, feito pelo Rafael, e só depois de aprovar o custo estimado
 - Cliente OAuth do Google (Client ID e secret).
 - Java 21 para gerar o zip: `cd backend && ./mvnw -B -Plambda -DskipTests package` cria `backend/target/oraculum-lambda.zip`.
 
+## Role de deploy do GitHub (uma vez)
+
+O provider OIDC do GitHub e a role `oraculum-github-deploy` (só a `main` assume, permissões limitadas a recursos `oraculum-*`) ficam fora do Terraform e foram criados uma vez por:
+
+```bash
+AWS_PROFILE=oraculum bash infra/bootstrap/github-oidc.sh
+```
+
+O script é idempotente e imprime o ARN da role e o do provider (este vai em `github_oidc_provider_arn`). O deploy automático é da Feature 024; os passos manuais abaixo valem até ela.
+
 ## Bootstrap do estado (uma vez)
 
 O estado fica em um bucket S3 criado fora do Terraform (nome globalmente único, não versionado):
