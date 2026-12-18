@@ -28,12 +28,12 @@
   --color-input-border: #d1d5db;
   --color-background: #f9fafb;
   --color-surface: #fff;
-  --color-topbar-bg: rgb(255 255 255 / 96%);
+  --color-topbar-bg: rgb(255 247 238 / 94%);
   --color-focus: #8e61eb;
   --radius: 12px;
   --shadow: 0 1px 3px rgb(17 24 39 / 7%);
   --shadow-card: 0 1px 3px rgb(17 24 39 / 6%);
-  --bg-cozy: #f5f0ff;
+  --bg-cozy: #fff7ee;
   --pastel-lilac: #ede9fe;
   --pastel-lilac-ink: #5b21b6;
   --pastel-mint: #d1fae5;
@@ -73,7 +73,7 @@
   --color-input-border: #6e6e8e;
   --color-background: #0f0f17;
   --color-surface: #181824;
-  --color-topbar-bg: rgb(24 24 36 / 96%);
+  --color-topbar-bg: rgb(23 20 31 / 94%);
   --color-focus: #a78bfa;
   --shadow: 0 1px 3px rgb(0 0 0 / 40%);
   --shadow-card: 0 1px 3px rgb(0 0 0 / 40%);

@@ -37,7 +37,7 @@ A partir da Feature 053, o estilo é o "casinha aconchegante" (referência: `doc
 
 - Fundo creme, cartões brancos ou pastel (lilás, menta, pêssego, amarelo) com cantos bem arredondados e sombra leve. A cor principal continua roxa.
 - Fonte arredondada e pesos fortes nos títulos e números; números importantes grandes, com uma linha curta embaixo.
-- Emojis como ícones (menu, cartões, títulos de seção, categorias); o logo é o da Feature 048. Emoji nunca é a única informação: sempre há texto junto.
+- Emojis como ícones (menu, cartões, títulos de seção, categorias); o logo é o do protótipo: 🔮 e "Oraculum" em negrito na fonte do app (escolha do Rafael, 2026-12-17, no lugar do logo da 048). Bonequinhos dos membros são pessoas, nunca bichos. Botões do cabeçalho (tema, sino) usam emoji, em botão branco arredondado com sombra leve. Emoji nunca é a única informação: sempre há texto junto.
 - Pessoas aparecem como bonequinhos em círculo colorido, com o nome embaixo quando houver espaço.
 - Pouco texto: sem subtítulo que repete o título, frases curtas e com tom de conversa ("Vem aí ✨", "Tudo pronto! 🎉"). Mensagens de dados da família não mudam.
 - Barra inferior do celular flutuante e arredondada, com o destino atual destacado.
