@@ -21,7 +21,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T007 **CI e documentação** (FR-011): `shellcheck`, `actionlint` e os testes dos scripts no gate do CI (`results`, `fullJobs` e relatório em `scripts/ci/check-results.mjs`, com testes); `docs/aws-infrastructure.md` com "Deploy automático" e a operação manual como emergência ([Solutions](solutions.md#documentação-e-ci)).
+- [x] T007 **CI e documentação** (FR-011): `shellcheck`, `actionlint` e os testes dos scripts no gate do CI (`results`, `fullJobs` e relatório em `scripts/ci/check-results.mjs`, com testes); `docs/aws-infrastructure.md` com "Deploy automático" e a operação manual como emergência ([Solutions](solutions.md#documentação-e-ci)).
 
 ## Aceite pós-merge (fora do PR)
 

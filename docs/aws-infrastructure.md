@@ -2,7 +2,36 @@
 
 Produção da [ADR-002](adr/ADR-002-serverless-low-cost-hosting.md) descrita em Terraform (`infra/`): S3 + CloudFront para o frontend, Lambda (Function URL) para o backend, SSM para os parâmetros, bucket de backup com role OIDC para o GitHub Actions. Região `us-east-1`; o banco é o Neon, criado à mão. O ambiente de desenvolvimento continua sendo o local (ver [local-development.md](local-development.md)).
 
-O `apply` é manual, feito pelo Rafael, e só depois de aprovar o custo estimado da ADR-002 (teto de R$ 5 por mês). Nenhum agente roda `terraform apply` nem comandos `aws`. O budget `oraculum-mensal` (US$ 1, alertas por e-mail) já existe, foi criado à mão e fica fora do Terraform.
+O deploy é automático (seção abaixo): o workflow `.github/workflows/deploy.yml` faz o `apply`, as migrations, o envio da Lambda e da SPA a cada push na `main`. O custo estimado da ADR-002 (teto de R$ 5 por mês) foi aprovado pelo Rafael antes do primeiro deploy. Nenhum agente roda `terraform apply` nem comandos `aws`; quem aplica é o workflow. O budget `oraculum-mensal` (US$ 1, alertas por e-mail) já existe, foi criado à mão e fica fora do Terraform.
+
+## Deploy automático
+
+O workflow `deploy.yml` roda em push na `main` e sob demanda (`workflow_dispatch`, só na `main`), com `concurrency` `deploy-production` (sem cancelar um deploy em andamento) e a role `oraculum-github-deploy` por OIDC.
+
+**Cadastre no GitHub** (Settings, Secrets and variables, Actions):
+
+- Secrets: `NEON_USER`, `NEON_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`.
+- Variáveis: `AWS_DEPLOY_ROLE_ARN` (ARN impresso pelo bootstrap da role), `AWS_REGION` (`us-east-1`), `NEON_POOLER_URL` (JDBC do endpoint `-pooler`), `NEON_DIRECT_JDBC_URL` (JDBC do endpoint direto, usado nas migrations).
+- Depois do primeiro deploy, as variáveis do backup (`AWS_BACKUP_ROLE_ARN`, `BACKUP_BUCKET`, valores no resumo do deploy) e os redirects no Google Console (também no resumo).
+
+**O que o workflow faz**, em ordem (scripts em `scripts/deploy/`):
+
+1. Confere que a ref é a `main` e lista os nomes de secrets e variáveis ausentes (`check-config.sh`).
+2. Assume a role por OIDC e garante o bucket de estado `oraculum-tfstate-<conta>` (`ensure-state-bucket.sh`).
+3. Gera o zip da Lambda, roda `terraform init` e `apply`. Os valores do `tfvars` vêm como `TF_VAR_*` e o apply em dois passos é automático (`apply.sh`).
+4. Roda as migrations pelo endpoint direto do Neon.
+5. Atualiza o código da Lambda, publica a versão e move o alias `live` (`publish-lambda.sh`).
+6. Constrói a SPA, envia ao S3 e invalida o CloudFront.
+7. Roda as checagens (`smoke.sh`, com novas tentativas por até 3 minutos): `/`, `/login`, `/actuator/health`, API sem cookie com 401 sem HTML e acesso direto à Function URL e ao bucket S3 com 403. Qualquer falha reprova o deploy.
+8. Publica o resumo (URL, redirects do Google, variáveis do backup, versão da Lambda).
+
+**Reexecução**: dispare o workflow de novo pela aba Actions; sem mudanças, o `apply` não altera nada. **Rollback**: mova o alias para uma versão anterior com `aws lambda update-alias --function-name <função> --name live --function-version <versão>`; o próximo deploy publica uma versão nova. Se o primeiro deploy mostrar `AccessDenied`, acrescente a permissão em `infra/bootstrap/github-oidc.sh` e rode o script de novo (idempotente).
+
+A Lambda só aceita requisições com o header `X-Origin-Secret` injetado pelo CloudFront (`ORIGIN_SECRET`), e o login por senha bloqueia o e-mail por 15 minutos depois de 5 falhas (resposta 429).
+
+## Operação manual (emergência)
+
+Os passos abaixo repetem à mão o que o workflow faz. Use só se o deploy automático estiver indisponível.
 
 ## Pré-requisitos
 
@@ -19,7 +48,7 @@ O provider OIDC do GitHub e a role `oraculum-github-deploy` (só a `main` assume
 AWS_PROFILE=oraculum bash infra/bootstrap/github-oidc.sh
 ```
 
-O script é idempotente e imprime o ARN da role e o do provider (este vai em `github_oidc_provider_arn`). O deploy automático é da Feature 024; os passos manuais abaixo valem até ela.
+O script é idempotente e imprime o ARN da role e o do provider (este vai em `github_oidc_provider_arn`). O deploy automático (Feature 024) usa essa role.
 
 ## Bootstrap do estado (uma vez)
 
