@@ -18,3 +18,5 @@ Thumbs.db
 *.tfvars
 .terraform/
 *.tfstate*
+.env.*
+!.env.example
