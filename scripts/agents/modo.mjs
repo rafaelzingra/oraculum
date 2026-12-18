@@ -35,10 +35,25 @@ const localStamp = (date = new Date()) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
+// O fetch às vezes falha sem mensagem logo depois de outro fetch (rede ou trava passageira do repositório):
+// tenta de novo até 3 vezes, com 5 s e 15 s de espera. O erro final traz código de saída, sinal e erro do spawn.
 function git(args, cwd = root) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
-  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr.trim()}`)
-  return result.stdout.trim()
+  const attempts = args[0] === 'fetch' ? 3 : 1
+  for (let attempt = 1; ; attempt += 1) {
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+    if (result.status === 0) return result.stdout.trim()
+    if (attempt < attempts) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt === 1 ? 5000 : 15000)
+      continue
+    }
+    const detail = [
+      `código ${result.status ?? '-'}`,
+      result.signal ? `sinal ${result.signal}` : '',
+      result.error ? `erro ${result.error.message}` : '',
+      attempts > 1 ? `${attempts} tentativas` : '',
+    ].filter(Boolean).join(', ')
+    throw new Error(`git ${args.join(' ')}: ${(result.stderr ?? '').trim() || 'sem mensagem'} (${detail})`)
+  }
 }
 
 // No Windows o "claude" pode ser um .cmd (instalação via npm), que só roda pelo shell. Com shell, o Node quer a linha
