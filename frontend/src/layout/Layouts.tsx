@@ -7,10 +7,9 @@ import { OraculumLogo } from '../components/OraculumLogo'
 import { NotificationBell } from '../components/NotificationBell'
 import { useI18n } from '../i18n/I18nContext'
 
-type IconName = 'notifications' | 'user' | 'menu'
+type IconName = 'user' | 'menu'
 
 const iconPaths: Record<IconName, ReactNode> = {
-  notifications: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
   user: <><circle cx="12" cy="8" r="3.5" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
 }
@@ -24,7 +23,7 @@ function Icon({ name }: { name: IconName }) {
 }
 
 const navEmojis = {
-  dashboard: '🏠', family: '👨‍👩‍👧', shopping: '🛒', pantry: '🥫', market: '🏪', insights: '📊', calendar: '📅', recipes: '🍳',
+  dashboard: '🏠', family: '👨‍👩‍👧‍👦', shopping: '🛒', pantry: '🥫', market: '🏪', insights: '📊', calendar: '📅', recipes: '🍳',
 } as const
 
 /** Emoji decorativo do destino: o texto ao lado continua sendo o nome acessível. */
@@ -215,7 +214,7 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
           <div className="topbar-actions">
             <LanguageSwitch />
             <ThemeToggle />
-            <NotificationBell icon={<Icon name="notifications" />} hasFamily={hasFamily}
+            <NotificationBell icon={<span className="topbar-emoji" aria-hidden="true">🔔</span>} hasFamily={hasFamily}
               onOpenTarget={(hash) => navigateToView(viewFromHash(hash), hash)} />
             <ProfileMenu email={email} onSignOut={onExpire} />
           </div>
