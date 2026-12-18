@@ -2,13 +2,17 @@ package com.oraculum.backend.federated;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 import java.util.UUID;
 
+import com.oraculum.backend.auth.AccessNotAllowedException;
+import com.oraculum.backend.auth.AllowedEmails;
 import com.oraculum.backend.auth.AuthValidator;
 import com.oraculum.backend.auth.User;
 import com.oraculum.backend.auth.UserRepository;
@@ -55,5 +59,33 @@ class FederatedIdentityServiceTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.resolve("google", "subject-1", "user@example.com", false));
+    }
+
+    @Test
+    void refusesNewGoogleAccountOutsideAllowedList() {
+        FederatedIdentityRepository federatedRepository = mock(FederatedIdentityRepository.class);
+        UserRepository userRepository = mock(UserRepository.class);
+        FederatedIdentityService service = new FederatedIdentityService(federatedRepository, userRepository,
+                new AuthValidator(), new AllowedEmails("[\"dono@example.com\"]"));
+        when(federatedRepository.findAccountId("google", "subject-1")).thenReturn(Optional.empty());
+
+        assertThrows(AccessNotAllowedException.class,
+                () -> service.resolve("google", "subject-1", "hacker@example.com", true));
+        verify(userRepository, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void refusesLinkedAccountOutsideAllowedList() {
+        FederatedIdentityRepository federatedRepository = mock(FederatedIdentityRepository.class);
+        UserRepository userRepository = mock(UserRepository.class);
+        FederatedIdentityService service = new FederatedIdentityService(federatedRepository, userRepository,
+                new AuthValidator(), new AllowedEmails("[\"dono@example.com\"]"));
+        UUID accountId = UUID.randomUUID();
+        when(federatedRepository.findAccountId("google", "subject-1")).thenReturn(Optional.of(accountId));
+        when(userRepository.findById(accountId))
+                .thenReturn(Optional.of(new User(accountId, "hacker@example.com", null, null)));
+
+        assertThrows(AccessNotAllowedException.class,
+                () -> service.resolve("google", "subject-1", "hacker@example.com", true));
     }
 }

@@ -72,6 +72,7 @@ resource "aws_lambda_function" "backend" {
       GOOGLE_CALENDAR_REDIRECT_URI               = "${var.public_base_url}/families/me/calendar/callback"
       CALENDAR_TOKEN_KEY                         = random_bytes.calendar_token_key.base64
       GEMINI_API_KEY                             = var.gemini_api_key
+      ALLOWED_EMAILS                             = var.allowed_emails
       ORIGIN_SECRET                              = random_password.origin_secret.result
       MANAGEMENT_HEALTH_DB_ENABLED               = "false"
       MANAGEMENT_HEALTH_DISKSPACE_ENABLED        = "false"

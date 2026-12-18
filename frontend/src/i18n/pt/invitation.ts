@@ -46,4 +46,5 @@ export const invitationPt = {
   'federated.callback_failed': 'Falha no retorno do login com o Google.',
   'federated.validate_failed': 'Não foi possível validar o login com o Google.',
   'federated.auth_failed': 'Não foi possível entrar pelo provedor.',
+  'federated.access_not_allowed': 'Este app é de uso pessoal e a sua conta Google não tem acesso.',
 } as const
