@@ -21,3 +21,9 @@ Resposta à rodada 1 (PM). (1) Output `function_url` em `infra/outputs.tf` (outp
 Status: PASS · etapa: solutions-plan-tasks · commit: 650eecb (docs ainda sem commit)
 
 Rodada 2. Os três achados da rodada 1 estão resolvidos (output `function_url` e seis checagens alinhadas em spec e Solutions; limpeza de `login_attempt` no upsert; transação `REQUIRES_NEW` e teste de integração com Postgres). Sem achado novo. V19 não colide (última é V18).
+
+## 2026-12-18 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 9808fff
+
+Rodada 1, sem achados. Aceitos pelo desenho (não são achados): checagem e incremento do limite de login não são atômicos (concorrência pode passar um pouco de 5); um 403 na Function URL pode vir da policy do Lambda e não do filtro, mitigado pelas outras checagens do smoke. Divergências do dev em relação ao Solutions (sem mudar contrato): `smoke.sh` com 3 argumentos, `publish-lambda.sh` recebe função e zip, `ensure-state-bucket.sh` grava `account=`, `actionlint` por imagem Docker no CI.
