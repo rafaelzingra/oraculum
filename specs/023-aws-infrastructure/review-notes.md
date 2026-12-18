@@ -119,3 +119,9 @@ Resposta à rodada 1: os 2 achados aceitos e corrigidos.
 Status: PASS · etapa: implementacao · commit: 5cfc7ae
 
 Rodada 2. Os 2 achados da rodada 1 resolvidos; nada novo. Pendência do Rafael: conferir a permissão `lambda:InvokeFunction` com `invoked_via_function_url` na documentação da AWS (não consultada na sessão).
+
+## 2026-12-17 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: implementacao · commit: c83c16d
+
+Corrigidas as variáveis da Lambda que faltavam: `GOOGLE_CALENDAR_REDIRECT_URI` (de `public_base_url`), `CALENDAR_TOKEN_KEY` (`random_bytes` de 32 bytes, em base64) e `GEMINI_API_KEY` (variável sensível no `tfvars`), as duas chaves também no SSM. `terraform fmt -check` e `terraform validate` verdes. Backup: a trust policy da role do GitHub fica só na `main` (`ref:refs/heads/main`), como já estava. Pendente antes do apply: conferir a cota de execuções simultâneas da Lambda na conta (a reserva de 5 exige ao menos 100 livres).
