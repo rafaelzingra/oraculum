@@ -6,7 +6,7 @@
 
 **Organization**: Tarefas por user story. Regras ficam na Spec e o desenho no Solutions; as tarefas só os referenciam.
 
-**Bloqueio**: as tasks são feitas na `feat/052-admin-panel`, criada a partir da `spec/052-admin-panel` sem esperar merge, com PR único de docs e código (modo autônomo, `docs/workflow.md`), um commit por task citando o ID. Sem BLOQUEIO. Para o painel aparecer em produção o Rafael cadastra o secret `ADMIN_EMAILS` no GitHub (aceite, não impede o código).
+**Bloqueio**: as tasks são feitas na `feat/052-admin-panel`, criada a partir da `spec/052-admin-panel` sem esperar merge, com PR único de docs e código (modo autônomo, `docs/workflow.md`), um commit por task citando o ID. Sem BLOQUEIO. O secret `ADMIN_EMAILS` é opcional: sem ele, todo usuário logado vê o painel (Rafael, 2026-12-19).
 
 ## Phase 1: Acesso e registro (US2, US3)
 

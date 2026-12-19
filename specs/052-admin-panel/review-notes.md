@@ -33,3 +33,7 @@ Rodada 1. Achados:
 ## 2026-12-19 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor, commit 4a05256. Os 3 achados foram aceitos e corrigidos: (1) `FederatedLoginEventTest` cobre o `record` no login pelo Google e a ausência dele quando o acesso é negado (`validateIdToken` e `Claims` ficaram package-private para isolar a rede); (2) `desktop-escuro.png` gerado; (3) `@JsonInclude(NON_NULL)` movido para o campo `admin`. Gates do backend e o `scripts/dev/test.mjs` verdes.
+
+## 2026-12-19 · Rafael (decisão)
+
+O app está em beta, usado só por duas pessoas: o painel fica aberto. `ADMIN_EMAILS` vazio passa a liberar todo usuário logado (sem sessão continua 401); preenchido, restringe aos e-mails da lista. O secret deixa de ser item de aceite. Altera a Q8 do Grill.

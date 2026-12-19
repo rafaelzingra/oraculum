@@ -11,7 +11,7 @@ O workflow `deploy.yml` roda em push na `main` e sob demanda (`workflow_dispatch
 **Cadastre no GitHub** (Settings, Secrets and variables, Actions):
 
 - Secrets: `NEON_USER`, `NEON_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `ALLOWED_EMAILS` (array JSON com os e-mails que podem ter conta, por exemplo `["voce@exemplo.com"]`; fora dele, cadastro e login são recusados).
-- Opcional (feature 052): secret `ADMIN_EMAILS` (array JSON com os e-mails que veem o painel de administração, em `/administracao`; sem o secret, ninguém vê). A role de execução da Lambda ganha a policy `oraculum-backend-admin-read`, só leitura: `cloudwatch:GetMetricData`, `lambda:GetAlias` e `lambda:GetFunction` na própria função e `budgets:ViewBudget` no orçamento `oraculum-mensal`. O CloudFront encaminha `/admin/*` à Lambda.
+- Opcional (feature 052): secret `ADMIN_EMAILS` (array JSON com os e-mails que veem o painel de administração, em `/administracao`; sem o secret, todo usuário logado vê). A role de execução da Lambda ganha a policy `oraculum-backend-admin-read`, só leitura: `cloudwatch:GetMetricData`, `lambda:GetAlias` e `lambda:GetFunction` na própria função e `budgets:ViewBudget` no orçamento `oraculum-mensal`. O CloudFront encaminha `/admin/*` à Lambda.
 - Variáveis: `AWS_DEPLOY_ROLE_ARN` (ARN impresso pelo bootstrap da role), `AWS_REGION` (`us-east-1`), `NEON_POOLER_URL` (JDBC do endpoint `-pooler`), `NEON_DIRECT_JDBC_URL` (JDBC do endpoint direto, usado nas migrations).
 - Depois do primeiro deploy, as variáveis do backup (`AWS_BACKUP_ROLE_ARN`, `BACKUP_BUCKET`, valores no resumo do deploy) e os redirects no Google Console (também no resumo).
 

@@ -10,7 +10,7 @@
 
 ## Contexto e Limites
 
-Depois do deploy (024), ver como a produção está exige abrir o console da AWS e o GitHub. Esta feature entrega uma tela "Administração" que só aparece para admins e mostra seis blocos de leitura. Admin é quem tem o e-mail na variável `ADMIN_EMAILS` (array JSON, como `ALLOWED_EMAILS`). Só leitura: nada de alerta, ação sobre a infra, painel do Neon, analytics de páginas, administração de usuários ou serviço pago (Product Vision).
+Depois do deploy (024), ver como a produção está exige abrir o console da AWS e o GitHub. Esta feature entrega uma tela "Administração" que só aparece para admins e mostra seis blocos de leitura. Admin é quem tem o e-mail na variável `ADMIN_EMAILS` (array JSON, como `ALLOWED_EMAILS`); com a lista vazia, todo usuário logado é admin (fase beta). Só leitura: nada de alerta, ação sobre a infra, painel do Neon, analytics de páginas, administração de usuários ou serviço pago (Product Vision).
 
 ### Decisões de Escopo (Grill)
 
@@ -37,7 +37,7 @@ Como admin, quero abrir uma tela e ver se a produção está bem e quanto já ga
 
 1. **Given** um usuário que não é admin, **Then** o menu não mostra "Administração", a rota da tela leva ao início e a API responde 404.
 2. **Given** requisição sem login, **Then** a API responde 401 como nos demais endpoints.
-3. **Given** `ADMIN_EMAILS` vazio ou ausente, **Then** ninguém é admin.
+3. **Given** `ADMIN_EMAILS` vazio ou ausente, **Then** todo usuário logado é admin.
 
 ### User Story 3 - Contar acessos (Priority: P2)
 
@@ -48,7 +48,7 @@ Como admin, quero abrir uma tela e ver se a produção está bem e quanto já ga
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: Admin = e-mail (comparado sem espaços e em minúsculas) presente em `ADMIN_EMAILS`. A decisão é feita no backend a cada requisição.
+- **FR-001**: Admin = e-mail (comparado sem espaços e em minúsculas) presente em `ADMIN_EMAILS`, ou qualquer usuário logado quando a lista está vazia. A decisão é feita no backend a cada requisição.
 - **FR-002**: Cada bloco é lido de forma independente; a falha de um não derruba o endpoint nem os outros.
 - **FR-003**: Leituras da AWS passam por cache de 10 minutos por bloco; abrir a tela repetidas vezes não gera chamadas novas dentro da janela. Custo extra da AWS: zero (Budgets `DescribeBudget` e Lambda `Get*` são grátis; `GetMetricData` fica na ordem de centavos por mês com o cache).
 - **FR-004**: O custo vem de `DescribeBudget` do orçamento `oraculum-mensal`: gasto atual e limite. Sem Cost Explorer.

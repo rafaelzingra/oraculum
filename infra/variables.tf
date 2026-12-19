@@ -72,7 +72,7 @@ variable "github_oidc_provider_arn" {
 }
 
 variable "admin_emails" {
-  description = "Array JSON com os e-mails que veem o painel de administração (feature 052). Vem do secret ADMIN_EMAILS; vazio significa ninguém."
+  description = "Array JSON com os e-mails que veem o painel de administração (feature 052). Vem do secret ADMIN_EMAILS; vazio libera todo usuário logado."
   type        = string
   default     = "[]"
   sensitive   = true

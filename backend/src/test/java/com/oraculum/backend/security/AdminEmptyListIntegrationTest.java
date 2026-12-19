@@ -1,6 +1,7 @@
 package com.oraculum.backend.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
@@ -16,7 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Feature 052: com ADMIN_EMAILS vazio, ninguém é admin (nem quando a lista de acesso libera todos). */
+/** Feature 052: com ADMIN_EMAILS vazio, todo usuário logado vê o painel; sem sessão continua 401. */
 @SpringBootTest(properties = "auth.admin-emails=")
 @AutoConfigureMockMvc
 @Tag("integration")
@@ -31,10 +32,14 @@ class AdminEmptyListIntegrationTest {
     }
 
     @Test
-    void emptyAdminListMeansNotFoundForEveryone() throws Exception {
+    void emptyAdminListOpensThePanelToLoggedUsersOnly() throws Exception {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO app_user (id, email, password_hash) VALUES (?, ?, ?)", id, "qualquer@vazio.test", "x");
         mockMvc.perform(get("/admin/overview").cookie(new Cookie("jwt", jwtService.generateToken(id))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/auth/me").cookie(new Cookie("jwt", jwtService.generateToken(id))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.admin").value(true));
+        mockMvc.perform(get("/admin/overview")).andExpect(status().isUnauthorized());
     }
 }

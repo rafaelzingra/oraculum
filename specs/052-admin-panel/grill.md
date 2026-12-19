@@ -9,7 +9,7 @@
 ## Perguntas obrigatórias
 
 - **Dependências reais**: 023 e 024 concluídas (produção no ar, alias `live`, orçamento `oraculum-mensal` criado à mão). Sem BLOQUEIO.
-- **Insumos externos**: nenhuma conta nem credencial nova. A Lambda lê CloudWatch, Budgets e a própria configuração com a role de execução, que hoje só tem `AWSLambdaBasicExecutionRole`; a feature acrescenta uma policy de leitura no Terraform (permissões não custam; nenhum recurso novo cobrado), aplicada pelo workflow Deploy da 024, não por agente. O Rafael precisa cadastrar o secret `ADMIN_EMAILS` no GitHub (array JSON com o e-mail dele) para o painel aparecer em produção; sem ele o app funciona e ninguém é admin. Isso é item de aceite, não bloqueia a spec.
+- **Insumos externos**: nenhuma conta nem credencial nova. A Lambda lê CloudWatch, Budgets e a própria configuração com a role de execução, que hoje só tem `AWSLambdaBasicExecutionRole`; a feature acrescenta uma policy de leitura no Terraform (permissões não custam; nenhum recurso novo cobrado), aplicada pelo workflow Deploy da 024, não por agente. O secret `ADMIN_EMAILS` é opcional: sem ele, todo usuário logado vê o painel.
 
 ## Limites Já Documentados
 
@@ -26,7 +26,7 @@
 - **Q5 - Cold starts**: Decidido no modo autônomo (2026-12-19), revisar: opção A, o bloco mostra invocações, duração média e erros; cold start fica como "indisponível", porque com SnapStart a AWS não publica métrica e só os logs trazem isso (Logs Insights cobra por GB lido). O Product Vision diz "quando houver". Alternativas: B) Logs Insights (custo por consulta, fora do teto previsível).
 - **Q6 - Registro de acessos**: Decidido no modo autônomo (2026-12-19), revisar: opção A, tabela `login_event(id, user_id, created_at)` gravada nos dois caminhos de login com sucesso (senha e Google), agregada por dia no fuso de São Paulo, últimos 14 dias e total desde o primeiro registro. Alternativas: B) coluna `last_login` no usuário (não dá série por dia nem total); C) ler os logs do CloudWatch (caro e frágil).
 - **Q7 - Onde mora o código da AWS**: Decidido no modo autônomo (2026-12-19), revisar: opção A, AWS SDK v2 (módulos `cloudwatch`, `lambda`, `budgets`, cliente `url-connection-client`), credenciais da role de execução. Alternativas: B) chamadas REST assinadas à mão (mais código e risco de erro de assinatura).
-- **Q8 - Lista de admins**: Decidido no modo autônomo (2026-12-19), revisar: opção A, `ADMIN_EMAILS` no mesmo formato e na mesma classe de leitura do `ALLOWED_EMAILS`, vinda de secret do GitHub pelo Terraform (`admin_emails`, padrão `[]`). Alternativas: B) coluna `admin` no banco (precisa de SQL à mão, e o Product Vision decidiu a variável).
+- **Q8 - Lista de admins**: Decidido no modo autônomo (2026-12-19), revisar: opção A, `ADMIN_EMAILS` no mesmo formato e na mesma classe de leitura do `ALLOWED_EMAILS`, vinda de secret do GitHub pelo Terraform (`admin_emails`, padrão `[]`). Alternativas: B) coluna `admin` no banco (precisa de SQL à mão, e o Product Vision decidiu a variável). Revisto pelo Rafael (2026-12-19): na fase beta o painel fica aberto; lista vazia libera todo usuário logado.
 
 ## Riscos
 
@@ -43,4 +43,4 @@
 
 **Ready for Solutions**
 
-Q1 a Q8 decididas no modo autônomo para revisão do Rafael. Sem BLOQUEIO (o secret `ADMIN_EMAILS` é aceite em produção).
+Q1 a Q8 decididas no modo autônomo para revisão do Rafael. Sem BLOQUEIO (o secret `ADMIN_EMAILS` é opcional).

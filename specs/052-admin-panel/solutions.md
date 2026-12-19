@@ -10,7 +10,7 @@ Um endpoint de leitura no backend, `GET /admin/overview`, monta seis blocos inde
 
 ## Contrato de API
 
-`GET /admin/overview` (autenticado; 401 sem sessão, 404 se o e-mail não está em `ADMIN_EMAILS`). Resposta 200, sempre, mesmo com falhas parciais:
+`GET /admin/overview` (autenticado; 401 sem sessão, 404 se `ADMIN_EMAILS` está preenchido e o e-mail não está nele). Resposta 200, sempre, mesmo com falhas parciais:
 
 ```json
 {
@@ -33,7 +33,7 @@ Um endpoint de leitura no backend, `GET /admin/overview`, monta seis blocos inde
 
 ## Backend
 
-- `auth`: `AdminEmails` lê `auth.admin-emails` (`ADMIN_EMAILS`) como `AllowedEmails`, mas vazio significa ninguém (não "todos"). Um `AdminGuard` (ou checagem no controller) resolve o e-mail do usuário da sessão e devolve 404 se não for admin. `SecurityConfig`: `/admin/**` fica `authenticated()`.
+- `auth`: `AdminEmails` lê `auth.admin-emails` (`ADMIN_EMAILS`) como `AllowedEmails`: vazio libera todo usuário logado. Um `AdminGuard` (ou checagem no controller) resolve o e-mail do usuário da sessão e devolve 404 se não for admin. `SecurityConfig`: `/admin/**` fica `authenticated()`.
 - `admin`: `AdminController`, `AdminOverviewService` (monta os blocos, cada um em `try/catch` próprio), `AdminCache` (valor + instante, TTL 10 min, em memória), fontes `AwsMetricsSource`, `AwsDeploySource`, `AwsBudgetSource`, `AccessStatsRepository`. As fontes AWS são interfaces para os testes as trocarem por falsas.
 - Clientes AWS criados na primeira chamada de admin (preguiçosos), região e nome da função vindos do ambiente (`AWS_REGION`, `AWS_LAMBDA_FUNCTION_NAME`); o alias é `live`. Orçamento e conta: `ADMIN_BUDGET_NAME` (padrão `oraculum-mensal`) e `AWS_ACCOUNT_ID_ADMIN` (id da conta, do Terraform).
 - Deploy: `GetAlias(live)` dá a versão; `GetFunction(qualifier=versão)` dá `LastModified`.
@@ -56,7 +56,7 @@ Um endpoint de leitura no backend, `GET /admin/overview`, monta seis blocos inde
 
 ## Testes
 
-- Backend: não admin → 404, sem sessão → 401, `ADMIN_EMAILS` vazio → 404; falha forçada em cada fonte (fontes falsas) deixa os outros blocos `ok` (SC-002); cálculo de disponibilidade e média (incluindo zero requisições → `empty`); cache não chama a fonte duas vezes na janela; `login_event` gravado nos dois logins e não em falha; falha ao gravar o evento não quebra o login; agregação por dia no fuso de SP; resposta sem e-mail nem id.
+- Backend: não admin → 404, sem sessão → 401, `ADMIN_EMAILS` vazio → 200 para usuário logado; falha forçada em cada fonte (fontes falsas) deixa os outros blocos `ok` (SC-002); cálculo de disponibilidade e média (incluindo zero requisições → `empty`); cache não chama a fonte duas vezes na janela; `login_event` gravado nos dois logins e não em falha; falha ao gravar o evento não quebra o login; agregação por dia no fuso de SP; resposta sem e-mail nem id.
 - Roteamento: teste/checagem de que `/admin/overview` está em `api_path_patterns` e no proxy do Vite; após o deploy, `GET /admin/overview` devolve JSON da API (401 sem sessão), nunca HTML.
 - Frontend: menu e rota só para admin; blocos com erro não escondem os demais; Playwright com a API simulada, nos dois temas.
 - Validação final: suíte do backend, `tsc`, lint e Playwright verdes; `terraform validate`/`fmt` da `infra/`; prints de celular e desktop no PR.

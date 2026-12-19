@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 @Tag("unit")
 class AdminEmailsTest {
     @Test
-    void emptyMeansNobody() {
-        assertFalse(new AdminEmails("").isAdmin("dono@exemplo.com"));
-        assertFalse(new AdminEmails("[]").isAdmin("dono@exemplo.com"));
-        assertFalse(new AdminEmails(null).isAdmin(null));
+    void emptyMeansEveryone() {
+        assertTrue(new AdminEmails("").isAdmin("dono@exemplo.com"));
+        assertTrue(new AdminEmails("[]").isAdmin("dono@exemplo.com"));
+        assertTrue(new AdminEmails(null).isAdmin("dono@exemplo.com"));
     }
 
     @Test

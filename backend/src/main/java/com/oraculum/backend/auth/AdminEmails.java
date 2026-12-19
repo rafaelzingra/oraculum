@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Feature 052: e-mails que veem o painel de administração. Vem de {@code ADMIN_EMAILS}, um array JSON num secret
- * do GitHub. Ao contrário de {@link AllowedEmails}, vazio significa ninguém.
+ * do GitHub. Vazio libera todo usuário logado (decisão do Rafael para a fase beta); preenchido, só os da lista.
  */
 @Component
 public class AdminEmails {
@@ -24,6 +24,9 @@ public class AdminEmails {
     }
 
     public boolean isAdmin(String email) {
+        if (emails.isEmpty()) {
+            return true;
+        }
         return email != null && emails.contains(email.trim().toLowerCase(Locale.ROOT));
     }
 
