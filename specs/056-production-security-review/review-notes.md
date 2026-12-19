@@ -27,3 +27,14 @@ Resposta à rodada 1 (PM). Os 4 achados foram aceitos e corrigidos em `spec.md`,
 Status: PASS · etapa: solutions-plan-tasks · commit: b43e173
 
 Rodada 2. Os 4 achados da rodada 1 estão resolvidos e não surgiu achado novo. Observações sem ação: o cookie de login e o de `/auth/expire-cookie` são criados sem `Secure`, o que deve aparecer como achado na revisão (severidade pela Q3); o teste federado em produção vira "não sondado em produção" se não houver conta Google fora da lista.
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: ff03794
+
+Rodada 1. Achados:
+
+1. `security-review.md` F-03 (cadastro por senha sem verificação de e-mail): classificado como médio, mas pelo critério da Q3 "entrar sem estar na lista" é crítico. `AuthService.register` dá sessão a quem digitar um e-mail da lista que ainda não tenha conta, e `FederatedIdentityService.resolve` depois vincula o Google do dono a essa conta, deixando o atacante com senha dentro da família da vítima. Pedido: reclassificar como alto ou crítico e corrigir no PR com teste que falha antes, ou registrar a exceção no Solutions e na Q3 e em "Precisa do Rafael" que o risco depende de aceite.
+2. `security-review.md` linha 4: o cabeçalho traz o commit da `develop` (`b43e173`) e não o commit revisado (FR-001). Pedido: hash do commit de código revisado.
+
+Gates: `node scripts/dev/test.mjs backend` verde (393 testes).
