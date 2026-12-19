@@ -100,7 +100,7 @@ Objetivo:
 
 Hospedagem:
 
-- PostgreSQL gerenciado no Neon (plano Free, região AWS São Paulo)
+- PostgreSQL gerenciado no Neon (plano Free, região `aws-us-east-1`, a mesma da Lambda)
 - Aplicação usa o endpoint com pool; migrations e backup usam o endpoint direto
 
 Objetivo:
