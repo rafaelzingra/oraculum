@@ -22,7 +22,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T007 **Gates**: suíte do backend, `tsc`, lint e Playwright verdes; conferir SC-001 a SC-003.
+- [x] T007 **Gates**: suíte do backend, `tsc`, lint e Playwright verdes; conferir SC-001 a SC-003.
 
 ## Dependências
 
