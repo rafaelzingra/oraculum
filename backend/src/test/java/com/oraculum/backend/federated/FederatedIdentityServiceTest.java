@@ -52,6 +52,22 @@ class FederatedIdentityServiceTest {
     }
 
     @Test
+    void linkingVerifiedOwnerRemovesPasswordSetByUnverifiedRegistration() {
+        FederatedIdentityRepository federatedRepository = mock(FederatedIdentityRepository.class);
+        UserRepository userRepository = mock(UserRepository.class);
+        FederatedIdentityService service = new FederatedIdentityService(federatedRepository, userRepository, new AuthValidator());
+        UUID accountId = UUID.randomUUID();
+
+        when(federatedRepository.findAccountId("google", "subject-1")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("user@example.com"))
+                .thenReturn(Optional.of(new User(accountId, "user@example.com", "attacker-hash", null)));
+
+        assertEquals(accountId, service.resolve("google", "subject-1", "user@example.com", true));
+        verify(userRepository).clearPassword(accountId);
+        verify(federatedRepository).link("google", "subject-1", accountId);
+    }
+
+    @Test
     void rejectsUnconfirmedEmailAssociation() {
         FederatedIdentityRepository federatedRepository = mock(FederatedIdentityRepository.class);
         UserRepository userRepository = mock(UserRepository.class);

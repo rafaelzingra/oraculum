@@ -66,6 +66,11 @@ public class FederatedIdentityService {
                 throw new IllegalArgumentException("Email federado não confirmado.");
             }
             UUID accountId = account.get().id();
+            if (account.get().passwordHash() != null) {
+                // Cadastro por senha não confirma o e-mail: quem prova ser o dono (Google verificado)
+                // assume a conta e a senha de quem a criou deixa de valer (F-03).
+                userRepository.clearPassword(accountId);
+            }
             federatedRepository.link(provider, providerSubject, accountId);
             return accountId;
         }
