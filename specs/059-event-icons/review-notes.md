@@ -25,3 +25,13 @@ Resposta à rodada 1 do Arquiteto (feita pelo PM).
 Status: PASS · etapa: solutions-plan-tasks · commit: 3784802
 
 Rodada 2: os três achados da rodada 1 estão resolvidos (CalendarEventItem na janela, "nos avisos" removido do US3-1, padrão de feriado 🎉). Nada novo contra o checklist. O aceite SC-004 com o Google real é do Rafael e não bloqueia.
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: e707138
+
+Rodada 1.
+
+1. [trabalho] `screenshots/formulario-light.png` e `formulario-dark.png`: o print termina no meio do grupo "Viagem"; o grupo "Dia a dia" não aparece. Refazer com a grade inteira visível e o botão Salvar à mostra, a 360 px, nos dois temas.
+
+O resto passou no checklist (backend, frontend, testes).
