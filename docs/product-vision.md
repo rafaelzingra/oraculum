@@ -287,6 +287,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 048 | Interface Polish | ✅ Concluída | PR #168. |
 | 049 | Notification Dates | ✅ Concluída | PR #164. |
 | 050 | Remove Product Photos | ✅ Concluída | PR #165. |
+| 052 | Admin Panel | ✅ Concluída | PR #207. |
 | 053 | Cozy Visual Refresh | ✅ Concluída | PR #170. |
 | 055 | Member Gender Avatar | ✅ Concluída | PR #200. |
 | 056 | Production Security Review | ✅ Concluída | PR #203. |
