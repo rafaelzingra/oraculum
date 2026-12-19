@@ -13,3 +13,7 @@ Rodada 1.
 3. [trabalho] Destino do aviso: o foco do compromisso só pode ser resolvido depois que o mês carrega; se a leitura falhar ou o item não existir/estiver feito, abre só o dia. `CalendarPage` limpa o parâmetro sem calendário conectado. Incluir os dois casos nos testes.
 4. [trabalho] Sino: com Ctrl/Shift/botão do meio, definir o comportamento (recomendado: painel só fecha após gravação com sucesso, também nesse caso). Incluir em Testes e T005 o "Marcar todos como lidos" e a limpeza de `markFailed` ao tocar de novo.
 
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Rodada 1: os 4 achados corrigidos em spec, solutions e tasks. (1) T001 usa conta com vencimento na janela via `page.request`. (2) FR-005 virou "de preferência", com caminho alternativo e T002 sem bloqueio. (3) Foco só resolvido depois do mês carregar; leitura com erro ou item ausente abre só o dia; CalendarPage limpa o parâmetro sem calendário conectado. (4) Painel só fecha após gravação com sucesso, também com Ctrl/Shift/meio; testes de "Marcar todos" e `markFailed` na T005.
+
