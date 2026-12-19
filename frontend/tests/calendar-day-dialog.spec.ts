@@ -80,3 +80,31 @@ test.describe('day window (057)', () => {
     expect(box!.y + box!.height).toBeLessThan(800)
   })
 })
+
+test('add buttons are small and sit below the day list, and stay reachable when the list scrolls', async ({ page }) => {
+  const many = Array.from({ length: 14 }, (_, index) => (
+    { id: `e${index}`, title: `Event ${index}`, allDay: true, start: '2026-12-15', end: '2026-12-16' }
+  ))
+  await setupCalendar(page, {
+    events: { '2026-11-29': [{ id: 'one', title: 'Dentist', allDay: true, start: '2026-12-14', end: '2026-12-15' }, ...many] },
+    special: { '2026-11-29': [{ date: '2026-12-14', kind: 'BIRTHDAY', title: 'Ana' }] },
+  })
+  await page.goto('/#calendar')
+
+  await openDay(page, '14 December 2026')
+  const row = dayDialog(page).getByRole('listitem').filter({ hasText: 'Ana' })
+  const name = (await row.locator('strong').boundingBox())!
+  const allDay = (await row.getByText('All day').boundingBox())!
+  expect(allDay.x - (name.x + name.width)).toBeGreaterThanOrEqual(6)
+  const last = (await dayDialog(page).getByRole('listitem').last().boundingBox())!
+  for (const label of ['+ Event', '+ Bill']) {
+    const button = (await dayDialog(page).getByRole('button', { name: label }).boundingBox())!
+    expect(button.y).toBeGreaterThanOrEqual(last.y + last.height)
+    expect(button.width).toBeLessThan(120)
+    expect(button.height).toBeGreaterThanOrEqual(44)
+  }
+  await closeDay(page)
+
+  await openDay(page, '15 December 2026')
+  await expect(dayDialog(page).getByRole('button', { name: '+ Event' })).toBeInViewport({ ratio: 0.99 })
+})

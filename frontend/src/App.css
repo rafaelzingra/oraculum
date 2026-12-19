@@ -353,10 +353,11 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .day-dialog-header h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 .day-dialog-header h2:focus { outline: none; }
 .day-dialog-body { display: grid; align-content: start; gap: .7rem; min-width: 0; overflow-y: auto; }
-.day-dialog .calendar-day-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.day-dialog .calendar-day-actions .button { min-height: 44px; }
+/* Botões pequenos embaixo da lista; presos no fim da janela quando a lista rola. */
+.day-dialog .calendar-day-actions { position: sticky; bottom: 0; padding-top: .3rem; background: var(--color-surface); }
+.day-dialog .calendar-day-actions .button { width: auto; min-height: 44px; padding: .3rem .8rem; font-size: .85rem; }
 .calendar-day-list { font-size: .9rem; }
-.calendar-event--plain { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; }
+.calendar-event.calendar-event--plain { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; }
 .calendar-event.calendar-event-item { gap: 0; padding: 0; }
 .calendar-event-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; touch-action: pan-y; }
 .calendar-event-check { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }

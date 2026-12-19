@@ -293,10 +293,6 @@ export function FamilyCalendar({ onReconnect }: Props) {
           {form === null && (
             <>
               {goneNotice && <Message tone="error">{t('calendar.event_not_found')}</Message>}
-              <div className="calendar-day-actions">
-                <Button type="button" onClick={() => setForm({ kind: 'event' })}>{t('calendar.add_event')}</Button>
-                <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}>{t('calendar.add_bill')}</Button>
-              </div>
               {!loading && !error && dayEvents.length === 0 && dayBills.length === 0 && daySpecial.length === 0 && (
                 <EmptyState>{t('calendar.empty_day')}</EmptyState>
               )}
@@ -332,6 +328,10 @@ export function FamilyCalendar({ onReconnect }: Props) {
                   ))}
                 </ul>
               )}
+              <div className="calendar-day-actions">
+                <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'event' })}>{t('calendar.add_event')}</Button>
+                <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}>{t('calendar.add_bill')}</Button>
+              </div>
             </>
           )}
           {form?.kind === 'event' && (
