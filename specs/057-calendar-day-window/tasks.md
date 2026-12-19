@@ -20,7 +20,7 @@
 
 ## Phase 3: Formulários (US3)
 
-- [ ] T005 [US3] **Criar e editar na janela**: `CalendarEventForm` com `event` opcional, formulário de conta na janela, atualização em memória sem recarregar o mês, mudança de dia, recusa e evento sumido ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T005 [US3] **Criar e editar na janela**: `CalendarEventForm` com `event` opcional, formulário de conta na janela, atualização em memória sem recarregar o mês, mudança de dia, recusa e evento sumido ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 4: Página e fechamento (US4)
 
