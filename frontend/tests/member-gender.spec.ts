@@ -127,3 +127,28 @@ test('the Dashboard row uses the right group for each gender', async ({ page }) 
   expect(femaleAvatarEmojis).toContain(female)
   expect(avatarEmojis).toContain(unspecified)
 })
+
+for (const [theme, language, labels] of [
+  ['dark', 'pt', { gender: 'Gênero', none: 'Não informado', male: 'Masculino', female: 'Feminino', edit: 'Editar Ana', gender_ana: 'Gênero Ana' }],
+  ['light', 'pt', { gender: 'Gênero', none: 'Não informado', male: 'Masculino', female: 'Feminino', edit: 'Editar Ana', gender_ana: 'Gênero Ana' }],
+] as const) {
+  test(`360 px ${theme} theme in ${language}: gender selects fit and are tappable`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.addInitScript(([t, l]) => {
+      window.localStorage.setItem('oraculum.theme', t)
+      window.localStorage.setItem('oraculum.language', l)
+    }, [theme, language])
+    await openFamily(page)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    const create = page.getByRole('combobox', { name: labels.gender, exact: true })
+    await expect(create).toBeVisible()
+    await expect(create.locator('option')).toHaveText([labels.none, labels.male, labels.female])
+    expect((await create.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await page.getByRole('button', { name: new RegExp(`^${labels.edit}`) }).click()
+    const edit = page.getByRole('combobox', { name: labels.gender_ana })
+    await expect(edit).toBeVisible()
+    await expect(edit.locator('option')).toHaveText([labels.none, labels.male, labels.female])
+    expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+}
