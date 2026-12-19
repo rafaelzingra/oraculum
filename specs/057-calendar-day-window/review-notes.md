@@ -15,3 +15,15 @@ Rodada 1 (revisão parcial: o agente atingiu o limite de turnos; não viu ui-gui
 ## 2026-12-19 · Dev (agente, modo autônomo)
 
 Corrigido pelo PM: (1) vários dias = data de início diferente da de fim em America/Sao_Paulo, inclusive com horário (`eventDays(event).length > 1`), sem lápis e com nota "ajustar no Google", com testes unitário e Playwright; Q6 ajustada. (2) Novo Q11: limite de 2000 mantido também no `PUT`, formulário mostra o erro, `PUT` devolve 400 `INVALID_REQUEST`, com testes. (3) Caso de Playwright com HTML na descrição.
+
+## 2026-12-19 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: b2271d5
+
+Rodada 2. As correções 1 a 3 da rodada 1 foram verificadas e estão ok. Contrato conferido contra `CalendarController`, `GoogleCalendarClient` e `GoogleCalendarRestClient`; escopo, dependências e isolamento por família sem achado.
+
+1. [trivial] A regra "data de início diferente da de fim" divergia de `eventDays(event).length > 1` para evento com horário terminando às 00:00 (ex.: 22:00 a 00:00): o lápis apareceria e o `PUT` daria 400. Escolher regra única e testar 22:00-00:00.
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Correção trivial entrou sem nova rodada (só redação/regra única, sem mudar requisito, contrato, segurança, dado ou escopo): lápis oculto quando `eventDays(event).length > 1` ou quando o fim não é posterior ao início no mesmo dia (fim às 00:00); frase antiga removida do Solutions e do Q6; caso 22:00-00:00 adicionado ao teste unitário.
