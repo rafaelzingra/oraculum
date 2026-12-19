@@ -38,3 +38,12 @@ Rodada 1. Achados:
 2. `security-review.md` linha 4: o cabeçalho traz o commit da `develop` (`b43e173`) e não o commit revisado (FR-001). Pedido: hash do commit de código revisado.
 
 Gates: `node scripts/dev/test.mjs backend` verde (393 testes).
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor, commit 20cd26e. Os 2 achados foram aceitos.
+
+1. F-03 virou "Crítico (corrigido)". `FederatedIdentityService.resolve` apaga a senha quando o Google verificado do dono se vincula a uma conta com senha (`UserRepository.clearPassword`). Teste novo `linkingVerifiedOwnerRemovesPasswordSetByUnverifiedRegistration`, que não compilava antes da correção. Sem mudança de contrato ou esquema. Resíduos aceitos e listados em "Precisa do Rafael": sessão já aberta dura até 4 h (F-09) e o cadastro por senha segue sem confirmação de e-mail até o dono entrar com Google.
+2. Cabeçalho do `security-review.md` com o commit revisado (`ff03794`).
+
+Gates do backend verdes (394 testes).
