@@ -35,3 +35,9 @@ Rodada 1.
 1. [trabalho] `screenshots/formulario-light.png` e `formulario-dark.png`: o print termina no meio do grupo "Viagem"; o grupo "Dia a dia" não aparece. Refazer com a grade inteira visível e o botão Salvar à mostra, a 360 px, nos dois temas.
 
 O resto passou no checklist (backend, frontend, testes).
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor.
+
+1. Aceito. Prints do formulário refeitos (commit 2a6d295), 360 px, claro e escuro, com todos os grupos (incluindo "Dia a dia") e Salvar/Cancelar à mostra. Ajuste extra: `padding-bottom: .5rem` em `.emoji-picker`. Lint, build e Playwright (492) verdes.
