@@ -463,3 +463,20 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .progress-fill { height: 100%; border-radius: var(--radius-pill); background: var(--color-primary); transition: width .3s ease; }
 .all-done { text-align: center; font-size: 1.05rem; font-weight: 800; color: var(--pastel-mint-ink); padding: .8rem; border-radius: 16px; background: var(--pastel-mint); }
 .page-emoji { margin-right: .35rem; }
+
+/* Feature 052: painel de administração */
+.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.admin-card { gap: .5rem; overflow-wrap: anywhere; }
+.admin-card-title { margin: 0; font-size: 1rem; }
+.admin-card-body { display: grid; gap: .5rem; }
+.admin-metric { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; }
+.admin-value { font-size: 1.4rem; }
+.admin-empty { margin: 0; color: var(--color-muted); }
+.admin-read-at { color: var(--color-muted); font-size: .8rem; }
+.admin-subtitle { margin: .5rem 0 0; font-size: .9rem; }
+.admin-days { margin: 0; padding: 0; }
+.admin-day { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; padding: .3rem 0; border-bottom: 1px solid var(--color-border); font-size: .9rem; }
+@media (min-width: 900px) {
+  .admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-card--wide { grid-column: span 3; }
+}

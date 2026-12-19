@@ -45,14 +45,14 @@ Um endpoint de leitura no backend, `GET /admin/overview`, monta seis blocos inde
 
 - `variables.tf`: `admin_emails` (string JSON, padrão `"[]"`, validada como array JSON). `lambda.tf`: variáveis de ambiente `ADMIN_EMAILS`, `ADMIN_BUDGET_NAME`, `AWS_ACCOUNT_ID_ADMIN` (de `data.aws_caller_identity`).
 - Policy inline na role `oraculum-backend-execution`, só leitura: `cloudwatch:GetMetricData` (recurso `*`, exigência da API), `lambda:GetAlias` e `lambda:GetFunction` no ARN da função (e das versões/alias), `budgets:ViewBudget` no ARN do orçamento `oraculum-mensal`.
-- `infra/cdn.tf`: acrescentar `/admin/*` em `local.api_path_patterns`; sem isso o CloudFront entrega o HTML do SPA (200) para `/admin/overview`. A rota do SPA é `/administracao`, que não colide com o prefixo da API.
+- `infra/cdn.tf`: acrescentar `/admin/*` em `local.api_path_patterns`; sem isso o CloudFront entrega o HTML do SPA (200) para `/admin/overview`. A rota do SPA é `#administracao` (hash), que não colide com o prefixo da API; o proxy do Vite usa `/admin/`, para não casar com outros caminhos que comecem por `/admin`.
 - `deploy.yml`: passa o secret `ADMIN_EMAILS` como `TF_VAR_admin_emails` (`'[]'` se vazio). Só essa linha; nada mais no workflow.
 - `docs/aws-infrastructure.md`: documentar `ADMIN_EMAILS` e a policy (atualização de doc operacional, junto do código).
 
 ## Frontend
 
 - `vite.config.ts`: acrescentar o prefixo `/admin` ao proxy de desenvolvimento.
-- `services/admin.ts` (tipos e `GET /admin/overview`), `pages/AdminPage.tsx` com cards por bloco, rota `/administracao` e item de menu só quando `admin` do `/auth/me` for verdadeiro (rota protegida redireciona ao início para os demais). Textos em pt e en; cartões nos dois temas; estados carregando, vazio e erro por card; hora da leitura no rodapé de cada card.
+- `services/admin.ts` (tipos e `GET /admin/overview`), `pages/AdminPage.tsx` com cards por bloco, rota `#administracao` (o app usa rotas por hash, sem roteador) e item de menu só quando `admin` do `/auth/me` for verdadeiro (rota protegida redireciona ao início para os demais). Textos em pt e en; cartões nos dois temas; estados carregando, vazio e erro por card; hora da leitura no rodapé de cada card.
 
 ## Testes
 

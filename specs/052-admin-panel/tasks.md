@@ -20,7 +20,7 @@
 
 ## Phase 3: Tela (US1)
 
-- [ ] T005 [US1] **Página**: `services/admin.ts`, `AdminPage` com um card por bloco, rota `/administracao` e menu só para admin, prefixo `/admin` no proxy do Vite (`vite.config.ts`) e checagem de que `/admin/overview` chega à API, sem HTML ([Testes](solutions.md#testes)), textos pt e en, dois temas, celular e desktop ([Interface](spec.md#interface)); testes de frontend e Playwright.
+- [x] T005 [US1] **Página**: `services/admin.ts`, `AdminPage` com um card por bloco, rota `/administracao` e menu só para admin, prefixo `/admin` no proxy do Vite (`vite.config.ts`) e checagem de que `/admin/overview` chega à API, sem HTML ([Testes](solutions.md#testes)), textos pt e en, dois temas, celular e desktop ([Interface](spec.md#interface)); testes de frontend e Playwright.
 
 ## Phase 4: Fechamento
 

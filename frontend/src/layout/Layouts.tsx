@@ -23,7 +23,7 @@ function Icon({ name }: { name: IconName }) {
 }
 
 const navEmojis = {
-  dashboard: '🏠', family: '👨‍👩‍👧‍👦', shopping: '🛒', pantry: '🥫', market: '🏪', insights: '📊', calendar: '📅', recipes: '🍳',
+  dashboard: '🏠', family: '👨‍👩‍👧‍👦', shopping: '🛒', pantry: '🥫', market: '🏪', insights: '📊', calendar: '📅', recipes: '🍳', admin: '🛠️',
 } as const
 
 /** Emoji decorativo do destino: o texto ao lado continua sendo o nome acessível. */
@@ -43,7 +43,7 @@ function Brand({ href, onNavigate }: { href?: string; onNavigate?: () => void })
   )
 }
 
-export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'
+export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar' | 'admin'
 
 /** Hash vazio ou desconhecido abre o dashboard; `#shopping-list` e suas seções (038) abrem Shopping; sem família a tela renderizada cai em "Family". */
 export function viewFromHash(hash: string): ViewName {
@@ -55,6 +55,7 @@ export function viewFromHash(hash: string): ViewName {
     case '#insights': return 'insights'
     case '#recipes': return 'recipes'
     case '#calendar': return 'calendar'
+    case '#administracao': return 'admin'
     default: return 'dashboard'
   }
 }
@@ -77,6 +78,8 @@ type ApplicationLayoutProps = {
   children: ReactNode
   email: string
   hasFamily: boolean
+  /** Feature 052: mostra o menu da administração (a autorização real é do backend). */
+  isAdmin?: boolean
   onNavigate: (view: ViewName) => void
   onExpire: () => void
 }
@@ -123,7 +126,7 @@ function ProfileMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
   )
 }
 
-export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
+export function ApplicationLayout({ children, email, hasFamily, isAdmin = false, onNavigate, onExpire }: ApplicationLayoutProps) {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<ViewName>(() => viewFromHash(window.location.hash))
@@ -196,6 +199,10 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             event.preventDefault()
             navigateToView('recipes', '#recipes')
           }}><NavEmoji name="recipes" />{t('nav.recipes')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="recipes" />{t('nav.recipes')}</span>}
+          {isAdmin && <a href="#administracao" aria-current={currentSection === 'admin' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('admin', '#administracao')
+          }}><NavEmoji name="admin" />{t('nav.admin')}</a>}
         </nav>
       </aside>
       <div className="application-body">
