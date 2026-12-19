@@ -1,11 +1,11 @@
 # Security Review: 056 Production Security Review
 
 - **Data**: 2026-12-18
-- **Commit revisado**: `feat/056-production-security-review` (a partir do commit `b43e173` da `develop`, com os testes desta feature)
+- **Commit revisado**: `ff03794` (código e testes da feature, base `b43e173` da `develop`); a correção do F-03 está no commit seguinte
 - **Método**: [solutions.md](solutions.md). Produção só recebeu sondagem sem login e sem criar conta; o resto foi verificado no código, no Terraform e no ambiente local (Postgres descartável, duas famílias).
 - **Severidade** (Grill Q3): crítico = dado de outra família, entrar sem login ou sem estar na lista, segredo real exposto; alto = abuso que muda ou apaga dado, vazamento de dado pessoal, Function URL aberta sem o segredo; médio e baixo = endurecimento.
 
-**Resultado**: nenhum achado crítico ou alto. 7 médios e 6 baixos ficam abertos (só documentados, conforme a Q3). Nenhum segredo real foi encontrado.
+**Resultado**: 1 achado crítico (F-03), corrigido neste PR; nenhum alto. 6 médios e 6 baixos ficam abertos (só documentados, conforme a Q3). Nenhum segredo real foi encontrado.
 
 ## Resumo por item
 
@@ -13,7 +13,7 @@
 |---|------|----------|-----------|
 | 1 | Isolamento entre famílias | Sem achado | `FamilyIsolationIntegrationTest`: 25 casos com a sessão da família A contra ids e corpos da B; nenhuma linha das duas famílias mudou |
 | 2 | Endpoints públicos | Aberto (F-04, F-08) | `SessionSecurityIntegrationTest`, `PublicEndpointsIntegrationTest`, leitura de `SecurityConfig`; sondagem em produção |
-| 3 | `ALLOWED_EMAILS` | Aberto (F-03, F-04) | `AccessListIntegrationTest`, `AllowedEmailsTest`, `FederatedIdentityServiceTest`; produção recusou cadastro fora da lista (403) |
+| 3 | `ALLOWED_EMAILS` | Corrigido (F-03); aberto (F-04) | `AccessListIntegrationTest`, `AllowedEmailsTest`, `FederatedIdentityServiceTest`; produção recusou cadastro fora da lista (403) |
 | 4 | Cookie, JWT e logout | Aberto (F-01, F-09) | `SessionSecurityIntegrationTest` (alg `none`, payload adulterado, outro segredo, expirado, sem `sub`, state como sessão) |
 | 5 | Limite de tentativas | Aberto (F-10, baixo) | `LoginAttemptKeyIntegrationTest`, `LoginRateLimitIntegrationTest`; produção: 5 respostas 401 e depois 429 |
 | 6 | Headers e CORS | Aberto (F-02) | `curl -I` em produção, `infra/cdn.tf`, `CorsIntegrationTest` |
@@ -25,7 +25,7 @@
 
 ## Achados
 
-### Médios (abertos)
+### Crítico (corrigido) e médios (abertos)
 
 **F-01 · Médio · Cookie de sessão sem `Secure`**
 - Local: `AuthController.login` e `expireCookie`, `FederatedIdentityController.callback` (`ResponseCookie` sem `.secure(true)`).
@@ -40,12 +40,13 @@
 - Sugestão: política de cabeçalhos própria com CSP (`default-src 'self'`).
 - Estado: aberto.
 
-**F-03 · Médio · Cadastro por senha sem verificação de e-mail**
-- Local: `AuthService.register`.
-- Reproduzir: quem souber um e-mail da lista que ainda não tem conta pode cadastrá-lo com a própria senha. O login federado do dono com o mesmo e-mail verificado depois se vincula a essa conta (`FederatedIdentityService.resolve`), e o atacante entra na conta dele.
-- Impacto: só atinge e-mails da lista que ainda não se cadastraram; hoje a lista é pequena e de uso pessoal.
-- Mitigação sem código: cadastrar cada e-mail novo logo que entrar na lista (ver "Precisa do Rafael"). Correção de verdade pede confirmação por e-mail, o que o produto não tem.
-- Estado: aberto.
+**F-03 · Crítico (corrigido) · Cadastro por senha sem verificação de e-mail permitia tomar a conta do dono**
+- Local: `AuthService.register` e `FederatedIdentityService.resolve`.
+- Reproduzir (antes): quem soubesse um e-mail da lista sem conta o cadastrava com a própria senha; o login Google do dono, com o mesmo e-mail verificado, se vinculava a essa conta e o atacante seguia com a senha dentro dela.
+- Correção: ao vincular um Google verificado a uma conta que tem senha, a senha é removida (`UserRepository.clearPassword`); o dono assume a conta e a senha de quem a criou deixa de valer. Sem mudança de contrato nem de esquema.
+- Teste: `FederatedIdentityServiceTest.linkingVerifiedOwnerRemovesPasswordSetByUnverifiedRegistration` (antes da correção não compilava, pois o método não existia).
+- Resíduo (baixo, aceito): o atacante mantém a sessão já emitida por até 4 h (F-09), e o cadastro segue sem confirmação de e-mail; enquanto o dono não entrar com Google, a conta é de quem cadastrou. Quem se cadastrou por senha e depois entra com Google passa a usar só o Google.
+- Estado: corrigido.
 
 **F-05 · Médio · Dependências do backend com CVE (Spring Boot 3.5.9)**
 - Local: `backend/pom.xml` (parent `spring-boot-starter-parent` 3.5.9: Spring Framework 6.2.15, Spring Security 6.5.7, Tomcat 10.1.50, Jackson 2.19.4, pgjdbc 42.7.8, Micrometer 1.15.7).
@@ -111,11 +112,11 @@ Dentro dos limites da Solutions (sem login, sem criar dado, no máximo 20 requis
 
 ## Correções (US2)
 
-Nenhum achado crítico ou alto: nada foi corrigido no código de produção neste PR. A entrega de código é a regressão permanente de segurança (testes em `backend/src/test/java/com/oraculum/backend/security/`).
+F-03 (crítico): corrigido em `FederatedIdentityService` e `UserRepository` (a senha é removida ao vincular o Google verificado), com teste. Nenhum achado alto. A entrega de código é a regressão permanente de segurança (testes em `backend/src/test/java/com/oraculum/backend/security/`).
 
 ## Precisa do Rafael
 
 1. **Decidir os médios e baixos** acima. Sugestão de ordem: F-05 (subir o Spring Boot, mudança de versão com suíte completa), F-01 (`Secure`), F-06 (mascarar a Function URL e o id da conta no deploy), F-07 (falhar fechado), F-02 (CSP).
-2. **F-03**: conferir que todo e-mail da lista `ALLOWED_EMAILS` já tem conta (senha ou Google); ao incluir um e-mail novo na lista, cadastrá-lo logo em seguida.
+2. **F-03**: corrigido no código; resta o resíduo baixo (sessão já emitida dura até 4 h) e o aceite de que o cadastro por senha segue sem confirmação de e-mail. Opcional: cadastrar cada e-mail novo da lista logo após incluí-lo.
 3. **Rotação**: nenhuma é necessária (nenhum segredo real exposto). Se quiser tratar a Function URL como vazada pelo log (F-06), rotacionar `ORIGIN_SECRET` é opcional, já que o segredo em si não aparece.
 4. Linha efêmera em `login_attempt` criada pela sondagem de produção: nenhuma ação (expira sozinha); nenhuma conta foi criada em produção.
