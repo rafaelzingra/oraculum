@@ -14,7 +14,7 @@
 - [x] T002 [US1] **Acesso e sessão**: itens 3, 4, 5 e 7 (lista de acesso por todos os caminhos, JWT e cookie, limite de tentativas, `OriginSecretFilter`), com testes para o que for coberto por código.
 - [x] T003 [US1] **Rede e infraestrutura**: itens 6 e 10 (sondagem de cabeçalhos e CORS conforme os [limites](solutions.md#limites-das-sondagens-em-produção), leitura do Terraform) e ZAP baseline passivo.
 - [x] T004 [US1] **Segredos, logs e dependências**: itens 8, 9 e 11 (gitleaks, bundle, grep de logs, `npm audit` e OSV-Scanner).
-- [ ] T005 [US1] **Relatório**: `security-review.md` no [formato](solutions.md#formato-do-relatório), com a seção "Precisa do Rafael", revisado para não conter segredo nem dado pessoal.
+- [x] T005 [US1] **Relatório**: `security-review.md` no [formato](solutions.md#formato-do-relatório), com a seção "Precisa do Rafael", revisado para não conter segredo nem dado pessoal.
 
 ## Phase 2: Correções (US2)
 
