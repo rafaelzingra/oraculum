@@ -27,3 +27,12 @@ Rodada 2. As correções 1 a 3 da rodada 1 foram verificadas e estão ok. Contra
 ## 2026-12-19 · Dev (agente, modo autônomo)
 
 Correção trivial entrou sem nova rodada (só redação/regra única, sem mudar requisito, contrato, segurança, dado ou escopo): lápis oculto quando `eventDays(event).length > 1` ou quando o fim não é posterior ao início no mesmo dia (fim às 00:00); frase antiga removida do Solutions e do Q6; caso 22:00-00:00 adicionado ao teste unitário.
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: ecbef53
+
+Rodada 1.
+
+1. [não trivial] A mensagem "evento não encontrado" nunca aparece: ao editar, o formulário com o erro desmonta na hora (`editedGone`); ao marcar como feito, `onGone` só remove o evento sem aviso. O Spec (Edge Cases) pede a mensagem. Mostrar a mensagem na janela e testar edição e marcar com 404 checando o texto.
+2. [não trivial] `GoogleCalendarRestClient` passou a usar `JdkClientHttpRequestFactory` (necessário para PATCH) e isso afeta todas as chamadas ao Google; o Solutions não menciona e nenhum teste cobre o construtor de produção. Registrar no Solutions (Backend e Riscos Técnicos) e testar o PATCH real contra servidor local.
