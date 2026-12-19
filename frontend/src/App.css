@@ -509,7 +509,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .page-emoji { margin-right: .35rem; }
 
 /* Feature 059: grade de emojis do compromisso */
-.emoji-picker { display: grid; gap: .5rem; min-width: 0; }
+.emoji-picker { display: grid; gap: .5rem; min-width: 0; padding-bottom: .5rem; }
 .emoji-picker-label, .emoji-group-label { color: var(--color-muted); font-size: .85rem; font-weight: 700; }
 .emoji-group { display: grid; gap: .25rem; }
 .emoji-grid { display: flex; flex-wrap: wrap; gap: .35rem; }
