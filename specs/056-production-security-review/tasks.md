@@ -18,7 +18,7 @@
 
 ## Phase 2: Correções (US2)
 
-- [ ] T006 [US2] **Críticos e altos**: uma correção por achado, cada uma com teste que falha antes e passa depois ([Correções](solutions.md#correções)); atualizar o estado no relatório. Sem achado desse nível, registrar isso no relatório.
+- [x] T006 [US2] **Críticos e altos**: uma correção por achado, cada uma com teste que falha antes e passa depois ([Correções](solutions.md#correções)); atualizar o estado no relatório. Sem achado desse nível, registrar isso no relatório.
 
 ## Phase 3: Fechamento
 
