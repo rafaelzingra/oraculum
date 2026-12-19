@@ -34,3 +34,9 @@ Rodada 1.
 ## 2026-12-19 · Dev (agente, modo autônomo)
 
 Rodada 1, resposta do dev, commit cb3cb51. Os 2 achados foram aceitos: prints do tema escuro gerados (tema trocado por `oraculum.theme` no localStorage) e testes Playwright a 360 px em pt, tema escuro e claro, cobrindo novo membro e edição. Gates do frontend verdes (eslint, build, Playwright 455/455).
+
+## 2026-12-18 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: aceite · commit: b954fe5
+
+Aprovado: decisões do Grill (incluindo a lista de emojis por gênero) e prints. Merge na develop; a produção só recebe no próximo release pedido pelo Rafael.
