@@ -36,8 +36,11 @@ public class FamilyMemberController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 
         try {
-            FamilyMember member = memberService.create(userId, request == null ? null : request.name());
+            FamilyMember member = memberService.create(userId, request == null ? null : request.name(),
+                    request == null ? null : request.gender());
             return ResponseEntity.status(HttpStatus.CREATED).body(response(member));
+        } catch (InvalidGenderException exception) {
+            return invalidGender();
         } catch (FamilyOperationException exception) {
             return ResponseEntity.status(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST)
                     .body(new FamilyMemberDtos.ErrorResponse(exception.getMessage()));
@@ -125,11 +128,39 @@ public class FamilyMemberController {
         }
     }
 
+    @PatchMapping("/{memberId}/gender")
+    public ResponseEntity<?> updateGender(Authentication authentication, @PathVariable UUID memberId,
+                                          @RequestBody(required = false) JsonNode request) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        try {
+            if (request == null || !request.has("gender") || !request.get("gender").isTextual()) {
+                throw new InvalidGenderException();
+            }
+            return ResponseEntity.ok(response(memberService.updateGender(userId, memberId,
+                    request.get("gender").asText())));
+        } catch (InvalidGenderException exception) {
+            return invalidGender();
+        } catch (FamilyOperationException exception) {
+            return ResponseEntity.status(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST)
+                    .body(new FamilyMemberDtos.ErrorResponse(exception.getMessage()));
+        }
+    }
+
+    private ResponseEntity<FamilyMemberDtos.ErrorResponse> invalidGender() {
+        return ResponseEntity.badRequest()
+                .body(new FamilyMemberDtos.ErrorResponse("member.invalid_gender", "INVALID_GENDER"));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<FamilyMemberDtos.ErrorResponse> malformed(HttpServletRequest request) {
         if (request.getRequestURI().endsWith("/birth-date")) {
             return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse(
                     "member.invalid_birth_date", "INVALID_BIRTH_DATE"));
+        }
+        if (request.getRequestURI().endsWith("/gender")
+                || ("POST".equals(request.getMethod()) && request.getRequestURI().endsWith("/members"))) {
+            return invalidGender();
         }
         return ResponseEntity.badRequest().body(new FamilyMemberDtos.ErrorResponse("request.invalid"));
     }
@@ -156,8 +187,6 @@ public class FamilyMemberController {
     }
 
     private FamilyMemberDtos.FamilyMemberResponse response(FamilyMember member) {
-        return new FamilyMemberDtos.FamilyMemberResponse(
-                member.id().toString(), member.name(), member.responsible(), member.primary(),
-                member.birthDate() == null ? null : member.birthDate().toString());
+        return FamilyMemberDtos.FamilyMemberResponse.from(member);
     }
 }

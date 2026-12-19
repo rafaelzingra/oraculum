@@ -10,8 +10,8 @@
 
 ## Phase 1: Backend (US1)
 
-- [ ] T001 [US1] **Banco e modelo**: `V20__member_gender.sql`, enum `Gender`, `FamilyMember`, `FamilyMemberRepository`, `gender` em `FamilyMemberResponse` e mapper único usado também por `FamilyController.clearPrimary` ([Solutions, Banco](solutions.md#banco)).
-- [ ] T002 [US1] **Rotas**: `gender` no `POST`, `PATCH /{memberId}/gender`, `InvalidGenderException`, mensagens pt/en e testes de integração e unidade, incluindo gênero inválido, JSON malformado e `DELETE /families/me/primary-responsible` devolvendo `gender` ([Solutions, Contrato de API](solutions.md#contrato-de-api)).
+- [x] T001 [US1] **Banco e modelo**: `V20__member_gender.sql`, enum `Gender`, `FamilyMember`, `FamilyMemberRepository`, `gender` em `FamilyMemberResponse` e mapper único usado também por `FamilyController.clearPrimary` ([Solutions, Banco](solutions.md#banco)).
+- [x] T002 [US1] **Rotas**: `gender` no `POST`, `PATCH /{memberId}/gender`, `InvalidGenderException`, mensagens pt/en e testes de integração e unidade, incluindo gênero inválido, JSON malformado e `DELETE /families/me/primary-responsible` devolvendo `gender` ([Solutions, Contrato de API](solutions.md#contrato-de-api)).
 
 ## Phase 2: Frontend (US1, US2)
 

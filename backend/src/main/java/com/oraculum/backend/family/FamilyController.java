@@ -84,9 +84,7 @@ public class FamilyController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             return ResponseEntity.ok(memberService.clearPrimary(userId).stream()
-                    .map(member -> new FamilyMemberDtos.FamilyMemberResponse(
-                            member.id().toString(), member.name(), member.responsible(), member.primary(),
-                            member.birthDate() == null ? null : member.birthDate().toString()))
+                    .map(FamilyMemberDtos.FamilyMemberResponse::from)
                     .toList());
         } catch (FamilyOperationException exception) {
             return ResponseEntity.status(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST)
