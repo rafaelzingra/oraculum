@@ -287,6 +287,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 048 | Interface Polish | ✅ Concluída | PR #168. |
 | 049 | Notification Dates | ✅ Concluída | PR #164. |
 | 050 | Remove Product Photos | ✅ Concluída | PR #165. |
+| 052 | Admin Panel | ✅ Concluída | PR #207. |
 | 053 | Cozy Visual Refresh | ✅ Concluída | PR #170. |
 | 055 | Member Gender Avatar | ✅ Concluída | PR #200. |
 | 056 | Production Security Review | ✅ Concluída | PR #203. |
@@ -609,7 +610,7 @@ A 017 foi antecipada e implementada antes da Fase A (concluída, PR #76), porque
 - **Resultado esperado:** uma tela de administração, em forma de painel de controle, que só aparece para admins. Mostra: região da AWS; versão e data do último deploy; disponibilidade (% de respostas sem erro do backend nas últimas 24 horas e 30 dias); uso da Lambda no mês (invocações, duração, erros, cold starts quando houver); custo da AWS no mês até agora e o limite do orçamento; acessos ao app (logins e pessoas distintas por dia, total desde o início). Cada bloco mostra a hora da última leitura e funciona sozinho: se uma fonte falhar, os demais blocos continuam.
 - **Fora de escopo:** alertas e notificações (o AWS Budgets já avisa por e-mail); ações sobre a infra (deploy, restart, mudar orçamento); painel do Neon além do que a API gratuita dele oferece; analytics de páginas vistas no frontend; administrar usuários e famílias; serviços pagos.
 - **Depende de:** 023, 024.
-- **Decisões tomadas:** pedido do Rafael (2026-12-16). Admin é quem tem o e-mail numa lista em variável de ambiente; para os demais a tela não aparece e a API responde 403 (ou 404). O custo vem do AWS Budgets (`DescribeBudget`, grátis), não do Cost Explorer, que cobra por consulta. Métricas da Lambda vêm do CloudWatch, com cache para não passar do teto de R$ 5 por mês. Os acessos são contados no banco do app, no login, sem ferramenta externa de analytics. A região é a da 023. De onde vem o último deploy (GitHub Actions ou versão da Lambda) e o tempo do cache são definidos no Grill.
+- **Decisões tomadas:** pedido do Rafael (2026-12-16). Admin é quem tem o e-mail numa lista em variável de ambiente; para os demais a tela não aparece e a API responde 403 (ou 404). Na fase beta a lista fica vazia e, vazia, libera o painel para todo usuário logado (Rafael, 2026-12-19). O custo vem do AWS Budgets (`DescribeBudget`, grátis), não do Cost Explorer, que cobra por consulta. Métricas da Lambda vêm do CloudWatch, com cache para não passar do teto de R$ 5 por mês. Os acessos são contados no banco do app, no login, sem ferramenta externa de analytics. A região é a da 023. De onde vem o último deploy (GitHub Actions ou versão da Lambda) e o tempo do cache são definidos no Grill.
 - **Interface:** sem mock; painel de cards seguindo `docs/ui-guidelines.md`; o PR traz prints de celular e desktop.
 
 ### Feature 054 - Deploy Workflow Stages

@@ -70,3 +70,15 @@ variable "github_oidc_provider_arn" {
   type        = string
   default     = ""
 }
+
+variable "admin_emails" {
+  description = "Array JSON com os e-mails que veem o painel de administração (feature 052). Vem do secret ADMIN_EMAILS; vazio libera todo usuário logado."
+  type        = string
+  default     = "[]"
+  sensitive   = true
+
+  validation {
+    condition     = can(jsondecode(var.admin_emails)) && can(tolist(jsondecode(var.admin_emails)))
+    error_message = "admin_emails precisa ser um array JSON de e-mails, por exemplo [\"voce@exemplo.com\"] ou []."
+  }
+}

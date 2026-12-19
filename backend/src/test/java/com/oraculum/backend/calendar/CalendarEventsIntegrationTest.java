@@ -56,7 +56,7 @@ class CalendarEventsIntegrationTest extends CalendarIntegrationSupport {
         assertEquals(tablesBefore, jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1",
                 String.class));
-        assertFalse(tablesBefore.stream().anyMatch(name -> name.contains("event")));
+        assertFalse(tablesBefore.stream().anyMatch(name -> name.contains("event") && !name.equals("login_event")));
     }
 
     @Test

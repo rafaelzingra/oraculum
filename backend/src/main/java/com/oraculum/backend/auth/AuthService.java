@@ -2,6 +2,7 @@ package com.oraculum.backend.auth;
 
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -14,10 +15,19 @@ public class AuthService {
     private final AuthValidator validator;
     private final LoginAttemptService loginAttempts;
     private final AllowedEmails allowedEmails;
+    private final LoginEvents loginEvents;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
                        JwtService jwtService, AuthValidator validator, LoginAttemptService loginAttempts,
                        AllowedEmails allowedEmails) {
+        this(userRepository, passwordEncoder, jwtService, validator, loginAttempts, allowedEmails, null);
+    }
+
+    @Autowired
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       JwtService jwtService, AuthValidator validator, LoginAttemptService loginAttempts,
+                       AllowedEmails allowedEmails, LoginEvents loginEvents) {
+        this.loginEvents = loginEvents;
         this.allowedEmails = allowedEmails;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -63,6 +73,9 @@ public class AuthService {
         if (!allowedEmails.isAllowed(user.get().email())) {
             // Mesma resposta de credencial errada: não revela quem está na lista.
             throw new IllegalArgumentException("auth.invalid_credentials");
+        }
+        if (loginEvents != null) {
+            loginEvents.record(user.get().id());
         }
         return jwtService.generateToken(user.get().id());
     }
