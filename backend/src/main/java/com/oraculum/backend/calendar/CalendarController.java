@@ -18,8 +18,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -98,12 +100,36 @@ public class CalendarController {
         return ResponseEntity.status(HttpStatus.CREATED).body(calendar.createEvent(user, event));
     }
 
-    @DeleteMapping("/events/{eventId}")
-    public ResponseEntity<Void> deleteEvent(Authentication authentication, @PathVariable String eventId) {
+    @PutMapping("/events/{eventId}")
+    public ResponseEntity<?> updateEvent(Authentication authentication, @PathVariable String eventId,
+                                         @RequestBody(required = false) CreateEventRequest request) {
         UUID user = userId(authentication);
+        checkEventId(eventId);
+        GoogleCalendarClient.NewEvent event = validate(request);
+        return ResponseEntity.ok(calendar.updateEvent(user, eventId, event));
+    }
+
+    @PatchMapping("/events/{eventId}/done")
+    public ResponseEntity<?> setDone(Authentication authentication, @PathVariable String eventId,
+                                     @RequestBody(required = false) DoneRequest request) {
+        UUID user = userId(authentication);
+        checkEventId(eventId);
+        if (request == null || request.done() == null) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
+        return ResponseEntity.ok(calendar.setDone(user, eventId, request.done()));
+    }
+
+    private static void checkEventId(String eventId) {
         if (!EVENT_ID.matcher(eventId).matches()) {
             throw CalendarException.invalid("calendar.invalid_event_id");
         }
+    }
+
+    @DeleteMapping("/events/{eventId}")
+    public ResponseEntity<Void> deleteEvent(Authentication authentication, @PathVariable String eventId) {
+        UUID user = userId(authentication);
+        checkEventId(eventId);
         calendar.deleteEvent(user, eventId);
         return ResponseEntity.noContent().build();
     }
@@ -115,6 +141,9 @@ public class CalendarController {
 
     record CreateEventRequest(String title, String date, Boolean allDay, String startTime, String endTime,
                               String description) {
+    }
+
+    record DoneRequest(Boolean done) {
     }
 
     private static GoogleCalendarClient.NewEvent validate(CreateEventRequest request) {
