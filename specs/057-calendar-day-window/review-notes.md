@@ -50,3 +50,9 @@ Rodada 2. Os dois achados da rodada 1 foram verificados e estão corrigidos (avi
 ## 2026-12-19 · Claude Code (a pedido do Rafael)
 
 Correções antes do aceite. (1) "Adicionar evento" e "Adicionar conta" estavam grandes e no topo da janela; foram para baixo da lista, pequenos, como pede o Product Vision, e ficam presos no fim da janela quando a lista rola. (2) Nome e "dia inteiro" colados em aniversários e feriados. (3) `FamilyIsolationIntegrationTest`: PUT e PATCH done de evento entram na exclusão `NO_LOCAL_ID`, como o DELETE (id do Google, calendário da família da sessão em `CalendarService.access`). Teste de Playwright novo e prints atualizados. Pendente: aceite real com o Google.
+
+## 2026-12-19 · Rafael (registrado pelo Claude Code a pedido dele)
+
+Status: PASS · etapa: aceite · commit: 9271635
+
+Merge na develop aprovado, com as correções acima. Pendente depois do merge: SC-004, aceite real com o Google (editar, marcar como feito e apagar).
