@@ -4,8 +4,8 @@ test('edits only the selected namesake, tells namesakes apart without IDs and al
   const first = '11111111-1111-1111-1111-111111111111'
   const second = '22222222-2222-2222-2222-222222222222'
   let members = [
-    { id: first, name: 'Alex', responsible: true, primary: true },
-    { id: second, name: 'Alex', responsible: false, primary: false },
+    { id: first, name: 'Alex', responsible: true, primary: true, gender: 'UNSPECIFIED' },
+    { id: second, name: 'Alex', responsible: false, primary: false, gender: 'UNSPECIFIED' },
   ]
   let patches = 0
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))

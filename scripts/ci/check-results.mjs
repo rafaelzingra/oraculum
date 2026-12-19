@@ -10,6 +10,8 @@ const requiredByScope = {
 }
 const event = process.env.CI_EVENT_NAME
 const scope = process.env.CI_SCOPE
+// Playwright só roda no PR para a main; nos PRs e pushes da develop ele fica de fora (e precisa ficar skipped).
+const playwrightRuns = event === 'pull_request' && process.env.CI_BASE_REF === 'main'
 
 if (event !== 'pull_request' && event !== 'push') {
   console.error(`Unsupported CI_EVENT_NAME: ${event}`)
@@ -45,7 +47,7 @@ for (const [label, sha] of [
 lines.push('')
 
 lines.push(`Classification: ${scope}`, '')
-const required = ['classify', ...requiredByScope[scope]]
+const required = ['classify', ...requiredByScope[scope].filter((job) => playwrightRuns || job !== 'playwright')]
 const optional = ['documentation', ...fullJobs].filter((job) => !required.includes(job))
 for (const job of [...required, ...optional]) {
   const rawResult = results[job]?.result

@@ -1,4 +1,4 @@
-import type { FamilyMember } from '../types/member'
+import { memberGenders, type FamilyMember, type MemberGender } from '../types/member'
 import { mutate } from './mutation'
 import { translate } from '../i18n/translate'
 
@@ -7,6 +7,7 @@ function isMember(value: unknown): value is FamilyMember {
     && 'name' in value && typeof value.name === 'string'
     && 'responsible' in value && typeof value.responsible === 'boolean'
     && 'primary' in value && typeof value.primary === 'boolean'
+    && 'gender' in value && typeof value.gender === 'string' && (memberGenders as readonly string[]).includes(value.gender)
     && (!('birthDate' in value) || value.birthDate === null || typeof value.birthDate === 'string')
 }
 
@@ -39,11 +40,11 @@ export async function listFamilyMembers(): Promise<
   }
 }
 
-export async function createFamilyMember(name: string) {
+export async function createFamilyMember(name: string, gender: MemberGender) {
   return mutate('/families/me/members', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, gender }),
     }, isMember, translate('member.created'))
 }
 
@@ -69,6 +70,14 @@ export async function updateMemberBirthDate(id: string, birthDate: string | null
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ birthDate }),
+  }, (value): value is FamilyMember => isMember(value) && value.id === id, translate('member.updated'))
+}
+
+export async function updateMemberGender(id: string, gender: MemberGender) {
+  return mutate(`/families/me/members/${id}/gender`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ gender }),
   }, (value): value is FamilyMember => isMember(value) && value.id === id, translate('member.updated'))
 }
 

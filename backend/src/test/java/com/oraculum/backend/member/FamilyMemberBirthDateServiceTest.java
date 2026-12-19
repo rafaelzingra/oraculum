@@ -33,7 +33,7 @@ class FamilyMemberBirthDateServiceTest {
         when(families.findByUserId(any())).thenReturn(Optional.of(family));
         when(repository.updateBirthDate(any(), any(), any())).thenReturn(true);
         when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
-                new FamilyMember(memberId, familyId, "Ana", false, false, null, LocalDate.of(2026, 12, 13))));
+                new FamilyMember(memberId, familyId, "Ana", false, false, null, LocalDate.of(2026, 12, 13), Gender.UNSPECIFIED)));
         FamilyMemberService service = new FamilyMemberService(repository, families,
                 Clock.fixed(Instant.parse("2026-12-14T02:30:00Z"), ZONE));
 

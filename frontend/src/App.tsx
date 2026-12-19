@@ -12,12 +12,12 @@ import { InsightsPage } from './pages/InsightsPage'
 import { StorePage } from './pages/StorePage'
 import { signOut, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
-import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberName, updateMemberResponsible } from './services/member'
+import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberGender, updateMemberName, updateMemberResponsible } from './services/member'
 import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
 import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family } from './types/family'
-import type { FamilyMember } from './types/member'
+import type { FamilyMember, MemberGender } from './types/member'
 import { disambiguate } from './labels'
 import { useI18n } from './i18n/I18nContext'
 import { translate } from './i18n/translate'
@@ -50,6 +50,8 @@ function App() {
   const [editingMember, setEditingMember] = useState<string | null>(null)
   const [editedMemberName, setEditedMemberName] = useState('')
   const [editedBirthDate, setEditedBirthDate] = useState('')
+  const [memberGender, setMemberGender] = useState<MemberGender>('UNSPECIFIED')
+  const [editedGender, setEditedGender] = useState<MemberGender>('UNSPECIFIED')
   const [memberMessage, setMemberMessage] = useState<Notice | null>(null)
   const [membersLoading, setMembersLoading] = useState(false)
   const [membersLoadError, setMembersLoadError] = useState<string | null>(null)
@@ -256,12 +258,13 @@ function App() {
   }
 
   async function handleCreateMember() {
-    const result = await createFamilyMember(memberName)
+    const result = await createFamilyMember(memberName, memberGender)
     setMemberMessage({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
     if (result.outcome === 'success') {
       const member = result.value
       setMembers((current) => [...current, member])
       setMemberName('')
+      setMemberGender('UNSPECIFIED')
     } else if (result.outcome === 'unknown') {
       await refreshMembers()
     }
@@ -296,6 +299,17 @@ function App() {
         if (birth.outcome === 'success') {
           setMembers((current) => current.map((item) => item.id === member.id ? birth.value : item))
         } else if (birth.outcome === 'rejected') {
+          return
+        } else {
+          await refreshMembers()
+        }
+      }
+      if (editedGender !== member.gender) {
+        const gender = await updateMemberGender(member.id, editedGender)
+        setMemberMessage({ text: gender.message, tone: gender.outcome === 'success' ? 'success' : 'error' })
+        if (gender.outcome === 'success') {
+          setMembers((current) => current.map((item) => item.id === member.id ? gender.value : item))
+        } else if (gender.outcome === 'rejected') {
           return
         } else {
           await refreshMembers()
@@ -406,6 +420,8 @@ function App() {
           editingMember={editingMember}
           editedMemberName={editedMemberName}
           editedBirthDate={editedBirthDate}
+          memberGender={memberGender}
+          editedGender={editedGender}
           memberMessage={memberMessage}
           membersLoading={membersLoading}
           membersLoadError={membersLoadError}
@@ -428,12 +444,15 @@ function App() {
           onBeginMemberEdit={(member) => {
             setEditedMemberName(member.name)
             setEditedBirthDate(member.birthDate ?? '')
+            setEditedGender(member.gender)
             setEditingMember(member.id)
           }}
           onCancelMemberEdit={() => setEditingMember(null)}
           onSaveMember={(member) => void runMemberMutation(() => handleUpdateMember(member))}
           onEditedMemberNameChange={setEditedMemberName}
           onEditedBirthDateChange={setEditedBirthDate}
+          onGenderChange={setMemberGender}
+          onEditedGenderChange={setEditedGender}
           onResponsibleChange={(member, responsible) => void runMemberMutation(() => handleResponsible(member, responsible))}
           onSetPrimary={(memberId) => void runMemberMutation(() => handlePrimary(memberId))}
           onRemoveMember={(member) => void runMemberMutation(() => handleRemoveMember(member))}
