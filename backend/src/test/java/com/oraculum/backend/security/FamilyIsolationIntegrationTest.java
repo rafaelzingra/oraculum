@@ -82,6 +82,7 @@ class FamilyIsolationIntegrationTest {
             new Case("DELETE", MEMBERS, "member", null, 400),
             new Case("PATCH", MEMBERS + "/name", "member", "{\"name\":\"Hack\"}", 400),
             new Case("PATCH", MEMBERS + "/birth-date", "member", "{\"birthDate\":\"2000-01-01\"}", 400),
+            new Case("PATCH", MEMBERS + "/gender", "member", "{\"gender\":\"FEMALE\"}", 400),
             new Case("PUT", MEMBERS + "/primary", "member", null, 400));
 
     /** Endpoints fora da lista de casos, cada um com o motivo. O security-review.md repete esta lista. */
