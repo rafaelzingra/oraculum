@@ -22,6 +22,8 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
   const [confirming, setConfirming] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  // Recolhida por padrão (US4): as contas já aparecem no dia e nos próximos.
+  const [open, setOpen] = useState(false)
   const pagination = usePagination<BillReminder, HTMLHeadingElement>(bills ?? [])
 
   async function remove(bill: BillReminder) {
@@ -38,7 +40,12 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
 
   return (
     <section className="panel calendar-bills" aria-label={t('bill.section')}>
-      <h2 tabIndex={-1} ref={pagination.headingRef}>{t('bill.section')}</h2>
+      <h2 tabIndex={-1} ref={pagination.headingRef}>
+        <button type="button" className="calendar-bills-toggle" aria-expanded={open} aria-controls="calendar-bill-list"
+          onClick={() => setOpen((current) => !current)}>
+          {bills ? t('calendar.bills_toggle', { count: bills.length }) : t('bill.section')}
+        </button>
+      </h2>
       {error && (
         <div className="calendar-error">
           <Message tone="error">{error}</Message>
@@ -46,8 +53,9 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
         </div>
       )}
       {!error && !bills && <Message>{t('bill.loading')}</Message>}
-      {bills && bills.length === 0 && <EmptyState>{t('bill.empty')}</EmptyState>}
       {notice && <Message tone="error">{notice}</Message>}
+      <div id="calendar-bill-list" hidden={!open}>
+      {bills && bills.length === 0 && <EmptyState>{t('bill.empty')}</EmptyState>}
       {bills && bills.length > 0 && (
         <ul className="calendar-events">
           {pagination.pageItems.map((bill) => (
@@ -75,6 +83,7 @@ export function BillReminderList({ bills, error, onRetry, onEdit, onDeleted }: P
         </ul>
       )}
       {bills && bills.length > 0 && <Pagination pagination={pagination} />}
+      </div>
     </section>
   )
 }

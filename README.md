@@ -27,7 +27,7 @@ A plataforma evolui gradualmente para apoiar:
 
 - 📅 Calendário da família no Google Calendar, com aniversários, feriados e lembretes de contas
 - 🛒 Lista de compras que se monta a partir do histórico
-- 🧾 Registro de compras por foto do cupom
+- 🧾 Registro de compras pela leitura do QR Code do cupom (NFC-e)
 - 🏠 Despensa estimada a partir das compras
 - 📈 Dashboard e insights de gastos
 - 🍳 Sugestão de receitas com a despensa
@@ -110,22 +110,9 @@ O status de cada feature é mantido somente no [Product Vision](docs/product-vis
 
 # 🤖 Agentes de IA
 
-O projeto utiliza agentes especializados para auxiliar no processo de desenvolvimento.
+O projeto usa agentes de IA no fluxo SDD: um que escreve os documentos e implementa e outros que revisam, com o merge do Rafael como aprovação final. Há também um modo autônomo opcional, em que PM, Arquiteto, Dev e Revisor levam uma feature do roadmap até o PR sozinhos.
 
-Exemplos:
-
-- Architect
-- Product Owner
-- Backend
-- Frontend
-- QA
-- DevOps
-
-Cada agente possui responsabilidades específicas definidas em:
-
-```text
-docs/agents/
-```
+Papéis e quando cada um entra: [`docs/agents/README.md`](docs/agents/README.md).
 
 Nenhum agente aprova o próprio trabalho.
 

@@ -35,6 +35,10 @@ public class CalendarException extends RuntimeException {
                 "calendar.reconnect_required");
     }
 
+    public static CalendarException eventNotFound() {
+        return new CalendarException(HttpStatus.NOT_FOUND, "EVENT_NOT_FOUND", "calendar.event_not_found");
+    }
+
     public static CalendarException unavailable() {
         return new CalendarException(HttpStatus.BAD_GATEWAY, "CALENDAR_UNAVAILABLE",
                 "calendar.unavailable");

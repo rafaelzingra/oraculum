@@ -15,6 +15,8 @@ export type CalendarEvent = {
   allDay: boolean
   start: string
   end: string
+  description: string
+  done: boolean
 }
 
 export type NewCalendarEvent = {

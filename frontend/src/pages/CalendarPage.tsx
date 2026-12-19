@@ -107,22 +107,23 @@ export function CalendarPage() {
         </Panel>
       )}
       {status?.connected && !status.reconnectRequired && <FamilyCalendar onReconnect={markReconnect} />}
+      {status?.connected && status.notShared.length > 0 && (
+        <Message tone="warning">{t('calendar.not_shared', { names: status.notShared.join(', ') })}</Message>
+      )}
+      {status?.connected && !status.reconnectRequired && status.sharePermissionMissing && (
+        <div className="calendar-error">
+          <Message tone="warning">{t('calendar.share_denied')}</Message>
+          <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
+        </div>
+      )}
       {status?.connected && (
-        <Panel className="calendar-connection">
-          <h2>{t('calendar.connection')}</h2>
-          {status.calendarName && <p>{t('calendar.calendar_name')} <strong>{status.calendarName}</strong></p>}
-          {status.connectedByEmail && <p>{t('calendar.connected_by', { email: status.connectedByEmail })}</p>}
-          {status.notShared.length > 0 && (
-            <Message tone="warning">{t('calendar.not_shared', { names: status.notShared.join(', ') })}</Message>
-          )}
-          {!status.reconnectRequired && status.sharePermissionMissing && (
-            <div className="calendar-error">
-              <Message tone="warning">{t('calendar.share_denied')}</Message>
-              <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
-            </div>
-          )}
-          <Button type="button" variant="danger" disabled={busy} onClick={() => void disconnect()}>{t('calendar.disconnect')}</Button>
-        </Panel>
+        <footer className="calendar-footer">
+          <p>
+            {status.connectedByEmail ? t('calendar.footer', { email: status.connectedByEmail }) : t('calendar.footer_plain')}
+            {' · '}
+            <button type="button" className="link-button" disabled={busy} onClick={() => void disconnect()}>{t('calendar.disconnect')}</button>
+          </p>
+        </footer>
       )}
     </>
   )

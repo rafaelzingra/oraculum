@@ -30,7 +30,7 @@ async function openDashboard(page: Page, options: DashboardOptions = {}) {
   await page.route('**/families/me/members', (r) => options.membersStatus
     ? r.fulfill({ status: options.membersStatus, json: { error: 'Could not load members.' } }) : r.fulfill({ json: options.members ?? [] }))
   await page.route('**/families/me/calendar/events**', (r) => options.eventsStatus
-    ? r.fulfill({ status: options.eventsStatus, body: '' }) : r.fulfill({ json: options.events ?? [] }))
+    ? r.fulfill({ status: options.eventsStatus, body: '' }) : r.fulfill({ json: (options.events ?? []).map((event) => ({ description: '', done: false, ...event })) }))
   await page.route('**/families/me/calendar/special-dates**', (r) => options.specialStatus
     ? r.fulfill({ status: options.specialStatus, body: '' }) : r.fulfill({ json: options.special ?? [] }))
   await page.route('**/families/me/bill-reminders', (r) => options.billsStatus

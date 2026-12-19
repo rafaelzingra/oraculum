@@ -17,6 +17,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -32,13 +33,14 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
             + "https://www.googleapis.com/auth/calendar.acls";
     private static final String AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
-    private static final String API = "https://www.googleapis.com/calendar/v3";
+    private static final String DEFAULT_API = "https://www.googleapis.com/calendar/v3";
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final String FAILED = "Falha ao falar com o Google Calendar.";
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final RestTemplate restTemplate;
+    private final String api;
     private final String clientId;
     private final String clientSecret;
     private final String redirectUri;
@@ -48,11 +50,22 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
             @Value("${google.oidc.client-id:}") String clientId,
             @Value("${google.oidc.client-secret:}") String clientSecret,
             @Value("${google.calendar.redirect-uri}") String redirectUri) {
-        this(clientId, clientSecret, redirectUri, new RestTemplate());
+        this(clientId, clientSecret, redirectUri, DEFAULT_API);
+    }
+
+    /** Mesmo cliente HTTP de produção (JDK, que suporta PATCH), com a base da API trocável para teste. */
+    GoogleCalendarRestClient(String clientId, String clientSecret, String redirectUri, String api) {
+        this(clientId, clientSecret, redirectUri, new RestTemplate(new JdkClientHttpRequestFactory()), api);
     }
 
     GoogleCalendarRestClient(String clientId, String clientSecret, String redirectUri, RestTemplate restTemplate) {
+        this(clientId, clientSecret, redirectUri, restTemplate, DEFAULT_API);
+    }
+
+    private GoogleCalendarRestClient(String clientId, String clientSecret, String redirectUri,
+            RestTemplate restTemplate, String api) {
         this.restTemplate = restTemplate;
+        this.api = api;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.redirectUri = redirectUri;
@@ -99,14 +112,14 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
 
     @Override
     public String createCalendar(String accessToken, String name) {
-        Map<String, Object> body = call(HttpMethod.POST, API + "/calendars", accessToken,
+        Map<String, Object> body = call(HttpMethod.POST, api + "/calendars", accessToken,
                 Map.of("summary", name, "timeZone", ZONE.getId()));
         return required(body, "id");
     }
 
     @Override
     public void shareCalendar(String accessToken, String calendarId, String email) {
-        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/acl")
+        String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}/acl")
                 .queryParam("sendNotifications", true).buildAndExpand(calendarId).encode().toUriString();
         call(HttpMethod.POST, url, accessToken,
                 Map.of("role", "writer", "scope", Map.of("type", "user", "value", email)));
@@ -114,7 +127,7 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
 
     @Override
     public boolean calendarExists(String accessToken, String calendarId) {
-        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}").buildAndExpand(calendarId).encode()
+        String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}").buildAndExpand(calendarId).encode()
                 .toUriString();
         try {
             call(HttpMethod.GET, url, accessToken, null);
@@ -131,7 +144,7 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
     @Override
     @SuppressWarnings("unchecked")
     public List<CalendarEvent> listEvents(String accessToken, String calendarId, LocalDate from, LocalDate to) {
-        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events")
+        String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}/events")
                 .queryParam("singleEvents", true)
                 .queryParam("orderBy", "startTime")
                 .queryParam("timeZone", ZONE.getId())
@@ -168,14 +181,60 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
         }
         body.put("reminders", Map.of("useDefault", false,
                 "overrides", List.of(Map.of("method", "popup", "minutes", 30))));
-        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events")
+        String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}/events")
                 .buildAndExpand(calendarId).encode().toUriString();
         return toEvent(call(HttpMethod.POST, url, accessToken, body));
     }
 
     @Override
+    public CalendarEvent patchEvent(String accessToken, String calendarId, String eventId, NewEvent event) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("summary", event.title());
+        body.put("description", event.description() == null ? "" : event.description());
+        Map<String, Object> start = new LinkedHashMap<>();
+        Map<String, Object> end = new LinkedHashMap<>();
+        if (event.allDay()) {
+            start.put("date", event.date().toString());
+            start.put("dateTime", null);
+            start.put("timeZone", null);
+            end.put("date", event.date().plusDays(1).toString());
+            end.put("dateTime", null);
+            end.put("timeZone", null);
+        } else {
+            start.put("date", null);
+            start.putAll(dateTime(event.date(), event.startTime()));
+            end.put("date", null);
+            end.putAll(dateTime(event.date(), event.endTime()));
+        }
+        body.put("start", start);
+        body.put("end", end);
+        return patch(accessToken, calendarId, eventId, body);
+    }
+
+    @Override
+    public CalendarEvent setDone(String accessToken, String calendarId, String eventId, boolean done) {
+        Map<String, Object> shared = new LinkedHashMap<>();
+        shared.put("done", done ? "true" : null);
+        return patch(accessToken, calendarId, eventId, Map.of("extendedProperties", Map.of("shared", shared)));
+    }
+
+    private CalendarEvent patch(String accessToken, String calendarId, String eventId, Map<String, Object> body) {
+        String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}/events/{eventId}")
+                .queryParam("sendUpdates", "none")
+                .buildAndExpand(calendarId, eventId).encode().toUriString();
+        try {
+            return toEvent(call(HttpMethod.PATCH, url, accessToken, body));
+        } catch (GoogleCalendarException exception) {
+            if (exception.status() == 404 || exception.status() == 410) {
+                throw new EventNotFoundException();
+            }
+            throw exception;
+        }
+    }
+
+    @Override
     public void deleteEvent(String accessToken, String calendarId, String eventId) {
-        String url = UriComponentsBuilder.fromUriString(API + "/calendars/{id}/events/{eventId}")
+        String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}/events/{eventId}")
                 .queryParam("sendUpdates", "none")
                 .buildAndExpand(calendarId, eventId).encode().toUriString();
         try {
@@ -200,8 +259,12 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
         String startValue = String.valueOf(allDay ? start.get("date") : start.get("dateTime"));
         String endValue = String.valueOf(allDay ? end.get("date") : end.get("dateTime"));
         Object summary = item.get("summary");
+        Object description = item.get("description");
+        Object properties = item.get("extendedProperties");
+        boolean done = properties instanceof Map<?, ?> map && map.get("shared") instanceof Map<?, ?> shared
+                && "true".equals(shared.get("done"));
         return new CalendarEvent(required(item, "id"), summary == null ? "" : summary.toString(), allDay,
-                startValue, endValue);
+                startValue, endValue, description == null ? "" : description.toString(), done);
     }
 
     private String required(Map<String, Object> body, String key) {

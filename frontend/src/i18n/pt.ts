@@ -1,3 +1,4 @@
+import { adminPt } from './pt/admin'
 import { calendarPt } from './pt/calendar'
 import { catalogPt } from './pt/catalog'
 import { familyPt } from './pt/family'
@@ -11,6 +12,7 @@ import { shellPt } from './pt/shell'
 import { shoppingPt } from './pt/shopping'
 
 export const pt = {
+  ...adminPt,
   ...calendarPt,
   ...catalogPt,
   ...familyPt,

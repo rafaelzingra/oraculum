@@ -1,6 +1,6 @@
 locals {
   # Prefixos da API (@RequestMapping e proxy do Vite). Controller novo com prefixo novo exige behavior novo.
-  api_path_patterns = ["/auth/*", "/families*", "/users/*", "/actuator/*"]
+  api_path_patterns = ["/auth/*", "/families*", "/users/*", "/actuator/*", "/admin/*"]
 }
 
 data "aws_cloudfront_cache_policy" "caching_optimized" {

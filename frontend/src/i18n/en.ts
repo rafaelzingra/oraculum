@@ -1,4 +1,5 @@
 import type { pt } from './pt'
+import { adminEn } from './en/admin'
 import { calendarEn } from './en/calendar'
 import { catalogEn } from './en/catalog'
 import { familyEn } from './en/family'
@@ -12,6 +13,7 @@ import { shellEn } from './en/shell'
 import { shoppingEn } from './en/shopping'
 
 export const en: Record<keyof typeof pt, string> = {
+  ...adminEn,
   ...calendarEn,
   ...catalogEn,
   ...familyEn,

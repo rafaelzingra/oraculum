@@ -101,11 +101,13 @@ class FamilyIsolationIntegrationTest {
                 "GET /auth/me", "PUT /auth/me/language", "GET /users/me/notification-reads",
                 "PUT /users/me/notification-reads", "GET /families/me/calendar", "DELETE /families/me/calendar",
                 "GET /families/me/calendar/connect", "GET /families/me/calendar/events",
-                "GET /families/me/calendar/special-dates", "POST /families/me/calendar/events")) {
+                "GET /families/me/calendar/special-dates", "POST /families/me/calendar/events", "GET /admin/overview")) {
             EXCLUDED.put(key, SESSION_ONLY);
         }
         EXCLUDED.put("POST /families/invitations/accept", "o id é o código do convite, do próprio usuário; ver FamilyInvitationIntegrationTest");
         EXCLUDED.put("DELETE /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
+        EXCLUDED.put("PUT /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
+        EXCLUDED.put("PATCH /families/me/calendar/events/{eventId}/done", NO_LOCAL_ID);
         for (String key : List.of("POST /auth/register", "POST /auth/login", "POST /auth/expire-cookie",
                 "GET /auth/federated/{provider}/start", "GET /auth/federated/{provider}/callback",
                 "POST /families/invitations/lookup", "GET /families/me/calendar/callback")) {

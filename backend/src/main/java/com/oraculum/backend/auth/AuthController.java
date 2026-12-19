@@ -18,8 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
     private final AuthService authService;
+    private final AdminGuard adminGuard;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AdminGuard adminGuard) {
+        this.adminGuard = adminGuard;
         this.authService = authService;
     }
 
@@ -100,7 +102,8 @@ public class AuthController {
         try {
             java.util.UUID userId = java.util.UUID.fromString(authentication.getPrincipal().toString());
             User user = authService.findById(userId);
-            return ResponseEntity.ok(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language()));
+            return ResponseEntity.ok(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language(),
+                    adminGuard.isAdmin(authentication)));
         } catch (RuntimeException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
