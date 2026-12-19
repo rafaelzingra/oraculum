@@ -2,7 +2,8 @@ import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
 import { dayKey } from '../services/calendarDates'
-import type { FamilyMember } from '../types/member'
+import type { FamilyMember, MemberGender } from '../types/member'
+import { GenderSelect } from '../components/GenderSelect'
 import { Pagination } from '../components/Pagination'
 import { disambiguate } from '../labels'
 import { usePagination } from '../pagination'
@@ -24,6 +25,8 @@ type FamilyPageProps = {
   editingMember: string | null
   editedMemberName: string
   editedBirthDate: string
+  memberGender: MemberGender
+  editedGender: MemberGender
   memberMessage: Notice | null
   membersLoading: boolean
   membersLoadError: string | null
@@ -43,6 +46,8 @@ type FamilyPageProps = {
   onSaveMember: (member: FamilyMember) => void
   onEditedMemberNameChange: (name: string) => void
   onEditedBirthDateChange: (date: string) => void
+  onGenderChange: (gender: MemberGender) => void
+  onEditedGenderChange: (gender: MemberGender) => void
   onResponsibleChange: (member: FamilyMember, responsible: boolean) => void
   onSetPrimary: (memberId?: string) => void
   onRemoveMember: (member: FamilyMember) => void
@@ -61,6 +66,8 @@ export function FamilyPage({
   editingMember,
   editedMemberName,
   editedBirthDate,
+  memberGender,
+  editedGender,
   memberMessage,
   membersLoading,
   membersLoadError,
@@ -80,6 +87,8 @@ export function FamilyPage({
   onSaveMember,
   onEditedMemberNameChange,
   onEditedBirthDateChange,
+  onGenderChange,
+  onEditedGenderChange,
   onResponsibleChange,
   onSetPrimary,
   onRemoveMember,
@@ -139,6 +148,7 @@ export function FamilyPage({
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
             <Field label={t('family.member_name')} type="text" value={memberName} onChange={(event) => onMemberNameChange(event.target.value)} minLength={2} maxLength={50} required />
+            <GenderSelect label={t('family.gender')} value={memberGender} onChange={onGenderChange} />
             <Button type="button" disabled={membersLoading || membersMutating} onClick={onCreateMember}>{t('family.add_member')}</Button>
           </form>
           {!membersLoading && !membersLoadError && (
@@ -175,7 +185,8 @@ export function FamilyPage({
                               <Field label={t('family.edit_member_name', { label })} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
                               <Field label={t('family.birth_date', { label })} type="date" min="1900-01-01" max={dayKey(new Date())} value={editedBirthDate}
                                 onChange={(event) => onEditedBirthDateChange(event.target.value)} />
-                              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={t('family.reset_birth_date', { label })} onClick={() => onEditedBirthDateChange('')}>{t('family.clear')}</Button>
+                              <GenderSelect label={t('family.gender_aria', { label })} value={editedGender} onChange={onEditedGenderChange} disabled={membersMutating} />
+              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={t('family.reset_birth_date', { label })} onClick={() => onEditedBirthDateChange('')}>{t('family.clear')}</Button>
                               <Button type="button" disabled={membersMutating} aria-label={t('family.save_member_aria', { label })} onClick={() => onSaveMember(member)}>{t('family.save')}</Button>
                               <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.cancel_edit_aria', { label })} onClick={onCancelMemberEdit}>{t('family.cancel')}</Button>
                             </>

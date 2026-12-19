@@ -42,8 +42,8 @@ test('completes existing family and member actions with keyboard-accessible cont
   })
   await page.route('**/families/me/members', async (route) => {
     if (route.request().method() === 'POST') {
-      expect(route.request().postDataJSON()).toEqual({ name: 'Ana Silva' })
-      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: false, primary: false } })
+      expect(route.request().postDataJSON()).toEqual({ name: 'Ana Silva', gender: 'UNSPECIFIED' })
+      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: false, primary: false, gender: 'UNSPECIFIED' } })
     } else {
       await route.fulfill({ json: [] })
     }
@@ -51,7 +51,7 @@ test('completes existing family and member actions with keyboard-accessible cont
   await page.route('**/families/me/members/member-1', async (route) => {
     if (route.request().method() === 'PATCH') {
       expect(route.request().postDataJSON()).toEqual({ responsible: true })
-      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: true, primary: false } })
+      await route.fulfill({ json: { id: 'member-1', name: 'Ana Silva', responsible: true, primary: false, gender: 'UNSPECIFIED' } })
     } else {
       await route.fulfill({ status: 204 })
     }

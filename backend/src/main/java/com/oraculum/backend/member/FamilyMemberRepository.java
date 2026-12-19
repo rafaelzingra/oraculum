@@ -16,19 +16,19 @@ public class FamilyMemberRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public FamilyMember create(UUID familyId, String name, boolean responsible) {
+    public FamilyMember create(UUID familyId, String name, boolean responsible, Gender gender) {
         UUID memberId = UUID.randomUUID();
         jdbcTemplate.update("""
-                INSERT INTO family_member (id, family_id, name, responsible)
-                VALUES (?::uuid, ?::uuid, ?, ?)
-                """, memberId.toString(), familyId.toString(), name, responsible);
+                INSERT INTO family_member (id, family_id, name, responsible, gender)
+                VALUES (?::uuid, ?::uuid, ?, ?, ?)
+                """, memberId.toString(), familyId.toString(), name, responsible, gender.name());
         return findByIdAndFamilyId(memberId, familyId)
                 .orElseThrow(() -> new IllegalStateException("Falha ao persistir o membro."));
     }
 
     public List<FamilyMember> findByFamilyId(UUID familyId) {
         return jdbcTemplate.query("""
-                SELECT id, family_id, name, responsible, primary_responsible, created_at, birth_date
+                SELECT id, family_id, name, responsible, primary_responsible, created_at, birth_date, gender
                 FROM family_member
                 WHERE family_id = ?::uuid
                 ORDER BY created_at, id
@@ -39,7 +39,7 @@ public class FamilyMemberRepository {
 
     public Optional<FamilyMember> findByIdAndFamilyId(UUID memberId, UUID familyId) {
         var members = jdbcTemplate.query("""
-                SELECT id, family_id, name, responsible, primary_responsible, created_at, birth_date
+                SELECT id, family_id, name, responsible, primary_responsible, created_at, birth_date, gender
                 FROM family_member
                 WHERE id = ?::uuid AND family_id = ?::uuid
                 """,
@@ -65,6 +65,11 @@ public class FamilyMemberRepository {
     public boolean updateBirthDate(UUID memberId, UUID familyId, java.time.LocalDate birthDate) {
         return jdbcTemplate.update("UPDATE family_member SET birth_date = ? WHERE id = ? AND family_id = ?",
                 birthDate, memberId, familyId) == 1;
+    }
+
+    public boolean updateGender(UUID memberId, UUID familyId, Gender gender) {
+        return jdbcTemplate.update("UPDATE family_member SET gender = ? WHERE id = ? AND family_id = ?",
+                gender.name(), memberId, familyId) == 1;
     }
 
     public void clearPrimary(UUID familyId) {
@@ -93,6 +98,7 @@ public class FamilyMemberRepository {
                 rs.getBoolean("responsible"),
                 rs.getBoolean("primary_responsible"),
                 rs.getObject("created_at", OffsetDateTime.class),
-                rs.getObject("birth_date", java.time.LocalDate.class));
+                rs.getObject("birth_date", java.time.LocalDate.class),
+                Gender.valueOf(rs.getString("gender")));
     }
 }

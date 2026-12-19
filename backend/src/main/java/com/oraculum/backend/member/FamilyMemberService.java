@@ -38,13 +38,14 @@ public class FamilyMemberService {
     }
 
     @Transactional
-    public FamilyMember create(UUID userId, String requestedName) {
+    public FamilyMember create(UUID userId, String requestedName, String requestedGender) {
         Family family = requireFamily(userId);
         String name = requestedName == null ? "" : requestedName.trim();
         if (name.length() < 2 || name.length() > 50) {
             throw new FamilyOperationException("member.invalid_name", false);
         }
-        return memberRepository.create(family.id(), name, false);
+        Gender gender = requestedGender == null ? Gender.UNSPECIFIED : parseGender(requestedGender);
+        return memberRepository.create(family.id(), name, false, gender);
     }
 
     public List<FamilyMember> list(UUID userId) {
@@ -75,6 +76,26 @@ public class FamilyMemberService {
         }
         return memberRepository.findByIdAndFamilyId(memberId, family.id())
                 .orElseThrow(() -> new IllegalStateException("Falha ao atualizar o membro."));
+    }
+
+    @Transactional
+    public FamilyMember updateGender(UUID userId, UUID memberId, String requested) {
+        Family family = requireFamily(userId);
+        Gender gender = parseGender(requested);
+        if (!memberRepository.updateGender(memberId, family.id(), gender)) {
+            throw new FamilyOperationException("member.not_found", false);
+        }
+        return memberRepository.findByIdAndFamilyId(memberId, family.id())
+                .orElseThrow(() -> new IllegalStateException("Falha ao atualizar o membro."));
+    }
+
+    private Gender parseGender(String requested) {
+        if (requested == null) throw new InvalidGenderException();
+        try {
+            return Gender.valueOf(requested);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidGenderException();
+        }
     }
 
     private LocalDate parseBirthDate(String requested) {

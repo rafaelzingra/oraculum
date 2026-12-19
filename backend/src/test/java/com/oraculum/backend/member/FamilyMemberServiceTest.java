@@ -28,15 +28,15 @@ class FamilyMemberServiceTest {
 
         when(familyRepository.findByUserId(userId)).thenReturn(Optional.of(
                 new Family(familyId, "Family", null)));
-        when(repository.create(familyId, "Ana Silva", false)).thenReturn(
-                new FamilyMember(UUID.randomUUID(), familyId, "Ana Silva", false, false, null, null));
+        when(repository.create(familyId, "Ana Silva", false, Gender.UNSPECIFIED)).thenReturn(
+                new FamilyMember(UUID.randomUUID(), familyId, "Ana Silva", false, false, null, null, Gender.UNSPECIFIED));
 
-        FamilyMember member = service.create(userId, "  Ana Silva  ");
+        FamilyMember member = service.create(userId, "  Ana Silva  ", null);
 
         assertEquals("Ana Silva", member.name());
-        verify(repository).create(familyId, "Ana Silva", false);
+        verify(repository).create(familyId, "Ana Silva", false, Gender.UNSPECIFIED);
         assertThrows(IllegalArgumentException.class,
-                () -> service.create(userId, " "));
+                () -> service.create(userId, " ", null));
     }
 
     @Test
@@ -67,7 +67,7 @@ class FamilyMemberServiceTest {
                 new Family(familyId, "Family", null)));
         when(repository.updateResponsible(memberId, familyId, true)).thenReturn(true);
         when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
-                new FamilyMember(memberId, familyId, "Ana Silva", true, false, null, null)));
+                new FamilyMember(memberId, familyId, "Ana Silva", true, false, null, null, Gender.UNSPECIFIED)));
 
         FamilyMember member = service.updateResponsible(userId, memberId, true);
 
@@ -104,7 +104,7 @@ class FamilyMemberServiceTest {
         when(repository.updateName(memberId, familyId, "AB")).thenReturn(true);
         when(repository.updateName(memberId, familyId, "x".repeat(50))).thenReturn(true);
         when(repository.findByIdAndFamilyId(memberId, familyId)).thenReturn(Optional.of(
-                new FamilyMember(memberId, familyId, "AB", true, true, null, null)));
+                new FamilyMember(memberId, familyId, "AB", true, true, null, null, Gender.UNSPECIFIED)));
         FamilyMember result = service.updateName(userId, memberId, "  AB  ");
         assertEquals(memberId, result.id());
         assertEquals(familyId, result.familyId());
