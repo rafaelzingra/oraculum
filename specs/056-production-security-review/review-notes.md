@@ -1,0 +1,29 @@
+# Review notes: 056 Production Security Review
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-19 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: b43e173
+
+Rodada 1. Achados:
+
+1. `solutions.md` (item 5) e `grill.md` Q1: o limite de tentativas foi descrito com chave por e-mail e IP, contador por instância e `X-Forwarded-For`. O código (`LoginAttemptService`) conta 5 falhas por e-mail em 15 min na tabela `login_attempt` do Postgres, sem IP. A rajada em produção grava linhas em `login_attempt`, contradizendo "sem criar dado" do FR-002. Pedido: descrever o comportamento real, investigar contorno por maiúsculas, espaços e `+alias`, e ajustar FR-002 ou Grill K2.
+2. `solutions.md` (item 3) e `grill.md` Q1: sondar cadastro/federado em produção com e-mail fora da lista pode criar conta real se a trava `AllowedEmails` falhar. Pedido: exigir teste local verde antes de sondar produção e definir que conta criada vira achado crítico, com remoção listada em "Precisa do Rafael".
+3. `spec.md` (SC-003) e `solutions.md` (teste de isolamento): "100% dos endpoints" é ambíguo diante da "exclusão justificada". Pedido: critério testável com lista de casos e lista de exclusão explícita com motivo, revisada no relatório.
+4. `solutions.md` (item 6): o backend não tem CORS (API same-origin pelo CloudFront) e `infra/cdn.tf` omite CSP de propósito (024). Pedido: esperar "sem `Access-Control-*` para Origin de terceiros" e tratar CSP ausente como médio, não como correção deste PR.
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (PM). Os 4 achados foram aceitos e corrigidos em `spec.md`, `grill.md` e `solutions.md`:
+
+1. Limite de tentativas descrito como é: 5 falhas por e-mail normalizado em 15 min, tabela `login_attempt`, sem IP e sem `X-Forwarded-For`. Contorno por maiúsculas e espaços testado; `+alias` entra como médio se permitir tentativas ilimitadas. FR-002 ganhou exceção para as linhas efêmeras de `login_attempt`.
+2. Testes locais de senha, federado e convite devem estar verdes antes de sondar produção. Conta criada mesmo assim vira achado crítico, com remoção em "Precisa do Rafael"; o agente não apaga dado em produção.
+3. SC-003 reescrito: todo endpoint autenticado está na lista de casos ou na lista de exclusão (constante no teste, com motivo, repetida no relatório); o teste de cobertura falha se faltar.
+4. Item 6 espera nenhum `Access-Control-*` para Origin de terceiros; CSP ausente é decisão da 024 e entra como médio.
+
+## 2026-12-19 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: b43e173
+
+Rodada 2. Os 4 achados da rodada 1 estão resolvidos e não surgiu achado novo. Observações sem ação: o cookie de login e o de `/auth/expire-cookie` são criados sem `Secure`, o que deve aparecer como achado na revisão (severidade pela Q3); o teste federado em produção vira "não sondado em produção" se não houver conta Google fora da lista.
