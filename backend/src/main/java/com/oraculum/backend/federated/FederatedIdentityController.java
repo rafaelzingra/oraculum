@@ -159,7 +159,7 @@ public class FederatedIdentityController {
         }
     }
 
-    private Claims validateIdToken(String provider, String clientId, String nonce, String idToken) throws Exception {
+    Claims validateIdToken(String provider, String clientId, String nonce, String idToken) throws Exception {
         SignedJWT signedJwt = SignedJWT.parse(idToken);
         String keyId = signedJwt.getHeader().getKeyID();
         String jwksUri = "https://www.googleapis.com/oauth2/v3/certs";
@@ -227,6 +227,6 @@ public class FederatedIdentityController {
                 .build();
     }
 
-    private record Claims(String subject, String email, boolean emailVerified) {
+    record Claims(String subject, String email, boolean emailVerified) {
     }
 }
