@@ -15,7 +15,7 @@
 
 ## Phase 2: Painel no backend (US1)
 
-- [ ] T003 [US1] **Infra**: variável `admin_emails`, variáveis de ambiente, `/admin/*` em `api_path_patterns` (`infra/cdn.tf`), policy de leitura da role e linha do `deploy.yml` ([Solutions, Infra](solutions.md#infra-terraform-aplicado-pelo-deploy-da-024)); `terraform fmt` e `validate`; atualizar `docs/aws-infrastructure.md`.
+- [x] T003 [US1] **Infra**: variável `admin_emails`, variáveis de ambiente, `/admin/*` em `api_path_patterns` (`infra/cdn.tf`), policy de leitura da role e linha do `deploy.yml` ([Solutions, Infra](solutions.md#infra-terraform-aplicado-pelo-deploy-da-024)); `terraform fmt` e `validate`; atualizar `docs/aws-infrastructure.md`.
 - [ ] T004 [US1] **Fontes e blocos**: SDK da AWS, fontes (deploy, métricas, orçamento, acessos), `AdminCache`, `AdminOverviewService` e `GET /admin/overview` com blocos independentes; testes com fontes falsas, incluindo falha parcial e "sem dados".
 
 ## Phase 3: Tela (US1)

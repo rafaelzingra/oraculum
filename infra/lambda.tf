@@ -73,6 +73,9 @@ resource "aws_lambda_function" "backend" {
       CALENDAR_TOKEN_KEY                         = random_bytes.calendar_token_key.base64
       GEMINI_API_KEY                             = var.gemini_api_key
       ALLOWED_EMAILS                             = var.allowed_emails
+      ADMIN_EMAILS                               = var.admin_emails
+      ADMIN_BUDGET_NAME                          = "oraculum-mensal"
+      AWS_ACCOUNT_ID_ADMIN                       = data.aws_caller_identity.current.account_id
       ORIGIN_SECRET                              = random_password.origin_secret.result
       MANAGEMENT_HEALTH_DB_ENABLED               = "false"
       MANAGEMENT_HEALTH_DISKSPACE_ENABLED        = "false"
@@ -128,4 +131,34 @@ resource "aws_lambda_permission" "function_url_invoke" {
   qualifier                = aws_lambda_alias.live.name
   principal                = "*"
   invoked_via_function_url = true
+}
+
+# Feature 052: leitura para o painel de administração (métricas, versão publicada e orçamento). Só leitura.
+data "aws_iam_policy_document" "admin_read" {
+  statement {
+    sid       = "ReadMetrics"
+    actions   = ["cloudwatch:GetMetricData"]
+    resources = ["*"] # a API de métricas não aceita ARN de recurso
+  }
+
+  statement {
+    sid     = "ReadFunctionVersion"
+    actions = ["lambda:GetAlias", "lambda:GetFunction"]
+    resources = [
+      aws_lambda_function.backend.arn,
+      "${aws_lambda_function.backend.arn}:*",
+    ]
+  }
+
+  statement {
+    sid       = "ReadBudget"
+    actions   = ["budgets:ViewBudget"]
+    resources = ["arn:aws:budgets::${data.aws_caller_identity.current.account_id}:budget/oraculum-mensal"]
+  }
+}
+
+resource "aws_iam_role_policy" "admin_read" {
+  name   = "${local.function_name}-admin-read"
+  role   = aws_iam_role.lambda.id
+  policy = data.aws_iam_policy_document.admin_read.json
 }
