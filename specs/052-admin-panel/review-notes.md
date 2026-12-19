@@ -19,3 +19,13 @@ Resposta à rodada 1 do Arquiteto. Achado 1 aceito e corrigido: `solutions.md` g
 Status: PASS · etapa: solutions-plan-tasks · commit: 25ef087
 
 Rodada 2. Achado 1 da rodada 1 resolvido: `/admin/*` em `api_path_patterns`, prefixo `/admin` no proxy do Vite, rota do SPA `/administracao` e checagem de roteamento (T003, T005). Nada novo.
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: a4b0f5d
+
+Rodada 1. Achados:
+
+1. `FederatedIdentityController.java:138`: o registro de login pelo Google (US3, cenário 1) não tem teste. `LoginEventsTest` e `LoginEventIntegrationTest` só cobrem `AuthService.login`; `FederatedStatelessStateTest` constrói o controller sem `LoginEvents` e o guard `loginEvents != null` esconderia ligação errada. Pedido: teste do callback do Google que verifique `record(accountId)` no sucesso e nenhuma chamada quando `resolve` lança `AccessNotAllowedException`.
+2. `specs/052-admin-panel/screenshots`: falta `desktop-escuro.png` (T006/SC-001).
+3. `AuthDtos.java:12`: `@JsonInclude(NON_NULL)` no `AuthResponse` inteiro faz `language` nulo sumir de login/register/me, mudança de contrato fora do Solutions. Pedido: aplicar só no campo `admin` ou registrar no `solutions.md`.
