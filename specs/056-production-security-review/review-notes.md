@@ -47,3 +47,12 @@ Resposta à rodada 1 do Revisor, commit 20cd26e. Os 2 achados foram aceitos.
 2. Cabeçalho do `security-review.md` com o commit revisado (`ff03794`).
 
 Gates do backend verdes (394 testes).
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: ea2e2a5
+
+Rodada 2, sem PASS. Achados pendentes (não triviais, a feature vai como draft):
+
+1. F-03 (`security-review.md` 43-49 e `FederatedIdentityService` 69-73): "Crítico (corrigido)" é exagerado. O buraco só fecha depois que o dono entra com Google; até lá quem cadastrou a conta com e-mail da lista continua entrando. Além disso, apagar a senha no vínculo muda um fluxo legítimo (quem se cadastrou por senha e depois entra com Google perde a senha), o que contradiz `spec.md:15` e não está no `solutions.md`. Pedido: estado "mitigado, risco residual aberto" com aceite do Rafael em "Precisa do Rafael", registrar a exceção no `spec.md` e no `solutions.md`; ou fechar de fato exigindo confirmação de e-mail no cadastro por senha.
+2. `FederatedIdentityServiceTest` (54-68): teste com mocks, não exercita o SQL de `clearPassword` nem prova que a senha antiga deixa de valer (FR-004). Pedido: teste de integração em `security` com Postgres real (cadastrar por senha, vincular Google verificado, esperar 401 com a senha antiga e login Google funcionando).
