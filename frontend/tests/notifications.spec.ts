@@ -11,7 +11,7 @@ applyLanguage('en')
 
 const now = new Date('2026-12-13T15:00:00-03:00')
 const none = new Set<string>()
-const allDay = (id: string, start: string, end: string): CalendarEvent => ({ id, title: id, allDay: true, start, end })
+const allDay = (id: string, start: string, end: string): CalendarEvent => ({ id, title: id, allDay: true, start, end, description: '', done: false })
 const pantryItem = (productId: string, status: PantryItem['status']): PantryItem =>
   ({ productId, name: productId, category: 'x', unit: 'litro', status, adjusted: false, lastPurchaseDate: '2026-12-01' })
 const listItem = (id: string, extra: Partial<ShoppingListItem>) =>
@@ -147,4 +147,10 @@ test('a list notice carries the relative date it was added: today, yesterday, N 
   ]
   const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.when]))
   expect(ago).toEqual({ a: 'today', b: 'yesterday', c: '3 days ago' })
+})
+
+test('a done event produces no notification', () => {
+  const open = allDay('open', '2026-12-14', '2026-12-15')
+  const done = { ...allDay('done', '2026-12-14', '2026-12-15'), done: true }
+  expect(buildNotifications({ events: [open, done] }, none, now).map((notice) => notice.key.includes('done'))).toEqual([false])
 })
