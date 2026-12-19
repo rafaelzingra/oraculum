@@ -24,6 +24,7 @@ Rotas em `/families/me/calendar`, autenticadas, sempre no calendário da famíli
 - `GoogleCalendarClient.setDone(accessToken, calendarId, eventId, boolean)`: `events.patch` com `extendedProperties.shared.done = "true"`, ou `null` para remover a chave ao desmarcar. Sem outros campos.
 - Ambos: 404 e 410 do Google viram `EventNotFoundException`, interna ao módulo; as demais falhas lançam `GoogleCalendarException` (`CalendarException.unavailable()` no serviço, como em `createEvent`). Só status e motivo vão ao log.
 - `CalendarService.updateEvent` e `CalendarService.setDone`: `access(userId)`, depois o cliente; `CalendarController` mapeia as rotas e a validação do corpo reaproveita a de `createEvent`.
+- `GoogleCalendarRestClient` passa a usar `JdkClientHttpRequestFactory` no `RestTemplate`: o cliente padrão do JDK/Spring não suporta `PATCH`. A troca vale para todas as chamadas ao Google (token, calendário, ACL, eventos). Um construtor package-private recebe a base da API só para teste.
 - `FakeGoogleCalendarClient` ganha `patchEvent` e `setDone` (registra chamadas, simula 404/410 e falhas).
 
 ## Frontend
@@ -52,4 +53,5 @@ Rotas em `/families/me/calendar`, autenticadas, sempre no calendário da famíli
 ## Riscos Técnicos
 
 - Escopo `calendar.app.created` e `events.patch` em eventos de outra origem (Grill K1).
+- `JdkClientHttpRequestFactory` (necessário para `PATCH`) afeta todas as chamadas ao Google, não só as novas; mitigado por teste do construtor de produção contra servidor HTTP local (método, caminho, `sendUpdates=none`, cabeçalho e corpo) e pela suíte existente do cliente. Confirmar com o Google real no aceite (SC-004).
 - Troca de dia inteiro e horário exige `null` explícito no lado antigo; coberto pelo teste do cliente REST.

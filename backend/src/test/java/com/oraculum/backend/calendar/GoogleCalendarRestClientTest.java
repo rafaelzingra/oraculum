@@ -111,6 +111,42 @@ class GoogleCalendarRestClientTest {
     }
 
     @Test
+    void productionHttpClientSendsPatchWithTheBodyToALocalServer() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<String> method = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> target = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> auth = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> body = new java.util.concurrent.atomic.AtomicReference<>();
+        com.sun.net.httpserver.HttpServer server =
+                com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            method.set(exchange.getRequestMethod());
+            target.set(exchange.getRequestURI().toString());
+            auth.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            body.set(new String(exchange.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            byte[] response = EVENT_JSON.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            GoogleCalendarClient.CalendarEvent result = new GoogleCalendarRestClient("c", "s", "http://localhost/cb",
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/calendar/v3")
+                    .setDone("tok", "cal", "abc", true);
+            assertEquals("PATCH", method.get());
+            assertEquals("/calendar/v3/calendars/cal/events/abc?sendUpdates=none", target.get());
+            assertEquals("Bearer tok", auth.get());
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            assertEquals(mapper.readTree("{\"extendedProperties\":{\"shared\":{\"done\":\"true\"}}}"),
+                    mapper.readTree(body.get()));
+            assertTrue(result.done());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void patchEventToAllDayNullsTheTimedSide() {
         RestTemplate template = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(template).build();
