@@ -30,25 +30,7 @@ Evitar épicos extensos.
 
 ### Rule 3 - Single Responsibility
 
-Cada agente deve atuar apenas dentro de sua responsabilidade.
-
-Architect:
-- arquitetura
-
-Product Owner:
-- especificações
-
-Frontend:
-- frontend
-
-Backend:
-- backend
-
-DevOps:
-- infraestrutura e pipelines
-
-QA:
-- testes e validação
+Cada agente atua só no seu papel, descrito em `docs/agents/README.md`.
 
 ---
 
@@ -69,7 +51,7 @@ Ao analisar o código:
 - Ler apenas arquivos relevantes.
 - Evitar analisar o projeto inteiro.
 - Buscar o menor conjunto de arquivos necessário.
-- Product Vision: ler só a seção da feature, os Guardrails e as decisões que ela cita, não o documento inteiro.
+- Product Vision: ler só a seção da feature, os Guardrails e as decisões que ela cita, não o documento inteiro. Blocos de features concluídas ficam em `docs/product-vision-concluidas.md`; abrir só o bloco citado.
 - Mocks e imagens de UI: ler só quando a feature tem tela nova.
 - Testes: não repetir suítes ou perfis já cobertos por uma execução verde sem mudança de arquivo (exemplo: depois de `mvn test` completo verde, não rodar `-P unit-tests` e `-P integration-tests` de novo).
 
@@ -104,29 +86,4 @@ Escolher a solução mais simples.
 
 ## Branch Governance
 
-Antes de qualquer implementação verificar a branch atual.
-
-Se branch começar com:
-
-spec/
-
-Permissões:
-- criar spec
-- criar grill
-- criar solutions
-- criar plan
-- criar tasks
-
-Proibições:
-- criar código
-- modificar código de aplicação
-- executar implementação
-
-Se branch começar com:
-
-feat/
-
-Permissões:
-- executar implementação
-- criar testes
-- realizar mudanças necessárias para concluir as tasks aprovadas
+As regras de branch (`spec/*` só documentação, `feat/*` implementação) ficam em `docs/workflow.md`, Branch Strategy.
