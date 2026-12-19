@@ -43,7 +43,7 @@ test.describe('day list and actions (057)', () => {
     await page.goto('/#calendar')
     await openDay(page, '15 December 2026')
     const box = dayDialog(page).getByRole('checkbox', { name: 'Mark Dentist as done' })
-    await box.check()
+    await box.click()
     await expect(dayDialog(page).getByText('Could not update the event. Try again.')).toBeVisible()
     await expect(box).not.toBeChecked()
   })

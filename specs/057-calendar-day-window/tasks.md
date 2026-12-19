@@ -26,7 +26,7 @@
 
 - [x] T006 [US4] **Menos cards**: próximos em linhas no card do mês, contas recolhidas, nota de rodapé de conexão e alertas só quando existem ([Solutions, Frontend](solutions.md#frontend)).
 - [x] T007 [US2] **Feito fora dos avisos**: `buildUpcoming` e `notifications.ts` ignoram compromisso feito, com testes unitários.
-- [ ] T008 **Testes e gates**: Playwright dos casos do Solutions e ajuste dos specs que mockam eventos ou usavam o card do dia; paridade pt/en e `no-literal-text`; contraste e 360 px nos dois temas; prints de celular do PR (lista no Spec, seção Interface); suíte do backend, `tsc`, lint e Playwright verdes.
+- [x] T008 **Testes e gates**: Playwright dos casos do Solutions e ajuste dos specs que mockam eventos ou usavam o card do dia; paridade pt/en e `no-literal-text`; contraste e 360 px nos dois temas; prints de celular do PR (lista no Spec, seção Interface); suíte do backend, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 
