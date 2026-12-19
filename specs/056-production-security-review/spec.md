@@ -12,7 +12,7 @@
 
 O app está no ar num endereço público e o repositório é público, e ninguém verificou na prática se dá para ver ou mudar dados de outra família, entrar sem login, abusar de endpoint público ou achar segredo exposto. Esta feature produz `specs/056-production-security-review/security-review.md` e corrige, no mesmo PR, só os achados críticos e altos, cada um com teste que reproduz o problema. Médios e baixos ficam listados; o Rafael decide se viram features.
 
-Fora de escopo, como no Product Vision: pentest ou ferramenta paga; AWS WAF, Shield Advanced ou serviço acima de R$ 5 por mês; teste de carga ou negação de serviço contra a produção; bug bounty. Sem tela nova. Sem mudança de produto: correções não alteram fluxos legítimos.
+Fora de escopo, como no Product Vision: pentest ou ferramenta paga; AWS WAF, Shield Advanced ou serviço acima de R$ 5 por mês; teste de carga ou negação de serviço contra a produção; bug bounty. Sem tela nova. Sem mudança de produto: correções não alteram fluxos legítimos, com uma exceção aceita pelo Rafael (2026-12-18): a correção do F-03 apaga a senha de uma conta quando o Google verificado do mesmo e-mail se vincula a ela, e essa pessoa passa a entrar só pelo Google.
 
 ### Decisões de Escopo (Grill)
 

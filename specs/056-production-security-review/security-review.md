@@ -5,7 +5,7 @@
 - **Método**: [solutions.md](solutions.md). Produção só recebeu sondagem sem login e sem criar conta; o resto foi verificado no código, no Terraform e no ambiente local (Postgres descartável, duas famílias).
 - **Severidade** (Grill Q3): crítico = dado de outra família, entrar sem login ou sem estar na lista, segredo real exposto; alto = abuso que muda ou apaga dado, vazamento de dado pessoal, Function URL aberta sem o segredo; médio e baixo = endurecimento.
 
-**Resultado**: 1 achado crítico (F-03), corrigido neste PR; nenhum alto. 6 médios e 6 baixos ficam abertos (só documentados, conforme a Q3). Nenhum segredo real foi encontrado.
+**Resultado**: 1 achado crítico (F-03), mitigado neste PR com risco residual aceito pelo Rafael; nenhum alto. 6 médios e 6 baixos ficam abertos (só documentados, conforme a Q3). Nenhum segredo real foi encontrado.
 
 ## Resumo por item
 
@@ -40,12 +40,13 @@
 - Sugestão: política de cabeçalhos própria com CSP (`default-src 'self'`).
 - Estado: aberto.
 
-**F-03 · Crítico (corrigido) · Cadastro por senha sem verificação de e-mail permitia tomar a conta do dono**
+**F-03 · Crítico (mitigado; risco residual aceito pelo Rafael em 2026-12-18) · Cadastro por senha sem verificação de e-mail permitia tomar a conta do dono**
 - Local: `AuthService.register` e `FederatedIdentityService.resolve`.
 - Reproduzir (antes): quem soubesse um e-mail da lista sem conta o cadastrava com a própria senha; o login Google do dono, com o mesmo e-mail verificado, se vinculava a essa conta e o atacante seguia com a senha dentro dela.
 - Correção: ao vincular um Google verificado a uma conta que tem senha, a senha é removida (`UserRepository.clearPassword`); o dono assume a conta e a senha de quem a criou deixa de valer. Sem mudança de contrato nem de esquema.
-- Teste: `FederatedIdentityServiceTest.linkingVerifiedOwnerRemovesPasswordSetByUnverifiedRegistration` (antes da correção não compilava, pois o método não existia).
+- Teste: `FederatedIdentityServiceTest.linkingVerifiedOwnerRemovesPasswordSetByUnverifiedRegistration` (antes da correção não compilava, pois o método não existia) e, com Postgres real, `GoogleLinkTakeoverIntegrationTest` (cadastro por senha, vínculo do Google verificado, a senha antiga passa a dar 401 e o Google segue entrando na mesma conta).
 - Resíduo (baixo, aceito): o atacante mantém a sessão já emitida por até 4 h (F-09), e o cadastro segue sem confirmação de e-mail; enquanto o dono não entrar com Google, a conta é de quem cadastrou. Quem se cadastrou por senha e depois entra com Google passa a usar só o Google.
+- Decisão do Rafael (2026-12-18): aceita a correção e o risco residual, sem confirmação de e-mail no cadastro e sem desligar o cadastro por senha. Mitigação operacional: cada e-mail da `ALLOWED_EMAILS` cria a conta logo depois de entrar na lista; e-mail que já tem conta não pode ser cadastrado de novo, então o ataque deixa de existir para ele.
 - Estado: corrigido.
 
 **F-05 · Médio · Dependências do backend com CVE (Spring Boot 3.5.9)**
