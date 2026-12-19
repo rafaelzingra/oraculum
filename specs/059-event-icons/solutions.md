@@ -55,7 +55,7 @@ Rotas e erros como na [057](../057-calendar-day-window/solutions.md#contrato-de-
 
 ## Frontend
 
-- `types/calendar.ts`: `CalendarEvent.emoji` e `NewCalendarEvent.emoji` (string, `""` sem emoji) e `SpecialDate.emoji`; `services/calendar.ts` valida o campo e o envia em `createCalendarEvent` e `updateCalendarEvent`.
+- `types/calendar.ts`: `CalendarEvent.emoji` e `NewCalendarEvent.emoji` (string, `""` sem emoji) e `SpecialDate.emoji`; `services/calendar.ts` aceita o campo ausente como `""` (tolerância a backend antigo e a mocks), rejeita o que não for texto e o envia em `createCalendarEvent` e `updateCalendarEvent`.
 - `eventEmoji.ts`: `AgendaItemData` ganha `emoji?`; `eventEmoji(kind, emoji?)` devolve `emoji` quando presente, senão o padrão do tipo: 📌 (compromisso), 💡 (conta), 🎂 (aniversário) e 🎉 (feriado). Regra única: o padrão de feriado no frontend é 🎉; o 🎄 só aparece quando vem no campo `emoji` do Natal, enviado pelo backend. `agenda.ts` (`eventItem`, `specialItem`), `dashboard.ts` e `AgendaItem` repassam o emoji do dado. Os avisos do sino (047) não mudam.
 - `CalendarEventItem` (janela do dia, 057): mostra o emoji do compromisso (`event.emoji`, senão 📌) antes do nome, `aria-hidden`.
 - `FamilyCalendar`: a marca de compromisso do dia usa o emoji do primeiro não feito por horário (dia inteiro antes), ou do primeiro se todos feitos (Grill Q3); a marca de feriado usa o emoji do primeiro feriado do dia; a lista da janela usa o emoji de cada item. A caixinha e o risco do "feito" ficam como na 057 (Grill Q7).
