@@ -39,7 +39,7 @@ Um endpoint de leitura no backend, `GET /admin/overview`, monta seis blocos inde
 - Deploy: `GetAlias(live)` dá a versão; `GetFunction(qualifier=versão)` dá `LastModified`.
 - CloudWatch (`GetMetricData`, namespace `AWS/Lambda`, dimensão `FunctionName`): `Url5xxCount` e `UrlRequestCount` (24 h em períodos de 1 h; 30 dias em períodos de 1 dia); `Invocations`, `Errors` e `Duration` (Sum) do mês até agora em períodos de 1 dia, somando no backend (`avgDurationMs = soma de Duration / Invocations`). Disponibilidade = `100 * (1 - 5xx / requisições)`.
 - Custo: `DescribeBudget` → `CalculatedSpend.ActualSpend` e `BudgetLimit` (USD).
-- Acessos: migration `V21__login_event.sql` cria `login_event(id uuid pk, user_id uuid not null references users, created_at timestamptz not null default now())` com índice em `created_at`. `AuthService.login` e o ponto de sucesso do login Google (`FederatedIdentityController`) chamam `LoginEventRepository.record(userId)`; falha em gravar o evento não pode impedir o login (loga e segue). Agregação por dia com `date_trunc` em `America/Sao_Paulo`; pessoas = `count(distinct user_id)`.
+- Acessos: migration `V21__login_event.sql` cria `login_event(id uuid pk, user_id uuid not null references app_user (on delete cascade), created_at timestamptz not null default now())` com índice em `created_at`. `AuthService.login` e o ponto de sucesso do login Google (`FederatedIdentityController`) chamam `LoginEventRepository.record(userId)`; falha em gravar o evento não pode impedir o login (loga e segue). Agregação por dia com `date_trunc` em `America/Sao_Paulo`; pessoas = `count(distinct user_id)`.
 
 ## Infra (Terraform, aplicado pelo Deploy da 024)
 
