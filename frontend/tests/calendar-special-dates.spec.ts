@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { noHorizontalScroll, setupCalendar, type MockEvent, type MockSpecial } from './calendar-support'
+import { closeDay, noHorizontalScroll, openDay, openEvent, setupCalendar, type MockEvent, type MockSpecial } from './calendar-support'
 
 const day = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${label}`) })
 
@@ -22,15 +22,16 @@ test.describe('birthdays and holidays', () => {
     await expect(day(page, '20 December 2026').locator('.calendar-holiday-mark')).toHaveCount(0)
     await expect(day(page, '25 December 2026').locator('.calendar-holiday-mark')).toHaveCount(1)
 
-    await day(page, '20 December 2026').click()
+    await openDay(page, '20 December 2026')
     await expect(page.getByText('No events on this day.')).toHaveCount(0)
-    const items = page.locator('.calendar-day-panel').getByRole('listitem')
+    const items = page.getByRole('dialog').getByRole('listitem')
     await expect(items).toHaveCount(1)
     await expect(items.first()).toContainText("Ana's birthday (turns 8)")
     await expect(items.first()).toContainText('All day')
     await expect(items.first().getByRole('button')).toHaveCount(0)
 
-    await day(page, '16 December 2026').click()
+    await closeDay(page)
+    await openDay(page, '16 December 2026')
     await expect(page.getByText('No events on this day.')).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
   })
@@ -69,8 +70,8 @@ test.describe('birthdays and holidays', () => {
     await expect(christmas.locator('.calendar-bill-mark')).toHaveCount(1)
     await expect(christmas.locator('.calendar-birthday-mark')).toHaveCount(1)
     await expect(christmas.locator('.calendar-holiday-mark')).toHaveCount(1)
-    await christmas.click()
-    const items = page.locator('.calendar-day-panel').getByRole('listitem')
+    await openDay(page, '25 December 2026, 1 event, 1 bill, 1 birthday, 1 holiday$')
+    const items = page.getByRole('dialog').getByRole('listitem')
     await expect(items).toHaveCount(4)
     await expect(items.nth(0)).toContainText("Bia's birthday (turns 16)")
     await expect(items.nth(1)).toContainText('Christmas Day')
@@ -105,18 +106,19 @@ test.describe('birthdays and holidays', () => {
     await expect(page.getByText('Could not load events. Try again.')).toBeVisible()
     await expect(page.getByText('Could not load birthdays and holidays.')).toHaveCount(0)
     await expect(day(page, '25 December 2026, 1 birthday, 1 holiday$')).toBeVisible()
-    await day(page, '25 December 2026').click()
-    await expect(page.locator('.calendar-day-panel').getByRole('listitem').filter({ hasText: 'Christmas Day' })).toBeVisible()
+    await openDay(page, '25 December 2026')
+    await expect(page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Christmas Day' })).toBeVisible()
   })
 
   test('deleting an event keeps the birthday and holiday of that day (043)', async ({ page }) => {
     const mock = await setupCalendar(page, { special: { '2026-11-29': december }, events: { '2026-11-29': [party] } })
     await page.goto('/#calendar')
-    await day(page, '25 December 2026, 1 event, 1 birthday, 1 holiday$').click()
+    await openDay(page, '25 December 2026, 1 event, 1 birthday, 1 holiday$')
+    await openEvent(page, 'Family dinner')
     await page.getByRole('button', { name: 'Delete Family dinner' }).click()
     await page.getByRole('button', { name: 'Confirm delete Family dinner' }).click()
-    await expect(day(page, '25 December 2026, 1 birthday, 1 holiday$')).toBeVisible()
-    const items = page.locator('.calendar-day-panel').getByRole('listitem')
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(2)
+    const items = page.getByRole('dialog').getByRole('listitem')
     await expect(items).toHaveCount(2)
     await expect(items.nth(0)).toContainText("Bia's birthday (turns 16)")
     await expect(items.nth(1)).toContainText('Christmas Day')
@@ -132,7 +134,7 @@ test.describe('birthdays and holidays', () => {
     ]
     await setupCalendar(page, { special: { '2026-11-29': twins } })
     await page.goto('/#calendar')
-    await day(page, '20 December 2026, 2 birthdays$').click()
-    await expect(page.locator('.calendar-day-panel').getByRole('listitem')).toHaveCount(2)
+    await openDay(page, '20 December 2026, 2 birthdays$')
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(2)
   })
 })

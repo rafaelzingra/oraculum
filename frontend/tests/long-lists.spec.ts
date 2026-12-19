@@ -324,6 +324,7 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
     await setupCalendar(page, { bills })
     await page.goto('/#calendar')
     const section = page.getByRole('region', { name: 'Bills' })
+    await section.getByRole('button', { name: 'Bills (45)' }).click()
     await expect(section.getByText('Page 1 of 3')).toBeVisible()
     await section.getByRole('button', { name: 'Next page' }).click()
     await expect(section.getByText('Conta 21')).toBeVisible()

@@ -9,6 +9,7 @@ import { buildUpcoming } from '../services/agenda'
 import { dayLabelFor } from '../services/dashboard'
 import { AgendaItem } from './AgendaItem'
 import { eventEmoji } from './eventEmoji'
+import { CalendarDayDialog } from './CalendarDayDialog'
 import { BillReminderForm } from './BillReminderForm'
 import { BillReminderList } from './BillReminderList'
 import { CalendarEventForm } from './CalendarEventForm'
@@ -22,7 +23,7 @@ const weekdays: TranslationKey[] = ['weekday.sun', 'weekday.mon', 'weekday.tue',
 const GRID_DAYS = 42
 
 type Props = { onReconnect: () => void }
-type FormState = { kind: 'event' } | { kind: 'bill'; bill?: BillReminder } | null
+type FormState = { kind: 'event'; event?: CalendarEvent } | { kind: 'bill'; bill?: BillReminder } | null
 
 const sortBills = (bills: BillReminder[]) =>
   [...bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name))
@@ -36,7 +37,9 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const [byMonth, setByMonth] = useState<Record<string, CalendarEvent[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>(null)
+  const [dayOpen, setDayOpen] = useState(false)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [goneNotice, setGoneNotice] = useState(false)
   const [bills, setBills] = useState<BillReminder[] | null>(null)
   const [billsError, setBillsError] = useState<string | null>(null)
   const [billsAttempt, setBillsAttempt] = useState(0)
@@ -160,22 +163,56 @@ export function FamilyCalendar({ onReconnect }: Props) {
     setSelected(day ?? (todayInMonth ? today : monthKey(nextYear, nextMonth)))
   }
 
-  function saved(event: CalendarEvent) {
-    const created = eventDays(event)
+  /** Troca (mesmo `id`) ou acrescenta o evento nos meses já carregados, pelos dias que ele ocupa, sem reler o Google. */
+  function putEvent(event: CalendarEvent) {
+    const days = eventDays(event)
     setByMonth((current) => Object.fromEntries(Object.entries(current).map(([key, list]) => {
       const end = addDays(key, GRID_DAYS)
-      return [key, created.some((day) => day >= key && day < end) ? [...list, event] : list]
+      const rest = list.filter((item) => item.id !== event.id)
+      return [key, days.some((day) => day >= key && day < end) ? [...rest, event] : rest]
     })))
-    setSelected(created[0])
-    const [year, month] = created[0].split('-').map(Number)
-    setView({ year, month: month - 1 })
+    return days
+  }
+
+  function saved(event: CalendarEvent) {
+    const days = putEvent(event)
+    if (!days.includes(selected)) {
+      setSelected(days[0])
+      const [year, month] = days[0].split('-').map(Number)
+      setView({ year, month: month - 1 })
+    }
     setForm(null)
+  }
+
+  function openDay(day: string) {
+    setSelected(day)
+    setDayOpen(true)
+  }
+
+  function closeDay() {
+    setGoneNotice(false)
+    setDayOpen(false)
+    setForm(null)
+    setConfirmingId(null)
   }
 
   function eventGone(id: string) {
     deleted.current.add(id)
     setByMonth((current) => Object.fromEntries(Object.entries(current)
       .map(([key, list]) => [key, list.filter((item) => item.id !== id)])))
+  }
+
+  /** O evento sumiu do Google durante a edição: tira da tela e volta à lista do dia. */
+  function editedGone(id: string) {
+    eventGone(id)
+    setForm(null)
+    setGoneNotice(true)
+  }
+
+  /** O evento sumiu do Google ao marcar como feito: tira da tela e avisa na janela. */
+  function toggledGone(id: string) {
+    eventGone(id)
+    setGoneNotice(true)
   }
 
   function retrySpecial() {
@@ -213,7 +250,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
             return (
               <button key={day} type="button" className={classes.join(' ')} aria-pressed={day === selected}
                 aria-label={`${dayLabel(day)}${count ? `, ${count} ${t(count === 1 ? 'calendar.event_one' : 'calendar.event_other')}` : ''}${billCount ? `, ${billCount} ${t(billCount === 1 ? 'calendar.bill_one' : 'calendar.bill_other')}` : ''}${birthdayCount ? `, ${birthdayCount} ${t(birthdayCount === 1 ? 'calendar.birthday_one' : 'calendar.birthday_other')}` : ''}${holidayCount ? `, ${holidayCount} ${t(holidayCount === 1 ? 'calendar.holiday_one' : 'calendar.holiday_other')}` : ''}`}
-                onClick={() => setSelected(day)}>
+                onClick={() => openDay(day)}>
                 <span>{Number(day.slice(8))}</span>
                 {(count > 0 || billCount > 0 || special.length > 0) && (
                   <span className="calendar-marks" aria-hidden="true">
@@ -231,7 +268,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
           <section className="calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
             <h3>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
             {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
-              <ul className="today-list">
+              <ul className="calendar-upcoming-list">
                 {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />)}
               </ul>
             )}
@@ -251,55 +288,64 @@ export function FamilyCalendar({ onReconnect }: Props) {
           </div>
         )}
       </section>
-      <section className="panel calendar-day-panel" aria-label={t('calendar.day')}>
-        <div className="calendar-day-heading">
-          <h2>{dayLabel(selected)}</h2>
-          <div className="calendar-day-actions">
-            <Button type="button" onClick={() => setForm({ kind: 'event' })} disabled={form !== null}>{t('calendar.add_event')}</Button>
-            <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}
-              disabled={form !== null}>{t('calendar.add_bill')}</Button>
-          </div>
-        </div>
-        {!loading && !error && dayEvents.length === 0 && dayBills.length === 0 && daySpecial.length === 0 && (
-          <EmptyState>{t('calendar.empty_day')}</EmptyState>
-        )}
-        {(dayEvents.length > 0 || dayBills.length > 0 || daySpecial.length > 0) && (
-          <ul className="calendar-events">
-            {dayBirthdays.map((item, index) => (
-              <li key={`birthday-${index}-${item.title}`} className="calendar-event calendar-birthday">
-                <strong>{item.title}</strong>
-                <span>{t('calendar.all_day')}</span>
-              </li>
-            ))}
-            {dayHolidays.map((item, index) => (
-              <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday">
-                <strong>{item.title}</strong>
-                <span>{t('calendar.all_day')}</span>
-              </li>
-            ))}
-            {dayBills.map((bill) => (
-              <li key={`bill-${bill.id}`} className="calendar-event calendar-bill">
-                <strong>{bill.name}</strong>
-                <span>{t('calendar.bill_label')}</span>
-              </li>
-            ))}
-            {dayEvents.map((event) => (
-              <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
-                onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect} />
-            ))}
-          </ul>
-        )}
-      </section>
-      {form?.kind === 'event' && (
-        <CalendarEventForm key={selected} initialDate={selected} onSaved={saved} onCancel={() => setForm(null)}
-          onReconnect={onReconnect} />
-      )}
-      {form?.kind === 'bill' && (
-        <BillReminderForm key={form.bill?.id ?? selected} bill={form.bill} initialDay={Number(selected.slice(8))}
-          onSaved={billSaved} onCancel={() => setForm(null)} onMissing={billGone} />
+      {dayOpen && (
+        <CalendarDayDialog title={dayLabel(selected)} onClose={closeDay} expanded={form !== null}>
+          {form === null && (
+            <>
+              {goneNotice && <Message tone="error">{t('calendar.event_not_found')}</Message>}
+              {!loading && !error && dayEvents.length === 0 && dayBills.length === 0 && daySpecial.length === 0 && (
+                <EmptyState>{t('calendar.empty_day')}</EmptyState>
+              )}
+              {loading && <Message>{t('calendar.loading_events')}</Message>}
+              {error && <Message tone="error">{error}</Message>}
+              {(dayEvents.length > 0 || dayBills.length > 0 || daySpecial.length > 0) && (
+                <ul className="calendar-events calendar-day-list">
+                  {dayBirthdays.map((item, index) => (
+                    <li key={`birthday-${index}-${item.title}`} className="calendar-event calendar-birthday calendar-event--plain">
+                      <span aria-hidden="true">{eventEmoji('birthday')}</span>
+                      <strong>{item.title}</strong>
+                      <span>{t('calendar.all_day')}</span>
+                    </li>
+                  ))}
+                  {dayHolidays.map((item, index) => (
+                    <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday calendar-event--plain">
+                      <span aria-hidden="true">{eventEmoji('holiday')}</span>
+                      <strong>{item.title}</strong>
+                      <span>{t('calendar.all_day')}</span>
+                    </li>
+                  ))}
+                  {dayBills.map((bill) => (
+                    <li key={`bill-${bill.id}`} className="calendar-event calendar-bill calendar-event--plain">
+                      <span aria-hidden="true">{eventEmoji('bill')}</span>
+                      <strong>{bill.name}</strong>
+                      <span>{t('calendar.bill_label')}</span>
+                    </li>
+                  ))}
+                  {dayEvents.map((event) => (
+                    <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
+                      onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect}
+                      onChanged={putEvent} onGone={toggledGone} onEdit={(item) => setForm({ kind: 'event', event: item })} />
+                  ))}
+                </ul>
+              )}
+              <div className="calendar-day-actions">
+                <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'event' })}>{t('calendar.add_event')}</Button>
+                <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}>{t('calendar.add_bill')}</Button>
+              </div>
+            </>
+          )}
+          {form?.kind === 'event' && (
+            <CalendarEventForm key={form.event?.id ?? selected} initialDate={selected} event={form.event} onSaved={saved}
+              onCancel={() => setForm(null)} onReconnect={onReconnect} onMissing={editedGone} />
+          )}
+          {form?.kind === 'bill' && (
+            <BillReminderForm key={form.bill?.id ?? selected} bill={form.bill} initialDay={Number(selected.slice(8))}
+              onSaved={billSaved} onCancel={() => setForm(null)} onMissing={billGone} />
+          )}
+        </CalendarDayDialog>
       )}
       <BillReminderList bills={bills} error={billsError} onRetry={retryBills}
-        onEdit={(bill) => setForm({ kind: 'bill', bill })} onDeleted={billGone} />
+        onEdit={(bill) => { setForm({ kind: 'bill', bill }); setDayOpen(true) }} onDeleted={billGone} />
     </div>
   )
 }

@@ -45,6 +45,12 @@ export function eventDays(event: CalendarEvent): string[] {
   return days
 }
 
+/** O lápis só cabe em evento de um dia e com fim depois do início (o fim às 00:00 o `PUT` do backend recusaria). */
+export function canEditEvent(event: CalendarEvent): boolean {
+  if (eventDays(event).length > 1) return false
+  return event.allDay || event.end.slice(11, 16) > event.start.slice(11, 16)
+}
+
 export function groupByDay(events: CalendarEvent[]) {
   const byDay = new Map<string, CalendarEvent[]>()
   for (const event of events) {

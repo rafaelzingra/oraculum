@@ -20,7 +20,7 @@ const pantryItem = (n: number, status: string) => ({
   productId: `00000000-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`,
   name: `Product ${n}`, category: 'bakery', unit: 'unidade', status, adjusted: false, lastPurchaseDate: '2026-12-01',
 })
-const event = (id: string, title: string, start: string, end: string, allDay = false) => ({ id, title, allDay, start, end })
+const event = (id: string, title: string, start: string, end: string, allDay = false) => ({ id, title, allDay, start, end, description: '', done: false })
 
 /** Hoje: 13/12/2026, 12:00 em America/Sao_Paulo. */
 const NOW = new Date('2026-12-13T15:00:00Z')

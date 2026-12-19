@@ -13,6 +13,7 @@ function isStatus(value: unknown): value is CalendarStatus {
 function isEvent(value: unknown): value is CalendarEvent {
   return record(value) && typeof value.id === 'string' && typeof value.title === 'string'
     && typeof value.allDay === 'boolean' && typeof value.start === 'string' && typeof value.end === 'string'
+    && typeof value.description === 'string' && typeof value.done === 'boolean'
     && (value.allDay ? dateOnly.test(value.start) && dateOnly.test(value.end)
       : dateTime.test(value.start) && dateTime.test(value.end))
 }
@@ -137,6 +138,49 @@ export async function createCalendarEvent(event: NewCalendarEvent): Promise<Crea
     // Cai na falha genérica abaixo.
   }
   return failure
+}
+
+export type UpdateResult =
+  | { ok: true; event: CalendarEvent }
+  | { ok: false; message: string; reconnectRequired?: boolean; notFound?: boolean }
+
+async function patchedEvent(url: string, init: RequestInit, failed: string, invalid?: string): Promise<UpdateResult> {
+  try {
+    const response = await fetch(url, init)
+    if (response.status === 401 || response.status === 403) return signIn
+    if (response.status === 409) return { ok: false, message: translate('calendar.svc_reconnect'), reconnectRequired: true }
+    if (response.status === 404 && await errorCode(response) === 'EVENT_NOT_FOUND') {
+      return { ok: false, message: translate('calendar.event_not_found'), notFound: true }
+    }
+    if (response.status === 400 && invalid) return { ok: false, message: invalid }
+    if (response.ok) {
+      const value: unknown = await response.json()
+      if (isEvent(value)) return { ok: true, event: value }
+    }
+  } catch {
+    // Cai na falha genérica abaixo.
+  }
+  return { ok: false, message: failed }
+}
+
+const eventUrl = (id: string) => `/families/me/calendar/events/${encodeURIComponent(id)}`
+
+/** Edição completa do compromisso (`PUT`); o corpo é o mesmo da criação. */
+export function updateCalendarEvent(id: string, event: NewCalendarEvent): Promise<UpdateResult> {
+  return patchedEvent(eventUrl(id), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(event),
+  }, translate('calendar.update_failed'), translate('calendar.svc_check_event'))
+}
+
+/** Marca ou desmarca o compromisso como feito. */
+export function setCalendarEventDone(id: string, done: boolean): Promise<UpdateResult> {
+  return patchedEvent(`${eventUrl(id)}/done`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ done }),
+  }, translate('calendar.done_failed'))
 }
 
 export type DeleteResult = { ok: true } | { ok: false; message: string; reconnectRequired?: boolean }

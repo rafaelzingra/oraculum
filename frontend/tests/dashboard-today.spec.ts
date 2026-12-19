@@ -22,8 +22,8 @@ async function withFetch<T>(replies: Replies, run: () => Promise<T>): Promise<T>
   }
 }
 
-const timed = { id: 'e1', title: 'Dentist', allDay: false, start: '2026-12-13T15:30:00-03:00', end: '2026-12-13T16:30:00-03:00' }
-const allDay = { id: 'e2', title: 'Trip', allDay: true, start: '2026-12-13', end: '2026-12-14' }
+const timed = { id: 'e1', title: 'Dentist', allDay: false, start: '2026-12-13T15:30:00-03:00', end: '2026-12-13T16:30:00-03:00', description: '', done: false }
+const allDay = { id: 'e2', title: 'Trip', allDay: true, start: '2026-12-13', end: '2026-12-14', description: '', done: false }
 const birthday = { date: '2026-12-14', kind: 'BIRTHDAY', title: 'Ana' }
 const holiday = { date: '2026-12-13', kind: 'HOLIDAY', title: 'Holiday' }
 const bill = { id: 'b1', name: 'Light', dueDay: 14 }
@@ -76,8 +76,8 @@ test('Calendar not connected is ignored, even if the others fail', async () => {
 test('"Vem aí" keeps up to 5 items from today on, with bills at their next occurrence', async () => {
   const { buildUpcoming, nextBillDay } = await import('../src/services/agenda')
   const events = [
-    { id: 'p', title: 'Past', allDay: false, start: '2026-12-01T10:00:00-03:00', end: '2026-12-01T11:00:00-03:00' },
-    { id: 'n', title: 'Now', allDay: false, start: '2026-12-20T10:00:00-03:00', end: '2026-12-20T11:00:00-03:00' },
+    { id: 'p', title: 'Past', allDay: false, start: '2026-12-01T10:00:00-03:00', end: '2026-12-01T11:00:00-03:00', description: '', done: false },
+    { id: 'n', title: 'Now', allDay: false, start: '2026-12-20T10:00:00-03:00', end: '2026-12-20T11:00:00-03:00', description: '', done: false },
   ]
   const dates = [
     { date: '2026-12-05', kind: 'BIRTHDAY' as const, title: 'Old' },
@@ -91,4 +91,11 @@ test('"Vem aí" keeps up to 5 items from today on, with bills at their next occu
   expect(buildUpcoming(events, dates, bills, '2026-12-13', 2)).toHaveLength(2)
   expect(nextBillDay({ id: 'x', name: 'x', dueDay: 31 }, '2027-02-10')).toBe('2027-02-28')
   expect(nextBillDay({ id: 'x', name: 'x', dueDay: 5 }, '2026-12-13')).toBe('2027-01-05')
+})
+
+test('buildUpcoming ignores done events', async () => {
+  const { buildUpcoming } = await import('../src/services/agenda')
+  const open = { id: 'o', title: 'Open', allDay: true, start: '2026-12-14', end: '2026-12-15', description: '', done: false }
+  const done = { ...open, id: 'd', title: 'Done', done: true }
+  expect(buildUpcoming([open, done], [], [], '2026-12-13').map((item) => item.title)).toEqual(['Open'])
 })

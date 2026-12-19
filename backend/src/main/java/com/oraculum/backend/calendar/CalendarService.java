@@ -124,6 +124,30 @@ public class CalendarService {
         }
     }
 
+    public CalendarDtos.EventResponse updateEvent(UUID userId, String eventId, GoogleCalendarClient.NewEvent event) {
+        Access access = access(userId);
+        try {
+            return toResponse(google.patchEvent(access.accessToken(), access.calendarId(), eventId, event));
+        } catch (EventNotFoundException exception) {
+            throw CalendarException.eventNotFound();
+        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+            logFailure("Calendar event update failed", exception);
+            throw CalendarException.unavailable();
+        }
+    }
+
+    public CalendarDtos.EventResponse setDone(UUID userId, String eventId, boolean done) {
+        Access access = access(userId);
+        try {
+            return toResponse(google.setDone(access.accessToken(), access.calendarId(), eventId, done));
+        } catch (EventNotFoundException exception) {
+            throw CalendarException.eventNotFound();
+        } catch (GoogleCalendarClient.GoogleCalendarException exception) {
+            logFailure("Calendar event done failed", exception);
+            throw CalendarException.unavailable();
+        }
+    }
+
     public void deleteEvent(UUID userId, String eventId) {
         Access access = access(userId);
         try {
@@ -135,7 +159,8 @@ public class CalendarService {
     }
 
     private static CalendarDtos.EventResponse toResponse(GoogleCalendarClient.CalendarEvent event) {
-        return new CalendarDtos.EventResponse(event.id(), event.title(), event.allDay(), event.start(), event.end());
+        return new CalendarDtos.EventResponse(event.id(), event.title(), event.allDay(), event.start(), event.end(),
+                event.description() == null ? "" : event.description(), event.done());
     }
 
     public void disconnect(UUID userId) {

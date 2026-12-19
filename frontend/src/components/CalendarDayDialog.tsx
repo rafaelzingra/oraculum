@@ -1,0 +1,92 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { IconButton } from './IconButton'
+import { useI18n } from '../i18n/I18nContext'
+
+type Props = {
+  /** Nome do dia, usado como título e rótulo da janela. */
+  title: string
+  onClose: () => void
+  /** Com um formulário dentro, a janela cresce (tela cheia no celular). */
+  expanded?: boolean
+  children: ReactNode
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+// O `history.back()` que a janela dispara ao fechar por outro meio gera um `popstate` que não deve fechar de novo.
+let ignorePops = 0
+
+/**
+ * Janela do dia: foco preso e devolvido, Esc, toque no fundo, X e "voltar" do celular (uma entrada de histórico, sem
+ * mudar a URL). Em celular é uma folha ancorada embaixo; em tela larga, centralizada.
+ */
+export function CalendarDayDialog({ title, onClose, expanded = false, children }: Props) {
+  const { t } = useI18n()
+  const titleId = useId()
+  const dialog = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const latestClose = useRef(onClose)
+  latestClose.current = onClose
+
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    heading.current?.focus()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.history.pushState({ oraculumDay: true }, '')
+    let poppedByUser = false
+    function onPop() {
+      if (ignorePops > 0) {
+        ignorePops -= 1
+        return
+      }
+      poppedByUser = true
+      latestClose.current()
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        latestClose.current()
+        return
+      }
+      if (event.key !== 'Tab' || !dialog.current) return
+      const items = Array.from(dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.offsetParent !== null)
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || active === heading.current || !dialog.current.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !dialog.current.contains(active))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    // No documento, não na janela: quando o formulário fecha, o botão focado some e o foco cai no `body`.
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = overflow
+      if (!poppedByUser && (window.history.state as { oraculumDay?: boolean } | null)?.oraculumDay) {
+        ignorePops += 1
+        window.history.back()
+      }
+      if (opener?.isConnected) opener.focus()
+    }
+  }, [])
+
+  return (
+    <div className="day-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div ref={dialog} className={`day-dialog${expanded ? ' day-dialog--expanded' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="day-dialog-header">
+          <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
+          <IconButton icon="close" label={t('calendar.close')} onClick={onClose} />
+        </div>
+        <div className="day-dialog-body">{children}</div>
+      </div>
+    </div>
+  )
+}

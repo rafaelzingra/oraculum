@@ -93,6 +93,7 @@ export function buildNotifications(
   const future = (day: string) => ({ when: whenLabel(day, today, false) })
 
   for (const event of sources.events ?? []) {
+    if (event.done) continue
     const days = eventDays(event)
     const day = days.find(inWindow)
     if (day === undefined) continue
