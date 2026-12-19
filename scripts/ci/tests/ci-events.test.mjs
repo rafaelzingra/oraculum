@@ -45,6 +45,8 @@ test('pull requests classify changes before selecting the applicable gates', asy
   assert.deepEqual(scopes('frontend_build'), ['frontend', 'full'])
   for (const job of ['backend_build', 'unit_tests', 'integration_tests']) assert.deepEqual(scopes(job), ['backend', 'full'])
   assert.deepEqual(scopes('playwright'), ['backend', 'frontend', 'full'])
+  assert.match(ci.jobs.playwright.if, /github\.event_name == 'pull_request' && github\.base_ref == 'main'/)
+  assert.match(JSON.stringify(ci.jobs.results.env), /CI_BASE_REF.*github\.base_ref/)
   assert.deepEqual(scopes('terraform_validate'), ['full'])
   assert.deepEqual(scopes('deploy_scripts'), ['full'])
   const deploy = JSON.stringify(ci.jobs.deploy_scripts.steps)
