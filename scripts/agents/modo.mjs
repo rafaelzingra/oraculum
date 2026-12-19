@@ -315,7 +315,16 @@ function ensureDocker() {
   const up = () => spawnSync('docker', ['info'], { stdio: 'ignore', windowsHide: true }).status === 0
   if (up()) return true
   log('Docker fora do ar: tentando abrir e esperando até 5 min')
-  if (windows) spawnSync('cmd', ['/c', 'start', '', 'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe'], { stdio: 'ignore', windowsHide: true })
+  // Instalação para todos os usuários ou só para o usuário atual. Sem o executável, só espera.
+  const desktop = windows && [
+    join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Docker', 'Docker', 'Docker Desktop.exe'),
+    join(process.env.LOCALAPPDATA ?? '', 'Programs', 'DockerDesktop', 'Docker Desktop.exe'),
+  ].find((file) => existsSync(file))
+  if (desktop) {
+    const child = spawn(desktop, [], { detached: true, stdio: 'ignore' })
+    child.on('error', (error) => log(`não consegui abrir o Docker Desktop: ${error.message}`))
+    child.unref()
+  }
   for (let i = 0; i < 10; i += 1) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000)
     if (up()) return true
