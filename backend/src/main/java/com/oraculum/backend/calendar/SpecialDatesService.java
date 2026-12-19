@@ -32,9 +32,9 @@ public class SpecialDatesService {
                 .map(member -> new Birthdays.Person(member.name(), member.birthDate())).toList();
         List<CalendarDtos.SpecialDateResponse> birthdays = Birthdays.between(people, from, to).stream()
                 .map(b -> new CalendarDtos.SpecialDateResponse(b.date().toString(), BIRTHDAY,
-                        Messages.text("birthday.title", b.name(), b.age()))).toList();
+                        Messages.text("birthday.title", b.name(), b.age()), "")).toList();
         List<CalendarDtos.SpecialDateResponse> holidays = BrazilianHolidays.between(from, to).stream()
-                .map(h -> new CalendarDtos.SpecialDateResponse(h.date().toString(), HOLIDAY, Messages.text(h.key()))).toList();
+                .map(h -> new CalendarDtos.SpecialDateResponse(h.date().toString(), HOLIDAY, Messages.text(h.key()), h.emoji())).toList();
         List<CalendarDtos.SpecialDateResponse> result = new ArrayList<>(birthdays.size() + holidays.size());
         int b = 0;
         int h = 0;

@@ -99,12 +99,13 @@ class GoogleCalendarRestClientTest {
                 .andExpect(content().json("""
                         {"summary":"Dentist","description":"",
                          "start":{"date":null,"dateTime":"2026-12-15T10:00:00-03:00","timeZone":"America/Sao_Paulo"},
-                         "end":{"date":null,"dateTime":"2026-12-15T11:00:00-03:00","timeZone":"America/Sao_Paulo"}}""", true))
+                         "end":{"date":null,"dateTime":"2026-12-15T11:00:00-03:00","timeZone":"America/Sao_Paulo"},
+                         "extendedProperties":{"shared":{"emoji":null}}}""", true))
                 .andRespond(withSuccess(EVENT_JSON, MediaType.APPLICATION_JSON));
         GoogleCalendarClient.CalendarEvent result = new GoogleCalendarRestClient("c", "s", "http://localhost/cb", template)
                 .patchEvent("tok", "cal@group", "abc", new GoogleCalendarClient.NewEvent("Dentist", "",
                         java.time.LocalDate.parse("2026-12-15"), false, java.time.LocalTime.of(10, 0),
-                        java.time.LocalTime.of(11, 0)));
+                        java.time.LocalTime.of(11, 0), null));
         server.verify();
         assertEquals("Bring the card", result.description());
         assertTrue(result.done());
@@ -154,11 +155,12 @@ class GoogleCalendarRestClientTest {
                 .andExpect(content().json("""
                         {"summary":"Trip","description":"x",
                          "start":{"date":"2026-12-20","dateTime":null,"timeZone":null},
-                         "end":{"date":"2026-12-21","dateTime":null,"timeZone":null}}""", true))
+                         "end":{"date":"2026-12-21","dateTime":null,"timeZone":null},
+                         "extendedProperties":{"shared":{"emoji":"✈️"}}}""", true))
                 .andRespond(withSuccess(EVENT_JSON, MediaType.APPLICATION_JSON));
         new GoogleCalendarRestClient("c", "s", "http://localhost/cb", template).patchEvent("tok", "cal@group",
                 "abc", new GoogleCalendarClient.NewEvent("Trip", "x", java.time.LocalDate.parse("2026-12-20"), true,
-                        null, null));
+                        null, null, "✈️"));
         server.verify();
     }
 
@@ -201,5 +203,36 @@ class GoogleCalendarRestClientTest {
     void isConfiguredNeedsAClientId() {
         assertTrue(new GoogleCalendarRestClient("client-1", "", "http://localhost/cb").isConfigured());
         assertFalse(new GoogleCalendarRestClient("", "", "http://localhost/cb").isConfigured());
+    }
+
+    @Test
+    void insertSendsTheEmojiOnlyWhenPresentAndReadingDropsUnknownOnes() {
+        RestTemplate template = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(template).build();
+        String url = "https://www.googleapis.com/calendar/v3/calendars/cal@group/events";
+        server.expect(requestTo(url)).andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("{\"extendedProperties\":{\"shared\":{\"emoji\":\"💉\"}}}", false))
+                .andRespond(withSuccess("{\"id\":\"a\",\"extendedProperties\":{\"shared\":{\"emoji\":\"💉\"}}}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo(url)).andExpect(method(HttpMethod.POST))
+                .andExpect(request -> assertFalse(((org.springframework.mock.http.client.MockClientHttpRequest) request)
+                        .getBodyAsString().contains("extendedProperties")))
+                .andRespond(withSuccess("{\"id\":\"b\",\"extendedProperties\":{\"shared\":{\"emoji\":\"x\"}}}",
+                        MediaType.APPLICATION_JSON));
+        GoogleCalendarRestClient client = new GoogleCalendarRestClient("c", "s", "http://localhost/cb", template);
+        java.time.LocalDate date = java.time.LocalDate.parse("2026-12-20");
+        assertEquals("💉", client.insertEvent("tok", "cal@group",
+                new GoogleCalendarClient.NewEvent("A", null, date, true, null, null, "💉")).emoji());
+        assertEquals("", client.insertEvent("tok", "cal@group",
+                new GoogleCalendarClient.NewEvent("B", null, date, true, null, null, "")).emoji());
+        server.verify();
+    }
+
+    @Test
+    void emojiListHasTwentyFourDistinctEntries() {
+        assertEquals(24, CalendarEmojis.ALL.size());
+        assertTrue(CalendarEmojis.valid("📚"));
+        assertFalse(CalendarEmojis.valid("📌"));
+        assertEquals("", CalendarEmojis.clean(null));
     }
 }

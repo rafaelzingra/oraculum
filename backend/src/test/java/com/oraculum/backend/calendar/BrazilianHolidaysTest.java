@@ -25,7 +25,7 @@ class BrazilianHolidaysTest {
         for (var entry : EASTER.entrySet()) {
             assertEquals(entry.getValue(), BrazilianHolidays.easter(entry.getKey()));
             var holidays = BrazilianHolidays.ofYear(entry.getKey());
-            assertTrue(holidays.contains(new BrazilianHolidays.Holiday(entry.getValue().minusDays(2), "holiday.good_friday")));
+            assertTrue(holidays.contains(new BrazilianHolidays.Holiday(entry.getValue().minusDays(2), "holiday.good_friday", "✝️")));
         }
     }
 
@@ -56,5 +56,18 @@ class BrazilianHolidaysTest {
         assertEquals(List.of(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 1)),
                 holidays.stream().map(BrazilianHolidays.Holiday::date).toList());
         assertTrue(BrazilianHolidays.between(LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 25)).isEmpty());
+    }
+
+    @Test
+    void everyHolidayHasItsEmojiAndUnknownKeysGetTheGenericOne() {
+        Map<String, String> byKey = new java.util.HashMap<>();
+        BrazilianHolidays.ofYear(2026).forEach(h -> byKey.put(h.key(), h.emoji()));
+        assertEquals("🎆", byKey.get("holiday.new_year"));
+        assertEquals("✝️", byKey.get("holiday.good_friday"));
+        assertEquals("🕯️", byKey.get("holiday.all_souls"));
+        assertEquals("✊", byKey.get("holiday.black_consciousness"));
+        assertEquals("🎄", byKey.get("holiday.christmas"));
+        assertEquals(10, byKey.size());
+        assertEquals("🎉", BrazilianHolidays.emojiFor("holiday.unknown"));
     }
 }

@@ -179,6 +179,9 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
             body.put("start", dateTime(event.date(), event.startTime()));
             body.put("end", dateTime(event.date(), event.endTime()));
         }
+        if (event.emoji() != null && !event.emoji().isEmpty()) {
+            body.put("extendedProperties", Map.of("shared", Map.of("emoji", event.emoji())));
+        }
         body.put("reminders", Map.of("useDefault", false,
                 "overrides", List.of(Map.of("method", "popup", "minutes", 30))));
         String url = UriComponentsBuilder.fromUriString(api + "/calendars/{id}/events")
@@ -208,6 +211,9 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
         }
         body.put("start", start);
         body.put("end", end);
+        Map<String, Object> shared = new LinkedHashMap<>();
+        shared.put("emoji", event.emoji() == null || event.emoji().isEmpty() ? null : event.emoji());
+        body.put("extendedProperties", Map.of("shared", shared));
         return patch(accessToken, calendarId, eventId, body);
     }
 
@@ -263,8 +269,10 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
         Object properties = item.get("extendedProperties");
         boolean done = properties instanceof Map<?, ?> map && map.get("shared") instanceof Map<?, ?> shared
                 && "true".equals(shared.get("done"));
+        String emoji = properties instanceof Map<?, ?> map && map.get("shared") instanceof Map<?, ?> shared
+                && shared.get("emoji") instanceof String value ? CalendarEmojis.clean(value) : "";
         return new CalendarEvent(required(item, "id"), summary == null ? "" : summary.toString(), allDay,
-                startValue, endValue, description == null ? "" : description.toString(), done);
+                startValue, endValue, description == null ? "" : description.toString(), done, emoji);
     }
 
     private String required(Map<String, Object> body, String key) {

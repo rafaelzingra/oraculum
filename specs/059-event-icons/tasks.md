@@ -10,8 +10,8 @@
 
 ## Phase 1: Backend (US1, US3)
 
-- [ ] T001 [US1] **Emoji no compromisso**: lista fixa, `emoji` em `CalendarEvent`, `NewEvent` e `EventResponse`, leitura, `createEvent` e `patchEvent` só com a chave `emoji`, validação no `POST` e no `PUT`, fake do Google e testes ([Solutions, Backend](solutions.md#backend-módulo-calendar)).
-- [ ] T002 [US3] **Emoji dos feriados**: `emoji` em `Holiday` e `SpecialDateResponse`, tabela e genérico, testes ([Solutions, Emojis dos feriados](solutions.md#emojis-dos-feriados)).
+- [x] T001 [US1] **Emoji no compromisso**: lista fixa, `emoji` em `CalendarEvent`, `NewEvent` e `EventResponse`, leitura, `createEvent` e `patchEvent` só com a chave `emoji`, validação no `POST` e no `PUT`, fake do Google e testes ([Solutions, Backend](solutions.md#backend-módulo-calendar)).
+- [x] T002 [US3] **Emoji dos feriados**: `emoji` em `Holiday` e `SpecialDateResponse`, tabela e genérico, testes ([Solutions, Emojis dos feriados](solutions.md#emojis-dos-feriados)).
 
 ## Phase 2: Frontend (US1, US2, US3)
 
