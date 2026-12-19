@@ -291,6 +291,8 @@ Features de 020 a 033, de 038 a 042 e de 044 a 056 sem linha nesta tabela: ⬜ P
 
 Atualizado em 2026-12-18.
 
+A 058 também foi adicionada depois, é ⬜ Planejada e fica logo após a 057.
+
 ## Guardrails das features
 
 Toda feature planejada tem cinco campos, que a spec deve respeitar:
