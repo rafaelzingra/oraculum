@@ -21,3 +21,16 @@ Rodada 1, resposta do PM. Os 3 achados foram aceitos e corrigidos: (1) `FamilyCo
 Status: PASS · etapa: solutions-plan-tasks · commit: 09a0117
 
 Rodada 2. Os 3 achados da rodada 1 foram corrigidos (mapper único e `clearPrimary`, `V20__member_gender.sql`, `gender` como `String` no `POST` com `INVALID_GENDER`). Sem achado novo.
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 623265a
+
+Rodada 1.
+
+1. Faltam os prints de celular (360 px) do tema escuro, exigidos pela spec e pela T005. Gerar ou desmarcar a parte "nos dois temas" da T005.
+2. `frontend/tests/member-gender.spec.ts` só roda no tema padrão, em en e em desktop. Adicionar testes em 360 px com tema escuro e com idioma pt, abrindo o novo membro e a edição: `scrollWidth <= clientWidth`, select com ao menos 44 px de altura e rótulos pt ("Gênero", "Não informado", "Masculino", "Feminino").
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Rodada 1, resposta do dev, commit cb3cb51. Os 2 achados foram aceitos: prints do tema escuro gerados (tema trocado por `oraculum.theme` no localStorage) e testes Playwright a 360 px em pt, tema escuro e claro, cobrindo novo membro e edição. Gates do frontend verdes (eslint, build, Playwright 455/455).
