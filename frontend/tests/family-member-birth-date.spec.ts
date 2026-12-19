@@ -4,7 +4,7 @@ const id = '11111111-1111-1111-1111-111111111111'
 
 test('sets, rejects and clears a member birth date', async ({ page }) => {
   let member: { id: string; name: string; responsible: boolean; primary: boolean; birthDate: string | null } =
-    { id, name: 'Ana', responsible: true, primary: false, birthDate: null }
+    { id, name: 'Ana', responsible: true, primary: false, gender: 'UNSPECIFIED', birthDate: null }
   const bodies: unknown[] = []
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))

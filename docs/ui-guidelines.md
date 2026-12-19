@@ -18,6 +18,9 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 ## Padrões no celular
 
 - Tabelas viram listas de cartões (ex.: Compras Realizadas).
+- Exceção (Feature 058): a lista de compras não usa cartões. Cada item é uma linha simples, só com o nome do produto e o check de comprado na ponta, sem categoria, unidade ou emoji; fixar e remover ficam no deslizar ou no menu.
+- Cartões de resumo do Dashboard em grade de 2 por 2 no celular, compactos, ocupando no máximo cerca de metade da tela (Feature 058).
+- Avisos (componente `Message`: carregando, informação, sucesso, alerta, erro) não ficam em cartão: são linhas de texto em fonte menor, com um marcador colorido pelo tipo na frente, sem fundo nem borda (Feature 058). Erro mantém `role="alert"`; o texto do aviso diz o tipo, a cor não é o único sinal.
 - Lista de compras usável com uma mão: alvo de toque de pelo menos 44 px, marcar item com um toque, adicionar item sem sair da tela.
 - Ação principal da tela em botão flutuante no canto inferior direito, acima da barra inferior (ex.: "Ler cupom", "Registrar compra").
 - Apagar item de lista por gesto (deslizar) ou menu, sem lixeira em cada linha. Item marcado fica riscado e vai para o grupo recolhido "Completed (N)" no fim da lista.

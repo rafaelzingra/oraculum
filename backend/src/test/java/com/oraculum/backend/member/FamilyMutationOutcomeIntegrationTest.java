@@ -80,7 +80,7 @@ class FamilyMutationOutcomeIntegrationTest {
         doAnswer(invocation -> {
             invocation.callRealMethod();
             throw new IllegalStateException("unexpected persistence failure");
-        }).when(memberRepository).create(any(), any(), anyBoolean());
+        }).when(memberRepository).create(any(), any(), anyBoolean(), any());
 
         assertThrows(ServletException.class, () -> mockMvc.perform(post("/families/me/members")
                 .cookie(new Cookie("jwt", jwtService.generateToken(userId)))

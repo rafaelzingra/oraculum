@@ -584,11 +584,13 @@ Cada Pull Request e cada atualização de `develop` executa somente os gates que
 | Alteração | Gates executados |
 |-----------|------------------|
 | Somente documentação (`*.md` fora de `frontend/src`, `backend/src` e `.github/workflows`) | Validação documental |
-| `frontend/**` (com ou sem documentação) | Frontend Build, ESLint, auditoria de dependências e Playwright |
-| `backend/**` (com ou sem documentação) | Backend Build, Checkstyle, Spotless, Unit Tests, Integration Tests e Playwright |
+| `frontend/**` (com ou sem documentação) | Frontend Build, ESLint, auditoria de dependências e Playwright (só no PR para a `main`) |
+| `backend/**` (com ou sem documentação) | Backend Build, Checkstyle, Spotless, Unit Tests, Integration Tests e Playwright (só no PR para a `main`) |
 | Frontend e backend juntos, CI (`.github/workflows`, `scripts/ci`), infraestrutura da raiz (`compose.yaml`) ou qualquer caminho não reconhecido | Todos os gates |
 
 Documentação nunca dispara Playwright nem testes de integração.
+
+Playwright roda só no PR para a `main` (vindo da `develop`), quando a alteração inclui frontend ou backend. Nos PRs para a `develop` e nos pushes na `develop` ele não roda; quem quiser validar antes roda `node scripts/dev/test.mjs e2e` local.
 
 A classificação deve considerar todas as alterações da revisão. Caminhos não reconhecidos, links simbólicos, submódulos e classificação incompleta ou incerta executam todos os gates. A regra é aplicada por `scripts/ci/classify-changes.mjs`, lido da revisão base.
 

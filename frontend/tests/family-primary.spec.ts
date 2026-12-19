@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 
 test('selects, replaces and removes a primary while retaining other responsibles', async ({ page }) => {
   let members = [
-    { id: 'one', name: 'Alex', responsible: true, primary: false },
-    { id: 'two', name: 'Alex', responsible: true, primary: false },
+    { id: 'one', name: 'Alex', responsible: true, primary: false, gender: 'UNSPECIFIED' },
+    { id: 'two', name: 'Alex', responsible: true, primary: false, gender: 'UNSPECIFIED' },
   ]
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))
@@ -15,7 +15,7 @@ test('selects, replaces and removes a primary while retaining other responsibles
     return route.fulfill({ json: members })
   })
   await page.route('**/families/me/primary-responsible', (route) => {
-    members = members.map((member) => ({ ...member, primary: false }))
+    members = members.map((member) => ({ ...member, primary: false, gender: 'UNSPECIFIED' }))
     return route.fulfill({ json: members })
   })
   await page.goto('/#family')

@@ -5,7 +5,7 @@ import { openShopping } from './helpers'
 // Feature 053: Dashboard, lista de compras e agenda no estilo aconchegante.
 
 const SP_NOON = new Date('2026-12-13T15:00:00Z')
-const member = (n: number, name = `Person ${n}`) => ({ id: `00000000-0000-4000-8000-0000000004${String(n).padStart(2, '0')}`, name, responsible: false, primary: false })
+const member = (n: number, name = `Person ${n}`) => ({ id: `00000000-0000-4000-8000-0000000004${String(n).padStart(2, '0')}`, name, responsible: false, primary: false, gender: 'UNSPECIFIED' })
 const timed: MockEvent = { id: 'e1', title: 'Dentist', allDay: false, start: '2026-12-13T14:00:00-03:00', end: '2026-12-13T15:00:00-03:00' }
 const birthday: MockSpecial = { date: '2026-12-14', kind: 'BIRTHDAY', title: 'Ana birthday' }
 const holiday: MockSpecial = { date: '2026-12-13', kind: 'HOLIDAY', title: 'Family day' }
