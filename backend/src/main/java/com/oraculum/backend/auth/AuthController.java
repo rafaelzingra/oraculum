@@ -29,6 +29,9 @@ public class AuthController {
             User user = authService.register(request.email(), request.password());
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language()));
+        } catch (AccessNotAllowedException exception) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new AuthDtos.ErrorResponse("auth.access_not_allowed"));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest()
                     .body(new AuthDtos.ErrorResponse("auth.invalid_registration"));

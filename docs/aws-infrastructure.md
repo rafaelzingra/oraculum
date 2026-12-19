@@ -10,7 +10,7 @@ O workflow `deploy.yml` roda em push na `main` e sob demanda (`workflow_dispatch
 
 **Cadastre no GitHub** (Settings, Secrets and variables, Actions):
 
-- Secrets: `NEON_USER`, `NEON_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`.
+- Secrets: `NEON_USER`, `NEON_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `ALLOWED_EMAILS` (array JSON com os e-mails que podem ter conta, por exemplo `["voce@exemplo.com"]`; fora dele, cadastro e login são recusados).
 - Variáveis: `AWS_DEPLOY_ROLE_ARN` (ARN impresso pelo bootstrap da role), `AWS_REGION` (`us-east-1`), `NEON_POOLER_URL` (JDBC do endpoint `-pooler`), `NEON_DIRECT_JDBC_URL` (JDBC do endpoint direto, usado nas migrations).
 - Depois do primeiro deploy, as variáveis do backup (`AWS_BACKUP_ROLE_ARN`, `BACKUP_BUCKET`, valores no resumo do deploy) e os redirects no Google Console (também no resumo).
 
@@ -74,6 +74,7 @@ neon_password        = "<senha>"
 google_client_id     = "<id>"
 google_client_secret = "<secret>"
 gemini_api_key       = "<chave do Google AI Studio>"
+allowed_emails       = "[\"voce@exemplo.com\"]"
 github_repository    = "<owner>/<repo>"
 lambda_zip_path      = "../backend/target/oraculum-lambda.zip"
 # github_oidc_provider_arn = "arn:aws:iam::<conta>:oidc-provider/token.actions.githubusercontent.com"

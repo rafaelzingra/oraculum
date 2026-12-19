@@ -136,6 +136,9 @@ public class FederatedIdentityController {
                     .header(HttpHeaders.LOCATION, frontendUrl + "/?federatedSuccess=true")
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
+        } catch (com.oraculum.backend.auth.AccessNotAllowedException exception) {
+            log.warn("Google OIDC login refused: e-mail fora da lista de acesso");
+            return redirectFailure("Acesso restrito.");
         } catch (Exception exception) {
             log.warn("Google OIDC callback failed", exception);
             return redirectFailure("Falha ao autenticar pelo provedor.");

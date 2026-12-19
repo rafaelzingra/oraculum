@@ -28,7 +28,7 @@
 
 ## Aceite pós-merge (fora do PR)
 
-- [ ] T009 **Movida para a Feature 024** (escolha do Rafael, 2026-12-18): o primeiro deploy pelo workflow da 024 é este aceite. Texto original: **Aceite no ambiente (Rafael, BLOQUEIO)**: bootstrap do estado, Neon, `tfvars`, apply em dois passos, SPA e zip, migrations, checagens (incluindo 401 sem HTML em `/users/me/notification-reads` sem cookie) e backup manual, este só com o workflow na `main` (SC-002, SC-003; [Solutions, Testes e Validação](solutions.md#testes-e-validação)). Registrar o resultado em PR ou issue; não bloqueia o merge.
+- [x] T009 **Movida para a Feature 024** (escolha do Rafael, 2026-12-18): o primeiro deploy pelo workflow da 024 é este aceite. Texto original: **Aceite no ambiente (Rafael, BLOQUEIO)**: bootstrap do estado, Neon, `tfvars`, apply em dois passos, SPA e zip, migrations, checagens (incluindo 401 sem HTML em `/users/me/notification-reads` sem cookie) e backup manual, este só com o workflow na `main` (SC-002, SC-003; [Solutions, Testes e Validação](solutions.md#testes-e-validação)). Registrar o resultado em PR ou issue; não bloqueia o merge. **Aceito em 2026-12-18 pelo T006 da 024** ([resultado](../024-production-deployment/tasks.md#aceite-pós-merge-fora-do-pr)).
 
 ## Dependências
 

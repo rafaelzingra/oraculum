@@ -32,6 +32,17 @@ variable "google_client_secret" {
   sensitive   = true
 }
 
+variable "allowed_emails" {
+  description = "Array JSON com os e-mails que podem ter conta no app (uso pessoal). Vem do secret ALLOWED_EMAILS; nunca escrever os e-mails no repositório."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(jsondecode(var.allowed_emails)) && length(try(jsondecode(var.allowed_emails), [])) > 0
+    error_message = "allowed_emails precisa ser um array JSON com pelo menos um e-mail, por exemplo [\"voce@exemplo.com\"]."
+  }
+}
+
 variable "gemini_api_key" {
   description = "Chave do Gemini (Google AI Studio) para a leitura de cupom com IA."
   type        = string

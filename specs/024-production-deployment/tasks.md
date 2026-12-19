@@ -25,7 +25,7 @@
 
 ## Aceite pós-merge (fora do PR)
 
-- [ ] T006 **Primeiro deploy (Rafael, BLOQUEIO)**: cadastrar secrets e variáveis ([Grill, insumos](grill.md#perguntas-obrigatórias)), disparar o workflow na `main`, cadastrar os redirects no Google, conferir login Google e por senha, segundo disparo sem mudanças, 429 após 5 falhas e backup manual (SC-002, SC-003; é o T009 da 023). Registrar o resultado em PR ou issue; não bloqueia o merge.
+- [x] T006 **Primeiro deploy (Rafael, BLOQUEIO)**: cadastrar secrets e variáveis ([Grill, insumos](grill.md#perguntas-obrigatórias)), disparar o workflow na `main`, cadastrar os redirects no Google, conferir login Google e por senha, segundo disparo sem mudanças, 429 após 5 falhas e backup manual (SC-002, SC-003; é o T009 da 023). Registrar o resultado em PR ou issue; não bloqueia o merge. **Resultado (2026-12-18, aceito pelo Rafael)**: deploy 50411620288 verde na `main` com as 7 checagens do smoke; Google (login e agenda) com os redirects cadastrados, família criada pelo Rafael em produção; segundo disparo sem mudanças no Terraform (`0 added, 0 changed, 0 destroyed`); 5 falhas de login dão 401 e a 6ª dá 429; backup manual 50395624292 enviado ao S3. Login por senha não foi exercitado em produção (coberto pelos testes de integração). Correções que o primeiro deploy pediu: #181 (sub do OIDC com IDs), #183 (`mvnw` executável), #186 (health sem checagem de disco na Lambda), #188 e #190 (`POST /families` pelo CloudFront e checagem no smoke). Ajuste fora do repositório: SCP de região da organização liberando S3, Lambda e SSM em us-east-1.
 
 ## Dependências
 

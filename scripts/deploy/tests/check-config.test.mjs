@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 const script = fileURLToPath(new URL('../check-config.sh', import.meta.url))
 const names = ['AWS_DEPLOY_ROLE_ARN', 'AWS_REGION', 'NEON_POOLER_URL', 'NEON_DIRECT_JDBC_URL',
-  'NEON_USER', 'NEON_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GEMINI_API_KEY']
+  'NEON_USER', 'NEON_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GEMINI_API_KEY', 'ALLOWED_EMAILS']
 const complete = () => Object.fromEntries(names.map((name) => [name, `value-of-${name}`]))
 
 function run(env) {
