@@ -48,6 +48,7 @@ export function buildUpcoming(
 ): AgendaItemData[] {
   const items: AgendaItemData[] = []
   for (const event of events) {
+    if (event.done) continue
     const day = effectiveDay(event, today)
     if (day !== null) items.push(eventItem(event, day))
   }

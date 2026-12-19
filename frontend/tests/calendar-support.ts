@@ -1,6 +1,8 @@
-import type { Page, Route } from '@playwright/test'
+import { expect, type Page, type Route } from '@playwright/test'
 
-export type MockEvent = { id: string; title: string; allDay: boolean; start: string; end: string }
+export type MockEvent = {
+  id: string; title: string; allDay: boolean; start: string; end: string; description?: string; done?: boolean
+}
 export type MockSpecial = { date: string; kind: 'BIRTHDAY' | 'HOLIDAY'; title: string }
 export type MockBill = { id: string; name: string; dueDay: number }
 export type MockStatus = {
@@ -23,6 +25,8 @@ export type CalendarMock = {
   deletes: number
   eventDeletes: string[]
   posts: unknown[]
+  puts: { id: string; body: Record<string, unknown> }[]
+  dones: { id: string; done: boolean }[]
   status: MockStatus
   billListRequests: number
   billPosts: Record<string, unknown>[]
@@ -43,6 +47,10 @@ type Options = {
   /** Substitui a resposta de qualquer chamada de contas; recebe o método e o id (se houver). */
   onBills?: (route: Route, method: string, id: string | null) => Promise<void> | void
   onPost?: (route: Route, body: Record<string, unknown>) => Promise<void> | void
+  /** Substitui a resposta do PUT (edição) de evento. */
+  onEventPut?: (route: Route, id: string, body: Record<string, unknown>) => Promise<void> | void
+  /** Substitui a resposta do PATCH de "feito". */
+  onEventDone?: (route: Route, id: string, done: boolean) => Promise<void> | void
   /** Substitui a resposta do DELETE de evento; recebe o id. */
   onEventDelete?: (route: Route, id: string) => Promise<void> | void
 }
@@ -52,7 +60,7 @@ export const TODAY = new Date('2026-12-13T12:00:00')
 
 export async function setupCalendar(page: Page, options: Options = {}): Promise<CalendarMock> {
   const mock: CalendarMock = {
-    eventRequests: [], specialRequests: [], connectRequests: 0, deletes: 0, eventDeletes: [], posts: [], status: options.status ?? connected,
+    eventRequests: [], specialRequests: [], connectRequests: 0, deletes: 0, eventDeletes: [], posts: [], puts: [], dones: [], status: options.status ?? connected,
     billListRequests: 0, billPosts: [], billPuts: [], billDeletes: [],
   }
   await page.clock.setFixedTime(TODAY)
@@ -111,6 +119,23 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     return r.fulfill({ json: options.special?.[from] ?? [] })
   })
   await page.route('**/families/me/calendar/events**', (r) => {
+    const method = r.request().method()
+    const path = new URL(r.request().url()).pathname.split('/')
+    if (method === 'PUT') {
+      const id = decodeURIComponent(path[5] ?? '')
+      const body = r.request().postDataJSON() as Record<string, unknown>
+      mock.puts.push({ id, body })
+      if (options.onEventPut) return options.onEventPut(r, id, body)
+      return r.fulfill({ json: { ...created(body), id } })
+    }
+    if (method === 'PATCH') {
+      const id = decodeURIComponent(path[5] ?? '')
+      const { done } = r.request().postDataJSON() as { done: boolean }
+      mock.dones.push({ id, done })
+      if (options.onEventDone) return options.onEventDone(r, id, done)
+      const known = Object.values(options.events ?? {}).flat().find((item) => item.id === id)
+      return r.fulfill({ json: { ...withDefaults(known ?? { id, title: id, allDay: true, start: '2026-12-15', end: '2026-12-16' }), done } })
+    }
     if (r.request().method() === 'DELETE') {
       const id = decodeURIComponent(new URL(r.request().url()).pathname.split('/').pop() ?? '')
       mock.eventDeletes.push(id)
@@ -127,12 +152,17 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     const from = url.searchParams.get('from') ?? ''
     mock.eventRequests.push({ from, to: url.searchParams.get('to') ?? '' })
     if (options.onEvents) return options.onEvents(r, mock.eventRequests.length)
-    return r.fulfill({ json: options.events?.[from] ?? [] })
+    return r.fulfill({ json: (options.events?.[from] ?? []).map(withDefaults) })
   })
   return mock
 }
 
-export function created(body: Record<string, unknown>): MockEvent {
+/** O backend sempre devolve `description` e `done`; os mocks só os escrevem quando importam. */
+function withDefaults(event: MockEvent): Required<MockEvent> {
+  return { description: '', done: false, ...event }
+}
+
+export function created(body: Record<string, unknown>): Required<MockEvent> {
   const date = String(body.date)
   const next = new Date(`${date}T00:00:00Z`)
   next.setUTCDate(next.getUTCDate() + 1)
@@ -141,8 +171,37 @@ export function created(body: Record<string, unknown>): MockEvent {
     id: `created-${Math.random()}`, title: String(body.title), allDay,
     start: allDay ? date : `${date}T${body.startTime}:00-03:00`,
     end: allDay ? next.toISOString().slice(0, 10) : `${date}T${body.endTime}:00-03:00`,
+    description: typeof body.description === 'string' ? body.description : '', done: false,
   }
 }
 
 export const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+
+export const dayButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${label}`) })
+export const dayDialog = (page: Page) => page.getByRole('dialog')
+
+/** Toca no dia da grade e espera a janela do dia (057). */
+export async function openDay(page: Page, label: string) {
+  await dayButton(page, label).click()
+  await expect(dayDialog(page)).toBeVisible()
+}
+
+export async function closeDay(page: Page) {
+  await page.keyboard.press('Escape')
+  await expect(dayDialog(page)).toHaveCount(0)
+}
+
+/** Toca no compromisso da lista do dia: abre a descrição e as ações. */
+export async function openEvent(page: Page, title: string) {
+  const summary = dayDialog(page).getByRole('button', { name: new RegExp(`^${title},`) })
+  if ((await summary.getAttribute('aria-expanded')) !== 'true') await summary.click()
+  await expect(summary).toHaveAttribute('aria-expanded', 'true')
+}
+
+/** Abre a seção de contas, recolhida por padrão (057). */
+export async function openBills(page: Page) {
+  const toggle = page.getByRole('region', { name: 'Bills' }).getByRole('button', { name: /^Bills/ })
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}

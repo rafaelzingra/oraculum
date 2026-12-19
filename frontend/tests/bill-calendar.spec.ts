@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { noHorizontalScroll, setupCalendar, type MockEvent } from './calendar-support'
+import { closeDay, noHorizontalScroll, openDay, setupCalendar, type MockEvent } from './calendar-support'
 
 const day = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${label}`) })
-const dayPanel = (page: Page) => page.getByRole('region', { name: 'Day' })
+const dayPanel = (page: Page) => page.getByRole('dialog')
 const dentist: MockEvent = {
   id: 'e1', title: 'Dentist', allDay: false, start: '2026-12-15T10:00:00-03:00', end: '2026-12-15T11:00:00-03:00',
 }
@@ -17,12 +17,13 @@ test.describe('bills on the calendar', () => {
     await expect(day(page, '15 December 2026, 1 event, 1 bill')).toBeVisible()
     await expect(day(page, '5 December 2026, 1 bill')).toBeVisible()
     await expect(day(page, '16 December 2026$')).toBeVisible()
-    await day(page, '15 December 2026').click()
+    await openDay(page, '15 December 2026')
     const items = dayPanel(page).getByRole('listitem')
     await expect(items).toHaveCount(2)
     await expect(items.filter({ hasText: 'Rent' })).toContainText('Bill')
     await expect(items.filter({ hasText: 'Dentist' })).toContainText('10:00 - 11:00')
-    await day(page, '16 December 2026').click()
+    await closeDay(page)
+    await openDay(page, '16 December 2026')
     await expect(page.getByText('No events on this day.')).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
     expect(mock.billListRequests).toBe(1)
@@ -51,6 +52,7 @@ test.describe('bills on the calendar', () => {
     })
     await page.goto('/#calendar')
     await expect(page.getByText('Could not load events. Try again.')).toBeVisible()
+    await openDay(page, '13 December 2026')
     await expect(dayPanel(page).getByRole('listitem')).toContainText('Rent')
     await expect(day(page, '13 December 2026, 1 bill')).toBeVisible()
   })

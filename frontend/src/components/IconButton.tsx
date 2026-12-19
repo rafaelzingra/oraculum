@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'aria-label' | 'title'> & {
-  icon: 'edit' | 'close'
+  icon: 'edit' | 'close' | 'trash'
   /** Nome acessível, repetido no `title` (dica ao passar o mouse). */
   label: string
   variant?: 'neutral' | 'danger'
@@ -10,6 +10,7 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'aria-la
 const paths = {
   edit: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
 }
 
 /** Botão só com ícone: área de toque de 44 px e ícone de 18 px. */

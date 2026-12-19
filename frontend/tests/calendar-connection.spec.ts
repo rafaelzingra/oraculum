@@ -68,8 +68,8 @@ test.describe('connect Google Calendar', () => {
   test('lists who could not be shared and disconnects back to the invitation', async ({ page }) => {
     const mock = await setupCalendar(page, { status: { ...connected, notShared: ['late@example.com'] } })
     await page.goto('/#calendar')
-    await expect(page.getByText('Calendar: Oraculum - Family')).toBeVisible()
-    await expect(page.getByText('Connected by person@example.com')).toBeVisible()
+    await expect(page.getByText('Oraculum calendar · connected by person@example.com')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Connection' })).toHaveCount(0)
     await expect(page.getByText('Not shared yet: late@example.com')).toBeVisible()
     await page.getByRole('button', { name: 'Disconnect' }).click()
     await expect(page.getByRole('heading', { name: 'Connect Google Calendar' })).toBeVisible()

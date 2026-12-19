@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { noHorizontalScroll, setupCalendar } from './calendar-support'
+import { closeDay, dayDialog, noHorizontalScroll, openDay, setupCalendar } from './calendar-support'
 
 const day = (page: import('@playwright/test').Page, label: string) =>
   page.getByRole('button', { name: new RegExp(`^${label}`) })
@@ -8,7 +8,7 @@ test.describe('create bill', () => {
   test('saves a bill with the selected day as default and shows it', async ({ page }) => {
     const mock = await setupCalendar(page)
     await page.goto('/#calendar')
-    await day(page, '15 December 2026').click()
+    await openDay(page, '15 December 2026')
     await page.getByRole('button', { name: '+ Bill' }).click()
     const form = page.getByRole('form', { name: 'New bill' })
     await expect(form.getByLabel('Due day')).toHaveValue('15')
@@ -17,7 +17,8 @@ test.describe('create bill', () => {
     await form.getByRole('button', { name: 'Save bill' }).click()
     await expect(page.getByRole('form', { name: 'New bill' })).toHaveCount(0)
     expect(mock.billPosts).toEqual([{ name: 'Rent', dueDay: 15 }])
-    await expect(page.getByRole('region', { name: 'Day' }).getByRole('listitem')).toContainText('Rent')
+    await expect(dayDialog(page).getByRole('listitem')).toContainText('Rent')
+    await closeDay(page)
     await expect(day(page, '15 December 2026, 1 bill')).toBeVisible()
     expect(mock.billListRequests).toBe(1)
   })
@@ -25,6 +26,7 @@ test.describe('create bill', () => {
   test('invalid data shows the error and sends nothing', async ({ page }) => {
     const mock = await setupCalendar(page)
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Bill' }).click()
     const form = page.getByRole('form', { name: 'New bill' })
     await form.getByRole('button', { name: 'Save bill' }).click()
@@ -56,6 +58,7 @@ test.describe('create bill', () => {
       },
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Bill' }).click()
     const form = page.getByRole('form', { name: 'New bill' })
     await form.getByLabel('Name').fill('Rent')

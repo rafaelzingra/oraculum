@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { noHorizontalScroll, setupCalendar } from './calendar-support'
+import { noHorizontalScroll, openBills, openDay, openEvent, setupCalendar } from './calendar-support'
 
 const section = (page: Page) => page.getByRole('region', { name: 'Bills' })
 const bills = [{ id: 'b1', name: 'Rent', dueDay: 5 }, { id: 'b2', name: 'Water', dueDay: 31 }]
@@ -8,12 +8,14 @@ test.describe('bills section', () => {
   test('shows the empty state', async ({ page }) => {
     await setupCalendar(page)
     await page.goto('/#calendar')
+    await openBills(page)
     await expect(section(page).getByText('No bills yet.')).toBeVisible()
   })
 
   test('lists the bills with the due day', async ({ page }) => {
     await setupCalendar(page, { bills })
     await page.goto('/#calendar')
+    await openBills(page)
     await expect(section(page).getByRole('listitem')).toHaveCount(2)
     await expect(section(page).getByRole('listitem').nth(0)).toContainText('Due day 5')
     await expect(section(page).getByRole('listitem').nth(1)).toContainText('Due day 31')
@@ -26,6 +28,7 @@ test.describe('bills section', () => {
   test('delete asks for confirmation and removes the bill', async ({ page }) => {
     const mock = await setupCalendar(page, { bills })
     await page.goto('/#calendar')
+    await openBills(page)
     await section(page).getByRole('button', { name: 'Delete Rent' }).click()
     await section(page).getByRole('button', { name: 'Keep' }).click()
     expect(mock.billDeletes).toEqual([])
@@ -44,6 +47,7 @@ test.describe('bills section', () => {
         : route.fulfill({ json: bills })),
     })
     await page.goto('/#calendar')
+    await openBills(page)
     await section(page).getByRole('button', { name: 'Delete Rent' }).click()
     await section(page).getByRole('button', { name: 'Confirm delete Rent' }).click()
     await expect(section(page).getByText('Could not delete the bill. Try again.')).toBeVisible()
@@ -53,6 +57,7 @@ test.describe('bills section', () => {
   test('edit sends PUT and updates the list and the grid', async ({ page }) => {
     const mock = await setupCalendar(page, { bills })
     await page.goto('/#calendar')
+    await openBills(page)
     await section(page).getByRole('button', { name: 'Edit Rent' }).click()
     const form = page.getByRole('form', { name: 'Edit bill' })
     await expect(form.getByLabel('Name')).toHaveValue('Rent')
@@ -77,6 +82,7 @@ test.describe('bills section', () => {
       onBills: (route, method) => (method === 'PUT' ? route.fulfill(responses[calls++]) : route.fulfill({ json: bills })),
     })
     await page.goto('/#calendar')
+    await openBills(page)
     await section(page).getByRole('button', { name: 'Edit Rent' }).click()
     const form = page.getByRole('form', { name: 'Edit bill' })
     await form.getByRole('button', { name: 'Save bill' }).click()
@@ -88,11 +94,12 @@ test.describe('bills section', () => {
 })
 
 test.describe('compact cards and icon buttons (048)', () => {
-  const dentist = { id: 'evt_1', title: 'Dentist', allDay: false, start: '2026-12-13T10:00:00-03:00', end: '2026-12-13T11:00:00-03:00' }
+  const dentist = { id: 'evt_1', title: 'Dentist', allDay: false, start: '2026-12-13T10:00:00-03:00', end: '2026-12-13T11:00:00-03:00', description: '', done: false }
 
   test('a bill shows a pencil and an X with accessible names; X asks, Keep cancels', async ({ page }) => {
     const mock = await setupCalendar(page, { bills })
     await page.goto('/#calendar')
+    await openBills(page)
     const edit = section(page).getByRole('button', { name: 'Edit Rent' })
     const remove = section(page).getByRole('button', { name: 'Delete Rent' })
     for (const button of [edit, remove]) {
@@ -112,7 +119,10 @@ test.describe('compact cards and icon buttons (048)', () => {
   test('bill and event cards are shorter and with less padding than the baseline', async ({ page }) => {
     await setupCalendar(page, { bills, events: { '2026-11-29': [dentist] } })
     await page.goto('/#calendar')
+    await openBills(page)
     const cards = page.locator('.calendar-event')
+    await openDay(page, '13 December 2026')
+    await openEvent(page, 'Dentist')
     await expect(cards.first()).toBeVisible()
     const measure = () => cards.evaluateAll((elements) => elements.map((element) => {
       const style = getComputedStyle(element)
