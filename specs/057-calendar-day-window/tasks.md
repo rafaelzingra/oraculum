@@ -10,7 +10,7 @@
 
 ## Phase 1: Backend (US2, US3)
 
-- [ ] T001 [US2] **Leitura e cliente Google**: `description` e `done` em `CalendarEvent` e `EventResponse`, `patchEvent` e `setDone` em `GoogleCalendarClient`, `GoogleCalendarRestClient` e `FakeGoogleCalendarClient`, com teste do cliente REST ([Solutions, Backend](solutions.md#backend-módulo-calendar)).
+- [x] T001 [US2] **Leitura e cliente Google**: `description` e `done` em `CalendarEvent` e `EventResponse`, `patchEvent` e `setDone` em `GoogleCalendarClient`, `GoogleCalendarRestClient` e `FakeGoogleCalendarClient`, com teste do cliente REST ([Solutions, Backend](solutions.md#backend-módulo-calendar)).
 - [ ] T002 [US2, US3] **Rotas**: `PUT /events/{eventId}`, `PATCH /events/{eventId}/done`, `EVENT_NOT_FOUND`, mensagens pt/en e testes de integração ([Solutions, Contrato de API](solutions.md#contrato-de-api)).
 
 ## Phase 2: Janela e lista (US1, US2)
