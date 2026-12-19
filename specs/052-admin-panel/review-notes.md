@@ -29,3 +29,7 @@ Rodada 1. Achados:
 1. `FederatedIdentityController.java:138`: o registro de login pelo Google (US3, cenário 1) não tem teste. `LoginEventsTest` e `LoginEventIntegrationTest` só cobrem `AuthService.login`; `FederatedStatelessStateTest` constrói o controller sem `LoginEvents` e o guard `loginEvents != null` esconderia ligação errada. Pedido: teste do callback do Google que verifique `record(accountId)` no sucesso e nenhuma chamada quando `resolve` lança `AccessNotAllowedException`.
 2. `specs/052-admin-panel/screenshots`: falta `desktop-escuro.png` (T006/SC-001).
 3. `AuthDtos.java:12`: `@JsonInclude(NON_NULL)` no `AuthResponse` inteiro faz `language` nulo sumir de login/register/me, mudança de contrato fora do Solutions. Pedido: aplicar só no campo `admin` ou registrar no `solutions.md`.
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor, commit 4a05256. Os 3 achados foram aceitos e corrigidos: (1) `FederatedLoginEventTest` cobre o `record` no login pelo Google e a ausência dele quando o acesso é negado (`validateIdToken` e `Claims` ficaram package-private para isolar a rede); (2) `desktop-escuro.png` gerado; (3) `@JsonInclude(NON_NULL)` movido para o campo `admin`. Gates do backend e o `scripts/dev/test.mjs` verdes.
