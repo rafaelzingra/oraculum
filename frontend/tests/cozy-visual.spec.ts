@@ -122,7 +122,7 @@ test.describe('Today in the family', () => {
     await openDashboard(page, { events: [timed], special: [holiday, birthday], bills: [rent] })
     const items = today(page).getByRole('listitem')
     await expect(items).toHaveCount(4)
-    await expect(items.nth(0)).toContainText('🎄Family dayToday')
+    await expect(items.nth(0)).toContainText('🎉Family dayToday')
     await expect(items.nth(1)).toContainText('📌DentistToday, 14:00')
     await expect(items.nth(2)).toContainText('🎂Ana birthdayTomorrow')
     await expect(items.nth(3)).toContainText('💡RentTomorrow')
@@ -204,7 +204,7 @@ test.describe('calendar emojis and Coming up', () => {
   test('marks the days with the emoji of each type', async ({ page }) => {
     await setupCalendar(page, {
       events: { '2026-11-29': [event('e1', 'Dentist', '2026-12-15')] }, bills: [{ id: 'b1', name: 'Rent', dueDay: 16 }],
-      special: { '2026-11-29': [{ date: '2026-12-17', kind: 'BIRTHDAY', title: 'Ana' }, { date: '2026-12-25', kind: 'HOLIDAY', title: 'Christmas' }] },
+      special: { '2026-11-29': [{ date: '2026-12-17', kind: 'BIRTHDAY', title: 'Ana' }, { date: '2026-12-25', kind: 'HOLIDAY', title: 'Christmas', emoji: '🎄' }] },
     })
     await page.goto('/#calendar')
     await expect(page.getByRole('button', { name: /^15 December 2026/ })).toContainText('📌')

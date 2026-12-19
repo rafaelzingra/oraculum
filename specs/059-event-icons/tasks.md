@@ -15,8 +15,8 @@
 
 ## Phase 2: Frontend (US1, US2, US3)
 
-- [ ] T003 [US2, US3] **Emoji nos itens**: tipos e serviço, `eventEmoji` com emoji do dado, `agenda.ts`, `dashboard.ts`, `AgendaItem`, `CalendarEventItem` (janela do dia) e escolha do emoji do dia do mês, com testes unitários ([Solutions, Frontend](solutions.md#frontend)).
-- [ ] T004 [US1] **Grade de emojis**: `EventEmojiPicker` e `eventEmojis.ts` no `CalendarEventForm` (criar e editar), textos pt e en, teste de paridade da lista com o backend ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T003 [US2, US3] **Emoji nos itens**: tipos e serviço, `eventEmoji` com emoji do dado, `agenda.ts`, `dashboard.ts`, `AgendaItem`, `CalendarEventItem` (janela do dia) e escolha do emoji do dia do mês, com testes unitários ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T004 [US1] **Grade de emojis**: `EventEmojiPicker` e `eventEmojis.ts` no `CalendarEventForm` (criar e editar), textos pt e en, teste de paridade da lista com o backend ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 3: Fechamento
 
