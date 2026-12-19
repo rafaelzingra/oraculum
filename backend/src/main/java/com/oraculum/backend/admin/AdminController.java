@@ -1,7 +1,5 @@
 package com.oraculum.backend.admin;
 
-import java.util.Map;
-
 import com.oraculum.backend.auth.AdminGuard;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,9 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/admin")
 public class AdminController {
     private final AdminGuard adminGuard;
+    private final AdminOverviewService overviewService;
 
-    public AdminController(AdminGuard adminGuard) {
+    public AdminController(AdminGuard adminGuard, AdminOverviewService overviewService) {
         this.adminGuard = adminGuard;
+        this.overviewService = overviewService;
     }
 
     @GetMapping("/overview")
@@ -25,6 +25,6 @@ public class AdminController {
         if (!adminGuard.isAdmin(authentication)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-        return ResponseEntity.ok(Map.of());
+        return ResponseEntity.ok(overviewService.overview());
     }
 }
