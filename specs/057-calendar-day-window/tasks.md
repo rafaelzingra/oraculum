@@ -16,7 +16,7 @@
 ## Phase 2: Janela e lista (US1, US2)
 
 - [x] T003 [US1] **Janela do dia**: `CalendarDayDialog` (foco preso e devolvido, Esc, fora, X, voltar do celular, folha embaixo e centralizada), tocar no dia abre, saem o card do dia e o formulário solto ([Solutions, Frontend](solutions.md#frontend)).
-- [ ] T004 [US1, US2] **Lista e ações**: linhas do dia com aniversários, feriados e contas, `CalendarEventItem` com caixinha otimista, descrição, lápis, lixeira (043) e deslizar só com toque, `types` e `services/calendar.ts` ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T004 [US1, US2] **Lista e ações**: linhas do dia com aniversários, feriados e contas, `CalendarEventItem` com caixinha otimista, descrição, lápis, lixeira (043) e deslizar só com toque, `types` e `services/calendar.ts` ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 3: Formulários (US3)
 
