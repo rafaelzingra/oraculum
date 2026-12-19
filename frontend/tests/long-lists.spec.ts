@@ -292,7 +292,7 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
 
   test('family members paginate', async ({ page }) => {
     const members = Array.from({ length: 45 }, (_, index) => ({
-      id: uuid(5, index + 1), name: `Membro ${String(index + 1).padStart(2, '0')}`, responsible: false, primary: false,
+      id: uuid(5, index + 1), name: `Membro ${String(index + 1).padStart(2, '0')}`, responsible: false, primary: false, gender: 'UNSPECIFIED',
     }))
     await mockApp(page, { members })
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Family', exact: true }).click()
@@ -391,8 +391,8 @@ test.describe('US5 — no technical IDs on screen', () => {
     items: [{ product: milk, quantity: '1.000', unitPrice: '3.00' }, { product: milkTwin, quantity: '1.000', unitPrice: '3.00' }],
   }))
   const members = [
-    { id: uuid(5, 1), name: 'Alex', responsible: true, primary: true },
-    { id: uuid(5, 2), name: 'Alex', responsible: true, primary: false },
+    { id: uuid(5, 1), name: 'Alex', responsible: true, primary: true, gender: 'UNSPECIFIED' },
+    { id: uuid(5, 2), name: 'Alex', responsible: true, primary: false, gender: 'UNSPECIFIED' },
   ]
 
   test('family with namesakes shows "(i de n)" and no IDs', async ({ page }) => {

@@ -15,12 +15,12 @@
 
 ## Phase 2: Frontend (US1, US2)
 
-- [ ] T003 [US1] **Tipos, serviço e formulário**: `MemberGender`, `isMember`, `createFamilyMember`, `updateMemberGender`, seleção "Gênero" no novo membro e na edição, textos pt/en ([Solutions, Frontend](solutions.md#frontend)).
-- [ ] T004 [US2] **Bonequinho**: `avatarFor(id, gender)`, `Avatar` e `DashboardPage`, com testes unitários da estabilidade, dos grupos e da regressão do não informado ([Solutions, Validação](solutions.md#validação)).
+- [x] T003 [US1] **Tipos, serviço e formulário**: `MemberGender`, `isMember`, `createFamilyMember`, `updateMemberGender`, seleção "Gênero" no novo membro e na edição, textos pt/en ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T004 [US2] **Bonequinho**: `avatarFor(id, gender)`, `Avatar` e `DashboardPage`, com testes unitários da estabilidade, dos grupos e da regressão do não informado ([Solutions, Validação](solutions.md#validação)).
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright dos casos do Solutions e ajuste dos specs que mockam membros (agora com `gender`); paridade pt/en e `no-literal-text`; contraste e 360 px nos dois temas; prints de celular do cadastro de membro e do Dashboard no PR; suíte do backend, `tsc`, lint e Playwright verdes.
+- [x] T005 **Testes e gates**: Playwright dos casos do Solutions e ajuste dos specs que mockam membros (agora com `gender`); paridade pt/en e `no-literal-text`; contraste e 360 px nos dois temas; prints de celular do cadastro de membro e do Dashboard no PR; suíte do backend, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 

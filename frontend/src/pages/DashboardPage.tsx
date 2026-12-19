@@ -124,7 +124,7 @@ function FamilyRow({ block, onRetry }: { block: Block<FamilyMember[]> | null; on
   if (block.state !== 'ok' || block.value.length === 0) return null
   return (
     <ul className="avatar-row" aria-label={t('dashboard.members_label')}>
-      {block.value.map((member) => <li key={member.id}><Avatar id={member.id} name={member.name} /></li>)}
+      {block.value.map((member) => <li key={member.id}><Avatar id={member.id} name={member.name} gender={member.gender} /></li>)}
     </ul>
   )
 }
