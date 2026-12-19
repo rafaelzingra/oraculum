@@ -20,7 +20,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright dos casos do Solutions e ajuste dos specs `cozy-visual` e `cozy-components` (feriado sem emoji = 🎉, 🎄 só no Natal com `emoji`) e dos que mockam evento e data especial; paridade pt/en e `no-literal-text`; contraste e 360 px nos dois temas; prints de celular do PR (lista na Spec, seção Interface); suíte do backend, `tsc`, lint e Playwright verdes.
+- [x] T005 **Testes e gates**: Playwright dos casos do Solutions e ajuste dos specs `cozy-visual` e `cozy-components` (feriado sem emoji = 🎉, 🎄 só no Natal com `emoji`) e dos que mockam evento e data especial; paridade pt/en e `no-literal-text`; contraste e 360 px nos dois temas; prints de celular do PR (lista na Spec, seção Interface); suíte do backend, `tsc`, lint e Playwright verdes.
 
 ## Dependências
 
