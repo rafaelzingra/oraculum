@@ -48,6 +48,17 @@ test.describe('day list and actions (057)', () => {
     await expect(box).not.toBeChecked()
   })
 
+  test('marking an event that no longer exists removes it and says so', async ({ page }) => {
+    await setupCalendar(page, {
+      events, onEventDone: (route) => route.fulfill({ status: 404, json: { error: 'x', code: 'EVENT_NOT_FOUND' } }),
+    })
+    await page.goto('/#calendar')
+    await openDay(page, '15 December 2026')
+    await dayDialog(page).getByRole('checkbox', { name: 'Mark Dentist as done' }).click()
+    await expect(dayDialog(page).getByText('This event no longer exists in the calendar.')).toBeVisible()
+    await expect(dayDialog(page).getByRole('listitem').filter({ hasText: 'Dentist' })).toHaveCount(0)
+  })
+
   test('tapping shows the description as plain text with edit and delete', async ({ page }) => {
     await setupCalendar(page, { events })
     await page.goto('/#calendar')

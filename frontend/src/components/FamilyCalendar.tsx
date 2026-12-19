@@ -39,6 +39,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const [form, setForm] = useState<FormState>(null)
   const [dayOpen, setDayOpen] = useState(false)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [goneNotice, setGoneNotice] = useState(false)
   const [bills, setBills] = useState<BillReminder[] | null>(null)
   const [billsError, setBillsError] = useState<string | null>(null)
   const [billsAttempt, setBillsAttempt] = useState(0)
@@ -189,6 +190,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
   }
 
   function closeDay() {
+    setGoneNotice(false)
     setDayOpen(false)
     setForm(null)
     setConfirmingId(null)
@@ -204,6 +206,13 @@ export function FamilyCalendar({ onReconnect }: Props) {
   function editedGone(id: string) {
     eventGone(id)
     setForm(null)
+    setGoneNotice(true)
+  }
+
+  /** O evento sumiu do Google ao marcar como feito: tira da tela e avisa na janela. */
+  function toggledGone(id: string) {
+    eventGone(id)
+    setGoneNotice(true)
   }
 
   function retrySpecial() {
@@ -283,6 +292,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
         <CalendarDayDialog title={dayLabel(selected)} onClose={closeDay} expanded={form !== null}>
           {form === null && (
             <>
+              {goneNotice && <Message tone="error">{t('calendar.event_not_found')}</Message>}
               <div className="calendar-day-actions">
                 <Button type="button" onClick={() => setForm({ kind: 'event' })}>{t('calendar.add_event')}</Button>
                 <Button type="button" variant="secondary" onClick={() => setForm({ kind: 'bill' })}>{t('calendar.add_bill')}</Button>
@@ -318,7 +328,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
                   {dayEvents.map((event) => (
                     <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
                       onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect}
-                      onChanged={putEvent} onGone={eventGone} onEdit={(item) => setForm({ kind: 'event', event: item })} />
+                      onChanged={putEvent} onGone={toggledGone} onEdit={(item) => setForm({ kind: 'event', event: item })} />
                   ))}
                 </ul>
               )}

@@ -36,3 +36,7 @@ Rodada 1.
 
 1. [não trivial] A mensagem "evento não encontrado" nunca aparece: ao editar, o formulário com o erro desmonta na hora (`editedGone`); ao marcar como feito, `onGone` só remove o evento sem aviso. O Spec (Edge Cases) pede a mensagem. Mostrar a mensagem na janela e testar edição e marcar com 404 checando o texto.
 2. [não trivial] `GoogleCalendarRestClient` passou a usar `JdkClientHttpRequestFactory` (necessário para PATCH) e isso afeta todas as chamadas ao Google; o Solutions não menciona e nenhum teste cobre o construtor de produção. Registrar no Solutions (Backend e Riscos Técnicos) e testar o PATCH real contra servidor local.
+
+## 2026-12-19 · Dev (agente, modo autônomo)
+
+Rodada 1 do Revisor corrigida. (1) A janela do dia mostra "Este compromisso não existe mais no calendário." (`calendar.event_not_found`) quando editar ou marcar como feito devolve 404; Playwright confere o texto nos dois casos. (2) Solutions registra a troca para `JdkClientHttpRequestFactory` (Backend e Riscos Técnicos); novo teste do construtor de produção contra servidor HTTP local confirma PATCH, caminho, `sendUpdates=none`, cabeçalho e corpo (para isso, construtor package-private com a base da API trocável). Gates: spotless, checkstyle, tsc, eslint, build e suíte completa (482 e2e e backend) verdes.

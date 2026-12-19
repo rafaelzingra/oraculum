@@ -61,6 +61,7 @@ test.describe('edit and add inside the window (057)', () => {
     const form = await startEdit(page)
     await form.getByRole('button', { name: 'Save event' }).click()
     await expect(form).toHaveCount(0)
+    await expect(dayDialog(page).getByText('This event no longer exists in the calendar.')).toBeVisible()
     await expect(dayDialog(page).getByText('No events on this day.')).toBeVisible()
   })
 
