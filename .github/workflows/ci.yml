@@ -210,7 +210,8 @@ jobs:
   playwright:
     name: Playwright
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
+    # Só no PR para a main (vindo da develop): o Playwright é o job mais lento e fica fora dos PRs e pushes da develop.
+    if: always() && needs.classify.result == 'success' && github.event_name == 'pull_request' && github.base_ref == 'main' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -365,6 +366,7 @@ jobs:
     env:
       CI_EVENT_NAME: ${{ github.event_name }}
       CI_SCOPE: ${{ needs.classify.outputs.scope }}
+      CI_BASE_REF: ${{ github.base_ref }}
       CI_JOB_RESULTS: ${{ toJSON(needs) }}
       CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
       CI_TESTED_SHA: ${{ github.sha }}

@@ -30,7 +30,7 @@ Como pessoa desenvolvedora, quero que as validações do projeto sejam executada
 
 **Acceptance Scenarios**:
 
-1. **Given** um pull request que altera somente uma área da aplicação (frontend ou backend), com ou sem documentação, **When** a integração contínua executar, **Then** os gates dessa área e o Playwright serão executados para a revisão correspondente, conforme a tabela de Quality Gates do AI Handbook.
+1. **Given** um pull request que altera somente uma área da aplicação (frontend ou backend), com ou sem documentação, **When** a integração contínua executar, **Then** os gates dessa área serão executados para a revisão correspondente (o Playwright só no pull request para a `main`), conforme a tabela de Quality Gates do AI Handbook.
 2. **Given** uma validação com falha, **When** a execução terminar, **Then** o resultado identificará a falha e não será apresentado como sucesso.
 3. **Given** uma validação que não pôde ser executada, **When** a execução terminar, **Then** a ausência será identificável e não será apresentada como sucesso.
 4. **Given** uma atualização da branch `develop`, **When** a integração contínua executar, **Then** a mesma classificação por área será aplicada às alterações recebidas e os gates resultantes terão resultados associados à revisão atualizada.
@@ -82,7 +82,7 @@ Como pessoa mantenedora, quero que a integração contínua execute os fluxos ex
 
 - **FR-001**: O sistema DEVE iniciar a integração contínua para cada pull request aberto ou atualizado e executar as validações aplicáveis à revisão.
 - **FR-001.1**: O sistema DEVE iniciar uma execução distinta para atualizações da branch `develop`, aplicando a mesma classificação por área de FR-001.2 às alterações recebidas.
-- **FR-001.2**: O sistema DEVE executar somente os gates aplicáveis às áreas alteradas, conforme a tabela de Quality Gates do AI Handbook: documentação reconhecida executa apenas a validação documental; `frontend/**` executa Frontend Build, ESLint, auditoria de dependências e Playwright; `backend/**` executa Backend Build, Checkstyle, Spotless, testes unitários, testes de integração e Playwright. Documentação NÃO DEVE disparar Playwright nem testes de integração.
+- **FR-001.2**: O sistema DEVE executar somente os gates aplicáveis às áreas alteradas, conforme a tabela de Quality Gates do AI Handbook: documentação reconhecida executa apenas a validação documental; `frontend/**` executa Frontend Build, ESLint, auditoria de dependências e Playwright; `backend/**` executa Backend Build, Checkstyle, Spotless, testes unitários, testes de integração e Playwright. Documentação NÃO DEVE disparar Playwright nem testes de integração. O Playwright roda só no pull request para a `main`.
 - **FR-001.3**: Alterações em frontend e backend juntos, CI, infraestrutura, caminhos não reconhecidos, links simbólicos, submódulos ou classificação incerta ou indisponível DEVEM executar todos os quality gates.
 - **FR-001.4**: A classificação DEVE considerar todas as alterações da revisão, incluindo origem e destino de arquivos renomeados ou movidos, e ser refeita quando o PR for atualizado.
 - **FR-002**: Quando a área correspondente for aplicável conforme FR-001.2 e FR-001.3, o sistema DEVE executar os builds de frontend e backend de forma padronizada.
