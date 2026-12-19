@@ -44,6 +44,10 @@ public class UserRepository {
         return users.stream().findFirst();
     }
 
+    public void clearPassword(UUID id) {
+        jdbcTemplate.update("UPDATE app_user SET password_hash = NULL WHERE id = ?::uuid", id.toString());
+    }
+
     public boolean updateLanguage(UUID id, String language) {
         return jdbcTemplate.update("UPDATE app_user SET language = ? WHERE id = ?::uuid", language, id.toString()) > 0;
     }
