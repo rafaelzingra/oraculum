@@ -11,7 +11,7 @@
 ## Phase 1: Acesso e registro (US2, US3)
 
 - [x] T001 [US3] **Registro de logins**: migration `V21__login_event.sql`, `LoginEventRepository` e gravação nos dois logins com sucesso, sem quebrar o login se a gravação falhar ([Solutions, Backend](solutions.md#backend)); testes.
-- [ ] T002 [US2] **Admin**: `AdminEmails`, checagem 404 para não admin, `SecurityConfig` e campo `admin` no `/auth/me` ([Contrato](solutions.md#contrato-de-api)); testes de 401, 404 e lista vazia.
+- [x] T002 [US2] **Admin**: `AdminEmails`, checagem 404 para não admin, `SecurityConfig` e campo `admin` no `/auth/me` ([Contrato](solutions.md#contrato-de-api)); testes de 401, 404 e lista vazia.
 
 ## Phase 2: Painel no backend (US1)
 
