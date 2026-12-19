@@ -40,3 +40,9 @@ Rodada 1.
 ## 2026-12-19 · Dev (agente, modo autônomo)
 
 Rodada 1 do Revisor corrigida. (1) A janela do dia mostra "Este compromisso não existe mais no calendário." (`calendar.event_not_found`) quando editar ou marcar como feito devolve 404; Playwright confere o texto nos dois casos. (2) Solutions registra a troca para `JdkClientHttpRequestFactory` (Backend e Riscos Técnicos); novo teste do construtor de produção contra servidor HTTP local confirma PATCH, caminho, `sendUpdates=none`, cabeçalho e corpo (para isso, construtor package-private com a base da API trocável). Gates: spotless, checkstyle, tsc, eslint, build e suíte completa (482 e2e e backend) verdes.
+
+## 2026-12-19 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: de53303
+
+Rodada 2. Os dois achados da rodada 1 foram verificados e estão corrigidos (aviso "evento não encontrado" com testes de edição e de marcar feito; troca para `JdkClientHttpRequestFactory` registrada no Solutions e coberta por teste de PATCH real). Sem achados novos.
