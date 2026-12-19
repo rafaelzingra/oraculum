@@ -24,7 +24,7 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T006 **Gates**: suíte do backend, `tsc`, lint, Playwright e `terraform validate` verdes; conferir SC-001 a SC-003; prints de celular e desktop e tamanho do zip da Lambda no PR; nota no PR sobre o secret `ADMIN_EMAILS` e a conferência das métricas `Url*` no primeiro deploy.
+- [x] T006 **Gates**: suíte do backend, `tsc`, lint, Playwright e `terraform validate` verdes; conferir SC-001 a SC-003; prints de celular e desktop e tamanho do zip da Lambda no PR; nota no PR sobre o secret `ADMIN_EMAILS` e a conferência das métricas `Url*` no primeiro deploy.
 
 ## Dependências
 
