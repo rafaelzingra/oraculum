@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 public class SefazClient {
     static final int MAX_REDIRECTS = 3;
     static final int MAX_BODY_BYTES = 2 * 1024 * 1024;
-    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(8);
     static final Duration TOTAL_BUDGET = Duration.ofSeconds(10);
     private static final Logger LOG = LoggerFactory.getLogger(SefazClient.class);
 
