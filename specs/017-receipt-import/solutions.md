@@ -32,7 +32,7 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 
 - `java.net.http.HttpClient` com redirecionamento automático desligado. Os redirecionamentos são seguidos manualmente, até 3, e cada `Location` é validado contra a mesma regra (`https` e host da allowlist). Um destino fora da regra resulta em "cupom não suportado" (FR-002, SC-004).
 - Antes de cada conexão, o host é resolvido e são rejeitados endereços de loopback, link-local e privados. A Runtime API da Lambda escuta em localhost.
-- Timeouts: 3 s para conectar e 10 s de orçamento total por importação. A resposta precisa ser `200` com `text/html`, e a leitura é interrompida acima de 2 MB. O charset vem do cabeçalho.
+- Timeouts: 8 s para conectar e 10 s de orçamento total por importação. Aumentado de 3 s após o uso real em produção registrar `CONNECT_TIMEOUT` repetido perto do limite anterior; o orçamento total não muda. A resposta precisa ser `200` com `text/html`, e a leitura é interrompida acima de 2 MB. O charset vem do cabeçalho.
 - Timeout, erro de rede, status diferente de 200, corpo grande demais ou HTML que não possa ser interpretado resultam em "falha de consulta" (US2-3). Não há nova tentativa automática: quem decide tentar de novo é a pessoa.
 - Logs registram só o resultado (sucesso, não suportado, falha e motivo técnico) e o host. Nunca registram query string, chave, HTML ou dados do consumidor (K5).
 
