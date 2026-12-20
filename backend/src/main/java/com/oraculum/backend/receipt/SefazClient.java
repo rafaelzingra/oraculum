@@ -6,6 +6,7 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
@@ -50,12 +51,13 @@ public class SefazClient {
     }
 
     public Page fetch(URI start) {
-        long deadline = System.nanoTime() + budget.toNanos();
+        long startedAt = System.nanoTime();
+        long deadline = startedAt + budget.toNanos();
         URI current = start;
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
             requireAllowed(current);
             Duration remaining = Duration.ofNanos(deadline - System.nanoTime());
-            if (remaining.isNegative() || remaining.isZero()) throw failed("TIMEOUT", current);
+            if (remaining.isNegative() || remaining.isZero()) throw failed("TOTAL_TIMEOUT", current, startedAt);
             HttpResponse<InputStream> response = send(current, remaining);
             int status = response.statusCode();
             if (status >= 300 && status < 400) {
@@ -98,12 +100,13 @@ public class SefazClient {
     }
 
     private HttpResponse<InputStream> send(URI uri, Duration timeout) {
+        long startedAt = System.nanoTime();
         HttpRequest request = HttpRequest.newBuilder(uri).timeout(timeout).GET()
                 .header("Accept", "text/html").header("User-Agent", "Mozilla/5.0 (compatible; Oraculum)").build();
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofInputStream());
         } catch (HttpTimeoutException exception) {
-            throw failed("TIMEOUT", uri);
+            throw failed(timeoutReason(exception), uri, startedAt);
         } catch (IOException exception) {
             throw failed("NETWORK", uri);
         } catch (InterruptedException exception) {
@@ -141,5 +144,15 @@ public class SefazClient {
     private static ReceiptExceptions.LookupFailed failed(String reason, URI uri) {
         LOG.info("Consulta NFC-e falhou: motivo={} host={}", reason, uri.getHost());
         return new ReceiptExceptions.LookupFailed(reason);
+    }
+
+    private static ReceiptExceptions.LookupFailed failed(String reason, URI uri, long startedAt) {
+        long elapsedMs = Duration.ofNanos(System.nanoTime() - startedAt).toMillis();
+        LOG.info("Consulta NFC-e falhou: motivo={} host={} duracaoMs={}", reason, uri.getHost(), elapsedMs);
+        return new ReceiptExceptions.LookupFailed(reason);
+    }
+
+    static String timeoutReason(HttpTimeoutException exception) {
+        return exception instanceof HttpConnectTimeoutException ? "CONNECT_TIMEOUT" : "RESPONSE_TIMEOUT";
     }
 }
