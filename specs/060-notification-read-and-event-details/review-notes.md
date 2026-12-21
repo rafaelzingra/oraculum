@@ -36,3 +36,14 @@ Rodada 2: os 2 achados corrigidos. (1) Q8 no Grill ("Decidido no modo autônomo,
 Status: PASS · etapa: solutions-plan-tasks · commit: bd68cba
 
 Rodada 3. Sem achados.
+
+## 2026-12-21 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: e30b919
+
+Rodada 1.
+
+1. [trabalho] `FamilyCalendar.tsx`: com o calendário já aberto, o destino do aviso reaproveita o mês (e datas especiais e contas) em cache; compromisso novo não aparece na janela e erro antigo não é relido. Reler ao receber o destino, sem esvaziar a tela, e testar.
+2. [trabalho] `CalendarDayDialog.tsx`: fechar por X, Esc ou fundo remove o listener de `popstate` antes do `history.back()`; o próximo "voltar" é ignorado. Consumir com listener independente da janela e testar.
+3. [trabalho] US3 cenário 5 ("sem o item") x código e Solutions (item feito listado fechado): alinhar a spec e afirmar no teste que fica fechado.
+4. [trabalho] Spec, Edge Cases: compromisso de vários dias "sem horário" x Solutions/Q6 (horário no dia em que começa): alinhar a spec e cobrir no unitário.
