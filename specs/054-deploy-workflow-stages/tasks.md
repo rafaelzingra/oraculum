@@ -21,7 +21,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T006 **CI, documentação e gates**: `ci.yml` com `actionlint` nos três e os testes novos; `docs/aws-infrastructure.md` (deploy automático, disparo manual, ordem na infra do zero, fila e reexecução); `bash -n`, ShellCheck, `actionlint` e suíte verdes.
+- [x] T006 **CI, documentação e gates**: `ci.yml` com `actionlint` nos três e os testes novos; `docs/aws-infrastructure.md` (deploy automático, disparo manual, ordem na infra do zero, fila e reexecução); `bash -n`, ShellCheck, `actionlint` e suíte verdes.
 
 ## Dependências
 

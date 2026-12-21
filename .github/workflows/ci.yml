@@ -340,7 +340,7 @@ jobs:
         working-directory: infra
 
   deploy_scripts:
-    name: Deploy scripts and workflow
+    name: Deploy scripts and workflows
     needs: [classify]
     if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
@@ -354,9 +354,9 @@ jobs:
       - name: ShellCheck
         run: shellcheck scripts/deploy/*.sh
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml .github/workflows/deploy-infra.yml .github/workflows/deploy-app.yml
       - name: Script tests
-        run: node --test scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/smoke.test.mjs infra/sefaz-fetch/tests/index.test.mjs
+        run: node --test scripts/deploy/tests/changed-areas.test.mjs scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/ensure-state-bucket.test.mjs scripts/deploy/tests/publish-config.test.mjs scripts/deploy/tests/read-outputs.test.mjs scripts/deploy/tests/smoke.test.mjs infra/sefaz-fetch/tests/index.test.mjs
 
   results:
     name: CI results
