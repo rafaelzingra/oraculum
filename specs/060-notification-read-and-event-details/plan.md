@@ -20,7 +20,7 @@ Reproduzir e corrigir o aviso que não fica lido, esperar a gravação antes de 
 
 **Constraints**: sem custo nem serviço novo; 360 px; dois temas e idiomas; `docs/ui-guidelines.md`.
 
-**Scale/Scope**: `NotificationBell`, `useNotifications`, `services/notifications.ts`, `i18n/format.ts`, `Layouts.tsx` (`viewFromHash`), `FamilyCalendar`, `CalendarDayDialog`/`CalendarEventItem` (foco), dicionários, `App.css`.
+**Scale/Scope**: `NotificationBell`, `useNotifications`, `services/notifications.ts`, `i18n/format.ts`, `Layouts.tsx` (`viewFromHash`), `CalendarPage`, `FamilyCalendar`, `CalendarDayDialog`/`CalendarEventItem` (foco), dicionários, `App.css`.
 
 ## Constitution Check
 

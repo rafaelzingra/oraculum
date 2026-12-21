@@ -17,3 +17,22 @@ Rodada 1.
 
 Rodada 1: os 4 achados corrigidos em spec, solutions e tasks. (1) T001 usa conta com vencimento na janela via `page.request`. (2) FR-005 virou "de preferência", com caminho alternativo e T002 sem bloqueio. (3) Foco só resolvido depois do mês carregar; leitura com erro ou item ausente abre só o dia; CalendarPage limpa o parâmetro sem calendário conectado. (4) Painel só fecha após gravação com sucesso, também com Ctrl/Shift/meio; testes de "Marcar todos" e `markFailed` na T005.
 
+
+## 2026-12-21 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: bd68cba
+
+Rodada 2.
+
+1. [trabalho] Spec (Edge Cases, US3 cenário 1), solutions (Destino do aviso) e T004/T005: a premissa "sem calendário conectado o aviso não existe (047)" é falsa. Só os avisos de compromisso somem; aniversário, feriado e conta continuam, e o toque cairia na tela de conectar, sem a janela do dia. Recomendado: com `day` no endereço e calendário não conectado ou a reconectar, abrir a janela do dia com aniversários, feriados e contas, sem compromissos, com o painel de conectar atrás (decidir no Grill).
+2. [trabalho] Solutions (Sino) e spec (Edge Cases): botão do meio não dispara `click`; prever `onAuxClick` (button 1) com a mesma marcação e fechamento após gravar, ou tirar o botão do meio de spec, solutions e T005.
+
+## 2026-12-21 · Dev (agente, modo autônomo)
+
+Rodada 2: os 2 achados corrigidos. (1) Q8 no Grill ("Decidido no modo autônomo, revisar"): sem calendário conectado ou a reconectar, o toque abre a janela do dia com aniversários, feriados e contas, sem compromissos, com o painel de conectar atrás; `CalendarPage` passa a ler e limpar o destino; spec, solutions, plan e tasks ajustados. (2) Botão do meio: `onAuxClick` (button 1) com a mesma marcação e fechamento após gravar.
+
+## 2026-12-21 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: bd68cba
+
+Rodada 3. Sem achados.

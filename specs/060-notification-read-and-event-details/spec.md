@@ -18,7 +18,7 @@ Fora de escopo, como no Product Vision: mudar quais avisos existem, o visual do 
 
 - Causa do "não fica lido": reproduzir com o backend real primeiro e registrar a causa em [Solutions](solutions.md#causa-do-não-lido); a correção só entra depois (Q1).
 - Tocar num aviso espera a resposta da gravação antes de fechar o painel e navegar; falha mantém o painel aberto com a mensagem (Q2).
-- Aviso de compromisso, aniversário, feriado e conta abre a janela da 057 no dia; o compromisso do aviso vem aberto (Q3, Q4).
+- Aviso de compromisso, aniversário, feriado e conta abre a janela da 057 no dia; o compromisso do aviso vem aberto (Q3, Q4). Sem calendário conectado, a janela abre sem compromissos (Q8).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -51,17 +51,18 @@ Como pessoa da família, quero tocar no aviso e ver o compromisso com a descriç
 
 **Acceptance Scenarios**:
 
-1. **Given** aviso de compromisso, aniversário, feriado ou conta, **When** toco, **Then** abre o calendário no mês do aviso com a janela da 057 por cima, já no dia.
+1. **Given** aviso de compromisso, aniversário, feriado ou conta, **When** toco, **Then** abre o calendário no mês do aviso com a janela da 057 por cima, já no dia (calendário não conectado: cenário 6).
 2. **Given** aviso de compromisso, **Then** o compromisso do aviso vem aberto (descrição e ações visíveis) mesmo que o dia tenha vários.
 3. **Given** a janela aberta pelo aviso, **When** fecho, **Then** o calendário fica no dia; recarregar ou voltar não reabre a janela.
 4. **Given** aviso da lista ou da despensa, **Then** segue para as telas de hoje, sem janela.
 5. **Given** o compromisso já apagado ou feito, **Then** a janela abre no dia sem erro, sem o item.
+6. **Given** o calendário não conectado ou a reconectar, **When** toco num aviso de aniversário, feriado ou conta, **Then** a janela do dia abre com aniversários, feriados e contas, sem compromissos, com o painel de conectar ou reconectar atrás.
 
 ### Edge Cases
 
 - Compromisso de vários dias: o aviso usa o primeiro dia da janela de avisos e mostra a data desse dia, sem horário.
-- Tocar com Ctrl, Shift ou botão do meio: abre a nova aba no destino, como hoje, e ainda marca como lido.
-- Calendário não conectado ou a reconectar: o aviso não existe (047); um link antigo com dia mostra o estado de conectar da 028.
+- Tocar com Ctrl, Shift ou botão do meio (também marca e só fecha o painel após gravar): abre a nova aba no destino, como hoje, e ainda marca como lido.
+- Calendário não conectado ou a reconectar: só os avisos de compromisso somem (047); os de aniversário, feriado e conta continuam (cenário 6 da US3). Um link antigo de compromisso abre a mesma janela, sem o item.
 
 ## Interface
 

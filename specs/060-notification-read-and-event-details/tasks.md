@@ -16,11 +16,11 @@
 ## Phase 2: Data e janela do dia (US2, US3)
 
 - [ ] T003 [US2] **Data no aviso**: `dateLabel` e horário em `buildNotifications`, formatação em `i18n/format.ts`, segunda linha no sino, textos pt e en ([Solutions, Data no aviso](solutions.md#data-no-aviso)).
-- [ ] T004 [US3] **Destino com dia**: alvo `#calendar?day=...&event=...`, `viewFromHash` com `?`, `FamilyCalendar` abre a janela da 057 no dia e limpa o endereço, compromisso em foco aberto e rolado ([Solutions, Destino do aviso](solutions.md#destino-do-aviso)).
+- [ ] T004 [US3] **Destino com dia**: alvo `#calendar?day=...&event=...`, `viewFromHash` com `?`, `CalendarPage` lê e limpa o endereço, janela da 057 no dia com o compromisso em foco aberto e rolado; sem calendário conectado ou a reconectar, janela só com aniversários, feriados e contas ([Solutions, Destino do aviso](solutions.md#destino-do-aviso)).
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright e unitários do Solutions (incluindo "Marcar todos como lidos", limpeza de `markFailed` ao tocar de novo, Ctrl/Shift/meio, leitura do mês falhando, compromisso inexistente ou feito e sem calendário conectado) e ajuste dos specs da 047 e 057 afetados; paridade pt/en e `no-literal-text`; 360 px e dois temas; prints de celular do sino com as datas e da janela aberta pelo aviso; `tsc`, lint e suítes verdes.
+- [ ] T005 **Testes e gates**: Playwright e unitários do Solutions (incluindo "Marcar todos como lidos", limpeza de `markFailed` ao tocar de novo, Ctrl/Shift e botão do meio (`onAuxClick`), leitura do mês falhando, compromisso inexistente ou feito e calendário não conectado ou a reconectar) e ajuste dos specs da 047 e 057 afetados; paridade pt/en e `no-literal-text`; 360 px e dois temas; prints de celular do sino com as datas e da janela aberta pelo aviso; `tsc`, lint e suítes verdes.
 
 ## Dependências
 

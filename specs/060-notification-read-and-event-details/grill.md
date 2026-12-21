@@ -27,6 +27,7 @@
 - **Q5 - Data nos avisos de aniversário, feriado e conta**: Decidido no modo autônomo (2026-12-19), revisar: opção A, mostram só a data, sem horário; relativo ("amanhã") continua ao lado do título. Alternativas: B) trocar o relativo pela data (o relativo é útil, a 047 o definiu).
 - **Q6 - Compromisso de vários dias ou que já começou**: Decidido no modo autônomo (2026-12-19), revisar: opção A, usa o dia que o aviso já usa (`day`, primeiro dia na janela); mostra a data e, só se o compromisso tem horário e começa nesse dia, o horário de início. Alternativas: B) intervalo completo (texto longo para 360 px).
 - **Q7 - Chave do aviso e leituras antigas**: Decidido no modo autônomo (2026-12-19), revisar: opção A, as chaves não mudam; a data é só texto de exibição, então o que já foi lido continua lido. Alternativas: B) incluir a data na chave (perde as leituras existentes).
+- **Q8 - Aviso tocado sem calendário conectado**: Decidido no modo autônomo (2026-12-21), revisar: opção A, com o calendário não conectado ou a reconectar, o destino com dia abre a janela do dia com aniversários, feriados e contas (não dependem do Google), sem compromissos e sem botões de adicionar, com o painel de conectar atrás. Alternativas: B) ficar só na tela de conectar (o toque não mostra o que o aviso anunciou); C) a mesma janela com os botões de adicionar (comportamento novo, fora do escopo).
 
 ## Riscos
 
