@@ -23,7 +23,7 @@
 
 ## Phase 4: Fechamento
 
-- [ ] T005 **Gates e prints**: regressão do [Plan, Validação](plan.md#validação) nos dois temas e idiomas e os prints do PR (Spec, Interface) em `screenshots/`.
+- [x] T005 **Gates e prints**: regressão do [Plan, Validação](plan.md#validação) nos dois temas e idiomas e os prints do PR (Spec, Interface) em `screenshots/`.
 
 ## Dependências
 

@@ -215,7 +215,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .shopping-row-menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding: 0 0 .5rem; }
 .shopping-row-menu[hidden] { display: none; }
 .shopping-row-menu .button, .shopping-row--suggestion .button { min-width: 44px; min-height: 44px; }
-.shopping-row--suggestion { display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: .2rem 0; }
+.shopping-row--suggestion { display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: .35rem 0; }
 .shopping-row--suggestion .button { padding: .3rem .7rem; font-size: .8rem; }
 .shopping-row-text { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 
