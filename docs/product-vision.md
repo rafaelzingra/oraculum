@@ -292,10 +292,11 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 055 | Member Gender Avatar | ✅ Concluída | PR #200. |
 | 056 | Production Security Review | ✅ Concluída | PR #203. |
 | 057 | Calendar Day Window | ✅ Concluída | PR #205. |
+| 059 | Event Icons | ✅ Concluída | PR #214. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-19.
+Atualizado em 2026-12-21.
 
 ## Guardrails das features
 
@@ -351,15 +352,6 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Depende de:** 021, 025, 027, 028, 029, 030, 031, 039, 053.
 - **Decisões tomadas:** pedido do Rafael e da esposa (2026-12-18): na lista, "uma lista com nomes e um checkzinho na ponta", sem quadrado por item e sem informação a mais (como "leite, dairy"), tooltip no máximo e talvez nem isso; nos avisos, "não precisa ficar dentro do quadrado", uma linha em fonte menor com tracinho, estrela ou bolinha vermelha; no Dashboard do celular, os quatro cartões "um do lado do outro", ocupando metade da tela; "Eventos de hoje" só com o que é do dia, e próximos eventos embaixo, com opção de ver os próximos 3 dias ou os seguintes, sem repetir evento. Revoga, só no Dashboard, o "amanhã" que a 053 colocou em "Hoje na família". Os avisos viram regra geral nos `docs/ui-guidelines.md`, valendo para telas futuras. Revoga, só na lista de compras, o emoji da categoria em cada item da 053; a barra de progresso e a mensagem de tudo comprado da 053 ficam, porque não são por item. O check tem área de toque mínima de 44 px, mesmo parecendo pequeno, e o nome do produto continua no `aria-label` das ações. Os avisos mantêm `role="alert"` (erro) e `role="status"` (demais) e o contraste 4,5:1, porque a cor não pode ser o único sinal do tipo: o texto já diz o que é. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: se o tooltip entra ou não; se o item fixo ganha algum sinal discreto ou só aparece no menu; se o check fica à direita ou à esquerda (o pedido é "na ponta"; a sugestão é à direita); se tocar no nome, no celular, também marca o item; qual marcador (bolinha, tracinho ou estrela) e se ele muda por tipo; e até quando vai "Mais adiante" (por exemplo 30 dias) e se o cartão de eventos do resumo passa a contar o mesmo período do filtro.
 - **Interface:** sem mock; seguir esta descrição e a seção "Padrões no celular" de `docs/ui-guidelines.md`. O PR traz prints de celular, nos dois temas e com um print de antes para comparar, da lista com vários itens, com itens comprados, com sugestões e do deslizar, de "Registrar compra" sem produto nem mercado e do Dashboard com a grade 2 por 2, com e sem eventos hoje e nos dois filtros de próximos eventos.
-
-### Feature 059 - Event Icons
-
-- **Problema:** no calendário, todo compromisso aparece com o mesmo alfinete (📌) e todo feriado com árvore de Natal (🎄), inclusive o Ano Novo (053). A família não consegue dar um ícone que faça sentido ao evento, por exemplo uma seringa para a vacina da filha ou uma estrela.
-- **Resultado esperado:** ao criar ou editar um compromisso (formulário da janela do dia da 057), dá para escolher um emoji para ele numa grade de opções; sem escolha, fica o alfinete atual. O emoji escolhido vale para todos os usuários da família e é guardado no próprio evento do Google Calendar, numa propriedade compartilhada do evento (`extendedProperties.shared`), como o "feito" da 057, sem banco próprio. O emoji aparece em todo lugar onde o compromisso aparece: no dia do mês, na janela do dia, nos próximos eventos e na agenda do Dashboard. Feriados deixam de usar sempre a árvore: cada feriado nacional ganha um emoji próprio fixo (por exemplo 🎆 Ano Novo, 🎭 Carnaval, 🎄 Natal), e feriado sem emoji próprio usa um emoji genérico de feriado. Aniversários (🎂) e contas (💡) continuam como estão.
-- **Fora de escopo:** escolher emoji de feriado, aniversário ou conta; enviar imagem ou ícone próprio; cor por evento; mudar o ícone no Google Calendar (o Google não mostra o emoji, a não ser que esteja no título).
-- **Depende de:** 028, 029, 053, 057.
-- **Decisões tomadas:** pedido do Rafael e da esposa (2026-12-18). O emoji é escolha opcional por compromisso, guardado no evento do Google. Segue `docs/ui-guidelines.md` e o estilo da 053, nos dois temas (046) e nos dois idiomas (044); a grade de emojis tem área de toque mínima e nome acessível em cada opção. São definidos no Grill: quais emojis entram na grade (lista curta fixa por tema, como saúde, escola, festa, viagem, ou o teclado de emoji do aparelho), o emoji de cada feriado, e qual emoji o dia do mês mostra quando tem mais de um compromisso.
-- **Interface:** sem mock; o PR traz prints de celular do formulário com a grade de emojis, de um dia com compromissos de emojis diferentes e do Ano Novo, nos dois temas.
 
 ### Feature 052 - Admin Panel
 
