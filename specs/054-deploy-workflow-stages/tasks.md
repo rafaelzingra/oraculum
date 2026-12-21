@@ -11,7 +11,7 @@
 ## Phase 1: Scripts
 
 - [x] T001 [US1] [US2] **Scripts do deploy separado**: `check-config.sh` por modo, `read-outputs.sh`, `publish-config.sh`, `created` no `ensure-state-bucket.sh`, com os testes, incluindo "código diferente não move o alias" ([Solutions, Scripts](solutions.md#scripts) e [CI e testes](solutions.md#ci-e-testes)).
-- [ ] T002 [US3] **Detectar áreas**: `changed-areas.sh` com os testes ([Solutions, Disparador](solutions.md#disparador-deployyml)).
+- [x] T002 [US3] **Detectar áreas**: `changed-areas.sh` com os testes ([Solutions, Disparador](solutions.md#disparador-deployyml)).
 
 ## Phase 2: Workflows
 
