@@ -7,6 +7,8 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .brand { display: flex; align-items: center; gap: .55rem; color: var(--color-primary-ink); font-size: 1.05rem; font-weight: 800; letter-spacing: -.025em; }
 .oraculum-logo { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-primary-ink); font-size: 1.3rem; font-weight: 900; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
 .oraculum-logo__mark { font-size: 1.45rem; }
+/* Feature 060: em celular estreito o nome não encosta nos botões do cabeçalho. */
+@media (max-width: 400px) { .topbar .oraculum-logo { gap: .35rem; font-size: 1.1rem; } .topbar .oraculum-logo__mark { font-size: 1.25rem; } }
 @media (min-width: 721px) { .oraculum-logo { font-size: 1.45rem; } .oraculum-logo__mark { font-size: 1.6rem; } }
 /* Botões do cabeçalho como no protótipo da 053: brancos, arredondados, com sombra suave e emoji. */
 .topbar-emoji { font-size: 1.2rem; line-height: 1; }
@@ -455,6 +457,13 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .language-switch__warning { position: absolute; z-index: 20; top: calc(100% + .35rem); right: 0; width: max-content; max-width: min(16rem, 80vw); padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow); font-size: .75rem; font-weight: 500; white-space: normal; }
 
 /* Feature 046: botão de tema */
+/* Feature 060: em celular estreito "Calendário" e "Dashboard" cabem na barra inferior; com o nono item (Admin), a
+   coluna de rótulo longo acompanha o texto em vez de cortá-lo. */
+@media (max-width: 440px) {
+  .sidebar nav { grid-auto-columns: minmax(max-content, 1fr); }
+  .sidebar nav a { padding-inline: 1px; font-size: .5625rem; letter-spacing: -.03em; }
+}
+
 .theme-toggle { display: grid; flex: 0 0 auto; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-soft); color: var(--color-primary-ink); cursor: pointer; }
 .theme-toggle:hover { background: var(--color-primary-soft); }
 /* Feature 047: sino de notificações */
@@ -472,6 +481,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .notification-item { display: block; min-height: 44px; padding: .7rem .8rem; border-bottom: 1px solid var(--color-border); color: var(--color-muted); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
 .notification-item:hover, .notification-item:focus-visible { background: var(--color-background); }
 .notification-item__ago { font-weight: 400; white-space: nowrap; }
+.notification-item__date { display: block; font-size: .8rem; font-weight: 400; }
 .notification-item--unread { color: var(--color-text); font-weight: 700; }
 .notification-item--unread::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .45rem; border-radius: 50%; background: var(--color-primary); }
 @media (max-width: 720px) {
