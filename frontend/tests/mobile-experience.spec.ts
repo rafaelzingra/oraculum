@@ -146,6 +146,37 @@ test.describe('US1: bottom navigation', () => {
   })
 })
 
+// Feature 060: nenhum rótulo da barra inferior é cortado nem encosta no vizinho.
+for (const language of ['pt', 'en']) {
+  for (const admin of [false, true]) {
+    test(`the bottom bar labels fit in ${language}${admin ? ' with the admin item' : ''}`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('oraculum.language', value), language)
+      await setup(page)
+      if (admin) {
+        await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+        await page.reload()
+      }
+      const links = page.locator('.sidebar nav a')
+      await expect(links).toHaveCount(admin ? 9 : 8)
+      await page.evaluate(() => document.fonts.ready)
+      const boxes = await links.evaluateAll((items) => items.map((item) => {
+        const range = document.createRange()
+        range.selectNodeContents(item.lastChild!)
+        const link = item.getBoundingClientRect()
+        const label = range.getBoundingClientRect()
+        return { left: label.left, right: label.right, linkLeft: link.left, linkRight: link.right, width: link.width }
+      }))
+      boxes.forEach((box, index) => {
+        expect(box.left).toBeGreaterThanOrEqual(box.linkLeft)
+        expect(box.right).toBeLessThanOrEqual(box.linkRight)
+        if (!admin) expect(box.width).toBeGreaterThanOrEqual(44)
+        if (index > 0) expect(box.left - boxes[index - 1].right).toBeGreaterThanOrEqual(2)
+      })
+      expect(boxes[boxes.length - 1].linkRight).toBeLessThanOrEqual(360)
+    })
+  }
+}
+
 test.describe('US3: purchase registration on the phone', () => {
   test('registers a two-item purchase with item cards and a numeric keyboard', async ({ page }) => {
     await setup(page)

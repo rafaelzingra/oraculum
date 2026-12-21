@@ -31,6 +31,7 @@ async function setup(page: Page, options: Options = {}) {
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', language: options.language ?? 'en' } }))
   await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/calendar', (r) => r.fulfill({ json: { connected: true, reconnectRequired: false, notShared: [] } }))
   await page.route('**/families/me/calendar/events**', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/calendar/special-dates**', (r) => r.fulfill({ json: state.special }))
   await page.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [] }))
@@ -96,6 +97,8 @@ test('tapping a notice goes to its destination and marks it read', async ({ page
   await page.getByRole('link', { name: /Fest/ }).click()
   await expect(page).toHaveURL(/#calendar$/)
   await expect(panel(page)).toHaveCount(0)
+  // Feature 060: o aviso com data abre a janela do dia por cima do calendário.
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await expect(page.getByTestId('notification-badge')).toHaveText('1')
   expect(state.puts).toEqual([[`special:${day(2)}:HOLIDAY:Fest`]])
   await bell(page).click()
@@ -185,10 +188,13 @@ test('shows the relative date on list notices and a date label on facts, in both
   })
   await bell(page).click()
   await expect(page.getByRole('link', { name: /a@b.c added Milk to the shopping list · [23] days ago/ })).toBeVisible()
+  // A data fica na segunda linha (Feature 060); aqui interessa a primeira.
   const titles = await panel(page).getByRole('link').allInnerTexts()
-  expect(titles.map((text) => text.replace(/^Unread:\s*/, '').trim())).toEqual([
+  expect(titles.map((text) => text.replace(/^Unread:\s*/, '').trim().split('\n')[0])).toEqual([
     'Today fest · today', 'Item 1 ran out', 'Next fest · tomorrow', 'Later fest · in 3 days', expect.stringMatching(/Milk/),
   ])
+  await expect(page.getByRole('link', { name: /Next fest/ }).locator('.notification-item__date')).toHaveText(/^[A-Z][a-z]{2}, \d{2}\/\d{2}$/)
+  await expect(page.getByRole('link', { name: /Milk/ }).locator('.notification-item__date')).toHaveCount(0)
   const pt = await page.context().newPage()
   await setup(pt, { language: 'pt', pantry: [pantryItem(1, 'out_of_stock')], special: [holiday(1, 'Festa')] })
   await bell(pt).click()

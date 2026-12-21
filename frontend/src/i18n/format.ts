@@ -27,6 +27,12 @@ export function formatWeekday(value: Date | string, style: 'long' | 'short' = 'l
   return new Intl.DateTimeFormat(locale(), { weekday: style }).format(toDate(value))
 }
 
+/** Dia da semana curto, dia e mês: "sáb, 20/12" (pt) ou "Sat, 12/20" (en). */
+export function formatShortDate(value: Date | string): string {
+  const date = new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit' }).format(toDate(value))
+  return `${formatWeekday(value, 'short').replace('.', '')}, ${date}`
+}
+
 /** Data por extenso: "domingo, 13 de dezembro" (pt) ou "Sunday, December 13" (en). */
 export function formatLongDate(value: Date | string): string {
   return new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(toDate(value))

@@ -16,14 +16,19 @@ type NotificationBellProps = {
 /** Sino da barra superior: selo com não lidos e painel com os avisos (Feature 047). */
 export function NotificationBell({ icon, hasFamily, onOpenTarget }: NotificationBellProps) {
   const { t } = useI18n()
-  const { status, items, unread, markFailed, refresh, retry, markRead } = useNotifications(hasFamily)
+  const { status, items, unread, markFailed, refresh, retry, markRead, markTapped } = useNotifications(hasFamily)
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
+  // Só o último toque navega, e fechar o painel durante a gravação desiste do toque.
+  const tap = useRef(0)
   // Depois de uma falha de atualização o número antigo não vale: o selo some (Spec).
   const count = status === 'ready' ? unread.length : 0
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!open) {
+      tap.current += 1
+      return undefined
+    }
     function onPointerDown(event: globalThis.MouseEvent) {
       if (container.current && !container.current.contains(event.target as Node)) setOpen(false)
     }
@@ -45,12 +50,19 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
     setOpen(!open)
   }
 
-  function openNotice(event: MouseEvent<HTMLAnchorElement>, notice: AppNotification) {
-    if (!notice.read) void markRead([notice.key])
+  /** Grava antes de fechar e navegar: na falha o painel fica aberto com a mensagem (Feature 060). */
+  async function closeAfterSaving(notice: AppNotification, navigate: boolean) {
+    const current = ++tap.current
+    if (!await markTapped(notice.key, notice.read) || current !== tap.current) return
     setOpen(false)
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-    event.preventDefault()
-    onOpenTarget(notice.target)
+    if (navigate) onOpenTarget(notice.target)
+  }
+
+  function openNotice(event: MouseEvent<HTMLAnchorElement>, notice: AppNotification) {
+    // Com Ctrl, Shift ou Meta o navegador abre a nova aba ou janela sozinho.
+    const inPlace = !(event.metaKey || event.ctrlKey || event.shiftKey) && event.button === 0
+    if (inPlace) event.preventDefault()
+    void closeAfterSaving(notice, inPlace)
   }
 
   return (
@@ -88,10 +100,12 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
               {items.map((notice) => (
                 <li key={notice.key}>
                   <a href={notice.target} className={`notification-item${notice.read ? '' : ' notification-item--unread'}`}
-                    data-read={notice.read} onClick={(event) => openNotice(event, notice)}>
+                    data-read={notice.read} onClick={(event) => openNotice(event, notice)}
+                    onAuxClick={(event) => { if (event.button === 1) void closeAfterSaving(notice, false) }}>
                     {!notice.read && <span className="visually-hidden">{t('notifications.unread_marker')}: </span>}
                     {notice.title}
                     {notice.when && <span className="notification-item__ago"> · {notice.when}</span>}
+                    {notice.dateLabel && <span className="notification-item__date">{notice.dateLabel}</span>}
                   </a>
                 </li>
               ))}
