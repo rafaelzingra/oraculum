@@ -11,7 +11,7 @@
 ## Phase 1: Reproduzir e corrigir o lido (US1)
 
 - [x] T001 [US1] **Reproduzir**: Playwright de integração, sem `page.route` nas leituras, usando uma conta com vencimento na janela criada por `page.request`; de preferência falha antes da correção. Se não reproduzir, entra como regressão verde, com o teste do Q2, e o PR registra "causa não confirmada localmente" (T002 não fica bloqueada) ([Solutions, Causa do não lido](solutions.md#causa-do-não-lido)).
-- [ ] T002 [US1] **Corrigir**: `markRead` devolve o resultado, o aviso espera a gravação antes de fechar e navegar, falha mantém o painel aberto com a mensagem; correção da causa confirmada em T001 ([Solutions, Sino](solutions.md#sino)).
+- [x] T002 [US1] **Corrigir**: `markRead` devolve o resultado, o aviso espera a gravação antes de fechar e navegar, falha mantém o painel aberto com a mensagem; correção da causa confirmada em T001 ([Solutions, Sino](solutions.md#sino)).
 
 ## Phase 2: Data e janela do dia (US2, US3)
 

@@ -21,6 +21,8 @@ export function useNotifications(hasFamily: boolean) {
   const [markFailed, setMarkFailed] = useState(false)
   const latest = useRef(0)
   const pending = useRef(new Set<string>())
+  /** Gravação em curso de cada chave: um segundo toque espera por ela em vez de dar o aviso como gravado. */
+  const saving = useRef(new Map<string, Promise<boolean>>())
 
   const refresh = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     const request = ++latest.current
@@ -63,18 +65,32 @@ export function useNotifications(hasFamily: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, localReads, language])
 
-  const markRead = useCallback(async (keys: string[]) => {
-    if (keys.length === 0) return
+  /** Devolve `true` se todos os lotes gravaram (Feature 060). */
+  const markRead = useCallback((keys: string[]): Promise<boolean> => {
     setMarkFailed(false)
+    if (keys.length === 0) return Promise.resolve(true)
     for (const key of keys) pending.current.add(key)
     setLocalReads(new Set(pending.current))
-    const failed = await markReadInBatches(keys)
-    if (failed.length === 0) return
-    for (const key of failed) pending.current.delete(key)
-    setLocalReads(new Set(pending.current))
-    setMarkFailed(true)
+    const result = markReadInBatches(keys).then((failed) => {
+      for (const key of keys) saving.current.delete(key)
+      if (failed.length === 0) return true
+      for (const key of failed) pending.current.delete(key)
+      setLocalReads(new Set(pending.current))
+      setMarkFailed(true)
+      return false
+    })
+    for (const key of keys) saving.current.set(key, result)
+    return result
   }, [])
 
+  /** Toque num aviso: grava o não lido; o que ainda está gravando é esperado. */
+  const markTapped = useCallback((key: string, read: boolean): Promise<boolean> => {
+    const current = saving.current.get(key)
+    if (!current) return markRead(read ? [] : [key])
+    setMarkFailed(false)
+    return current
+  }, [markRead])
+
   const unread = items.filter((notice) => !notice.read)
-  return { status, items, unread, markFailed, refresh, retry, markRead }
+  return { status, items, unread, markFailed, refresh, retry, markRead, markTapped }
 }
