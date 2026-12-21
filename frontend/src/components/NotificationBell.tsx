@@ -105,6 +105,7 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
                     {!notice.read && <span className="visually-hidden">{t('notifications.unread_marker')}: </span>}
                     {notice.title}
                     {notice.when && <span className="notification-item__ago"> · {notice.when}</span>}
+                    {notice.dateLabel && <span className="notification-item__date">{notice.dateLabel}</span>}
                   </a>
                 </li>
               ))}

@@ -450,6 +450,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .notification-item { display: block; min-height: 44px; padding: .7rem .8rem; border-bottom: 1px solid var(--color-border); color: var(--color-muted); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
 .notification-item:hover, .notification-item:focus-visible { background: var(--color-background); }
 .notification-item__ago { font-weight: 400; white-space: nowrap; }
+.notification-item__date { display: block; font-size: .8rem; font-weight: 400; }
 .notification-item--unread { color: var(--color-text); font-weight: 700; }
 .notification-item--unread::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .45rem; border-radius: 50%; background: var(--color-primary); }
 @media (max-width: 720px) {

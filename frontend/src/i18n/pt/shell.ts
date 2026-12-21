@@ -38,6 +38,7 @@ export const shellPt = {
   'nav.menu_label': 'Menu de navegação',
   'nav.menu': 'Menu',
   'notifications.title': 'Notificações',
+  'notifications.at': 'às',
   'notifications.bell_label': 'Notificações, {count} não lidas',
   'notifications.bell_none': 'Notificações, nenhuma não lida',
   'notifications.mark_all': 'Marcar todos como lidos',

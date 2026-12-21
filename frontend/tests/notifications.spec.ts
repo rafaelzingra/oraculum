@@ -77,6 +77,28 @@ test('facts carry today, tomorrow and in N days', () => {
   expect(result.map((notice) => notice.title)).toEqual(dates.map((item) => item.title))
 })
 
+test('facts carry a short date, with the start time only on the day a timed event begins', () => {
+  const timed = (id: string, start: string, end: string): CalendarEvent => ({ ...allDay(id, start, end), allDay: false })
+  const result = buildNotifications({
+    events: [
+      timed('market', '2026-12-19T10:00:00-03:00', '2026-12-19T11:00:00-03:00'),
+      timed('trip', '2026-12-12T08:00:00-03:00', '2026-12-14T18:00:00-03:00'),
+      allDay('party', '2026-12-20', '2026-12-21'),
+    ],
+    bills: [{ id: 'b', name: 'Rent', dueDay: 18 }],
+    pantry: [pantryItem('rice', 'out_of_stock')],
+  }, none, now)
+  expect(Object.fromEntries(result.map((notice) => [notice.title, notice.dateLabel]))).toEqual({
+    trip: 'Sun, 12/13', market: 'Sat, 12/19 at 10:00', party: 'Sun, 12/20', 'Bill Rent: due': 'Fri, 12/18',
+    'rice ran out': undefined,
+  })
+  expect(result.find((notice) => notice.title === 'market')!.eventId).toBe('market')
+  applyLanguage('pt')
+  const pt = buildNotifications({ events: [timed('mercado', '2026-12-19T10:00:00-03:00', '2026-12-19T11:00:00-03:00')] }, none, now)
+  applyLanguage('en')
+  expect(pt[0].dateLabel).toBe('sáb, 19/12 às 10:00')
+})
+
 test('list notices skip own, old and unknown-author items', () => {
   const items = [
     listItem('own', { addedByMe: true }), listItem('old', { addedAt: '2026-12-01T10:00:00Z' }),
