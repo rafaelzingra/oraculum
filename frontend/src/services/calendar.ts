@@ -5,6 +5,11 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/
 const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 
+/** `emoji` ausente (backend antigo) vale ""; o que não é texto invalida a resposta. */
+const optionalEmoji = (value: Record<string, unknown>) => value.emoji === undefined || typeof value.emoji === 'string'
+const withEmoji = <T extends object>(value: T): T & { emoji: string } =>
+  ({ ...value, emoji: (value as { emoji?: string }).emoji ?? '' })
+
 function isStatus(value: unknown): value is CalendarStatus {
   return record(value) && typeof value.connected === 'boolean' && typeof value.reconnectRequired === 'boolean'
     && Array.isArray(value.notShared) && value.notShared.every((email) => typeof email === 'string')
@@ -14,6 +19,7 @@ function isEvent(value: unknown): value is CalendarEvent {
   return record(value) && typeof value.id === 'string' && typeof value.title === 'string'
     && typeof value.allDay === 'boolean' && typeof value.start === 'string' && typeof value.end === 'string'
     && typeof value.description === 'string' && typeof value.done === 'boolean'
+    && optionalEmoji(value)
     && (value.allDay ? dateOnly.test(value.start) && dateOnly.test(value.end)
       : dateTime.test(value.start) && dateTime.test(value.end))
 }
@@ -88,7 +94,7 @@ export async function listCalendarEvents(from: string, to: string): Promise<Even
     if (response.status === 404) return { ok: false, message: translate('calendar.svc_not_connected'), notConnected: true }
     if (!response.ok) return failure
     const value: unknown = await response.json()
-    if (Array.isArray(value) && value.every(isEvent)) return { ok: true, events: value }
+    if (Array.isArray(value) && value.every(isEvent)) return { ok: true, events: value.map(withEmoji) }
   } catch {
     // Cai na falha genérica abaixo.
   }
@@ -98,6 +104,7 @@ export async function listCalendarEvents(from: string, to: string): Promise<Even
 function isSpecialDate(value: unknown): value is SpecialDate {
   return record(value) && typeof value.date === 'string' && dateOnly.test(value.date)
     && (value.kind === 'BIRTHDAY' || value.kind === 'HOLIDAY') && typeof value.title === 'string'
+    && optionalEmoji(value)
 }
 
 export type SpecialDatesResult = { ok: true; dates: SpecialDate[] } | { ok: false; message: string }
@@ -109,7 +116,7 @@ export async function listSpecialDates(from: string, to: string): Promise<Specia
     const response = await fetch(`/families/me/calendar/special-dates?from=${from}&to=${to}`)
     if (!response.ok) return failure
     const value: unknown = await response.json()
-    if (Array.isArray(value) && value.every(isSpecialDate)) return { ok: true, dates: value }
+    if (Array.isArray(value) && value.every(isSpecialDate)) return { ok: true, dates: value.map(withEmoji) }
   } catch {
     // Cai na falha genérica abaixo.
   }
@@ -133,7 +140,7 @@ export async function createCalendarEvent(event: NewCalendarEvent): Promise<Crea
     if (response.status === 400) return { ok: false, message: translate('calendar.svc_check_event') }
     if (!response.ok) return failure
     const value: unknown = await response.json()
-    if (isEvent(value)) return { ok: true, event: value }
+    if (isEvent(value)) return { ok: true, event: withEmoji(value) }
   } catch {
     // Cai na falha genérica abaixo.
   }
@@ -155,7 +162,7 @@ async function patchedEvent(url: string, init: RequestInit, failed: string, inva
     if (response.status === 400 && invalid) return { ok: false, message: invalid }
     if (response.ok) {
       const value: unknown = await response.json()
-      if (isEvent(value)) return { ok: true, event: value }
+      if (isEvent(value)) return { ok: true, event: withEmoji(value) }
     }
   } catch {
     // Cai na falha genérica abaixo.

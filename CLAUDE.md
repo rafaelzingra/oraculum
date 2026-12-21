@@ -1,6 +1,11 @@
 # Oraculum
 
-Leia primeiro `docs/ai-handbook.md` e siga `.github/copilot-instructions.md`: os documentos de `docs/` são a única fonte de verdade. Este arquivo só aponta para eles.
+Leia primeiro `docs/ai-handbook.md`: os documentos de `docs/` são a única fonte de verdade e este arquivo só aponta para eles. Depois, leia só o necessário para o pedido (`docs/context-policy.md`, Rule 5).
+
+Lembretes (se divergirem dos documentos, vale o documento):
+
+- Em branch `spec/*`, não implemente (`docs/workflow.md`).
+- Roadmap e status das features ficam só em `docs/product-vision.md`.
 
 ## Modo autônomo (opcional)
 

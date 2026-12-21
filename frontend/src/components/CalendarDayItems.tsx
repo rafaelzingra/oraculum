@@ -20,7 +20,7 @@ export function CalendarDayItems({ special, bills }: Props) {
       ))}
       {holidays.map((item, index) => (
         <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday calendar-event--plain">
-          <span aria-hidden="true">{eventEmoji('holiday')}</span>
+          <span aria-hidden="true">{eventEmoji('holiday', item.emoji)}</span>
           <strong>{item.title}</strong>
           <span>{t('calendar.all_day')}</span>
         </li>

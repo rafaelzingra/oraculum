@@ -81,6 +81,11 @@ export function specialByDay(dates: SpecialDate[]) {
   return byDay
 }
 
+/** Emoji da marca do dia: do primeiro compromisso não feito (dia inteiro antes, depois por horário) ou, com todos feitos, do primeiro. */
+export function dayEventEmoji(events: CalendarEvent[]): string | undefined {
+  return (events.find((event) => !event.done) ?? events[0])?.emoji || undefined
+}
+
 export function timeLabel(event: CalendarEvent) {
   return event.allDay ? translate('calendar.all_day') : `${event.start.slice(11, 16)} - ${event.end.slice(11, 16)}`
 }

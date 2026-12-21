@@ -17,6 +17,8 @@ export type CalendarEvent = {
   end: string
   description: string
   done: boolean
+  /** Emoji da lista fixa, ou "" (sem emoji: o padrão do tipo). */
+  emoji: string
 }
 
 export type NewCalendarEvent = {
@@ -26,6 +28,8 @@ export type NewCalendarEvent = {
   startTime?: string
   endTime?: string
   description?: string
+  /** Ausente = sem emoji (no `PUT` remove o emoji). */
+  emoji?: string
 }
 
 /** Aniversário de membro ou feriado nacional, só leitura; `date` é YYYY-MM-DD. */
@@ -33,6 +37,8 @@ export type SpecialDate = {
   date: string
   kind: 'BIRTHDAY' | 'HOLIDAY'
   title: string
+  /** Feriado: emoji do backend; aniversário: "". */
+  emoji: string
 }
 
 /** Conta a pagar recorrente: vence todo mês no `dueDay` (1 a 31). */

@@ -18,12 +18,12 @@ export function agendaOrder(a: AgendaItemData, b: AgendaItemData): number {
 }
 
 export function eventItem(event: CalendarEvent, day: string): AgendaItemData {
-  return { kind: 'event', id: event.id, title: event.title, day, timeLabel: event.allDay ? undefined : event.start.slice(11, 16) }
+  return { kind: 'event', id: event.id, title: event.title, day, timeLabel: event.allDay ? undefined : event.start.slice(11, 16), emoji: event.emoji }
 }
 
 export function specialItem(date: SpecialDate): AgendaItemData {
   const kind = date.kind === 'BIRTHDAY' ? 'birthday' : 'holiday'
-  return { kind, id: `${kind}-${date.date}-${date.title}`, title: date.title, day: date.date }
+  return { kind, id: `${kind}-${date.date}-${date.title}`, title: date.title, day: date.date, emoji: date.emoji }
 }
 
 export function billItem(bill: BillReminder, day: string): AgendaItemData {

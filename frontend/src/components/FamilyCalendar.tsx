@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents, listSpecialDates } from '../services/calendar'
 import {
-  addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthName, specialByDay,
+  addDays, billsByDay, dayEventEmoji, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthName, specialByDay,
   type CalendarDestination,
 } from '../services/calendarDates'
 import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
@@ -313,10 +313,10 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
                 <span>{Number(day.slice(8))}</span>
                 {(count > 0 || billCount > 0 || special.length > 0) && (
                   <span className="calendar-marks" aria-hidden="true">
-                    {count > 0 && <span className="calendar-dot">{eventEmoji('event')}</span>}
+                    {count > 0 && <span className="calendar-dot">{eventEmoji('event', dayEventEmoji(byDay.get(day) ?? []))}</span>}
                     {billCount > 0 && <span className="calendar-bill-mark">{eventEmoji('bill')}</span>}
                     {birthdayCount > 0 && <span className="calendar-birthday-mark">{eventEmoji('birthday')}</span>}
-                    {holidayCount > 0 && <span className="calendar-holiday-mark">{eventEmoji('holiday')}</span>}
+                    {holidayCount > 0 && <span className="calendar-holiday-mark">{eventEmoji('holiday', special.find((item) => item.kind === 'HOLIDAY')?.emoji)}</span>}
                   </span>
                 )}
               </button>

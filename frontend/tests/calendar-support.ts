@@ -1,9 +1,9 @@
 import { expect, type Page, type Route } from '@playwright/test'
 
 export type MockEvent = {
-  id: string; title: string; allDay: boolean; start: string; end: string; description?: string; done?: boolean
+  id: string; title: string; allDay: boolean; start: string; end: string; description?: string; done?: boolean; emoji?: string
 }
-export type MockSpecial = { date: string; kind: 'BIRTHDAY' | 'HOLIDAY'; title: string }
+export type MockSpecial = { date: string; kind: 'BIRTHDAY' | 'HOLIDAY'; title: string; emoji?: string }
 export type MockBill = { id: string; name: string; dueDay: number }
 export type MockStatus = {
   connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
@@ -116,7 +116,7 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     const from = url.searchParams.get('from') ?? ''
     mock.specialRequests.push({ from, to: url.searchParams.get('to') ?? '' })
     if (options.onSpecialDates) return options.onSpecialDates(r, mock.specialRequests.length)
-    return r.fulfill({ json: options.special?.[from] ?? [] })
+    return r.fulfill({ json: (options.special?.[from] ?? []).map((item) => ({ emoji: '', ...item })) })
   })
   await page.route('**/families/me/calendar/events**', (r) => {
     const method = r.request().method()
@@ -159,7 +159,7 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
 
 /** O backend sempre devolve `description` e `done`; os mocks só os escrevem quando importam. */
 function withDefaults(event: MockEvent): Required<MockEvent> {
-  return { description: '', done: false, ...event }
+  return { description: '', done: false, emoji: '', ...event }
 }
 
 export function created(body: Record<string, unknown>): Required<MockEvent> {
@@ -172,6 +172,7 @@ export function created(body: Record<string, unknown>): Required<MockEvent> {
     start: allDay ? date : `${date}T${body.startTime}:00-03:00`,
     end: allDay ? next.toISOString().slice(0, 10) : `${date}T${body.endTime}:00-03:00`,
     description: typeof body.description === 'string' ? body.description : '', done: false,
+    emoji: typeof body.emoji === 'string' ? body.emoji : '',
   }
 }
 

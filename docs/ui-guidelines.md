@@ -10,15 +10,15 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 
 ## Shell
 
-- Desktop: sidebar persistente, barra superior e conteúdo em cartões (Feature 006).
+- Desktop: sidebar persistente, barra superior e conteúdo em seções, com a mesma regra de poucos cartões do celular (Feature 006).
 - Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (Dashboard, Compras, Despensa, Calendário); a barra superior mantém só identidade e ações essenciais.
 - Sem busca global no cabeçalho nem tela de configurações (Feature 045). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
 - O sino de notificações fica visual até a Feature 047.
 
 ## Padrões no celular
 
-- Tabelas viram listas de cartões (ex.: Compras Realizadas).
-- Exceção (Feature 058): a lista de compras não usa cartões. Cada item é uma linha simples, só com o nome do produto e o check de comprado na ponta, sem categoria, unidade ou emoji; fixar e remover ficam no deslizar ou no menu.
+- Menos cartões (pedido do Rafael e da esposa, 2026-12-18, Features 057 e 058): listas e tabelas viram linhas simples, separadas no máximo por uma linha fina, sem um cartão por item. Cada linha mostra só o essencial (o nome e, na ponta, a ação principal); o resto fica no toque, no deslizar ou no menu. Cartão só agrupa uma seção da página ou um resumo (como os cartões de resumo do Dashboard), nunca dentro de outro cartão. Vale para tela nova e para tela que uma feature alterar; telas existentes não são refeitas só por esta regra.
+- Lista de compras (Feature 058): cada item é uma linha só com o nome do produto e o check de comprado na ponta, sem categoria, unidade ou emoji; fixar e remover ficam no deslizar ou no menu.
 - Cartões de resumo do Dashboard em grade de 2 por 2 no celular, compactos, ocupando no máximo cerca de metade da tela (Feature 058).
 - Avisos (componente `Message`: carregando, informação, sucesso, alerta, erro) não ficam em cartão: são linhas de texto em fonte menor, com um marcador colorido pelo tipo na frente, sem fundo nem borda (Feature 058). Erro mantém `role="alert"`; o texto do aviso diz o tipo, a cor não é o único sinal.
 - Lista de compras usável com uma mão: alvo de toque de pelo menos 44 px, marcar item com um toque, adicionar item sem sair da tela.
@@ -38,7 +38,7 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 
 A partir da Feature 053, o estilo é o "casinha aconchegante" (referência: `docs/ui/mocks/aconchegante-celular.png` e `docs/ui/mocks/aconchegante-desktop.png`).
 
-- Fundo creme, cartões brancos ou pastel (lilás, menta, pêssego, amarelo) com cantos bem arredondados e sombra leve. A cor principal continua roxa.
+- Fundo creme; os poucos cartões (seções e resumos, ver "Padrões no celular") são brancos ou pastel (lilás, menta, pêssego, amarelo), com cantos bem arredondados e sombra leve. A cor principal continua roxa.
 - Fonte arredondada e pesos fortes nos títulos e números; números importantes grandes, com uma linha curta embaixo.
 - Emojis como ícones (menu, cartões, títulos de seção, categorias); o logo é o do protótipo: 🔮 e "Oraculum" em negrito na fonte do app (escolha do Rafael, 2026-12-17, no lugar do logo da 048). Bonequinhos dos membros são pessoas, nunca bichos. Botões do cabeçalho (tema, sino) usam emoji, em botão branco arredondado com sombra leve. Emoji nunca é a única informação: sempre há texto junto.
 - Pessoas aparecem como bonequinhos em círculo colorido, com o nome embaixo quando houver espaço.

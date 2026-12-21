@@ -8,10 +8,13 @@ export type AgendaItemData = {
   /** YYYY-MM-DD */
   day: string
   timeLabel?: string
+  /** Emoji do dado (compromisso ou feriado); vazio ou ausente usa o padrão do tipo. */
+  emoji?: string
 }
 
-const emojis: Record<AgendaKind, string> = { event: '📌', bill: '💡', birthday: '🎂', holiday: '🎄' }
+const emojis: Record<AgendaKind, string> = { event: '📌', bill: '💡', birthday: '🎂', holiday: '🎉' }
 
-export function eventEmoji(kind: AgendaKind): string {
-  return emojis[kind]
+/** O emoji do dado quando existe, senão o padrão do tipo (feriado sem emoji = 🎉; 🎄 só vem do backend, no Natal). */
+export function eventEmoji(kind: AgendaKind, emoji?: string): string {
+  return emoji || emojis[kind]
 }

@@ -18,10 +18,10 @@ public final class CalendarDtos {
     }
 
     public record EventResponse(String id, String title, boolean allDay, String start, String end,
-                                String description, boolean done) {
+                                String description, boolean done, String emoji) {
     }
 
-    public record SpecialDateResponse(String date, String kind, String title) {
+    public record SpecialDateResponse(String date, String kind, String title, String emoji) {
     }
 
     public record ErrorResponse(String error, String code) {

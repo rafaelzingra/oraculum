@@ -4,6 +4,7 @@ import { canEditEvent, timeLabel } from '../services/calendarDates'
 import type { CalendarEvent } from '../types/calendar'
 import { Button, Message } from './Visual'
 import { IconButton } from './IconButton'
+import { eventEmoji } from './eventEmoji'
 import { useI18n } from '../i18n/I18nContext'
 
 type Props = {
@@ -101,7 +102,7 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
         <button type="button" className="calendar-event-summary" aria-expanded={open} aria-controls={detailsId}
           aria-label={`${event.title}, ${timeLabel(event)}`} onClick={onSummaryClick}>
           <span className="calendar-event-time">{timeLabel(event)}</span>
-          <strong className="calendar-event-title">{event.title}</strong>
+          <strong className="calendar-event-title"><span className="calendar-event-emoji" aria-hidden="true">{eventEmoji('event', event.emoji)}</span> {event.title}</strong>
         </button>
       </div>
       {notice && <Message tone="error">{notice}</Message>}

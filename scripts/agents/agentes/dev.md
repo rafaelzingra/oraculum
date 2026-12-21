@@ -22,11 +22,11 @@ Regras:
 Gates locais, antes de terminar (mostre só o fim de cada saída, por exemplo com `| tail -60`):
 - Backend alterado: `cd backend && ./mvnw -B -q spotless:apply && ./mvnw -B spotless:check checkstyle:check -DskipTests package`
 - Frontend alterado: `cd frontend && npm ci` (só se não houver node_modules), `npm run lint:eslint`, `npm run build`
-- Testes: `node scripts/dev/test.mjs` (precisa do Docker). Para repetir só o que falhou: `node scripts/dev/test.mjs backend -- -Dtest=<Classe>` ou `node scripts/dev/test.mjs e2e -- tests/<arquivo>.spec.ts`.
+- Testes: durante as tasks e nas correções de revisão, só os afetados: `node scripts/dev/test.mjs backend -- -Dtest=<Classe>` ou `node scripts/dev/test.mjs e2e -- tests/<arquivo>.spec.ts`. A suíte completa (`node scripts/dev/test.mjs`, precisa do Docker) roda só quando o orquestrador pedir (depois do merge da `develop` ou na manutenção de PR) e não se repete sem arquivo alterado.
 Rode cada comando em primeiro plano e espere o fim (no Bash, `timeout` de até 1800000 ms para a suíte completa); nunca termine a resposta esperando um comando em segundo plano: ele morre junto com a sessão.
 Gate vermelho: corrija e rode de novo só o que falhou. Depois de 3 tentativas no mesmo gate, pare. Se o erro for de ambiente (Docker fora, porta ocupada, rede), não tente contornar o gate. Docker fora: espere até 10 min, conferindo `docker info` a cada minuto, e rode de novo antes de devolver `BLOQUEIO`.
 
-Não termine com defeito conhecido: suíte não repetida depois da última correção, teste instável ou problema visual que você viu nos prints. Corrija ou rode de novo antes da resposta final.
+Não termine com defeito conhecido: teste afetado não repetido depois da última correção, teste instável ou problema visual que você viu nos prints. Corrija ou rode de novo antes da resposta final.
 
 Ao corrigir achados do Revisor, mude só o que o achado pede. Pode contestar um achado uma vez, citando a spec ou o doc oficial.
 
