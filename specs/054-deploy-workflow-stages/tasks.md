@@ -17,7 +17,7 @@
 
 - [x] T003 [US2] [US4] **Deploy infra**: `deploy-infra.yml` com jobs, concorrência e summary ([Solutions, Jobs](solutions.md#jobs) e [Summary](solutions.md#summary)).
 - [x] T004 [US1] [US4] **Deploy app**: `deploy-app.yml` com jobs, concorrência e summary (mesmas seções).
-- [ ] T005 [US3] **Disparador**: `deploy.yml` passa a detectar as áreas e chamar os dois em ordem ([Solutions, Disparador](solutions.md#disparador-deployyml) e [Concorrência](solutions.md#concorrência)).
+- [x] T005 [US3] **Disparador**: `deploy.yml` passa a detectar as áreas e chamar os dois em ordem ([Solutions, Disparador](solutions.md#disparador-deployyml) e [Concorrência](solutions.md#concorrência)).
 
 ## Phase 3: Fechamento
 
