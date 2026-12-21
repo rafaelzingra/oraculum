@@ -10,7 +10,7 @@ Só frontend: CSS, `ShoppingList.tsx`, `DashboardPage.tsx` e `services/dashboard
 
 ## Contrato de API
 
-Nenhum endpoint muda. A agenda do Dashboard reusa as leituras atuais de compromissos, datas especiais e contas, com `start` = hoje (data do aparelho, `dayKey`) e `end` exclusivo = hoje+31, dentro do limite de 42 dias do `CalendarController`.
+Nenhum endpoint muda. A agenda do Dashboard reusa as leituras atuais de compromissos, datas especiais e contas, com `from` = hoje (data do aparelho, `dayKey`) e `to` exclusivo = hoje+31, dentro do limite de 42 dias do `CalendarController`.
 
 ## Avisos
 

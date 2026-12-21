@@ -5,8 +5,8 @@ import type { Purchase } from '../types/purchase'
 import type { AgendaItemData } from '../components/eventEmoji'
 import type { BillReminder, SpecialDate } from '../types/calendar'
 import type { FamilyMember } from '../types/member'
-import { agendaOrder, billItem, effectiveDay, eventItem, specialItem } from './agenda'
-import { addDays, billDay, monthName } from './calendarDates'
+import { agendaOrder, billItem, effectiveDay, eventItem, nextBillDay, specialItem } from './agenda'
+import { addDays, dayKey, monthName } from './calendarDates'
 import { translate } from '../i18n/translate'
 import { listBillReminders } from './billReminders'
 import { listCalendarEvents, listSpecialDates } from './calendar'
@@ -24,10 +24,13 @@ export type Block<T> =
   | { state: 'reconnect' }
 
 export const UPCOMING_DAYS = 7
-export const NEXT_EVENTS_LIMIT = 5
+/** Períodos de "Próximos eventos", em dias depois de hoje (Feature 058). */
+export const SOON_DAYS = 3
+export const LATER_DAYS = 30
 
-export type NextEvent = { id: string; title: string; dayLabel: string; timeLabel: string }
-export type EventsSummary = { count: number; next: NextEvent[] }
+export type EventsSummary = { count: number }
+export type Agenda = { today: AgendaItemData[]; soon: AgendaItemData[]; later: AgendaItemData[] }
+export type AgendaView = Agenda & { calendar: 'ok' | 'notConnected' | 'reconnect'; calendarError?: string }
 export type PantrySummary = { count: number; outOfStock: number }
 export type SpentSummary = { total: string; variationPercent: number | null }
 
@@ -50,23 +53,8 @@ export function dayLabelFor(day: string, today: string): string {
   return `${number} ${monthName(month - 1).slice(0, 3)}`
 }
 
-export function timeLabelFor(event: CalendarEvent): string {
-  return event.allDay ? translate('calendar.all_day') : event.start.slice(11, 16)
-}
-
 export function summarizeEvents(events: CalendarEvent[], today: string): EventsSummary {
-  const dated = events.flatMap((event) => {
-    const day = effectiveDay(event, today)
-    return day === null ? [] : [{ event, day }]
-  })
-  dated.sort((a, b) => a.day.localeCompare(b.day) || Number(b.event.allDay) - Number(a.event.allDay)
-    || a.event.start.localeCompare(b.event.start))
-  return {
-    count: dated.length,
-    next: dated.slice(0, NEXT_EVENTS_LIMIT).map(({ event, day }) => ({
-      id: event.id, title: event.title, dayLabel: dayLabelFor(day, today), timeLabel: timeLabelFor(event),
-    })),
-  }
+  return { count: events.filter((event) => effectiveDay(event, today) !== null).length }
 }
 
 export const countNecessary = (items: ShoppingListItem[]) => items.filter((item) => item.status === 'necessary').length
@@ -116,41 +104,48 @@ export async function loadMembers(): Promise<Block<FamilyMember[]>> {
   return result.ok ? { state: 'ok', value: result.members } : { state: 'error', message: result.message }
 }
 
-/** Itens de hoje e amanhã das três fontes: dia inteiro antes de com horário, hoje antes de amanhã. */
-export function buildToday(events: CalendarEvent[], dates: SpecialDate[], bills: BillReminder[], today: string): AgendaItemData[] {
-  const days = [today, addDays(today, 1)]
+/**
+ * Separa hoje, os próximos 3 dias e o que vem mais adiante (até 30 dias), sem repetir item:
+ * compromisso pelo primeiro dia a contar de hoje, data especial pela data e conta só pela próxima ocorrência.
+ */
+export function buildAgenda(events: CalendarEvent[], dates: SpecialDate[], bills: BillReminder[], today: string): Agenda {
   const items: AgendaItemData[] = []
   for (const event of events) {
     const day = effectiveDay(event, today)
-    if (day === null || !days.includes(day)) continue
-    items.push(eventItem(event, day))
+    if (day !== null) items.push(eventItem(event, day))
   }
-  for (const date of dates) {
-    if (!days.includes(date.date)) continue
-    items.push(specialItem(date))
+  for (const date of dates) items.push(specialItem(date))
+  for (const bill of bills) items.push(billItem(bill, nextBillDay(bill, today)))
+  items.sort(agendaOrder)
+  const soonEnd = addDays(today, SOON_DAYS)
+  const laterEnd = addDays(today, LATER_DAYS)
+  return {
+    today: items.filter((item) => item.day === today),
+    soon: items.filter((item) => item.day > today && item.day <= soonEnd),
+    later: items.filter((item) => item.day > soonEnd && item.day <= laterEnd),
   }
-  for (const day of days) {
-    const [year, month, number] = day.split('-').map(Number)
-    for (const bill of bills) {
-      if (billDay(year, month - 1, bill.dueDay) === number) items.push(billItem(bill, day))
-    }
-  }
-  return items.sort(agendaOrder)
 }
 
 /**
- * "Hoje na família": eventos, aniversários, feriados e contas de hoje e amanhã.
- * Calendar desconectado ou a reconectar vale como sem eventos; só erra se as três leituras falharem (Grill Q11, Q13).
+ * Hoje e próximos eventos numa leitura só. Calendar desconectado ou a reconectar vale como sem eventos;
+ * só erra se as três leituras falharem (Grill Q11, Q13 da 031).
  */
-export async function loadToday(now: Date = new Date()): Promise<Block<AgendaItemData[]>> {
-  const today = todayKey(now)
+export async function loadAgenda(now: Date = new Date()): Promise<Block<AgendaView>> {
+  // "Hoje" é a data do aparelho (Feature 058).
+  const today = dayKey(now)
+  const end = addDays(today, LATER_DAYS + 1)
   const [events, dates, bills] = await Promise.all([
-    listCalendarEvents(today, addDays(today, 2)), listSpecialDates(today, addDays(today, 2)), listBillReminders(),
+    listCalendarEvents(today, end), listSpecialDates(today, end), listBillReminders(),
   ])
-  const calendarFailed = !events.ok && !events.notConnected && !events.reconnectRequired
-  if (calendarFailed && !dates.ok && !bills.ok) return { state: 'error', message: events.message }
+  const calendar = events.ok ? 'ok' : events.notConnected ? 'notConnected' : events.reconnectRequired ? 'reconnect' : 'ok'
+  const calendarError = !events.ok && !events.notConnected && !events.reconnectRequired ? events.message : undefined
+  if (calendarError !== undefined && !dates.ok && !bills.ok) return { state: 'error', message: calendarError }
   return {
     state: 'ok',
-    value: buildToday(events.ok ? events.events : [], dates.ok ? dates.dates : [], bills.ok ? bills.bills : [], today),
+    value: {
+      ...buildAgenda(events.ok ? events.events : [], dates.ok ? dates.dates : [], bills.ok ? bills.bills : [], today),
+      calendar,
+      calendarError,
+    },
   }
 }

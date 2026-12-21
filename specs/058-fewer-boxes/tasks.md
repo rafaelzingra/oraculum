@@ -19,7 +19,7 @@
 ## Phase 3: Dashboard (US3, US4)
 
 - [x] T003 [US3] **Grade 2 por 2**: cartões compactos no celular, com teste de SC-002 ([Solutions, Grade do resumo](solutions.md#grade-do-resumo)).
-- [ ] T004 [US4] **Hoje e próximos eventos**: `buildAgenda`, `loadAgenda`, seções, chips, textos pt e en, com testes unitários e de tela ([Solutions, Hoje e próximos eventos](solutions.md#hoje-e-próximos-eventos)).
+- [x] T004 [US4] **Hoje e próximos eventos**: `buildAgenda`, `loadAgenda`, seções, chips, textos pt e en, com testes unitários e de tela ([Solutions, Hoje e próximos eventos](solutions.md#hoje-e-próximos-eventos)).
 
 ## Phase 4: Fechamento
 

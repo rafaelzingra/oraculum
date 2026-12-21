@@ -396,7 +396,10 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .dashboard-link:hover .insight-value, .dashboard-link:focus-visible .insight-value { text-decoration: underline; }
 .dashboard-card .button { min-height: 44px; }
 .dashboard-events { gap: .75rem; }
-.dashboard-event { display: grid; gap: .2rem; min-width: 0; padding: .5rem 0; overflow-wrap: anywhere; }
+/* Feature 058: chips de período e a seção "Hoje" em linhas. */
+.dashboard-today { gap: .5rem; }
+.period-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.period-chips .button { min-height: 44px; padding: .4rem .9rem; font-size: .8rem; }
 .dashboard-calendar-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
 @media (min-width: 720px) {
   .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -513,7 +516,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .stat-note { font-size: .82rem; font-weight: 600; }
 .stat-card .button { min-height: 44px; }
 .stat-card .message-text { font-size: .85rem; font-weight: 600; }
-.today-list { display: grid; gap: .5rem; padding: 0; margin: 0; list-style: none; }
 .agenda-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .65rem .8rem; border-radius: 16px; background: var(--pastel-lilac); color: var(--pastel-lilac-ink); }
 .agenda-title { overflow-wrap: anywhere; font-weight: 700; }
 .agenda-when { font-size: .8rem; font-weight: 700; text-align: right; }
