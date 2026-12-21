@@ -77,6 +77,7 @@ resource "aws_lambda_function" "backend" {
       ADMIN_BUDGET_NAME                          = "oraculum-mensal"
       AWS_ACCOUNT_ID_ADMIN                       = data.aws_caller_identity.current.account_id
       ORIGIN_SECRET                              = random_password.origin_secret.result
+      SEFAZ_FETCH_FUNCTION_ARN                   = aws_lambda_function.sefaz_fetch.arn
       MANAGEMENT_HEALTH_DB_ENABLED               = "false"
       MANAGEMENT_HEALTH_DISKSPACE_ENABLED        = "false"
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"

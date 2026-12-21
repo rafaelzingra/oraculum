@@ -80,6 +80,7 @@ jobs:
             echo "frontend_bucket=$(terraform output -raw frontend_bucket)"
             echo "function_name=$(terraform output -raw lambda_function_name)"
             echo "function_url=$(terraform output -raw function_url)"
+            echo "sefaz_function=$(terraform output -raw sefaz_fetch_function_name)"
             echo "backup_role_arn=$(terraform output -raw backup_role_arn)"
             echo "backup_bucket=$(terraform output -raw backup_bucket)"
           } >> "$GITHUB_OUTPUT"
@@ -110,6 +111,8 @@ jobs:
           aws cloudfront wait invalidation-completed --distribution-id "${{ steps.tf.outputs.distribution_id }}" --id "$invalidation"
       - name: Smoke checks
         run: bash scripts/deploy/smoke.sh "https://${{ steps.tf.outputs.cloudfront_domain }}" "${{ steps.tf.outputs.function_url }}" "https://${{ steps.tf.outputs.frontend_bucket }}.s3.amazonaws.com/"
+      - name: Check SEFAZ access from São Paulo
+        run: bash scripts/deploy/check-sefaz.sh "${{ steps.tf.outputs.sefaz_function }}"
       - name: Summary
         if: success()
         run: |
