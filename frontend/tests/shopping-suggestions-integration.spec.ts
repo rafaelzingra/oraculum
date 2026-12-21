@@ -35,7 +35,7 @@ test('shows the suggestion from real purchases and keeps it on the list', async 
   await openShopping(page, 'Shopping list')
   const section = page.getByRole('region', { name: 'Suggested items' })
   await expect(section.getByRole('listitem')).toHaveCount(2)
-  await expect(section.getByRole('listitem').filter({ hasText: 'Rice' })).toContainText('Out of stock')
+  await expect(section.getByRole('listitem').filter({ hasText: 'Rice' })).toHaveText(/^Rice\s*Keep\s*Remove$/)
 
   await page.getByRole('button', { name: 'Keep Rice on the list' }).click()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Rice')).toBeVisible()

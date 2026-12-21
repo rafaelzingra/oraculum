@@ -14,7 +14,7 @@
 
 ## Phase 2: Lista de compras (US1)
 
-- [ ] T002 [US1] **Lista em linhas**: linha com check, menu por nome e deslizar, sugestões, opções só com o nome, com testes e ajuste dos specs da lista ([Solutions, Lista de compras](solutions.md#lista-de-compras)).
+- [x] T002 [US1] **Lista em linhas**: linha com check, menu por nome e deslizar, sugestões, opções só com o nome, com testes e ajuste dos specs da lista ([Solutions, Lista de compras](solutions.md#lista-de-compras)).
 
 ## Phase 3: Dashboard (US3, US4)
 

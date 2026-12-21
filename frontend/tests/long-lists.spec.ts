@@ -350,7 +350,7 @@ test.describe('US4 — shopping list completed group', () => {
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('listitem')).toHaveCount(2)
-    await expect(page.getByRole('region', { name: 'Completed items' }).getByText('Completed', { exact: true })).toHaveCount(2)
+    await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('checkbox', { checked: true })).toHaveCount(2)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expectNoHorizontalScroll(page)

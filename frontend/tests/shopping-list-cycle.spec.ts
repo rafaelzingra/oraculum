@@ -23,7 +23,7 @@ async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 }
 
-test('marks and unmarks an item as fixed with a badge and 44 px targets', async ({ page }) => {
+test('marks and unmarks an item as fixed in the item menu with 44 px targets', async ({ page }) => {
   let fixed = false
   await authenticatedFamily(page)
   await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
@@ -35,20 +35,22 @@ test('marks and unmarks an item as fixed with a badge and 44 px targets', async 
   await page.goto('/')
   await openShopping(page, 'Shopping list')
   const needed = page.getByRole('region', { name: 'Needed items' })
-  await expect(needed.getByText('Fixed', { exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'More actions for Milk' }).click()
+  const name = needed.getByRole('button', { name: 'Milk', exact: true })
+  await name.click()
   const mark = page.getByRole('button', { name: 'Mark as fixed Milk' })
   await expect(mark).toHaveAttribute('aria-pressed', 'false')
   const box = await mark.boundingBox()
   expect(box!.height).toBeGreaterThanOrEqual(44)
   await mark.click()
-  await expect(needed.getByText('Fixed', { exact: true })).toBeVisible()
+  // Item fixo não tem sinal na linha: a marca só aparece no menu.
+  await expect(needed.getByText('Fixed', { exact: true })).toHaveCount(0)
   await noHorizontalScroll(page)
-  await page.getByRole('button', { name: 'More actions for Milk' }).click()
+  await name.click()
   const unmark = page.getByRole('button', { name: 'Remove fixed mark from Milk' })
   await expect(unmark).toHaveAttribute('aria-pressed', 'true')
   await unmark.click()
-  await expect(needed.getByText('Fixed', { exact: true })).toHaveCount(0)
+  await name.click()
+  await expect(mark).toHaveAttribute('aria-pressed', 'false')
 })
 
 const breadId = 'c4044342-d9f1-4291-b839-5aa9a476d103'
@@ -87,6 +89,7 @@ test('finishes shopping without a purchase after confirming, keeping only fixed 
   await expect(page.getByText('Bread')).toHaveCount(0)
   const needed = page.getByRole('region', { name: 'Needed items' })
   await expect(needed.getByText('Milk')).toBeVisible()
-  await expect(needed.getByText('Fixed', { exact: true })).toBeVisible()
+  await needed.getByRole('button', { name: 'Milk', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove fixed mark from Milk' })).toHaveAttribute('aria-pressed', 'true')
   expect(finishes).toBe(1)
 })

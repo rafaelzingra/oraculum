@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 test.use({ viewport: { width: 360, height: 740 } })
 
@@ -43,4 +43,81 @@ test('each message tone has its own color', async ({ page }) => {
     return getComputedStyle(note).color
   }))
   expect(colors).toEqual(['rgb(102, 109, 122)', 'rgb(4, 120, 87)', 'rgb(146, 64, 14)', 'rgb(185, 28, 28)'])
+})
+
+const row = (n: number, name: string, status = 'necessary', fixed = false) => ({
+  id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+  productId: `00000000-0000-4000-8000-0000000002${String(n).padStart(2, '0')}`,
+  name, category: 'bakery', unit: 'unidade', status, fixed,
+})
+
+async function openList(page: Page, items = [row(1, 'Milk'), row(2, 'Bread')]) {
+  await setup(page)
+  await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: items }))
+  await page.goto('/#shopping-list/list')
+  await expect(page.getByRole('button', { name: items[0].name, exact: true })).toBeVisible()
+}
+
+/** Arrasto com o dedo: só os eventos de ponteiro, como o navegador os entrega antes do clique. */
+async function drag(target: Locator, dx: number, dy = 0, pointerType = 'touch') {
+  const init = { pointerType, bubbles: true }
+  await target.dispatchEvent('pointerdown', { ...init, clientX: 200, clientY: 300 })
+  await target.dispatchEvent('pointerup', { ...init, clientX: 200 + dx, clientY: 300 + dy })
+}
+
+test('ten items are short rows with only the name and a check (SC-001)', async ({ page }) => {
+  await openList(page, Array.from({ length: 10 }, (_, n) => row(n, `Item ${n}`, 'necessary', n === 0)))
+  const rows = page.getByRole('region', { name: 'Needed items' }).getByRole('listitem')
+  await expect(rows).toHaveCount(10)
+  for (const item of await rows.all()) {
+    await expect(item).toHaveText(/^Item \d$/, { useInnerText: true })
+    await expect(item).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    expect((await item.boundingBox())!.height).toBeLessThanOrEqual(52)
+    const check = (await item.locator('.shopping-row-check').boundingBox())!
+    const name = (await item.locator('.shopping-row-name').boundingBox())!
+    expect(check.width).toBeGreaterThanOrEqual(44)
+    expect(check.height).toBeGreaterThanOrEqual(44)
+    expect(check.x).toBeGreaterThan(name.x)
+  }
+})
+
+test('a long name wraps without pushing the check out', async ({ page }) => {
+  await openList(page, [row(1, 'Extraordinarilylongproductnamewithoutanyspaceatallinthemiddle of the shelf')])
+  const check = (await page.locator('.shopping-row-check').boundingBox())!
+  expect(check.x + check.width).toBeLessThanOrEqual(360)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('the name opens one menu at a time and Escape returns the focus', async ({ page }) => {
+  await openList(page)
+  const milk = page.getByRole('button', { name: 'Milk', exact: true })
+  const bread = page.getByRole('button', { name: 'Bread', exact: true })
+  await milk.focus()
+  await page.keyboard.press('Enter')
+  await expect(milk).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Mark as fixed Milk' })).toBeVisible()
+  await bread.click()
+  await expect(milk).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('button', { name: 'Mark as fixed Milk' })).toBeHidden()
+  await page.getByRole('button', { name: 'Remove Bread from shopping list' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(bread).toHaveAttribute('aria-expanded', 'false')
+  await expect(bread).toBeFocused()
+  await expect(page.getByRole('checkbox', { name: 'Complete Bread' })).not.toBeChecked()
+})
+
+test('a horizontal swipe opens the menu without marking the item', async ({ page }) => {
+  await openList(page)
+  const milk = page.getByRole('button', { name: 'Milk', exact: true })
+  await drag(milk, 5, -90)
+  await drag(milk, -90, 0, 'mouse')
+  await expect(milk).toHaveAttribute('aria-expanded', 'false')
+  await drag(milk, -90)
+  // O clique que segue o gesto é ignorado: o menu continua aberto.
+  await milk.dispatchEvent('click')
+  await expect(milk).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('checkbox', { name: 'Complete Milk' })).not.toBeChecked()
+  await milk.click()
+  await expect(milk).toHaveAttribute('aria-expanded', 'false')
 })

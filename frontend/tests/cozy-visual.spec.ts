@@ -188,12 +188,11 @@ test.describe('shopping list progress', () => {
     await expect(page.getByText('All set!')).toHaveCount(0)
   })
 
-  test('partial progress with a pastel emoji per category', async ({ page }) => {
+  test('partial progress, with rows that carry only the name', async ({ page }) => {
     await openList(page, [item(1, 'completed'), item(2, 'necessary', 'produce'), item(3, 'necessary', 'bakery'), item(4, 'necessary', 'pet')])
     await expect(page.getByText('1 of 4 in the cart')).toBeVisible()
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
-    await expect(page.locator('.product-thumb.pastel--mint')).toHaveText('🥬')
-    await expect(page.locator('.product-thumb.pastel--peach')).toHaveCount(2)
+    await expect(page.locator('#shopping-list .product-thumb')).toHaveCount(0)
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 

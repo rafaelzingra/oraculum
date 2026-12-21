@@ -59,16 +59,14 @@ const section = (page: Page) => page.getByRole('region', { name: 'Suggested item
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
-test('shows suggested items with the note and the reason in text', async ({ page }) => {
+test('shows suggested items as rows with the note and only the name', async ({ page }) => {
   await setup(page, [rice, beans])
   await expect(section(page).getByRole('heading', { name: 'Suggested' })).toBeVisible()
   await expect(section(page).getByText('Suggested from your pantry. It can be wrong.')).toBeVisible()
   const items = section(page).getByRole('listitem')
   await expect(items).toHaveCount(2)
-  await expect(items.nth(0)).toContainText('Rice')
-  await expect(items.nth(0)).toContainText('Out of stock')
-  await expect(items.nth(1)).toContainText('Beans')
-  await expect(items.nth(1)).toContainText('Running low')
+  await expect(items.nth(0)).toHaveText(/^Rice\s*Keep\s*Remove$/)
+  await expect(items.nth(1)).toHaveText('BeansKeepRemove')
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
