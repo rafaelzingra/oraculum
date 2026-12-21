@@ -48,7 +48,8 @@ export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets
 /** Hash vazio ou desconhecido abre o dashboard; `#shopping-list` e suas seções (038) abrem Shopping; sem família a tela renderizada cai em "Family". */
 export function viewFromHash(hash: string): ViewName {
   if (shoppingRoute(hash)) return 'shopping'
-  switch (hash) {
+  // Feature 060: o que vem depois de "?" é o destino dentro da tela (`#calendar?day=...`).
+  switch (hash.split('?')[0]) {
     case '#family': return 'family'
     case '#pantry': return 'pantry'
     case '#markets': return 'markets'

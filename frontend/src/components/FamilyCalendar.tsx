@@ -3,12 +3,14 @@ import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents, listSpecialDates } from '../services/calendar'
 import {
   addDays, billsByDay, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthName, specialByDay,
+  type CalendarDestination,
 } from '../services/calendarDates'
 import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
 import { buildUpcoming } from '../services/agenda'
 import { dayLabelFor } from '../services/dashboard'
 import { AgendaItem } from './AgendaItem'
 import { eventEmoji } from './eventEmoji'
+import { CalendarDayItems } from './CalendarDayItems'
 import { CalendarDayDialog } from './CalendarDayDialog'
 import { BillReminderForm } from './BillReminderForm'
 import { BillReminderList } from './BillReminderList'
@@ -22,22 +24,33 @@ import { translate, type TranslationKey } from '../i18n/translate'
 const weekdays: TranslationKey[] = ['weekday.sun', 'weekday.mon', 'weekday.tue', 'weekday.wed', 'weekday.thu', 'weekday.fri', 'weekday.sat']
 const GRID_DAYS = 42
 
-type Props = { onReconnect: () => void }
+type Props = {
+  onReconnect: () => void
+  /** Dia pedido por um aviso do sino (Feature 060): abre a janela nele, com o compromisso aberto. */
+  destination?: CalendarDestination | null
+  onDestinationClosed?: () => void
+}
 type FormState = { kind: 'event'; event?: CalendarEvent } | { kind: 'bill'; bill?: BillReminder } | null
+
+const viewOf = (day: string) => ({ year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) - 1 })
 
 const sortBills = (bills: BillReminder[]) =>
   [...bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name))
 
 /** Mês e dia do calendário da família. Os eventos vêm do Google a cada mês exibido e não são guardados no app. */
-export function FamilyCalendar({ onReconnect }: Props) {
+export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }: Props) {
   const { t, language } = useI18n()
   const today = dayKey(new Date())
-  const [view, setView] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }))
-  const [selected, setSelected] = useState(today)
+  const [view, setView] = useState(() => viewOf(destination?.day ?? today))
+  const [selected, setSelected] = useState(destination?.day ?? today)
   const [byMonth, setByMonth] = useState<Record<string, CalendarEvent[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>(null)
-  const [dayOpen, setDayOpen] = useState(false)
+  const [dayOpen, setDayOpen] = useState(Boolean(destination))
+  const [focusId, setFocusId] = useState(destination?.eventId)
+  const month = useRef<HTMLElement>(null)
+  // Aberta por um aviso, a janela não tem de onde devolver o foco: ele vai para o dia.
+  const focusDay = useRef(false)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [goneNotice, setGoneNotice] = useState(false)
   const [bills, setBills] = useState<BillReminder[] | null>(null)
@@ -50,6 +63,23 @@ export function FamilyCalendar({ onReconnect }: Props) {
   // Eventos apagados nesta tela: uma leitura que já estava em voo ao apagar não pode trazê-los de volta.
   const deleted = useRef(new Set<string>())
   const keep = (list: CalendarEvent[]) => list.filter((item) => !deleted.current.has(item.id))
+
+  useEffect(() => {
+    if (!destination) return
+    setView(viewOf(destination.day))
+    setSelected(destination.day)
+    setForm(null)
+    setConfirmingId(null)
+    setFocusId(destination.eventId)
+    setDayOpen(true)
+    focusDay.current = true
+  }, [destination])
+
+  useEffect(() => {
+    if (dayOpen || !focusDay.current) return
+    focusDay.current = false
+    month.current?.querySelector<HTMLButtonElement>('.calendar-day[aria-pressed="true"]')?.focus()
+  }, [dayOpen])
 
   const from = gridStart(view.year, view.month)
   const events = byMonth[from]
@@ -137,8 +167,6 @@ export function FamilyCalendar({ onReconnect }: Props) {
   const dayEvents = byDay.get(selected) ?? []
   const dayBills = billDays.get(selected) ?? []
   const daySpecial = specialDays.get(selected) ?? []
-  const dayBirthdays = daySpecial.filter((item) => item.kind === 'BIRTHDAY')
-  const dayHolidays = daySpecial.filter((item) => item.kind === 'HOLIDAY')
 
   function billSaved(bill: BillReminder) {
     setBills((current) => sortBills([...(current ?? []).filter((item) => item.id !== bill.id), bill]))
@@ -194,6 +222,8 @@ export function FamilyCalendar({ onReconnect }: Props) {
     setDayOpen(false)
     setForm(null)
     setConfirmingId(null)
+    setFocusId(undefined)
+    onDestinationClosed?.()
   }
 
   function eventGone(id: string) {
@@ -225,7 +255,7 @@ export function FamilyCalendar({ onReconnect }: Props) {
 
   return (
     <div className="calendar-layout">
-      <section className="panel calendar-month" aria-label={t('calendar.month')}>
+      <section ref={month} className="panel calendar-month" aria-label={t('calendar.month')}>
         <div className="calendar-toolbar">
           <Button type="button" variant="secondary" aria-label={t('calendar.previous_month')}
             onClick={() => showMonth(view.year, view.month - 1)}>&lt;</Button>
@@ -300,31 +330,12 @@ export function FamilyCalendar({ onReconnect }: Props) {
               {error && <Message tone="error">{error}</Message>}
               {(dayEvents.length > 0 || dayBills.length > 0 || daySpecial.length > 0) && (
                 <ul className="calendar-events calendar-day-list">
-                  {dayBirthdays.map((item, index) => (
-                    <li key={`birthday-${index}-${item.title}`} className="calendar-event calendar-birthday calendar-event--plain">
-                      <span aria-hidden="true">{eventEmoji('birthday')}</span>
-                      <strong>{item.title}</strong>
-                      <span>{t('calendar.all_day')}</span>
-                    </li>
-                  ))}
-                  {dayHolidays.map((item, index) => (
-                    <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday calendar-event--plain">
-                      <span aria-hidden="true">{eventEmoji('holiday')}</span>
-                      <strong>{item.title}</strong>
-                      <span>{t('calendar.all_day')}</span>
-                    </li>
-                  ))}
-                  {dayBills.map((bill) => (
-                    <li key={`bill-${bill.id}`} className="calendar-event calendar-bill calendar-event--plain">
-                      <span aria-hidden="true">{eventEmoji('bill')}</span>
-                      <strong>{bill.name}</strong>
-                      <span>{t('calendar.bill_label')}</span>
-                    </li>
-                  ))}
+                  <CalendarDayItems special={daySpecial} bills={dayBills} />
                   {dayEvents.map((event) => (
                     <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
+                      focused={event.id === focusId && !event.done}
                       onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect}
-                      onChanged={putEvent} onGone={toggledGone} onEdit={(item) => setForm({ kind: 'event', event: item })} />
+                      onChanged={putEvent} onGone={toggledGone} onEdit={(item) => { setFocusId(undefined); setForm({ kind: 'event', event: item }) }} />
                   ))}
                 </ul>
               )}

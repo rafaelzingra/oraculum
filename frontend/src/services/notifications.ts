@@ -18,7 +18,8 @@ export const MAX_KEY_LENGTH = 200
 /** Tipos na ordem de desempate da lista. */
 export const notificationTypes = ['event', 'special', 'bill', 'list', 'pantry', 'suggestion'] as const
 export type NotificationType = typeof notificationTypes[number]
-export type NotificationTarget = '#calendar' | '#shopping-list' | '#pantry'
+/** Feature 060: compromisso, aniversário, feriado e conta levam o dia (e o compromisso) no endereço. */
+export type NotificationTarget = '#calendar' | `#calendar?${string}` | '#shopping-list' | '#pantry'
 
 export type AppNotification = {
   key: string
@@ -93,7 +94,12 @@ export function buildNotifications(
   const result: AppNotification[] = []
   const add = (type: NotificationType, key: string, title: string, day: string, extra: { when?: string; dateLabel?: string; eventId?: string; addedAt?: number } = {}) => {
     const bounded = key.slice(0, MAX_KEY_LENGTH)
-    result.push({ key: bounded, type, title, day, ...extra, target: targets[type], read: readKeys.has(bounded) })
+    let target = targets[type]
+    if (target === '#calendar') {
+      const event = extra.eventId === undefined ? '' : `&event=${encodeURIComponent(extra.eventId)}`
+      target = `#calendar?day=${day}${event}`
+    }
+    result.push({ key: bounded, type, title, day, ...extra, target, read: readKeys.has(bounded) })
   }
   const future = (day: string, time?: string) => ({
     when: whenLabel(day, today, false),

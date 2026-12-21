@@ -15,6 +15,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 
 // O `history.back()` que a janela dispara ao fechar por outro meio gera um `popstate` que não deve fechar de novo.
 let ignorePops = 0
+// A volta no histórico espera um instante: uma janela que substitui outra reaproveita a entrada (Feature 060).
+let pendingBack: ReturnType<typeof setTimeout> | undefined
 
 /**
  * Janela do dia: foco preso e devolvido, Esc, toque no fundo, X e "voltar" do celular (uma entrada de histórico, sem
@@ -33,7 +35,11 @@ export function CalendarDayDialog({ title, onClose, expanded = false, children }
     heading.current?.focus()
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    window.history.pushState({ oraculumDay: true }, '')
+    if (pendingBack === undefined) window.history.pushState({ oraculumDay: true }, '')
+    else {
+      clearTimeout(pendingBack)
+      pendingBack = undefined
+    }
     let poppedByUser = false
     function onPop() {
       if (ignorePops > 0) {
@@ -70,9 +76,13 @@ export function CalendarDayDialog({ title, onClose, expanded = false, children }
       window.removeEventListener('popstate', onPop)
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = overflow
-      if (!poppedByUser && (window.history.state as { oraculumDay?: boolean } | null)?.oraculumDay) {
-        ignorePops += 1
-        window.history.back()
+      if (!poppedByUser) {
+        pendingBack = setTimeout(() => {
+          pendingBack = undefined
+          if (!(window.history.state as { oraculumDay?: boolean } | null)?.oraculumDay) return
+          ignorePops += 1
+          window.history.back()
+        }, 0)
       }
       if (opener?.isConnected) opener.focus()
     }

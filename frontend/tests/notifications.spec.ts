@@ -21,7 +21,7 @@ test('the window is today through today + 7, inclusive', () => {
   const dates = ['2026-12-12', '2026-12-13', '2026-12-20', '2026-12-21'].map((date) => ({ date, kind: 'HOLIDAY' as const, title: date }))
   const result = buildNotifications({ specialDates: dates }, none, now)
   expect(result.map((notice) => notice.key)).toEqual(['special:2026-12-13:HOLIDAY:2026-12-13', 'special:2026-12-20:HOLIDAY:2026-12-20'])
-  expect(result[0].target).toBe('#calendar')
+  expect(result[0].target).toBe('#calendar?day=2026-12-13')
 })
 
 test('a bill due on day 31 falls on the last day of a short month and across the year boundary', () => {

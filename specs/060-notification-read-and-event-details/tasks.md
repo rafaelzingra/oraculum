@@ -16,7 +16,7 @@
 ## Phase 2: Data e janela do dia (US2, US3)
 
 - [x] T003 [US2] **Data no aviso**: `dateLabel` e horário em `buildNotifications`, formatação em `i18n/format.ts`, segunda linha no sino, textos pt e en ([Solutions, Data no aviso](solutions.md#data-no-aviso)).
-- [ ] T004 [US3] **Destino com dia**: alvo `#calendar?day=...&event=...`, `viewFromHash` com `?`, `CalendarPage` lê e limpa o endereço, janela da 057 no dia com o compromisso em foco aberto e rolado; sem calendário conectado ou a reconectar, janela só com aniversários, feriados e contas ([Solutions, Destino do aviso](solutions.md#destino-do-aviso)).
+- [x] T004 [US3] **Destino com dia**: alvo `#calendar?day=...&event=...`, `viewFromHash` com `?`, `CalendarPage` lê e limpa o endereço, janela da 057 no dia com o compromisso em foco aberto e rolado; sem calendário conectado ou a reconectar, janela só com aniversários, feriados e contas ([Solutions, Destino do aviso](solutions.md#destino-do-aviso)).
 
 ## Phase 3: Fechamento
 

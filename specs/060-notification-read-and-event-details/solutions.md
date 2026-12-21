@@ -44,6 +44,7 @@ A leitura do código não achou defeito direto: o clique chama `markRead`, a cha
 - Conectado: `FamilyCalendar` recebe o destino, posiciona `view` e `selected`, abre a janela (`dayOpen`), guarda `event` como "compromisso em foco" e, ao fechar, avisa `CalendarPage` para descartar o destino.
 - O foco do compromisso só é resolvido depois que o mês do dia termina de carregar. Se a leitura falhar, abre só o dia com o erro da 057; se o item não existe mais ou está feito, abre só o dia. Em ambos, sem erro novo. Fechar a janela segue a 057 (foco volta ao dia).
 - Não conectado ou a reconectar (Q8), inclusive quando a reconexão só é descoberta na leitura dos eventos e o `FamilyCalendar` desmonta: `CalendarPage` mantém o painel de conectar ou reconectar e abre por cima o `CalendarDayDialog` no dia, com aniversários, feriados (`listSpecialDates` do dia) e contas do dia (`listBillReminders`), que não dependem do Google. Sem compromissos e sem botões de adicionar. Os itens são os mesmos da janela da 057 (extrair para componente comum). Mostra carregando e o erro das leituras; sem itens, no lugar do dia vazio vai o texto já existente `calendar.connect_hint` ou `calendar.reconnect_notice`. Fechar descarta o destino.
+- Na troca de uma janela por outra (reconexão descoberta na leitura), `CalendarDayDialog` adia o `history.back()` um instante e a nova janela reaproveita a entrada de histórico.
 
 ## Testes
 

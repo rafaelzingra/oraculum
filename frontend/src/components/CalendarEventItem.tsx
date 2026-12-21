@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { deleteCalendarEvent, setCalendarEventDone } from '../services/calendar'
 import { canEditEvent, timeLabel } from '../services/calendarDates'
 import type { CalendarEvent } from '../types/calendar'
@@ -17,21 +17,30 @@ type Props = {
   onEdit: (event: CalendarEvent) => void
   /** O evento já não existe no Google. */
   onGone: (id: string) => void
+  /** Compromisso de um aviso do sino (Feature 060): vem aberto e à vista. */
+  focused?: boolean
 }
 
 const SWIPE_PX = 56
 
 /** Compromisso do dia: caixinha de feito, horário e nome; tocar abre descrição e ações (lápis e lixeira). */
-export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, onReconnect, onChanged, onEdit, onGone }: Props) {
+export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, onReconnect, onChanged, onEdit, onGone, focused = false }: Props) {
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(focused)
+  const row = useRef<HTMLLIElement>(null)
   const [pending, setPending] = useState<boolean | null>(null)
   const swipe = useRef<{ x: number; swiped: boolean } | null>(null)
   const done = pending ?? event.done
   const open = expanded || confirming
   const detailsId = `event-details-${event.id}`
+
+  useEffect(() => {
+    if (!focused) return
+    setExpanded(true)
+    row.current?.scrollIntoView({ block: 'start' })
+  }, [focused])
 
   async function toggleDone() {
     if (pending !== null) return
@@ -83,7 +92,7 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
   }
 
   return (
-    <li className={`calendar-event calendar-event-item${done ? ' calendar-event-item--done' : ''}`}>
+    <li ref={row} className={`calendar-event calendar-event-item${done ? ' calendar-event-item--done' : ''}`}>
       <div className="calendar-event-row" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
         <label className="calendar-event-check">
           <input type="checkbox" checked={done} disabled={pending !== null}

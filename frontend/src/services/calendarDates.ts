@@ -34,6 +34,18 @@ export function gridStart(year: number, month: number) {
   return addDays(monthKey(year, month), -weekday)
 }
 
+/** Dia (e compromisso) que um aviso pede para abrir no calendário (Feature 060). */
+export type CalendarDestination = { day: string; eventId?: string }
+
+/** Lê `#calendar?day=YYYY-MM-DD&event=<id>`; `null` sem um dia que exista. */
+export function calendarDestination(hash: string): CalendarDestination | null {
+  if (!hash.startsWith('#calendar?')) return null
+  const params = new URLSearchParams(hash.slice('#calendar?'.length))
+  const day = params.get('day')
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)) || addDays(day, 0) !== day) return null
+  return { day, eventId: params.get('event') ?? undefined }
+}
+
 /** Cada dia (YYYY-MM-DD) que o evento ocupa; fim exclusivo nos de dia inteiro. */
 export function eventDays(event: CalendarEvent): string[] {
   const first = event.start.slice(0, 10)

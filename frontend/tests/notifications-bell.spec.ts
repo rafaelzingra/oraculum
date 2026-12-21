@@ -31,6 +31,7 @@ async function setup(page: Page, options: Options = {}) {
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', language: options.language ?? 'en' } }))
   await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/calendar', (r) => r.fulfill({ json: { connected: true, reconnectRequired: false, notShared: [] } }))
   await page.route('**/families/me/calendar/events**', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/calendar/special-dates**', (r) => r.fulfill({ json: state.special }))
   await page.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [] }))
@@ -96,6 +97,8 @@ test('tapping a notice goes to its destination and marks it read', async ({ page
   await page.getByRole('link', { name: /Fest/ }).click()
   await expect(page).toHaveURL(/#calendar$/)
   await expect(panel(page)).toHaveCount(0)
+  // Feature 060: o aviso com data abre a janela do dia por cima do calendário.
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await expect(page.getByTestId('notification-badge')).toHaveText('1')
   expect(state.puts).toEqual([[`special:${day(2)}:HOLIDAY:Fest`]])
   await bell(page).click()

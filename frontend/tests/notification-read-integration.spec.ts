@@ -35,6 +35,9 @@ test('a tapped notice stays read after reopening, reloading and in a second sess
   await notice(page).click()
   expect((await saved).status()).toBe(204)
   await expect(page).toHaveURL(/#calendar/)
+  // Sem Google conectado, a janela do dia abre com a conta; fecha para voltar ao sino.
+  await expect(page.getByRole('dialog').getByText('Rent')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
 
   await expectRead(page)
   await page.reload()
