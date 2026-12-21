@@ -66,3 +66,9 @@ Revisão nova, depois do merge da `develop`.
 Playwright completo: 499 testes passando. O Rafael aprovou as decisões Q1 a Q7 em 2026-12-21; o `grill.md` registra a aprovação.
 
 Aguarda: Revisor
+
+## 2026-12-21 · Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: fc606a8
+
+Rodada 2: os dois achados estão resolvidos. O teste do Dashboard passa pelo caminho de produção, o 🎆 se vê no dia 1 nos dois temas e a correção do teste do tema escuro é válida. Sem mudança de código de produção. O aceite SC-004 com o Google real é do Rafael.
