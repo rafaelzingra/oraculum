@@ -152,3 +152,12 @@ pg_restore --no-owner --dbname "<url-direta-do-destino>" <arquivo>.dump
 ## Destruição
 
 `terraform destroy` remove os recursos, exceto os buckets não vazios (`force_destroy=false`): esvazie-os antes, de propósito. O bucket de estado e o budget ficam fora do Terraform.
+
+## Consulta à SEFAZ a partir de São Paulo
+
+A SEFAZ-SP só responde a conexões do Brasil, então a importação de cupom usa a Lambda `oraculum-sefaz-fetch` em `sa-east-1` (`infra/sefaz.tf`, código em `infra/sefaz-fetch/`). O que ela exige:
+
+- **SCP da organização:** a política de regiões precisa liberar `lambda:*` e `logs:*` em `sa-east-1` (feito pelo Rafael em 2026-12-21, bloco `SaEast1LambdaOnly`).
+- **Role de deploy:** a política inclui `sa-east-1` desde a mesma data. Numa role criada antes, rode de novo o `infra/bootstrap/github-oidc.sh` **antes do deploy**, ou o `terraform apply` falha por falta de permissão.
+
+O passo "Check SEFAZ access from São Paulo" do deploy consulta a SEFAZ pela função e só avisa se não conseguir, porque a SEFAZ pode estar fora do ar. Nos logs do backend, `motivo=FETCH_FUNCTION` indica problema na função ou na permissão; `motivo=NETWORK`, que nenhuma tentativa passou: em geral a SEFAZ derrubando as conexões, ou, se houver um aviso "Chamada à função de consulta à SEFAZ falhou" antes, a chamada entre as regiões.

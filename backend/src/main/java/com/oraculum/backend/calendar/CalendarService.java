@@ -160,7 +160,8 @@ public class CalendarService {
 
     private static CalendarDtos.EventResponse toResponse(GoogleCalendarClient.CalendarEvent event) {
         return new CalendarDtos.EventResponse(event.id(), event.title(), event.allDay(), event.start(), event.end(),
-                event.description() == null ? "" : event.description(), event.done());
+                event.description() == null ? "" : event.description(), event.done(),
+                event.emoji() == null ? "" : event.emoji());
     }
 
     public void disconnect(UUID userId) {

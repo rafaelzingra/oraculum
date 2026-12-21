@@ -148,4 +148,19 @@ class CalendarEditEventIntegrationTest extends CalendarIntegrationSupport {
         mockMvc.perform(as(otherUser, edit(EVENT, TIMED))).andExpect(status().isOk());
         assertEquals(theirs, google.lastCalendarId);
     }
+
+    @Test
+    void updatesAndRemovesTheEmojiAndRejectsOthers() throws Exception {
+        connectAs(user, family);
+        mockMvc.perform(as(user, edit(EVENT, "{\"title\":\"Trip\",\"date\":\"2026-12-20\",\"allDay\":true,\"emoji\":\"✈️\"}")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.emoji").value("✈️"));
+        assertEquals("✈️", google.patchedEvents.get(0).emoji());
+        mockMvc.perform(as(user, edit(EVENT, "{\"title\":\"Trip\",\"date\":\"2026-12-20\",\"allDay\":true}")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.emoji").value(""));
+        assertEquals("", google.patchedEvents.get(1).emoji());
+        google.calls.clear();
+        mockMvc.perform(as(user, edit(EVENT, "{\"title\":\"Trip\",\"date\":\"2026-12-20\",\"allDay\":true,\"emoji\":\"x\"}")))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, google.count("events.patch"));
+    }
 }

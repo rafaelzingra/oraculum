@@ -3,13 +3,16 @@ package com.oraculum.backend.receipt;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +29,8 @@ class SefazClientTest {
     void setUp() {
         stub = new SefazStub();
         outside = new SefazStub();
-        client = new SefazClient(new LocalStubHostPolicy(Set.of(stub.port())), Duration.ofSeconds(5));
+        client = new SefazClient(new LocalStubHostPolicy(Set.of(stub.port())), new DirectSefazTransport(),
+                Duration.ofSeconds(5));
     }
 
     @AfterEach
@@ -81,9 +85,61 @@ class SefazClientTest {
 
     @Test
     void failsWhenTheBudgetIsExhausted() {
-        var slowClient = new SefazClient(new LocalStubHostPolicy(Set.of(stub.port())), Duration.ZERO);
+        var slowClient = new SefazClient(new LocalStubHostPolicy(Set.of(stub.port())), new DirectSefazTransport(),
+                Duration.ZERO);
         stub.respondHtml("/pagina", "<html>ok</html>".getBytes(StandardCharsets.UTF_8));
         assertThrows(ReceiptExceptions.LookupFailed.class, () -> slowClient.fetch(URI.create(stub.url("/pagina"))));
         assertEquals(0, stub.hits());
+    }
+
+    @Test
+    void retriesDroppedConnectionsUntilThePageArrives() {
+        var calls = new AtomicInteger();
+        var page = withTransport((uri, timeout, maxBytes) -> {
+            if (calls.incrementAndGet() < 4) throw new IOException("Connection reset");
+            return new SefazTransport.Response(200, null, "text/html", new byte[] {1});
+        }).fetch(URI.create(stub.url("/pagina")));
+        assertArrayEquals(new byte[] {1}, page.body());
+        assertEquals(4, calls.get());
+    }
+
+    @Test
+    void spacesRetriesWithinTheBudgetAndNeverRetriesTimeoutOrFunctionFailure() {
+        // Orçamento de 2 s e esperas de 250 ms, 500 ms e 1 s: a quarta tentativa é a última que cabe.
+        assertEquals(4, attemptsUntilFailure(new IOException("Connection reset")));
+        assertEquals(1, attemptsUntilFailure(new HttpTimeoutException("response")));
+        assertEquals(1, attemptsUntilFailure(new LambdaSefazTransport.FunctionFailedException("x")));
+    }
+
+    @Test
+    void stopsWaitingWhenInterrupted() {
+        var calls = new AtomicInteger();
+        var interrupted = withTransport((uri, timeout, maxBytes) -> {
+            calls.incrementAndGet();
+            Thread.currentThread().interrupt();
+            throw new IOException("Connection reset");
+        });
+        assertThrows(ReceiptExceptions.LookupFailed.class, () -> interrupted.fetch(URI.create(stub.url("/pagina"))));
+        assertTrue(Thread.interrupted());
+        assertEquals(1, calls.get());
+    }
+
+    private int attemptsUntilFailure(Exception failure) {
+        var calls = new AtomicInteger();
+        var failing = withTransport((uri, timeout, maxBytes) -> {
+            calls.incrementAndGet();
+            if (failure instanceof IOException exception) throw exception;
+            throw (RuntimeException) failure;
+        }, Duration.ofSeconds(2));
+        assertThrows(ReceiptExceptions.LookupFailed.class, () -> failing.fetch(URI.create(stub.url("/pagina"))));
+        return calls.get();
+    }
+
+    private SefazClient withTransport(SefazTransport transport) {
+        return withTransport(transport, Duration.ofSeconds(5));
+    }
+
+    private SefazClient withTransport(SefazTransport transport, Duration budget) {
+        return new SefazClient(new LocalStubHostPolicy(Set.of(stub.port())), transport, budget);
     }
 }

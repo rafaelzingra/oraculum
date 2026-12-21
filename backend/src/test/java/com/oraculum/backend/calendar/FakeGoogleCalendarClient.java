@@ -155,7 +155,8 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         String end = event.allDay() ? event.date().plusDays(1).toString()
                 : event.date() + "T" + event.endTime() + ":00-03:00";
         return new CalendarEvent("evt-" + UUID.randomUUID(), event.title(), event.allDay(), start, end,
-                event.description() == null ? "" : event.description(), false);
+                event.description() == null ? "" : event.description(), false,
+                event.emoji() == null ? "" : event.emoji());
     }
 
     @Override
@@ -169,7 +170,8 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         String end = event.allDay() ? event.date().plusDays(1).toString()
                 : event.date() + "T" + event.endTime() + ":00-03:00";
         return new CalendarEvent(eventId, event.title(), event.allDay(), start, end,
-                event.description() == null ? "" : event.description(), false);
+                event.description() == null ? "" : event.description(), false,
+                event.emoji() == null ? "" : event.emoji());
     }
 
     @Override
@@ -179,7 +181,7 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         failPatchIfNeeded();
         doneCalls.add(done);
         patchedEventIds.add(eventId);
-        return new CalendarEvent(eventId, "Dentist", true, "2026-12-15", "2026-12-16", "", done);
+        return new CalendarEvent(eventId, "Dentist", true, "2026-12-15", "2026-12-16", "", done, "");
     }
 
     private void failPatchIfNeeded() {

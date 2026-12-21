@@ -1,18 +1,13 @@
 package com.oraculum.backend.receipt;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
-import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Locale;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,27 +22,30 @@ import org.springframework.stereotype.Component;
 public class SefazClient {
     static final int MAX_REDIRECTS = 3;
     static final int MAX_BODY_BYTES = 2 * 1024 * 1024;
-    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(8);
-    static final Duration TOTAL_BUDGET = Duration.ofSeconds(10);
+    static final Duration TOTAL_BUDGET = Duration.ofSeconds(14);
+    /**
+     * A SEFAZ derruba boa parte das conexões, em rajadas e mais ainda quando chegam seguidas, mesmo a partir do
+     * Brasil. A espera dobra a cada falha, até o teto, enquanto couber no orçamento.
+     */
+    static final Duration FIRST_RETRY_DELAY = Duration.ofMillis(250);
+    static final Duration MAX_RETRY_DELAY = Duration.ofSeconds(2);
     private static final Logger LOG = LoggerFactory.getLogger(SefazClient.class);
 
     public record Page(byte[] body, String charset, URI uri) {}
 
     private final SefazHostPolicy policy;
-    private final HttpClient http;
-
+    private final SefazTransport transport;
     private final Duration budget;
 
     @Autowired
-    public SefazClient(SefazHostPolicy policy) {
-        this(policy, TOTAL_BUDGET);
+    public SefazClient(SefazHostPolicy policy, SefazTransport transport) {
+        this(policy, transport, TOTAL_BUDGET);
     }
 
-    SefazClient(SefazHostPolicy policy, Duration budget) {
+    SefazClient(SefazHostPolicy policy, SefazTransport transport, Duration budget) {
         this.policy = policy;
+        this.transport = transport;
         this.budget = budget;
-        this.http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
-                .connectTimeout(CONNECT_TIMEOUT).build();
     }
 
     public Page fetch(URI start) {
@@ -55,73 +53,63 @@ public class SefazClient {
         long deadline = startedAt + budget.toNanos();
         URI current = start;
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-            requireAllowed(current);
-            Duration remaining = Duration.ofNanos(deadline - System.nanoTime());
-            if (remaining.isNegative() || remaining.isZero()) throw failed("TOTAL_TIMEOUT", current, startedAt);
-            HttpResponse<InputStream> response = send(current, remaining);
-            int status = response.statusCode();
+            requireAllowed(current, startedAt);
+            SefazTransport.Response response = send(current, startedAt, deadline);
+            int status = response.status();
             if (status >= 300 && status < 400) {
-                close(response);
-                Optional<String> location = response.headers().firstValue("Location");
-                if (location.isEmpty()) throw failed("REDIRECT_WITHOUT_LOCATION", current);
+                if (response.location() == null) throw failed("REDIRECT_WITHOUT_LOCATION", current, startedAt);
                 try {
-                    current = current.resolve(location.get().strip());
+                    current = current.resolve(response.location().strip());
                 } catch (IllegalArgumentException exception) {
                     throw new ReceiptExceptions.Unsupported("Redirecionamento inválido");
                 }
                 continue;
             }
-            if (status != 200) {
-                close(response);
-                throw failed("STATUS_" + status, current);
-            }
-            String contentType = response.headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
-            if (!contentType.startsWith("text/html")) {
-                close(response);
-                throw failed("CONTENT_TYPE", current);
-            }
-            return new Page(readLimited(response, current), charset(contentType), current);
+            if (status != 200) throw failed("STATUS_" + status, current, startedAt);
+            String contentType = response.contentType().toLowerCase(Locale.ROOT);
+            if (!contentType.startsWith("text/html")) throw failed("CONTENT_TYPE", current, startedAt);
+            if (response.body().length > MAX_BODY_BYTES) throw failed("TOO_LARGE", current, startedAt);
+            return new Page(response.body(), charset(contentType), current);
         }
-        throw failed("TOO_MANY_REDIRECTS", current);
+        throw failed("TOO_MANY_REDIRECTS", current, startedAt);
     }
 
-    private void requireAllowed(URI uri) {
+    private void requireAllowed(URI uri, long startedAt) {
         if (!policy.allowsUri(uri)) {
             LOG.info("Consulta NFC-e recusada: destino fora da allowlist");
             throw new ReceiptExceptions.Unsupported("Destino fora da allowlist");
         }
         try {
             for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
-                if (!policy.allowsAddress(address)) throw failed("BLOCKED_ADDRESS", uri);
+                if (!policy.allowsAddress(address)) throw failed("BLOCKED_ADDRESS", uri, startedAt);
             }
         } catch (UnknownHostException exception) {
-            throw failed("DNS", uri);
+            throw failed("DNS", uri, startedAt);
         }
     }
 
-    private HttpResponse<InputStream> send(URI uri, Duration timeout) {
-        long startedAt = System.nanoTime();
-        HttpRequest request = HttpRequest.newBuilder(uri).timeout(timeout).GET()
-                .header("Accept", "text/html").header("User-Agent", "Mozilla/5.0 (compatible; Oraculum)").build();
+    /** Repete só erro de rede; timeout não, porque já gastou o prazo da pessoa. */
+    private SefazTransport.Response send(URI uri, long startedAt, long deadline) {
         try {
-            return http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-        } catch (HttpTimeoutException exception) {
-            throw failed(timeoutReason(exception), uri, startedAt);
-        } catch (IOException exception) {
-            throw failed("NETWORK", uri);
+            Duration delay = FIRST_RETRY_DELAY;
+            while (true) {
+                Duration remaining = Duration.ofNanos(deadline - System.nanoTime());
+                if (remaining.toMillis() <= 0) throw failed("TOTAL_TIMEOUT", uri, startedAt);
+                try {
+                    return transport.get(uri, remaining, MAX_BODY_BYTES);
+                } catch (HttpTimeoutException exception) {
+                    throw failed(timeoutReason(exception), uri, startedAt);
+                } catch (IOException exception) {
+                    if (System.nanoTime() + delay.toNanos() >= deadline) throw failed("NETWORK", uri, startedAt);
+                }
+                Thread.sleep(delay);
+                delay = delay.multipliedBy(2).compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay.multipliedBy(2);
+            }
+        } catch (LambdaSefazTransport.FunctionFailedException exception) {
+            throw failed("FETCH_FUNCTION", uri, startedAt);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw failed("INTERRUPTED", uri);
-        }
-    }
-
-    private byte[] readLimited(HttpResponse<InputStream> response, URI uri) {
-        try (InputStream body = response.body()) {
-            byte[] bytes = body.readNBytes(MAX_BODY_BYTES + 1);
-            if (bytes.length > MAX_BODY_BYTES) throw failed("TOO_LARGE", uri);
-            return bytes;
-        } catch (IOException exception) {
-            throw failed("NETWORK", uri);
+            throw failed("INTERRUPTED", uri, startedAt);
         }
     }
 
@@ -131,19 +119,6 @@ public class SefazClient {
             if (value.startsWith("charset=")) return value.substring("charset=".length()).replace("\"", "");
         }
         return null;
-    }
-
-    private static void close(HttpResponse<InputStream> response) {
-        try {
-            response.body().close();
-        } catch (IOException ignored) {
-            // corpo descartado
-        }
-    }
-
-    private static ReceiptExceptions.LookupFailed failed(String reason, URI uri) {
-        LOG.info("Consulta NFC-e falhou: motivo={} host={}", reason, uri.getHost());
-        return new ReceiptExceptions.LookupFailed(reason);
     }
 
     private static ReceiptExceptions.LookupFailed failed(String reason, URI uri, long startedAt) {

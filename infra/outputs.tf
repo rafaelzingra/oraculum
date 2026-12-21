@@ -29,3 +29,7 @@ output "backup_role_arn" {
 output "function_url" {
   value = aws_lambda_function_url.live.function_url
 }
+
+output "sefaz_fetch_function_name" {
+  value = aws_lambda_function.sefaz_fetch.function_name
+}
