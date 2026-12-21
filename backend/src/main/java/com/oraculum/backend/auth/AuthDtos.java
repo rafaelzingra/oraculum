@@ -9,7 +9,11 @@ public final class AuthDtos {
     public record AuthRequest(String email, String password) {
     }
 
-    public record AuthResponse(String id, String email, String language) {
+    public record AuthResponse(String id, String email, String language,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Boolean admin) {
+        public AuthResponse(String id, String email, String language) {
+            this(id, email, language, null);
+        }
     }
 
     public record LanguageRequest(String language) {

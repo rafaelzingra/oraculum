@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URI;
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Set;
@@ -42,6 +44,12 @@ class SefazClientTest {
         assertArrayEquals("<html>ok</html>".getBytes(StandardCharsets.UTF_8), page.body());
         assertEquals("utf-8", page.charset());
         assertEquals(3, stub.hits());
+    }
+
+    @Test
+    void distinguishesConnectionTimeoutFromResponseTimeout() {
+        assertEquals("CONNECT_TIMEOUT", SefazClient.timeoutReason(new HttpConnectTimeoutException("connect")));
+        assertEquals("RESPONSE_TIMEOUT", SefazClient.timeoutReason(new HttpTimeoutException("response")));
     }
 
     @Test

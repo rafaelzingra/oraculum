@@ -8,8 +8,10 @@ import { CalendarPage } from './pages/CalendarPage'
 import { PantryPage } from './pages/PantryPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
+import { AdminPage } from './pages/AdminPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { StorePage } from './pages/StorePage'
+import { navigateHash } from './shoppingRoute'
 import { signOut, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberGender, updateMemberName, updateMemberResponsible } from './services/member'
@@ -109,6 +111,11 @@ function App() {
   }, [])
 
   useEffect(() => setSessionActive(user !== null), [user, setSessionActive])
+
+  // Feature 052: quem não é admin e abre #administracao volta ao início (o backend também responde 404).
+  useEffect(() => {
+    if (user && !checkingSession && activeView === 'admin' && user.admin !== true) navigateHash('#dashboard')
+  }, [user, checkingSession, activeView])
 
   // Troca de idioma: avisos e erros em estado voltam no idioma antigo; limpa e relê só o que falhou ou ficou vazio (Q5, Q6).
   const lastLanguage = useRef(language)
@@ -390,9 +397,11 @@ function App() {
   }
 
   return (
-    <ApplicationLayout email={user.email} hasFamily={Boolean(family)} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
+    <ApplicationLayout email={user.email} hasFamily={Boolean(family)} isAdmin={user.admin === true} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
       {message && <Message tone={message.tone}>{message.text}</Message>}
-      {activeView === 'dashboard' && family ? (
+      {activeView === 'admin' && user.admin === true ? (
+        <AdminPage />
+      ) : activeView === 'dashboard' && family ? (
         <DashboardPage key={family.id} />
       ) : activeView === 'shopping' && family ? (
         <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} />
