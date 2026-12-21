@@ -53,8 +53,10 @@ jobs:
   app:
     name: App
     needs: [changes, infra]
-    # A infra pulada não impede o app; a infra com falha impede.
-    if: ${{ !cancelled() && !failure() && needs.changes.outputs.app == 'true' }}
+    # A infra pulada não impede o app; a infra com falha ou interrompida (timeout) impede.
+    if: >-
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.app == 'true' &&
+      (needs.infra.result == 'success' || needs.infra.result == 'skipped') }}
     uses: ./.github/workflows/deploy-app.yml
     secrets: inherit
     with:

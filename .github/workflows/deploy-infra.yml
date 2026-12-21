@@ -47,7 +47,7 @@ jobs:
   zip:
     name: Gerar zip da Lambda
     needs: config
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.config.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -77,7 +77,7 @@ jobs:
   bucket:
     name: Bucket de estado
     needs: zip
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.zip.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -104,13 +104,9 @@ jobs:
   apply:
     name: Terraform apply
     needs: bucket
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.bucket.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      function_name: ${{ steps.tf.outputs.function_name }}
-      backup_role_arn: ${{ steps.tf.outputs.backup_role_arn }}
-      backup_bucket: ${{ steps.tf.outputs.backup_bucket }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -146,9 +142,6 @@ jobs:
           TF_VAR_lambda_zip_path: ../backend/target/oraculum-lambda.zip
           TF_VAR_github_oidc_provider_arn: arn:aws:iam::${{ needs.bucket.outputs.account }}:oidc-provider/token.actions.githubusercontent.com
         run: bash ../scripts/deploy/apply.sh | tee "$RUNNER_TEMP/apply.log"
-      - name: Read Terraform outputs
-        id: tf
-        run: bash scripts/deploy/read-outputs.sh
       - name: Summary
         if: always()
         env:
@@ -162,7 +155,7 @@ jobs:
   lambda_config:
     name: Configuração da Lambda
     needs: apply
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.apply.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -171,10 +164,17 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.10.x'
+          terraform_wrapper: false
+      - name: Read Terraform outputs
+        id: tf
+        run: bash scripts/deploy/read-outputs.sh
       - name: Publish Lambda configuration
         id: publish
         env:
-          FUNCTION_NAME: ${{ needs.apply.outputs.function_name }}
+          FUNCTION_NAME: ${{ steps.tf.outputs.function_name }}
         run: |
           result=$(bash scripts/deploy/publish-config.sh "$FUNCTION_NAME")
           echo "$result"
@@ -189,8 +189,8 @@ jobs:
           echo "- Configuração da Lambda: $result" >> "$GITHUB_STEP_SUMMARY"
       - name: Backup variables
         env:
-          BACKUP_ROLE_ARN: ${{ needs.apply.outputs.backup_role_arn }}
-          BACKUP_BUCKET: ${{ needs.apply.outputs.backup_bucket }}
+          BACKUP_ROLE_ARN: ${{ steps.tf.outputs.backup_role_arn }}
+          BACKUP_BUCKET: ${{ steps.tf.outputs.backup_bucket }}
         run: |
           {
             echo

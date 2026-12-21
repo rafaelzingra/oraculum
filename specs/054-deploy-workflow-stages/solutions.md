@@ -21,7 +21,7 @@ Todos com `permissions: id-token: write, contents: read`. Cada job faz o própri
 - Sem filtro `paths`: o GitHub olha só os primeiros 300 arquivos do diff, e um release pode passar disso.
 - Job "Detectar áreas": `scripts/deploy/changed-areas.sh <before> <sha>` (checkout com `fetch-depth: 0`) usa `git diff --name-only --no-renames` e grava `infra=true|false` (`infra/**`) e `app=true|false` (`backend/**` ou `frontend/**`). Se `before` for zeros ou não existir, as duas são `true`. O resultado vai ao summary.
 - Job `infra`: `uses: ./.github/workflows/deploy-infra.yml`, se `infra`.
-- Job `app`: `uses: ./.github/workflows/deploy-app.yml`, `needs: [changes, infra]`, `if: !cancelled() && !failure() && app == 'true'` (infra pulada não impede).
+- Job `app`: `uses: ./.github/workflows/deploy-app.yml`, `needs: [changes, infra]`, se `app`, `changes` terminou `success` e `infra` terminou `success` ou `skipped` (`!cancelled()` mais os resultados): a infra pulada não impede; com falha ou timeout, impede.
 - Os dois recebem `secrets: inherit` e `called: true`; o app recebe também `zip_ready` = a infra rodou neste run.
 
 ## Concorrência
@@ -31,15 +31,15 @@ Todos com `permissions: id-token: write, contents: read`. Cada job faz o própri
 
 ## Jobs
 
-Todo job com `needs` usa `if: !failure() && !cancelled()`, para a infra pulada no chamador não propagar "skipped"; uma falha anterior continua impedindo o seguinte.
+Todo job com `needs` usa `!cancelled()` e exige `needs.<job>.result == 'success'` de cada um: a função de status impede que a infra pulada no chamador propague "skipped", e o resultado exigido barra o seguinte também quando o anterior estoura o `timeout-minutes` (termina `cancelled`, e `failure()` não o pega).
 
 **Deploy infra**, em sequência:
 
 1. **Checar configuração**: `check-config.sh infra`.
 2. **Gerar zip da Lambda**: `./mvnw -B -Plambda -DskipTests package`; artifact `lambda-zip`, `retention-days: 3`.
 3. **Bucket de estado**: `ensure-state-bucket.sh`, que passa a gravar também `created=true|false`; outputs `bucket`, `account`, `created`.
-4. **Terraform apply**: baixa o artifact para `backend/target/`, `init`, `apply.sh` com os mesmos `TF_VAR_*`; depois `read-outputs.sh`.
-5. **Configuração da Lambda**: `publish-config.sh <função>`.
+4. **Terraform apply**: baixa o artifact para `backend/target/`, `init`, `apply.sh` com os mesmos `TF_VAR_*`. O job usa secrets e não tem outputs: o GitHub descarta output que contenha o valor de um deles.
+5. **Configuração da Lambda**: sem secrets; `read-outputs.sh` e `publish-config.sh <função>`.
 
 **Deploy app**, em sequência:
 

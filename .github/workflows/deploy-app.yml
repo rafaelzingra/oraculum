@@ -46,7 +46,7 @@ jobs:
   zip:
     name: Gerar zip da Lambda
     needs: config
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.config.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -80,7 +80,7 @@ jobs:
   infra:
     name: Ler a infra
     needs: zip
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.zip.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -114,7 +114,7 @@ jobs:
   migrations:
     name: Migrations no Neon
     needs: infra
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.infra.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -147,7 +147,7 @@ jobs:
   lambda:
     name: Publicar Lambda
     needs: [infra, migrations]
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.infra.result == 'success' && needs.migrations.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -181,7 +181,7 @@ jobs:
   frontend:
     name: Publicar frontend
     needs: [infra, lambda]
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.infra.result == 'success' && needs.lambda.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -222,7 +222,7 @@ jobs:
   checks:
     name: Verificações finais
     needs: [infra, lambda, frontend]
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !cancelled() && needs.infra.result == 'success' && needs.lambda.result == 'success' && needs.frontend.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
