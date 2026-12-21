@@ -45,3 +45,9 @@ Status: CONCERNS · etapa: implementacao · commit: 7c67e60
 **Validação:** 455 testes de backend, 6 da função, Checkstyle e Spotless.
 
 Aguarda: Revisor
+
+## 2026-12-21 — Revisor (agente)
+
+Status: PASS · etapa: implementacao · commit: 2acd5e5
+
+Rodada 2: os quatro achados estão resolvidos. Observação sem achado: erro de credencial do SDK também termina como `NETWORK`, com aviso próprio no log; o texto de `docs/aws-infrastructure.md` foi ajustado. Falta o aceite com cupom real em produção.
