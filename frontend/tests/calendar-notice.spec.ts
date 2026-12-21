@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { viewFromHash } from '../src/layout/Layouts'
 import { calendarDestination } from '../src/services/calendarDates'
 import {
   connected, dayButton, dayDialog, disconnected, noHorizontalScroll, openDay, setupCalendar, type MockEvent, type MockStatus,
@@ -193,4 +194,25 @@ test('the destination is read from the address only with a real day', () => {
     '#calendar?event=a', '#pantry?day=2026-12-17']) {
     expect(calendarDestination(hash), hash).toBeNull()
   }
+})
+
+test('in pt and the dark theme, the dated notice and its window fit 360px', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('oraculum.theme', 'dark')
+    window.localStorage.setItem('oraculum.language', 'pt')
+  })
+  await setup(page)
+  await page.goto('/#family')
+  await page.getByRole('button', { name: /^Notificações, / }).click()
+  const link = page.getByRole('link', { name: /Market/ })
+  await expect(link).toContainText('qui, 17/12 às 10:00')
+  expect(await noHorizontalScroll(page)).toBe(true)
+  await link.click()
+  await expect(dayDialog(page).getByText('Buy the Christmas turkey')).toBeInViewport()
+  expect(await noHorizontalScroll(page)).toBe(true)
+})
+
+test('an address with a destination still resolves to the calendar screen', () => {
+  expect(viewFromHash('#calendar?day=2026-12-17&event=a')).toBe('calendar')
+  expect(viewFromHash('#calendar')).toBe('calendar')
 })

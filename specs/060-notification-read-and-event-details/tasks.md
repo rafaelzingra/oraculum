@@ -20,7 +20,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright e unitários do Solutions (incluindo "Marcar todos como lidos", limpeza de `markFailed` ao tocar de novo, Ctrl/Shift e botão do meio (`onAuxClick`), leitura do mês falhando, compromisso inexistente ou feito e calendário não conectado ou a reconectar) e ajuste dos specs da 047 e 057 afetados; paridade pt/en e `no-literal-text`; 360 px e dois temas; prints de celular do sino com as datas e da janela aberta pelo aviso; `tsc`, lint e suítes verdes.
+- [x] T005 **Testes e gates**: Playwright e unitários do Solutions (incluindo "Marcar todos como lidos", limpeza de `markFailed` ao tocar de novo, Ctrl/Shift e botão do meio (`onAuxClick`), leitura do mês falhando, compromisso inexistente ou feito e calendário não conectado ou a reconectar) e ajuste dos specs da 047 e 057 afetados; paridade pt/en e `no-literal-text`; 360 px e dois temas; prints de celular do sino com as datas e da janela aberta pelo aviso; `tsc`, lint e suítes verdes.
 
 ## Dependências
 
