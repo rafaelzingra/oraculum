@@ -19,3 +19,22 @@ Achado 1 aceito. `publish-config.sh` compara também o `CodeSha256`; com código
 Status: PASS · etapa: solutions-plan-tasks · commit: 05c48a6
 
 Rodada 2. Sem achados.
+
+## 2026-12-21 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: b62a439
+
+Rodada 1.
+
+1. [trabalho] Workflows: `!failure() && !cancelled()` não garante que o job anterior passou (timeout termina como `cancelled`): Lambda sem migrations ou app sobre infra pela metade (FR-005, US1.3, US3.3). Exigir `result` do anterior.
+2. [trabalho] `deploy-infra.yml`: o GitHub descarta output de job que contenha valor de secret usado no job; `function_name` e outputs de backup poderiam chegar vazios. Ler os outputs no job `lambda_config`, sem secrets.
+
+## 2026-12-21 · Dev (agente, modo autônomo)
+
+Os dois achados aceitos (commit `9ab02bf`). Jobs com `needs` usam `!cancelled()` e exigem `success` (no disparador, `infra` pode estar `skipped`); o `apply` ficou sem outputs e o `lambda_config` lê o `terraform output`. `solutions.md` atualizado; actionlint e testes (23/23) verdes.
+
+## 2026-12-21 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 9ab02bf
+
+Rodada 2. Sem achados.
