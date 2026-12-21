@@ -50,6 +50,8 @@ class CalendarSpecialDatesIntegrationTest extends CalendarIntegrationSupport {
                 .andExpect(jsonPath("$[0].date").value("2026-12-20"))
                 .andExpect(jsonPath("$[0].kind").value("BIRTHDAY"))
                 .andExpect(jsonPath("$[0].title").value("Aniversário de Bia (16 anos)"))
+                .andExpect(jsonPath("$[0].emoji").value("")).andExpect(jsonPath("$[2].emoji").value("🎄"))
+                .andExpect(jsonPath("$[3].emoji").value("🎆"))
                 .andExpect(jsonPath("$[1].kind").value("BIRTHDAY"))
                 .andExpect(jsonPath("$[1].title").value("Aniversário de Ana (8 anos)"))
                 .andExpect(jsonPath("$[2].kind").value("HOLIDAY"))

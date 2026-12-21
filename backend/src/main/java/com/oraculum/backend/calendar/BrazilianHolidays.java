@@ -4,13 +4,21 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /** Feriados nacionais do Brasil usados no calendário (lista curta e fixa, sem estado). */
 final class BrazilianHolidays {
     private static final int BLACK_CONSCIOUSNESS_FROM_YEAR = 2024;
 
-    record Holiday(LocalDate date, String key) {
+    record Holiday(LocalDate date, String key, String emoji) {
     }
+
+    private static final String GENERIC_EMOJI = "🎉";
+    private static final Map<String, String> EMOJIS = Map.of(
+            "holiday.new_year", "🎆", "holiday.good_friday", "✝️", "holiday.tiradentes", "🇧🇷",
+            "holiday.labour_day", "🛠️", "holiday.independence_day", "🇧🇷", "holiday.aparecida", "🙏",
+            "holiday.all_souls", "🕯️", "holiday.republic_day", "🇧🇷", "holiday.black_consciousness", "✊",
+            "holiday.christmas", "🎄");
 
     private BrazilianHolidays() {
     }
@@ -31,20 +39,28 @@ final class BrazilianHolidays {
 
     static List<Holiday> ofYear(int year) {
         List<Holiday> holidays = new ArrayList<>();
-        holidays.add(new Holiday(LocalDate.of(year, 1, 1), "holiday.new_year"));
-        holidays.add(new Holiday(easter(year).minusDays(2), "holiday.good_friday"));
-        holidays.add(new Holiday(LocalDate.of(year, 4, 21), "holiday.tiradentes"));
-        holidays.add(new Holiday(LocalDate.of(year, 5, 1), "holiday.labour_day"));
-        holidays.add(new Holiday(LocalDate.of(year, 9, 7), "holiday.independence_day"));
-        holidays.add(new Holiday(LocalDate.of(year, 10, 12), "holiday.aparecida"));
-        holidays.add(new Holiday(LocalDate.of(year, 11, 2), "holiday.all_souls"));
-        holidays.add(new Holiday(LocalDate.of(year, 11, 15), "holiday.republic_day"));
+        holidays.add(holiday(LocalDate.of(year, 1, 1), "holiday.new_year"));
+        holidays.add(holiday(easter(year).minusDays(2), "holiday.good_friday"));
+        holidays.add(holiday(LocalDate.of(year, 4, 21), "holiday.tiradentes"));
+        holidays.add(holiday(LocalDate.of(year, 5, 1), "holiday.labour_day"));
+        holidays.add(holiday(LocalDate.of(year, 9, 7), "holiday.independence_day"));
+        holidays.add(holiday(LocalDate.of(year, 10, 12), "holiday.aparecida"));
+        holidays.add(holiday(LocalDate.of(year, 11, 2), "holiday.all_souls"));
+        holidays.add(holiday(LocalDate.of(year, 11, 15), "holiday.republic_day"));
         if (year >= BLACK_CONSCIOUSNESS_FROM_YEAR) {
-            holidays.add(new Holiday(LocalDate.of(year, 11, 20), "holiday.black_consciousness"));
+            holidays.add(holiday(LocalDate.of(year, 11, 20), "holiday.black_consciousness"));
         }
-        holidays.add(new Holiday(LocalDate.of(year, 12, 25), "holiday.christmas"));
+        holidays.add(holiday(LocalDate.of(year, 12, 25), "holiday.christmas"));
         holidays.sort(Comparator.comparing(Holiday::date));
         return holidays;
+    }
+
+    static String emojiFor(String key) {
+        return EMOJIS.getOrDefault(key, GENERIC_EMOJI);
+    }
+
+    private static Holiday holiday(LocalDate date, String key) {
+        return new Holiday(date, key, emojiFor(key));
     }
 
     /** Páscoa gregoriana (algoritmo anônimo de Meeus/Jones/Butcher). */

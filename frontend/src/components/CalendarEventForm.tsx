@@ -3,6 +3,7 @@ import { createCalendarEvent, updateCalendarEvent } from '../services/calendar'
 import type { CalendarEvent } from '../types/calendar'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
+import { EventEmojiPicker } from './EventEmojiPicker'
 import { BinaryControl, Button, Field, Message } from './Visual'
 
 type Props = {
@@ -25,6 +26,7 @@ export function CalendarEventForm({ initialDate, event: editing, onSaved, onCanc
   const [startTime, setStartTime] = useState(editing && !editing.allDay ? editing.start.slice(11, 16) : '')
   const [endTime, setEndTime] = useState(editing && !editing.allDay ? editing.end.slice(11, 16) : '')
   const [description, setDescription] = useState(editing?.description ?? '')
+  const [emoji, setEmoji] = useState(editing?.emoji ?? '')
   const [error, setError] = useState<string | null>(null)
   // Erro já traduzido em estado: some na troca de idioma (044); o formulário fica.
   useLanguageChange(() => setError(null))
@@ -57,6 +59,7 @@ export function CalendarEventForm({ initialDate, event: editing, onSaved, onCanc
       allDay,
       ...(allDay ? {} : { startTime, endTime }),
       ...(description.trim() ? { description: description.trim() } : {}),
+      ...(emoji ? { emoji } : {}),
     }
     const result = editing ? await updateCalendarEvent(editing.id, body) : await createCalendarEvent(body)
     setSaving(false)
@@ -81,6 +84,7 @@ export function CalendarEventForm({ initialDate, event: editing, onSaved, onCanc
         </div>
       )}
       <Field label={t('event.description')} value={description} onChange={(event) => setDescription(event.target.value)} />
+      <EventEmojiPicker value={emoji} onChange={setEmoji} />
       {error && <Message tone="error">{error}</Message>}
       <div className="calendar-form-actions">
         <Button type="submit" disabled={saving}>{saving ? t('event.saving') : t('event.save')}</Button>

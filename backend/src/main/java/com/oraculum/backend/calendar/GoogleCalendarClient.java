@@ -11,11 +11,11 @@ public interface GoogleCalendarClient {
 
     /** Evento como a API devolve: {@code start} e {@code end} são datas se {@code allDay} (fim exclusivo), senão ISO-8601 com offset. */
     record CalendarEvent(String id, String title, boolean allDay, String start, String end, String description,
-                         boolean done) {
+                         boolean done, String emoji) {
     }
 
     record NewEvent(String title, String description, LocalDate date, boolean allDay, LocalTime startTime,
-                    LocalTime endTime) {
+                    LocalTime endTime, String emoji) {
     }
 
     /**
@@ -78,7 +78,7 @@ public interface GoogleCalendarClient {
 
     /**
      * {@code events.patch} com {@code sendUpdates=none}: título, descrição, início e fim. Troca de dia inteiro para
-     * horário (e inverso) anula o lado antigo. Não mexe em lembretes nem em propriedades. 404 e 410 viram
+     * horário (e inverso) anula o lado antigo. Grava ou remove só a chave {@code emoji} de {@code extendedProperties.shared}; não mexe em lembretes nem em {@code done}. 404 e 410 viram
      * {@link EventNotFoundException}.
      */
     CalendarEvent patchEvent(String accessToken, String calendarId, String eventId, NewEvent event);

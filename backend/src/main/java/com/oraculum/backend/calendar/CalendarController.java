@@ -140,7 +140,7 @@ public class CalendarController {
     }
 
     record CreateEventRequest(String title, String date, Boolean allDay, String startTime, String endTime,
-                              String description) {
+                              String description, String emoji) {
     }
 
     record DoneRequest(Boolean done) {
@@ -154,19 +154,23 @@ public class CalendarController {
         LocalDate date = parseDate(request.date());
         String description = request.description();
         boolean allDay = Boolean.TRUE.equals(request.allDay());
+        String emoji = request.emoji() == null ? "" : request.emoji();
+        if (!emoji.isEmpty() && !CalendarEmojis.valid(emoji)) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
         if (title.isEmpty() || title.length() > 200 || date == null
                 || (description != null && description.length() > 2000)) {
             throw CalendarException.invalid(INVALID_EVENT);
         }
         if (allDay) {
-            return new GoogleCalendarClient.NewEvent(title, description, date, true, null, null);
+            return new GoogleCalendarClient.NewEvent(title, description, date, true, null, null, emoji);
         }
         LocalTime start = parseTime(request.startTime());
         LocalTime end = parseTime(request.endTime());
         if (start == null || end == null || !end.isAfter(start)) {
             throw CalendarException.invalid(INVALID_EVENT);
         }
-        return new GoogleCalendarClient.NewEvent(title, description, date, false, start, end);
+        return new GoogleCalendarClient.NewEvent(title, description, date, false, start, end, emoji);
     }
 
     private static LocalTime parseTime(String value) {
