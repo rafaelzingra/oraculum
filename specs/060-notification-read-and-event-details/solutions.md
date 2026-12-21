@@ -48,6 +48,14 @@ A leitura do código não achou defeito direto: o clique chama `markRead`, a cha
 - Não conectado ou a reconectar (Q8), inclusive quando a reconexão só é descoberta na leitura dos eventos e o `FamilyCalendar` desmonta: `CalendarPage` mantém o painel de conectar ou reconectar e abre por cima o `CalendarDayDialog` no dia, com aniversários, feriados (`listSpecialDates` do dia) e contas do dia (`listBillReminders`), que não dependem do Google. Sem compromissos e sem botões de adicionar. Os itens são os mesmos da janela da 057 (extrair para componente comum). Mostra carregando e o erro das leituras; sem itens, no lugar do dia vazio vai o texto já existente `calendar.connect_hint` ou `calendar.reconnect_notice`. Fechar descarta o destino.
 - Na troca de uma janela por outra (reconexão descoberta na leitura), `CalendarDayDialog` adia o `history.back()` um instante e a nova janela reaproveita a entrada de histórico.
 
+## Ajuste em 360 px
+
+Pedido do orquestrador, a partir dos prints desta feature. Só CSS (`App.css`).
+
+- Cabeçalho, até 400 px: o logo (nome, ícone e espaço entre eles) fica menor, para o nome não encostar no botão de idioma.
+- Barra inferior, até 440 px: rótulos com fonte menor e letras mais juntas; a coluna acompanha um rótulo longo quando há o item Admin, sem cortá-lo.
+- Teste: `frontend/tests/mobile-experience.spec.ts` confere os rótulos da barra em pt e en, com e sem Admin (o respiro do cabeçalho está em `calendar-notice.spec.ts`).
+
 ## Testes
 
 - Playwright de integração (sem simular leituras): lido persiste ao reabrir, recarregar e com segundo contexto da mesma conta.
