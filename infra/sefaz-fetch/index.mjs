@@ -20,6 +20,12 @@ export function allowedUrl(text) {
 
 const within = (value, max) => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : max)
 
+/** Limites da própria função, quaisquer que sejam os pedidos. */
+export const limits = (event) => ({
+  timeoutMs: within(event.timeoutMs, MAX_TIMEOUT_MS),
+  maxBytes: within(event.maxBytes, MAX_BYTES),
+})
+
 /** `body` traz até maxBytes + 1 bytes: o byte a mais avisa o backend que a página passou do limite. */
 export function fetchPage(url, { timeoutMs, maxBytes, request = https.request }) {
   return new Promise((resolve) => {
@@ -57,5 +63,5 @@ export function fetchPage(url, { timeoutMs, maxBytes, request = https.request })
 export async function handler(event) {
   const url = allowedUrl(event?.url)
   if (!url) return { error: 'NOT_ALLOWED' }
-  return fetchPage(url, { timeoutMs: within(event.timeoutMs, MAX_TIMEOUT_MS), maxBytes: within(event.maxBytes, MAX_BYTES) })
+  return fetchPage(url, limits(event))
 }

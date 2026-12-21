@@ -3,6 +3,7 @@ package com.oraculum.backend.receipt;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.net.URI;
@@ -108,6 +109,19 @@ class SefazClientTest {
         assertEquals(4, attemptsUntilFailure(new IOException("Connection reset")));
         assertEquals(1, attemptsUntilFailure(new HttpTimeoutException("response")));
         assertEquals(1, attemptsUntilFailure(new LambdaSefazTransport.FunctionFailedException("x")));
+    }
+
+    @Test
+    void stopsWaitingWhenInterrupted() {
+        var calls = new AtomicInteger();
+        var interrupted = withTransport((uri, timeout, maxBytes) -> {
+            calls.incrementAndGet();
+            Thread.currentThread().interrupt();
+            throw new IOException("Connection reset");
+        });
+        assertThrows(ReceiptExceptions.LookupFailed.class, () -> interrupted.fetch(URI.create(stub.url("/pagina"))));
+        assertTrue(Thread.interrupted());
+        assertEquals(1, calls.get());
     }
 
     private int attemptsUntilFailure(Exception failure) {

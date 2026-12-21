@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.core.exception.ApiCallTimeoutException;
 import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.exception.SdkServiceException;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.lambda.LambdaClient;
@@ -58,7 +59,12 @@ class LambdaSefazTransport implements SefazTransport {
             throw new HttpTimeoutException("função sem resposta no prazo");
         } catch (SdkException exception) {
             // Só o tipo: a mensagem não é nossa e o pedido leva a chave do cupom.
-            LOG.error("Função de consulta à SEFAZ não pôde ser chamada: {}", exception.getClass().getSimpleName());
+            String type = exception.getClass().getSimpleName();
+            if (isTransient(exception)) {
+                LOG.warn("Chamada à função de consulta à SEFAZ falhou: {}", type);
+                throw new IOException("falha passageira ao chamar a função");
+            }
+            LOG.error("Função de consulta à SEFAZ não pôde ser chamada: {}", type);
             throw new FunctionFailedException("chamada recusada");
         }
         if (invoked.functionError() != null) {
@@ -66,6 +72,21 @@ class LambdaSefazTransport implements SefazTransport {
             throw new FunctionFailedException("erro na função");
         }
         return parse(invoked.payload());
+    }
+
+    /** Rede entre as regiões, limite de concorrência (429) e 5xx passam; permissão ou função inexistente, não. */
+    private static boolean isTransient(SdkException exception) {
+        return !(exception instanceof SdkServiceException service)
+                || service.statusCode() == 429 || service.statusCode() >= 500;
+    }
+
+    static InvokeRequest request(String functionArn, String payload, Duration timeout) {
+        return InvokeRequest.builder().functionName(functionArn).payload(SdkBytes.fromUtf8String(payload))
+                .overrideConfiguration(options -> options.apiCallTimeout(timeout)).build();
+    }
+
+    static Region region(String functionArn) {
+        return Region.of(functionArn.split(":")[3]);
     }
 
     private static Response parse(SdkBytes payload) throws IOException {
@@ -95,14 +116,12 @@ class LambdaSefazTransport implements SefazTransport {
 
         @Override
         public InvokeResponse apply(String payload, Duration timeout) {
-            return client().invoke(InvokeRequest.builder().functionName(functionArn)
-                    .payload(SdkBytes.fromUtf8String(payload))
-                    .overrideConfiguration(options -> options.apiCallTimeout(timeout)).build());
+            return client().invoke(request(functionArn, payload, timeout));
         }
 
         private synchronized LambdaClient client() {
             if (lambda == null) {
-                lambda = LambdaClient.builder().region(Region.of(functionArn.split(":")[3]))
+                lambda = LambdaClient.builder().region(region(functionArn))
                         .httpClientBuilder(UrlConnectionHttpClient.builder()).build();
             }
             return lambda;

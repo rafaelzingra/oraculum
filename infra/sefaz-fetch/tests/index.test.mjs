@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { after, before, test } from 'node:test'
-import { allowedUrl, fetchPage, handler } from '../index.mjs'
+import { allowedUrl, fetchPage, handler, limits } from '../index.mjs'
 
 let server
 let base
@@ -61,4 +61,11 @@ test('reports a dropped connection and a timeout apart', async () => {
   assert.deepEqual(await get('/reset'), { error: 'NETWORK' })
   assert.deepEqual(await get('/cut'), { error: 'NETWORK' })
   assert.deepEqual(await get('/slow', { timeoutMs: 100 }), { error: 'TIMEOUT' })
+})
+
+test('never goes past its own limits', () => {
+  const max = { timeoutMs: 10_000, maxBytes: 2 * 1024 * 1024 }
+  assert.deepEqual(limits({ timeoutMs: 500, maxBytes: 10 }), { timeoutMs: 500, maxBytes: 10 })
+  assert.deepEqual(limits({ timeoutMs: 1e9, maxBytes: 1e12 }), max)
+  for (const bad of [undefined, 0, -1, 1.5, '5']) assert.deepEqual(limits({ timeoutMs: bad, maxBytes: bad }), max)
 })
