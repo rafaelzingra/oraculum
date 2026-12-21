@@ -167,15 +167,17 @@ test.describe('Today and next events', () => {
   })
 
   test('"Later" shows from the 4th day on, with pages of 20 that restart when the period changes', async ({ page }) => {
-    const events = Array.from({ length: 25 }, (_, n) => ({ ...timed, id: `l${n}`, title: `Later ${String(n).padStart(2, '0')}`,
-      start: '2026-12-20T10:00:00-03:00', end: '2026-12-20T11:00:00-03:00' }))
-    await openDashboard(page, { events })
-    await expect(next(page).getByText('Nothing in the next 3 days.')).toBeVisible()
+    const on = (day: number, prefix: string, count: number) => Array.from({ length: count }, (_, n) => ({ ...timed, id: `${prefix}${n}`,
+      title: `${prefix} ${String(n).padStart(2, '0')}`, start: `2026-12-${day}T10:00:00-03:00`, end: `2026-12-${day}T11:00:00-03:00` }))
+    // "Next 3 days" também tem 2 páginas: com 1 só, o ajuste ao encolher já voltaria à página 1 sem o resetKey.
+    await openDashboard(page, { events: [...on(14, 'Soon', 21), ...on(20, 'Later', 25)] })
+    await expect(next(page).getByRole('listitem')).toHaveCount(20)
     await next(page).getByRole('button', { name: 'Later' }).click()
     await expect(next(page).getByRole('listitem')).toHaveCount(20)
     await next(page).getByRole('button', { name: 'Next page' }).click()
     await expect(next(page).getByRole('listitem')).toHaveCount(5)
     await next(page).getByRole('button', { name: 'Next 3 days' }).click()
+    await expect(next(page).getByRole('listitem')).toHaveCount(20)
     await next(page).getByRole('button', { name: 'Later' }).click()
     await expect(next(page).getByRole('listitem')).toHaveCount(20)
     expect(await noHorizontalScroll(page)).toBe(true)
