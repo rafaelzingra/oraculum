@@ -10,7 +10,7 @@
 
 ## Phase 1: Avisos (US2)
 
-- [ ] T001 [US2] **Avisos em linha**: antes de mudar o código, capturar os prints de "antes" da lista, de "Registrar compra" e do Dashboard; depois o CSS de `.message`, com testes ([Solutions, Avisos](solutions.md#avisos)).
+- [x] T001 [US2] **Avisos em linha**: antes de mudar o código, capturar os prints de "antes" da lista, de "Registrar compra" e do Dashboard; depois o CSS de `.message`, com testes ([Solutions, Avisos](solutions.md#avisos)).
 
 ## Phase 2: Lista de compras (US1)
 

@@ -69,10 +69,14 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .button:disabled { cursor: not-allowed; opacity: .58; }
 .button.menu-toggle { display: none; }
 
-.message { padding: .75rem 1rem; border: 1px solid var(--color-primary-border); border-radius: 16px; background: var(--color-primary-soft); color: var(--color-primary-ink); font-size: .875rem; overflow-wrap: anywhere; }
-.message--success { border-color: var(--color-success-border); background: var(--color-success-bg); color: var(--color-success-ink); }
-.message--error { border-color: var(--color-error-border); background: var(--color-error-bg); color: var(--color-error-ink); }
-.message--warning { border-color: var(--color-warning-border); background: var(--color-warning-bg); color: var(--color-warning-ink); }
+/* Feature 058: avisos em linha, com uma bolinha na cor do tipo (sem cartão). */
+.message { position: relative; padding-left: .95rem; color: var(--color-muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.message::before { content: ''; position: absolute; top: .45em; left: 0; width: .45rem; height: .45rem; border-radius: 50%; background: currentcolor; }
+.message--success { color: var(--color-success-ink); }
+.message--error { color: var(--color-error-ink); }
+.message--warning { color: var(--color-warning-ink); }
+/* Avisos seguidos ficam juntos, apesar do espaçamento do painel. */
+.panel > .message + .message, .form > .message + .message { margin-top: -.8rem; }
 .empty-state { padding: 1.15rem; border: 1px dashed var(--color-border); border-radius: 16px; color: var(--color-muted); text-align: center; }
 .family-details { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; }
 .family-symbol { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 10px; background: var(--color-primary-soft); color: var(--color-primary-ink); }
