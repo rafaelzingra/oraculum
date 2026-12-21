@@ -47,3 +47,17 @@ Rodada 1.
 2. [trabalho] `CalendarDayDialog.tsx`: fechar por X, Esc ou fundo remove o listener de `popstate` antes do `history.back()`; o próximo "voltar" é ignorado. Consumir com listener independente da janela e testar.
 3. [trabalho] US3 cenário 5 ("sem o item") x código e Solutions (item feito listado fechado): alinhar a spec e afirmar no teste que fica fechado.
 4. [trabalho] Spec, Edge Cases: compromisso de vários dias "sem horário" x Solutions/Q6 (horário no dia em que começa): alinhar a spec e cobrir no unitário.
+
+## 2026-12-21 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: b7a5dda
+
+Rodada 2.
+
+1. [trabalho] Solutions não registra o ajuste de 360 px no cabeçalho (`App.css`) e na barra inferior de todas as telas (commits a27e040 e b7a5dda): acrescentar item curto com o que muda, larguras, origem (pedido do orquestrador) e o teste em `mobile-experience.spec.ts`.
+
+## 2026-12-21 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 579cba4
+
+Rodada 3. Sem achados.
