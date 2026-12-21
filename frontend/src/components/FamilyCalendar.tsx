@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
 import { listCalendarEvents, listSpecialDates } from '../services/calendar'
 import {
@@ -34,6 +34,9 @@ type FormState = { kind: 'event'; event?: CalendarEvent } | { kind: 'bill'; bill
 
 const viewOf = (day: string) => ({ year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) - 1 })
 
+const without = (errors: Record<string, string>, month: string) =>
+  month in errors ? Object.fromEntries(Object.entries(errors).filter(([key]) => key !== month)) : errors
+
 const sortBills = (bills: BillReminder[]) =>
   [...bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name))
 
@@ -63,6 +66,40 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
   // Eventos apagados nesta tela: uma leitura que já estava em voo ao apagar não pode trazê-los de volta.
   const deleted = useRef(new Set<string>())
   const keep = (list: CalendarEvent[]) => list.filter((item) => !deleted.current.has(item.id))
+  // Mês já carregado sendo relido para um aviso: o compromisso só vem aberto depois da resposta.
+  const [rereading, setRereading] = useState(false)
+
+  const readSpecial = useCallback((month: string) => {
+    specialInflight.current.add(month)
+    const requested = getLanguage()
+    void listSpecialDates(month, addDays(month, GRID_DAYS)).then((result) => {
+      if (requested !== getLanguage()) return
+      specialInflight.current.delete(month)
+      if (result.ok) setSpecialByMonth((current) => ({ ...current, [month]: result.dates }))
+      else setSpecialErrors((current) => ({ ...current, [month]: result.message }))
+    })
+  }, [])
+
+  /** Esquece o erro do mês e o relê sem esvaziar a tela; um mês ainda não carregado é lido pelo efeito abaixo. */
+  function rereadEvents(month: string) {
+    setErrors((current) => without(current, month))
+    if (!byMonth[month]) return
+    setRereading(true)
+    void listCalendarEvents(month, addDays(month, GRID_DAYS)).then((result) => {
+      setRereading(false)
+      if (result.ok) setByMonth((current) => ({ ...current, [month]: keep(result.events) }))
+      else if (result.reconnectRequired) onReconnect()
+      else {
+        setFocusId(undefined)
+        setErrors((current) => ({ ...current, [month]: translate('calendar.events_failed') }))
+      }
+    })
+  }
+
+  function rereadSpecial(month: string) {
+    setSpecialErrors((current) => without(current, month))
+    if (specialByMonth[month]) readSpecial(month)
+  }
 
   useEffect(() => {
     if (!destination) return
@@ -73,6 +110,13 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
     setFocusId(destination.eventId)
     setDayOpen(true)
     focusDay.current = true
+    // Com o calendário já aberto, o que está guardado pode ser antigo: relê o mês, as datas especiais e as contas.
+    const month = gridStart(viewOf(destination.day).year, viewOf(destination.day).month)
+    rereadEvents(month)
+    rereadSpecial(month)
+    if (bills !== null || billsError !== null) retryBills()
+    // Só o destino dispara; o resto é o estado do momento em que ele chegou.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destination])
 
   useEffect(() => {
@@ -100,15 +144,8 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
   // Aniversários e feriados: uma leitura por mês exibido, em paralelo com os eventos e sem depender deles.
   useEffect(() => {
     if (specialByMonth[from] || specialErrors[from] || specialInflight.current.has(from)) return
-    specialInflight.current.add(from)
-    const requested = getLanguage()
-    void listSpecialDates(from, addDays(from, GRID_DAYS)).then((result) => {
-      if (requested !== getLanguage()) return
-      specialInflight.current.delete(from)
-      if (result.ok) setSpecialByMonth((current) => ({ ...current, [from]: result.dates }))
-      else setSpecialErrors((current) => ({ ...current, [from]: result.message }))
-    })
-  }, [from, specialByMonth, specialErrors])
+    readSpecial(from)
+  }, [from, specialByMonth, specialErrors, readSpecial])
 
   // Troca de idioma: títulos de feriados e aniversários vêm do backend; descarta o cache e relê os meses visíveis (Q5).
   const lastLanguage = useRef(language)
@@ -245,14 +282,6 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
     setGoneNotice(true)
   }
 
-  function retrySpecial() {
-    setSpecialErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== from)))
-  }
-
-  function retry() {
-    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== from)))
-  }
-
   return (
     <div className="calendar-layout">
       <section ref={month} className="panel calendar-month" aria-label={t('calendar.month')}>
@@ -307,14 +336,14 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
         {specialError && (
           <div className="calendar-error">
             <Message tone="error">{specialError}</Message>
-            <Button type="button" variant="secondary" onClick={retrySpecial}>{t('calendar.try_again')}</Button>
+            <Button type="button" variant="secondary" onClick={() => rereadSpecial(from)}>{t('calendar.try_again')}</Button>
           </div>
         )}
         {loading && <Message>{t('calendar.loading_events')}</Message>}
         {error && (
           <div className="calendar-error">
             <Message tone="error">{error}</Message>
-            <Button type="button" variant="secondary" onClick={retry}>{t('calendar.try_again')}</Button>
+            <Button type="button" variant="secondary" onClick={() => rereadEvents(from)}>{t('calendar.try_again')}</Button>
           </div>
         )}
       </section>
@@ -333,7 +362,7 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
                   <CalendarDayItems special={daySpecial} bills={dayBills} />
                   {dayEvents.map((event) => (
                     <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
-                      focused={event.id === focusId && !event.done}
+                      focused={!rereading && event.id === focusId && !event.done}
                       onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect}
                       onChanged={putEvent} onGone={toggledGone} onEdit={(item) => { setFocusId(undefined); setForm({ kind: 'event', event: item }) }} />
                   ))}

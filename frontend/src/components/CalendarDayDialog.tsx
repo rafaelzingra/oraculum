@@ -14,7 +14,8 @@ type Props = {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 // O `history.back()` que a janela dispara ao fechar por outro meio gera um `popstate` que não deve fechar de novo.
-let ignorePops = 0
+// Quem o marca é um ouvinte próprio, que vive mesmo sem janela aberta e roda antes do ouvinte dela (captura).
+const ownPops = new WeakSet<Event>()
 // A volta no histórico espera um instante: uma janela que substitui outra reaproveita a entrada (Feature 060).
 let pendingBack: ReturnType<typeof setTimeout> | undefined
 
@@ -41,11 +42,8 @@ export function CalendarDayDialog({ title, onClose, expanded = false, children }
       pendingBack = undefined
     }
     let poppedByUser = false
-    function onPop() {
-      if (ignorePops > 0) {
-        ignorePops -= 1
-        return
-      }
+    function onPop(event: PopStateEvent) {
+      if (ownPops.has(event)) return
       poppedByUser = true
       latestClose.current()
     }
@@ -80,7 +78,7 @@ export function CalendarDayDialog({ title, onClose, expanded = false, children }
         pendingBack = setTimeout(() => {
           pendingBack = undefined
           if (!(window.history.state as { oraculumDay?: boolean } | null)?.oraculumDay) return
-          ignorePops += 1
+          window.addEventListener('popstate', (event) => ownPops.add(event), { capture: true, once: true })
           window.history.back()
         }, 0)
       }

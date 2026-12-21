@@ -93,6 +93,9 @@ test('facts carry a short date, with the start time only on the day a timed even
     'rice ran out': undefined,
   })
   expect(result.find((notice) => notice.title === 'market')!.eventId).toBe('market')
+  // Vários dias que começam dentro da janela: o primeiro dia é o do início, com o horário.
+  const camp = buildNotifications({ events: [timed('camp', '2026-12-15T08:00:00-03:00', '2026-12-17T18:00:00-03:00')] }, none, now)
+  expect(camp[0].dateLabel).toBe('Tue, 12/15 at 08:00')
   applyLanguage('pt')
   const pt = buildNotifications({ events: [timed('mercado', '2026-12-19T10:00:00-03:00', '2026-12-19T11:00:00-03:00')] }, none, now)
   applyLanguage('en')

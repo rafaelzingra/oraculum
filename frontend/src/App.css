@@ -7,6 +7,8 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .brand { display: flex; align-items: center; gap: .55rem; color: var(--color-primary-ink); font-size: 1.05rem; font-weight: 800; letter-spacing: -.025em; }
 .oraculum-logo { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-primary-ink); font-size: 1.3rem; font-weight: 900; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
 .oraculum-logo__mark { font-size: 1.45rem; }
+/* Feature 060: em celular estreito o nome não encosta nos botões do cabeçalho. */
+@media (max-width: 400px) { .topbar .oraculum-logo { gap: .35rem; font-size: 1.1rem; } .topbar .oraculum-logo__mark { font-size: 1.25rem; } }
 @media (min-width: 721px) { .oraculum-logo { font-size: 1.45rem; } .oraculum-logo__mark { font-size: 1.6rem; } }
 /* Botões do cabeçalho como no protótipo da 053: brancos, arredondados, com sombra suave e emoji. */
 .topbar-emoji { font-size: 1.2rem; line-height: 1; }

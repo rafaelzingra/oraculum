@@ -20,7 +20,7 @@ type Options = {
   /** Compromissos que o sino lê. */
   notices?: MockEvent[]
   /** Compromissos da leitura do mês, ou o status HTTP da falha. */
-  month?: MockEvent[] | number
+  month?: MockEvent[] | number | (() => MockEvent[] | number | Promise<MockEvent[]>)
   special?: typeof special
   bills?: typeof bills
 }
@@ -32,9 +32,9 @@ async function setup(page: Page, options: Options = {}) {
     status: options.status,
     bills: options.bills,
     onSpecialDates: (route) => route.fulfill({ json: options.special ?? [] }),
-    onEvents: (route) => {
+    onEvents: async (route) => {
       const grid = route.request().url().includes(`from=${GRID}`)
-      const answer = grid ? month : notices
+      const answer = grid ? (typeof month === 'function' ? await month() : month) : notices
       if (options.status && !options.status.connected) return route.fulfill({ status: 404, json: {} })
       if (typeof answer === 'number') return route.fulfill({ status: answer, json: {} })
       return route.fulfill({ json: answer.map((item) => ({ description: '', done: false, ...item })) })
@@ -101,6 +101,55 @@ test('already on the calendar in another month, the notice moves to the day; tap
   }
 })
 
+test('with the calendar already open, the notice reads the month again without emptying the screen', async ({ page }) => {
+  let reading: MockEvent[] | number | Promise<MockEvent[]> = 500
+  await setup(page, { month: () => reading })
+  await page.goto('/#calendar')
+  await expect(page.getByText('Could not load events')).toBeVisible()
+
+  // Erro antigo: relido ao receber o destino.
+  reading = [dentist]
+  await tapNotice(page, /Market/)
+  await expect(summary(page, 'Dentist')).toBeVisible()
+  await expect(dayDialog(page).locator('.message--error')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // Compromisso novo: enquanto a leitura não volta, o que já havia continua na tela; depois ele vem aberto.
+  let answer: (events: MockEvent[]) => void = () => {}
+  reading = new Promise<MockEvent[]>((resolve) => { answer = resolve })
+  await tapNotice(page, /Market/)
+  await expect(summary(page, 'Dentist')).toBeVisible()
+  await expect(dayDialog(page).getByText('Loading events...')).toHaveCount(0)
+  answer([dentist, market])
+  await expect(summary(page, 'Market')).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+
+  // Releitura que falha: só o dia, com o erro, sem perder o que já havia.
+  reading = 500
+  await tapNotice(page, /Market/)
+  await expect(dayDialog(page).getByText('Could not load events')).toBeVisible()
+  await expect(summary(page, 'Market')).toHaveAttribute('aria-expanded', 'false')
+})
+
+for (const [how, close] of [
+  ['the X', (page: Page) => dayDialog(page).getByRole('button', { name: 'Close' }).click()],
+  ['Escape', (page: Page) => page.keyboard.press('Escape')],
+  ['the backdrop', (page: Page) => page.mouse.click(10, 10)],
+] as const) {
+  test(`after closing by ${how}, the next "back" still closes the window`, async ({ page }) => {
+    await setup(page)
+    await page.goto('/#calendar')
+    await openDay(page, '17 December 2026')
+    await close(page)
+    await expect(dayDialog(page)).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.history.state?.oraculumDay ?? false)).toBe(false)
+    await openDay(page, '17 December 2026')
+    await page.goBack()
+    await expect(dayDialog(page)).toHaveCount(0)
+    await expect(page).toHaveURL(/#calendar$/)
+  })
+}
+
 test('holiday and bill notices open the day; a shopping list notice goes to the list', async ({ page }) => {
   await setup(page, { notices: [], special, bills })
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [{
@@ -140,6 +189,9 @@ for (const [name, month] of [
     await page.goto('/#family')
     await tapNotice(page, /Market/)
     await expect(summary(page, 'Dentist')).toHaveAttribute('aria-expanded', 'false')
+    // O apagado some; o feito continua listado, fechado.
+    if (name === 'deleted') await expect(summary(page, 'Market')).toHaveCount(0)
+    else await expect(summary(page, 'Market')).toHaveAttribute('aria-expanded', 'false')
     await expect(dayDialog(page).getByText('Buy the Christmas turkey')).toHaveCount(0)
     await expect(dayDialog(page).locator('.message--error')).toHaveCount(0)
   })
@@ -207,6 +259,10 @@ test('in pt and the dark theme, the dated notice and its window fit 360px', asyn
   const link = page.getByRole('link', { name: /Market/ })
   await expect(link).toContainText('qui, 17/12 às 10:00')
   expect(await noHorizontalScroll(page)).toBe(true)
+  // O nome no cabeçalho não encosta no botão de idioma.
+  const name = (await page.locator('.topbar .oraculum-logo__name').boundingBox())!
+  const language = (await page.locator('.topbar .language-switch').boundingBox())!
+  expect(language.x - (name.x + name.width)).toBeGreaterThanOrEqual(8)
   await link.click()
   await expect(dayDialog(page).getByText('Buy the Christmas turkey')).toBeInViewport()
   expect(await noHorizontalScroll(page)).toBe(true)
