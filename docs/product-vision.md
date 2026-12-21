@@ -293,6 +293,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 056 | Production Security Review | ✅ Concluída | PR #203. |
 | 057 | Calendar Day Window | ✅ Concluída | PR #205. |
 | 059 | Event Icons | ✅ Concluída | PR #214. |
+| 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
