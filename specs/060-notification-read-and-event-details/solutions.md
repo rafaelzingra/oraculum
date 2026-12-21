@@ -20,6 +20,8 @@ A leitura do código não achou defeito direto: o clique chama `markRead`, a cha
 3. Registrar no PR a causa confirmada e corrigir só ela. A mudança do Q2 elimina H1 e torna H2 visível, mesmo se a causa for outra.
 4. **Caminho alternativo (não bloqueia a T002)**: se o teste real passar localmente, ele entra como regressão verde, junto do teste do Q2 (PUT falhando, painel aberto, mensagem visível). O PR registra "causa não confirmada localmente"; logs da Lambda e aba de rede em produção ficam com o Rafael (SC-003). A T002 segue com a mudança do Q2.
 
+**Resultado (T001)**: o teste real passou antes da correção; causa não confirmada localmente (passo 4).
+
 ## Sino
 
 - `NotificationBell.openNotice`: marca o aviso (otimista, como hoje), `await markRead` e só então `setOpen(false)` e `onOpenTarget`; com Ctrl ou Shift o navegador abre a nova aba como hoje (sem `preventDefault`), mas o painel também só fecha depois da gravação com sucesso.
