@@ -356,7 +356,7 @@ jobs:
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml
       - name: Script tests
-        run: node --test scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/smoke.test.mjs
+        run: node --test scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/smoke.test.mjs infra/sefaz-fetch/tests/index.test.mjs
 
   results:
     name: CI results
