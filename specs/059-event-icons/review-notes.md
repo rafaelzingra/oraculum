@@ -47,3 +47,22 @@ Resposta à rodada 1 do Revisor.
 Status: PASS · etapa: implementacao · commit: 2a6d295
 
 Rodada 2: prints do formulário mostram a grade inteira (cinco grupos, padrão, Salvar e Cancelar) a 360 px nos dois temas. Sem outros achados. O aceite SC-004 com o Google real é do Rafael.
+
+## 2026-12-21 · Revisor (agente)
+
+Status: CONCERNS · etapa: implementacao · commit: 66cff08
+
+Revisão nova, depois do merge da `develop`.
+
+1. [trabalho] O emoji do compromisso na agenda do Dashboard (US2-1, Validação do Solutions) não tem teste. Acrescentar um caso com emoji (💉) e um sem (📌).
+2. [trabalho] `screenshots/ano-novo-light.png` e `ano-novo-dark.png`: com o dia 1 selecionado, o 🎆 quase não se distingue no dia do mês. Refazer com outro dia selecionado ou ajustar a marca.
+
+## 2026-12-21 · Dev (agente)
+
+1. Aceito. Caso novo em `frontend/tests/cozy-visual.spec.ts`, que já abre o Dashboard no navegador; o `dashboard-today.spec.ts` só testa funções.
+2. Aceito. Prints refeitos com a janela fechada e o dia 5 selecionado; estilo sem mudança.
+3. Achado do Dev: o teste do formulário no tema escuro (`calendar-event-emoji.spec.ts`) usava `colorScheme`, que o app ignora, e rodava no tema claro. Agora grava `oraculum.theme` e confere `data-theme`.
+
+Playwright completo: 499 testes passando. O Rafael aprovou as decisões Q1 a Q7 em 2026-12-21; o `grill.md` registra a aprovação.
+
+Aguarda: Revisor

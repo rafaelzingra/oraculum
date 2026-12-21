@@ -132,8 +132,9 @@ test.describe('emoji grid in the form', () => {
   test('is readable in Portuguese and in the dark theme at 360 px', async ({ page }) => {
     await page.context().addInitScript(() => window.localStorage.setItem('oraculum.language', 'pt'))
     await setupCalendar(page)
-    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.addInitScript(() => window.localStorage.setItem('oraculum.theme', 'dark'))
     await page.goto('/#calendar')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await dayButton(page, '15 de dezembro de 2026').click()
     await page.getByRole('button', { name: '+ Evento' }).click()
     const group = page.getByRole('radiogroup', { name: 'Ícone do compromisso' })

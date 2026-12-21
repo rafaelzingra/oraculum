@@ -129,6 +129,14 @@ test.describe('Today in the family', () => {
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 
+  test('shows the chosen emoji of an event and the pin without one (059)', async ({ page }) => {
+    await openDashboard(page, { events: [{ ...timed, id: 'vaccine', title: 'Vaccine', emoji: '💉' }, { ...timed, id: 'plain', title: 'Plain', emoji: '' }] })
+    const items = today(page).getByRole('listitem')
+    await expect(items).toHaveCount(2)
+    await expect(items.filter({ hasText: 'Vaccine' })).toContainText('💉Vaccine')
+    await expect(items.filter({ hasText: 'Plain' })).toContainText('📌Plain')
+  })
+
   test('shows tomorrow across the month turn', async ({ page }) => {
     await openDashboard(page, {
       now: new Date('2026-12-31T15:00:00Z'),
