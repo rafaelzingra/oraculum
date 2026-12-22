@@ -1,3 +1,4 @@
+import { formatShortDate } from '../i18n/format'
 import { translate } from '../i18n/translate'
 import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar'
 import type { PantryItem } from '../types/pantry'
@@ -17,7 +18,8 @@ export const MAX_KEY_LENGTH = 200
 /** Tipos na ordem de desempate da lista. */
 export const notificationTypes = ['event', 'special', 'bill', 'list', 'pantry', 'suggestion'] as const
 export type NotificationType = typeof notificationTypes[number]
-export type NotificationTarget = '#calendar' | '#shopping-list' | '#pantry'
+/** Feature 060: compromisso, aniversário, feriado e conta levam o dia (e o compromisso) no endereço. */
+export type NotificationTarget = '#calendar' | `#calendar?${string}` | '#shopping-list' | '#pantry'
 
 export type AppNotification = {
   key: string
@@ -27,6 +29,10 @@ export type AppNotification = {
   day: string
   /** Rótulo de data; ausente em estoque baixo e sugestão. */
   when?: string
+  /** Data (e horário) do fato; só em compromisso, aniversário, feriado e conta (Feature 060). */
+  dateLabel?: string
+  /** Id do compromisso no Google; só em `event`. */
+  eventId?: string
   /** Epoch do item da lista, só para o desempate dentro do tipo. */
   addedAt?: number
   target: NotificationTarget
@@ -86,18 +92,29 @@ export function buildNotifications(
   const last = addDays(today, NOTIFICATION_WINDOW_DAYS)
   const inWindow = (day: string) => day >= today && day <= last
   const result: AppNotification[] = []
-  const add = (type: NotificationType, key: string, title: string, day: string, extra: { when?: string; addedAt?: number } = {}) => {
+  const add = (type: NotificationType, key: string, title: string, day: string, extra: { when?: string; dateLabel?: string; eventId?: string; addedAt?: number } = {}) => {
     const bounded = key.slice(0, MAX_KEY_LENGTH)
-    result.push({ key: bounded, type, title, day, ...extra, target: targets[type], read: readKeys.has(bounded) })
+    let target = targets[type]
+    if (target === '#calendar') {
+      const event = extra.eventId === undefined ? '' : `&event=${encodeURIComponent(extra.eventId)}`
+      target = `#calendar?day=${day}${event}`
+    }
+    result.push({ key: bounded, type, title, day, ...extra, target, read: readKeys.has(bounded) })
   }
-  const future = (day: string) => ({ when: whenLabel(day, today, false) })
+  const future = (day: string, time?: string) => ({
+    when: whenLabel(day, today, false),
+    dateLabel: time ? `${formatShortDate(day)} ${translate('notifications.at')} ${time}` : formatShortDate(day),
+  })
 
   for (const event of sources.events ?? []) {
     if (event.done) continue
     const days = eventDays(event)
     const day = days.find(inWindow)
     if (day === undefined) continue
-    add('event', `event:${event.id}:${days[0]}`, translate('notifications.event', { title: event.title }), day, future(day))
+    // Vários dias: o horário de início só aparece no dia em que começa.
+    const time = !event.allDay && days[0] === day ? event.start.slice(11, 16) : undefined
+    add('event', `event:${event.id}:${days[0]}`, translate('notifications.event', { title: event.title }), day,
+      { ...future(day, time), eventId: event.id })
   }
 
   for (const item of sources.specialDates ?? []) {

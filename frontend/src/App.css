@@ -7,6 +7,8 @@ h2 { font-size: 1.15rem; letter-spacing: -.02em; }
 .brand { display: flex; align-items: center; gap: .55rem; color: var(--color-primary-ink); font-size: 1.05rem; font-weight: 800; letter-spacing: -.025em; }
 .oraculum-logo { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-primary-ink); font-size: 1.3rem; font-weight: 900; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
 .oraculum-logo__mark { font-size: 1.45rem; }
+/* Feature 060: em celular estreito o nome não encosta nos botões do cabeçalho. */
+@media (max-width: 400px) { .topbar .oraculum-logo { gap: .35rem; font-size: 1.1rem; } .topbar .oraculum-logo__mark { font-size: 1.25rem; } }
 @media (min-width: 721px) { .oraculum-logo { font-size: 1.45rem; } .oraculum-logo__mark { font-size: 1.6rem; } }
 /* Botões do cabeçalho como no protótipo da 053: brancos, arredondados, com sombra suave e emoji. */
 .topbar-emoji { font-size: 1.2rem; line-height: 1; }
@@ -69,10 +71,14 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .button:disabled { cursor: not-allowed; opacity: .58; }
 .button.menu-toggle { display: none; }
 
-.message { padding: .75rem 1rem; border: 1px solid var(--color-primary-border); border-radius: 16px; background: var(--color-primary-soft); color: var(--color-primary-ink); font-size: .875rem; overflow-wrap: anywhere; }
-.message--success { border-color: var(--color-success-border); background: var(--color-success-bg); color: var(--color-success-ink); }
-.message--error { border-color: var(--color-error-border); background: var(--color-error-bg); color: var(--color-error-ink); }
-.message--warning { border-color: var(--color-warning-border); background: var(--color-warning-bg); color: var(--color-warning-ink); }
+/* Feature 058: avisos em linha, com uma bolinha na cor do tipo (sem cartão). */
+.message { position: relative; padding-left: .95rem; color: var(--color-muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.message::before { content: ''; position: absolute; top: .45em; left: 0; width: .45rem; height: .45rem; border-radius: 50%; background: currentcolor; }
+.message--success { color: var(--color-success-ink); }
+.message--error { color: var(--color-error-ink); }
+.message--warning { color: var(--color-warning-ink); }
+/* Avisos seguidos ficam juntos, apesar do espaçamento do painel. */
+.panel > .message + .message, .form > .message + .message { margin-top: -.8rem; }
 .empty-state { padding: 1.15rem; border: 1px dashed var(--color-border); border-radius: 16px; color: var(--color-muted); text-align: center; }
 .family-details { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; }
 .family-symbol { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 10px; background: var(--color-primary-soft); color: var(--color-primary-ink); }
@@ -198,19 +204,25 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .receipt-confirm { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 
-/* Feature 021: lista de compras em cartões, com remoção no menu do item (Grill Q3). */
-.item-more { display: none; }
+/* Features 021 e 058: lista de compras em linhas, sem cartão por item. */
+#shopping-list section:not(.suggestions) > h3 { margin: 0 0 .25rem; }
+.shopping-rows { margin: 0; padding: 0; list-style: none; }
+.shopping-row { border-bottom: 1px solid var(--color-border); }
+.shopping-row:last-child { border-bottom: 0; }
+.shopping-row-main { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: .5rem; touch-action: pan-y; }
+.shopping-row-name { min-width: 0; min-height: 44px; padding: .35rem 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.shopping-row-check { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.shopping-row-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-primary); cursor: pointer; }
+.shopping-row--completed .shopping-row-name { color: var(--color-muted); text-decoration: line-through; }
+.shopping-row-menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding: 0 0 .5rem; }
+.shopping-row-menu[hidden] { display: none; }
+.shopping-row-menu .button, .shopping-row--suggestion .button { min-width: 44px; min-height: 44px; }
+.shopping-row--suggestion { display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: .35rem 0; }
+.shopping-row--suggestion .button { padding: .3rem .7rem; font-size: .8rem; }
+.shopping-row-text { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 
 @media (max-width: 720px) {
-  .shopping-item { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; overflow-wrap: anywhere; }
-  .shopping-item > strong, .shopping-item > span, .shopping-item > .item-menu { grid-column: 1 / -1; }
-  .shopping-item--completed > strong { text-decoration: line-through; }
   #shopping-list .button { min-height: 44px; }
-  .list-item .item-status { justify-self: stretch; }
-  .item-more { display: inline-flex; min-width: 44px; }
-  .item-menu { display: none; }
-  .item-menu--open { display: grid; }
-  .item-menu .button { justify-self: stretch; }
 }
 
 /* Feature 021: botão flutuante "Read receipt" na tela Shopping (Grill Q4). */
@@ -290,12 +302,9 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .recipe-detail { display: grid; gap: .4rem; min-width: 0; }
 .recipe-detail h2 { margin: .4rem 0 0; font-size: 1rem; }
 .recipe-detail ul, .recipe-detail ol { margin: 0; padding-left: 1.2rem; }
-/* Feature 027: sugestões de compra derivadas da despensa. */
-.suggestions { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--color-primary-dark); border-radius: 10px; background: var(--color-primary-soft); }
+/* Feature 027: sugestões de compra derivadas da despensa (em linhas desde a 058). */
+.suggestions { display: grid; gap: .25rem; }
 .suggestions h3, .suggestions .subtitle { margin: 0; }
-.suggestion-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; overflow-wrap: anywhere; }
-.suggestion-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.suggestion-actions .button { min-height: 44px; }
 
 /* Feature 028: calendário da família. */
 .calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
@@ -390,10 +399,25 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .dashboard-link:hover .insight-value, .dashboard-link:focus-visible .insight-value { text-decoration: underline; }
 .dashboard-card .button { min-height: 44px; }
 .dashboard-events { gap: .75rem; }
-.dashboard-event { display: grid; gap: .2rem; min-width: 0; padding: .5rem 0; overflow-wrap: anywhere; }
+/* Feature 058: chips de período e a seção "Hoje" em linhas. */
+.dashboard-today { gap: .5rem; }
+.period-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.period-chips .button { min-height: 44px; padding: .4rem .9rem; font-size: .8rem; }
 .dashboard-calendar-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
 @media (min-width: 720px) {
   .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Feature 058: no celular, os quatro cartões de resumo em grade de 2 por 2, compactos. */
+@media (max-width: 719px) {
+  .dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .dashboard-cards .stat-card { gap: .35rem; padding: .7rem .75rem; }
+  .dashboard-cards .stat-link { gap: .1rem; }
+  .dashboard-cards .stat-emoji { font-size: 1.25rem; }
+  .dashboard-cards .stat-title { font-size: .8rem; }
+  .dashboard-cards .stat-value { font-size: 1.2rem; }
+  .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: anywhere; }
+  .dashboard-cards .stat-card .button { padding: .4rem .5rem; }
 }
 
 /* Feature 041: miniatura de produto (40 px). */
@@ -433,6 +457,13 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .language-switch__warning { position: absolute; z-index: 20; top: calc(100% + .35rem); right: 0; width: max-content; max-width: min(16rem, 80vw); padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow); font-size: .75rem; font-weight: 500; white-space: normal; }
 
 /* Feature 046: botão de tema */
+/* Feature 060: em celular estreito "Calendário" e "Dashboard" cabem na barra inferior; com o nono item (Admin), a
+   coluna de rótulo longo acompanha o texto em vez de cortá-lo. */
+@media (max-width: 440px) {
+  .sidebar nav { grid-auto-columns: minmax(max-content, 1fr); }
+  .sidebar nav a { padding-inline: 1px; font-size: .5625rem; letter-spacing: -.03em; }
+}
+
 .theme-toggle { display: grid; flex: 0 0 auto; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-soft); color: var(--color-primary-ink); cursor: pointer; }
 .theme-toggle:hover { background: var(--color-primary-soft); }
 /* Feature 047: sino de notificações */
@@ -450,6 +481,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .notification-item { display: block; min-height: 44px; padding: .7rem .8rem; border-bottom: 1px solid var(--color-border); color: var(--color-muted); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
 .notification-item:hover, .notification-item:focus-visible { background: var(--color-background); }
 .notification-item__ago { font-weight: 400; white-space: nowrap; }
+.notification-item__date { display: block; font-size: .8rem; font-weight: 400; }
 .notification-item--unread { color: var(--color-text); font-weight: 700; }
 .notification-item--unread::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .45rem; border-radius: 50%; background: var(--color-primary); }
 @media (max-width: 720px) {
@@ -483,7 +515,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .greeting h1 { font-size: clamp(1.8rem, 4vw, 2.3rem); }
 .greeting-date { color: var(--color-muted); font-size: .95rem; font-weight: 600; }
 .greeting-date::first-letter { text-transform: uppercase; }
-.shopping-item > .product-thumb { grid-column: auto; }
 .avatar-row { display: flex; gap: .9rem; margin: 0; padding: .25rem .1rem .5rem; list-style: none; overflow-x: auto; }
 .avatar { display: grid; justify-items: center; gap: .3rem; width: 4.6rem; min-width: 0; }
 .avatar-face { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-size: 1.8rem; box-shadow: var(--shadow-soft); }
@@ -496,7 +527,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .stat-note { font-size: .82rem; font-weight: 600; }
 .stat-card .button { min-height: 44px; }
 .stat-card .message-text { font-size: .85rem; font-weight: 600; }
-.today-list { display: grid; gap: .5rem; padding: 0; margin: 0; list-style: none; }
 .agenda-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .65rem .8rem; border-radius: 16px; background: var(--pastel-lilac); color: var(--pastel-lilac-ink); }
 .agenda-title { overflow-wrap: anywhere; font-weight: 700; }
 .agenda-when { font-size: .8rem; font-weight: 700; text-align: right; }
