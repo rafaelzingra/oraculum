@@ -51,10 +51,12 @@ test('pantry grid shows the category icon and no photo credit', async ({ page })
   await expectNoPhotoUi(page)
 })
 
-test('shopping list shows the category icon and no photo credit', async ({ page }) => {
+test('shopping list shows only names, with no icon and no photo credit', async ({ page }) => {
   await setup(page)
   await openShopping(page, 'Shopping list')
-  await expectNoPhotoUi(page)
+  await expect(page.locator('#shopping-list .shopping-row').first()).toBeVisible()
+  await expect(page.locator('#shopping-list .product-thumb')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: /photo/i })).toHaveCount(0)
 })
 
 // A revisão do cupom mostra o ícone da categoria do produto ligado, sem foto e sem crédito, em en e em pt.

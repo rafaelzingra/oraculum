@@ -292,6 +292,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 055 | Member Gender Avatar | ✅ Concluída | PR #200. |
 | 056 | Production Security Review | ✅ Concluída | PR #203. |
 | 057 | Calendar Day Window | ✅ Concluída | PR #205. |
+| 058 | Fewer Boxes | ✅ Concluída | PR #218. |
 | 059 | Event Icons | ✅ Concluída | PR #214. |
 | 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
 

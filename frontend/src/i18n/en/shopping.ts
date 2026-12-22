@@ -1,8 +1,6 @@
 import type { shoppingPt } from '../pt/shopping'
 
 export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
-  'shopping.reason_running_low': 'Running low',
-  'shopping.reason_out_of_stock': 'Out of stock',
   'shopping.suggested_label': 'Suggested items',
   'shopping.suggested': 'Suggested',
   'shopping.suggested_hint': 'Suggested from your pantry. It can be wrong.',
@@ -15,13 +13,8 @@ export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
   'shopping.items_section': '{title} items',
   'shopping.empty_needed': 'No needed items.',
   'shopping.empty_completed': 'No completed items.',
-  'shopping.fixed': 'Fixed',
   'shopping.complete_aria': 'Complete {name}',
   'shopping.mark_necessary_aria': 'Mark necessary {name}',
-  'shopping.mark_completed': 'Mark completed',
-  'shopping.mark_necessary': 'Mark necessary',
-  'shopping.more_aria': 'More actions for {name}',
-  'shopping.more': 'More',
   'shopping.unfix_aria': 'Remove fixed mark from {name}',
   'shopping.fix_aria': 'Mark as fixed {name}',
   'shopping.unfix': 'Remove fixed mark',

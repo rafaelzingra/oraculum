@@ -141,8 +141,10 @@ test.describe('US1: bottom navigation', () => {
     await goTo(page, 'Shopping')
     await goToShoppingTile(page, 'Shopping list')
     await expect(fab(page)).toBeHidden()
-    await expect(page.getByRole('button', { name: `More actions for ${milk.name}` })).toBeHidden()
-    await expect(page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })).toBeVisible()
+    const remove = page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })
+    await expect(remove).toBeHidden()
+    await page.getByRole('button', { name: milk.name, exact: true }).click()
+    await expect(remove).toBeVisible()
   })
 })
 

@@ -53,9 +53,9 @@ test.describe('greeting', () => {
 
   test('speaks Portuguese by default', async ({ page }) => {
     await page.context().addInitScript(() => window.localStorage.setItem('oraculum.language', 'pt'))
-    await openDashboard(page, { now: new Date(2026, 11, 13, 8, 0) })
+    await openDashboard(page, { now: new Date(2026, 11, 13, 8, 0), special: [holiday] })
     await expect(heading(page)).toHaveText('Bom dia ☀️')
-    await expect(page.getByRole('heading', { name: 'Hoje na família' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Hoje', exact: false, level: 2 })).toBeVisible()
   })
 })
 
@@ -81,7 +81,7 @@ test.describe('family row', () => {
 
   test('no members: no row at all', async ({ page }) => {
     await openDashboard(page, { members: [] })
-    await expect(page.getByText('Nothing planned for today')).toBeVisible()
+    await expect(page.getByText('Nothing in the next 3 days.')).toBeVisible()
     await expect(page.getByRole('list', { name: 'Family members' })).toHaveCount(0)
   })
 
@@ -117,15 +117,20 @@ test.describe('four cards', () => {
   })
 })
 
-test.describe('Today in the family', () => {
-  test('lists the four kinds with emoji, today before tomorrow, all-day before timed', async ({ page }) => {
+test.describe('Today and next events', () => {
+  const next = (page: Page) => page.locator('.dashboard-events')
+
+  test('lists only today in "Today" and the rest below, with emoji and no repetition', async ({ page }) => {
     await openDashboard(page, { events: [timed], special: [holiday, birthday], bills: [rent] })
     const items = today(page).getByRole('listitem')
-    await expect(items).toHaveCount(4)
-    await expect(items.nth(0)).toContainText('🎉Family dayToday')
-    await expect(items.nth(1)).toContainText('📌DentistToday, 14:00')
-    await expect(items.nth(2)).toContainText('🎂Ana birthdayTomorrow')
-    await expect(items.nth(3)).toContainText('💡RentTomorrow')
+    await expect(items).toHaveCount(2)
+    await expect(items.nth(0)).toContainText('🎉Family day')
+    await expect(items.nth(1)).toContainText('📌Dentist14:00')
+    const upcoming = next(page).getByRole('listitem')
+    await expect(upcoming).toHaveCount(2)
+    await expect(upcoming.nth(0)).toContainText('🎂Ana birthdayTomorrow')
+    await expect(upcoming.nth(1)).toContainText('💡RentTomorrow')
+    await expect(upcoming.nth(0)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 
@@ -142,28 +147,63 @@ test.describe('Today in the family', () => {
       now: new Date('2026-12-31T15:00:00Z'),
       special: [{ date: '2027-01-01', kind: 'HOLIDAY', title: 'New Year' }], bills: [{ id: 'b2', name: 'Condo', dueDay: 1 }],
     })
-    const items = today(page).getByRole('listitem')
+    const items = next(page).getByRole('listitem')
     await expect(items).toHaveCount(2)
     await expect(items.first()).toContainText('CondoTomorrow')
     await expect(items.last()).toContainText('New YearTomorrow')
   })
 
-  test('is empty with a short message', async ({ page }) => {
+  test('has no "Today" without items today, and each period has its own empty state', async ({ page }) => {
     await openDashboard(page)
-    await expect(today(page)).toContainText('Nothing planned for today')
-    await expect(today(page).getByRole('listitem')).toHaveCount(0)
+    await expect(next(page).getByText('Nothing in the next 3 days.')).toBeVisible()
+    await expect(today(page)).toHaveCount(0)
+    const soon = next(page).getByRole('button', { name: 'Next 3 days' })
+    const later = next(page).getByRole('button', { name: 'Later' })
+    await expect(soon).toHaveAttribute('aria-pressed', 'true')
+    await later.click()
+    await expect(later).toHaveAttribute('aria-pressed', 'true')
+    await expect(soon).toHaveAttribute('aria-pressed', 'false')
+    await expect(next(page).getByText('Nothing later, up to 30 days.')).toBeVisible()
   })
 
-  test('keeps what came when a source fails', async ({ page }) => {
+  test('"Later" shows from the 4th day on, with pages of 20 that restart when the period changes', async ({ page }) => {
+    const on = (day: number, prefix: string, count: number) => Array.from({ length: count }, (_, n) => ({ ...timed, id: `${prefix}${n}`,
+      title: `${prefix} ${String(n).padStart(2, '0')}`, start: `2026-12-${day}T10:00:00-03:00`, end: `2026-12-${day}T11:00:00-03:00` }))
+    // "Next 3 days" também tem 2 páginas: com 1 só, o ajuste ao encolher já voltaria à página 1 sem o resetKey.
+    await openDashboard(page, { events: [...on(14, 'Soon', 21), ...on(20, 'Later', 25)] })
+    await expect(next(page).getByRole('listitem')).toHaveCount(20)
+    await next(page).getByRole('button', { name: 'Later' }).click()
+    await expect(next(page).getByRole('listitem')).toHaveCount(20)
+    await next(page).getByRole('button', { name: 'Next page' }).click()
+    await expect(next(page).getByRole('listitem')).toHaveCount(5)
+    await next(page).getByRole('button', { name: 'Next 3 days' }).click()
+    await expect(next(page).getByRole('listitem')).toHaveCount(20)
+    await next(page).getByRole('button', { name: 'Later' }).click()
+    await expect(next(page).getByRole('listitem')).toHaveCount(20)
+    expect(await noHorizontalScroll(page)).toBe(true)
+  })
+
+  test('a failure reading the events shows the error with Try again, never only the empty state', async ({ page }) => {
     await openDashboard(page, { special: [holiday], eventsStatus: 500, billsStatus: 500 })
     await expect(today(page).getByRole('listitem')).toHaveCount(1)
-    await expect(today(page).getByRole('alert')).toHaveCount(0)
+    await expect(next(page).getByRole('alert')).toBeVisible()
+    await expect(next(page).getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(next(page).getByText('Nothing in the next 3 days.')).toHaveCount(0)
   })
 
-  test('fails only when every source fails, with Try again', async ({ page }) => {
+  for (const [status, text] of [[404, 'Google Calendar is not connected.'], [409, 'Reconnect Google Calendar to see events.']] as const) {
+    test(`shows the notice and the other items when the calendar answers ${status}`, async ({ page }) => {
+      await openDashboard(page, { special: [birthday], eventsStatus: status })
+      await expect(next(page).getByRole('status').filter({ hasText: text })).toBeVisible()
+      await expect(next(page).getByRole('listitem')).toHaveCount(1)
+    })
+  }
+
+  test('fails as a whole only when every source fails, with Try again', async ({ page }) => {
     await openDashboard(page, { eventsStatus: 500, specialStatus: 500, billsStatus: 500 })
-    await expect(today(page).getByRole('alert')).toBeVisible()
-    await expect(today(page).getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(next(page).getByRole('alert')).toBeVisible()
+    await expect(next(page).getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(today(page)).toHaveCount(0)
   })
 })
 
@@ -188,12 +228,11 @@ test.describe('shopping list progress', () => {
     await expect(page.getByText('All set!')).toHaveCount(0)
   })
 
-  test('partial progress with a pastel emoji per category', async ({ page }) => {
+  test('partial progress, with rows that carry only the name', async ({ page }) => {
     await openList(page, [item(1, 'completed'), item(2, 'necessary', 'produce'), item(3, 'necessary', 'bakery'), item(4, 'necessary', 'pet')])
     await expect(page.getByText('1 of 4 in the cart')).toBeVisible()
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
-    await expect(page.locator('.product-thumb.pastel--mint')).toHaveText('🥬')
-    await expect(page.locator('.product-thumb.pastel--peach')).toHaveCount(2)
+    await expect(page.locator('#shopping-list .product-thumb')).toHaveCount(0)
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 
