@@ -135,15 +135,43 @@ class ShoppingSuggestionIntegrationTest {
     @Test
     void dismissalRowHidesTheSuggestionUntilALaterPurchase() throws Exception {
         UUID rice = product(family, "Rice");
-        purchase(family, store, rice, today.minusDays(90));
-        purchase(family, store, rice, today.minusDays(60));
+        purchase(family, store, rice, today.minusDays(200));
+        purchase(family, store, rice, today.minusDays(100));
         jdbc.update("INSERT INTO shopping_suggestion_dismissal (family_id, product_id, dismissed_on) VALUES (?, ?, ?)",
                 family, rice, today);
         mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
         purchase(family, store, rice, today.minusDays(30));
         purchase(family, store, rice, today.minusDays(1));
         jdbc.update("UPDATE shopping_suggestion_dismissal SET dismissed_on = ?", today.minusDays(1));
-        // Com quatro compras regulares o produto passa a ser recorrente e volta com a razão recurring (064).
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void recurringDismissalWithoutTimestampFollowsTheDateRule() throws Exception {
+        UUID rice = product(family, "Rice");
+        for (int days : new int[] {90, 60, 30, 1}) {
+            purchase(family, store, rice, today.minusDays(days));
+        }
+        jdbc.update("INSERT INTO shopping_suggestion_dismissal (family_id, product_id, dismissed_on) VALUES (?, ?, ?)",
+                family, rice, today.minusDays(1));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].reason").value("recurring"));
+    }
+
+    @Test
+    void registeringAPurchaseBringsBackADismissedRecurringSuggestion() throws Exception {
+        UUID milk = product(family, "Milk");
+        purchase(family, store, milk, today.minusDays(50));
+        purchase(family, store, milk, today.minusDays(25));
+        purchase(family, store, milk, today.minusDays(2));
+        mockMvc.perform(as(user, put(dismissal(milk)))).andExpect(status().isNoContent());
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
+
+        mockMvc.perform(as(user, post("/families/me/purchases")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"" + today + "\",\"storeId\":\"" + store + "\",\"items\":[{\"productId\":\""
+                        + milk + "\",\"quantity\":\"1\",\"unitPrice\":\"5.00\"}]}"))
+                .andExpect(status().isCreated());
+        assertEquals(1, count("SELECT count(*) FROM shopping_list_cycle WHERE family_id = ?", family));
         mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].reason").value("recurring"));
     }
