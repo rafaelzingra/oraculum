@@ -45,3 +45,9 @@ Respostas à rodada 1 do Revisor.
 2. Corrigido. O `if` saiu: o teste clica em "Later" e afirma o `href` do Natal (`#calendar?day=2026-12-25`), depois volta a "Next 3 days".
 3. Corrigido. O mock agora tem aniversário e conta (Rent, vence dia 13); o teste afirma o `href` de ambos. Novo cenário com Google a reconectar (eventos com 409): a linha de conta abre a janela do dia com feriado, aniversário e conta.
 4. Refeito. `day-dialog-360.png` foi gerado pelo Dashboard: "Later", toque na linha do Natal, janela do dia aberta.
+
+## 2026-12-23 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: ffc48c8
+
+Rodada 2. Os 4 achados da rodada 1 foram resolvidos (prints antes/depois, teste do Natal sem `if`, mock com aniversário e conta mais cenário de reconexão, print da janela do dia pelo toque). Sem achado novo.
