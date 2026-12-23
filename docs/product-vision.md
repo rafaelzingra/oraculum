@@ -135,6 +135,7 @@ Ter o calendário da família dentro do app, com a mesma versão para os usuári
 - Exclusão de compromissos pelo app
 - Edição de compromissos pelo app
 - Emoji escolhido para cada compromisso
+- Anotação da família em feriados e aniversários
 - Aniversários dos membros da família
 - Feriados
 - Lembretes recorrentes de contas a pagar (sem valores)
@@ -395,17 +396,55 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): sugerir em toda lista a partir da terceira compra seguida. Revoga, só para esses produtos, duas regras da 027: sugerir apenas o que está acabando e manter a dispensa até a próxima compra do produto. "Seguida" olha o produto, e não todas as compras da família, porque uma compra pequena no meio quebraria a sequência; o limite de 45 dias cobre quem compra uma vez por mês. As compras já registradas contam desde o primeiro dia. A sugestão por compra recorrente não gera aviso no sino (047), que senão mostraria os mesmos produtos em toda lista; os avisos de estoque continuam. O texto "Sugerido pela sua despensa" muda, porque a despensa deixa de ser o único motivo. São definidos no Grill: se há um botão para manter todas as sugestões de uma vez (sugestão: sim, porque a seção pode passar de vinte itens); e se "ainda tenho", marcado na despensa, segura a sugestão na lista atual (sugestão: sim, como uma dispensa).
 - **Interface:** mesma seção "Sugeridos" e mesmas linhas da 058, sem motivo visível. O PR traz prints em 360 px e 1440 px com muitas sugestões.
 
+### Feature 066 - Clickable Calendar Items
+
+- **Problema:** no uso real (2026-12-23), parte do calendário parece tocável e não é:
+  - **Feriados e aniversários:** na janela do dia, tocar no Natal não faz nada. Não há onde escrever algo importante sobre a data, como onde vai ser a ceia ou o que levar.
+  - **Compromisso que "duplica":** ao tocar num compromisso, a caixa roxa cresce e abre uma segunda linha só para o lápis e a lixeira, mesmo sem descrição para mostrar.
+  - **"Vem aí":** as linhas da lista embaixo do mês não respondem ao toque; para ver ou editar o compromisso é preciso achar o dia no mês.
+- **Resultado esperado:**
+  - **Compromisso numa linha só:** no toque, tocar no compromisso ou deslizá-lo mostra o lápis e a lixeira na ponta da própria linha, ao lado do nome, sem abrir outra linha. Com mouse, eles já ficam na linha (061). A confirmação de apagar também aparece na própria linha, no lugar dos dois botões. Só a descrição, quando existe, aparece embaixo do nome.
+  - **Anotação em feriado e aniversário:** tocar ou clicar num feriado ou aniversário mostra a anotação da família para aquela data e um lápis na mesma linha para escrever ou mudar. Salvar com o texto vazio apaga a anotação. A anotação vale para todos os usuários da família, e a linha mostra um sinal discreto quando ela existe. O nome, a data e o emoji do feriado e do aniversário não mudam.
+  - **Conta na janela do dia:** tocar numa conta mostra na mesma linha o lápis e a lixeira, com as mesmas ações e regras que a lista de contas já tem (030).
+  - **"Vem aí" clicável:** tocar ou clicar numa linha abre a janela do dia daquele item, com o item já aberto e à vista, como o aviso do sino (060). Vale para compromisso, aniversário, feriado e conta. Se o item for de outro mês, o calendário vai para esse mês. Ao fechar a janela, o foco volta para a linha tocada.
+- **Fora de escopo:** renomear, mover, esconder ou apagar feriado ou aniversário; trocar o emoji deles; anotação que se repete todo ano; aviso no sino, lembrete ou histórico de anotação; mostrar a anotação no Google Calendar; anotação em conta; deixar os eventos do Dashboard clicáveis; feriados estaduais ou municipais; mudar quem pode editar ou apagar compromissos (043 e 057).
+- **Depende de:** 029, 030, 043, 057, 060, 061.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23). O feriado é calculado pelo app e o aniversário vem do cadastro do membro, então não há evento da família para editar; a possibilidade de "escrever alguma coisa importante" vira uma anotação. A anotação é da data daquele ano: a do Natal de 2026 não aparece em 2027. Ela fica no banco do app, por família, e não no Google, para não criar um compromisso duplicado no mesmo dia; ela segue o boundary de família da constituição e some se o membro do aniversário for excluído. Revoga, no toque, a regra da 057 de mostrar lápis e lixeira num bloco embaixo do compromisso. Os alvos têm pelo menos 44 px; nome longo quebra em mais linhas e os botões continuam na ponta. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: o tamanho máximo da anotação (sugestão: 500 caracteres) e qual é o sinal de que ela existe (sugestão: 📝 depois do nome).
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: compromisso tocado, com e sem descrição; confirmação de apagar; feriado sem anotação, com anotação e em edição; conta tocada; e a janela aberta a partir de "Vem aí".
+
+### Feature 067 - Settings Menu
+
+- **Problema:** o menu tem 8 destinos (9 com o Admin), e três deles quase não são usados no dia a dia: Família, Mercados e Administração. Eles disputam a barra do rodapé do celular com o que a família abre sempre e não deixam espaço para destinos novos (2026-12-23).
+- **Resultado esperado:** Família, Mercados e Administração saem do menu e viram abas de uma tela nova, Configurações. O menu passa a ter, nesta ordem: Painel, Compras, Despensa, Calendário, Análises, Receitas e Configurações. A tela Configurações tem as abas:
+  - **Família:** o que a tela Família mostra hoje (membros, pessoas com acesso e convite).
+  - **Mercados:** o que a tela Mercados mostra hoje.
+  - **Infraestrutura:** o que a tela Administração mostra hoje (disponibilidade, região, custo, acessos), só para quem é admin. Para os demais, a aba não aparece.
+  Configurações abre na aba Família. Cada aba tem endereço próprio, que funciona ao recarregar a página e com o voltar do celular. Os endereços antigos (`#family`, `#markets` e `#administracao`) abrem a aba correspondente. Usuário que ainda não tem família continua caindo direto na criação da família ou no convite, como hoje.
+- **Fora de escopo:** mudar o conteúdo ou as regras das três telas; mover idioma, tema ou "Sair", que ficam no cabeçalho e no menu do avatar (045); configuração nova; mudar quem é admin (052); mudar como a barra do rodapé rola (061).
+- **Depende de:** 013, 018, 045, 052, 061.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23), com a ordem dos destinos dada por ele e Configurações por último. Revoga a decisão da 045 de não ter tela de configurações; o botão Settings que a 045 tirou não fazia nada, e esta tela tem conteúdo. O menu lateral do computador usa os mesmos destinos e a mesma ordem do celular. Esconder a aba Infraestrutura não é a proteção: a API continua recusando quem não é admin (052). A barra do rodapé continua rolável como na 061, agora com 7 destinos. As abas seguem o padrão acessível de abas, funcionam por teclado e cabem em 360 px sem rolagem horizontal da página.
+- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: o menu novo e as três abas, com e sem admin.
+
+### Feature 068 - Compact Pantry
+
+- **Problema:** na Despensa (042), cada produto é um quadrado grande, quase todo ocupado pelo ícone da categoria. Num celular de 360 × 740, os quadrados têm 160 px de lado e só começam a 465 px do topo, depois dos contadores, dos filtros e da busca: aparecem dois produtos inteiros antes de rolar (medido em 2026-12-23). Achar um produto exige rolar muito.
+- **Resultado esperado:** cada produto vira um cartão baixo, com o ícone pequeno à esquerda e, ao lado, o nome e o status ("Abóbora", "Em estoque"). No celular são duas colunas, e no computador, mais colunas. O topo da página também encolhe: os três contadores deixam de ser cartões, e os números passam para os botões de filtro ("Todos 12", "Acabando 4", "Em falta 4"). Num celular de 360 × 740, pelo menos 8 produtos aparecem inteiros sem rolar. Tocar no cartão continua abrindo as mesmas ações ("acabou", "ainda tenho" e remover).
+- **Fora de escopo:** mudar a estimativa, os status, os filtros, a busca, a ordem ou as ações; tirar a paginação de 20 por página (039); mudar os ícones das categorias (050); mostrar quantidade; a lista de compras.
+- **Depende de:** 026, 039, 040, 042, 050, 053.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): ícone do tamanho de um ícone, com o nome e o status ao lado, para ver mais produtos por tela. Revoga, na Despensa, o cartão quadrado da 042. O status continua em texto, não só em cor. O cartão inteiro é tocável, com pelo menos 44 px de altura. Nome longo ocupa até duas linhas, e o nome completo aparece ao abrir as ações. Vale nos dois temas (046) e nos dois idiomas (044). É definido no Grill se a tela Produtos, que usa o mesmo cartão, muda junto (sugestão: sim, para as duas ficarem iguais).
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com 20 produtos e nomes longos.
+
 ### Feature 062 - Full Interface Review
 
 - **Problema:** as telas foram feitas e ajustadas uma a uma, quase sempre conferidas só no celular (os prints dos PRs são de celular). O calendário no computador (061) mostrou que uma tela pode ficar ruim numa largura sem ninguém perceber. Outros casos já vistos em 2026-12-23: em 768 px, os quatro cartões do Dashboard quebram palavras no meio ("prod-utos", "event-os"); no computador, botões simples se esticam por quase toda a largura ("Convidar pessoa", "Ver calendário", "Tentar de novo"); na lista de compras, com mouse, fixar e remover ficam escondidos no clique do nome, o mesmo problema da lixeira do calendário.
-- **Resultado esperado:** todas as telas do app são abertas e conferidas em celular (360 px), tablet (768 px) e computador (1440 px), com dados fictícios realistas (listas cheias, nomes longos) e também vazias, e o que estiver fora do padrão é corrigido nesta feature. As telas são: login e convite, Dashboard, Família, Compras (menu, lista, ler cupom, produtos, compra manual e histórico), Despensa, Mercados, Análises, Calendário, Receitas, Administração, o painel do sino e o menu do avatar. Ao final, em cada tela e em cada largura:
+- **Resultado esperado:** todas as telas do app são abertas e conferidas em celular (360 px), tablet (768 px) e computador (1440 px), com dados fictícios realistas (listas cheias, nomes longos) e também vazias, e o que estiver fora do padrão é corrigido nesta feature. As telas são: login e convite, Dashboard, Compras (menu, lista, ler cupom, produtos, compra manual e histórico), Despensa, Análises, Calendário, Receitas, Configurações (Família, Mercados e Infraestrutura), o painel do sino e o menu do avatar. Ao final, em cada tela e em cada largura:
   - nada fica cortado, sobreposto, com palavra quebrada no meio ou com rolagem horizontal da página;
   - o conteúdo principal é o maior elemento e não há coluna vazia nem bloco estreito perdido numa tela larga;
   - botões, campos e linhas de texto têm largura proporcional ao conteúdo no computador, e largura cheia só no celular;
   - toda ação feita por deslizar ou tocar no celular também existe no computador por um controle visível;
   - o último item da página não fica escondido atrás da barra inferior ou do botão flutuante.
 - **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
-- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064.
+- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064, 066, 067, 068.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
 - **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 
