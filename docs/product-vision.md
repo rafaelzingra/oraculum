@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Oraculum é uma plataforma de organização familiar que combina calendário compartilhado, lista de compras, registro de compras por foto do cupom, despensa estimada, histórico de preços, insights de gastos e sugestão de receitas.
+Oraculum é uma plataforma de organização familiar que combina calendário compartilhado, lista de compras, registro de compras por foto do cupom, despensa estimada, histórico de compras, insights de gastos e sugestão de receitas.
 
 O objetivo é que os adultos responsáveis pela casa tenham a mesma versão dos compromissos e das compras da família em um único lugar, acessível de qualquer lugar e principalmente pelo celular, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
 
@@ -42,7 +42,6 @@ Exemplos:
 - Compras realizadas
 - Produtos
 - Despensa
-- Histórico de preços
 - Insights
 - Receitas
 
@@ -110,7 +109,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Reconhecimento do mesmo produto do cupom entre mercados e marcas, sem duplicar o catálogo
 - Correção e exclusão de cadastros e compras
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
-- Sugestão automática de itens frequentes e de itens acabando na lista
+- Sugestão automática, em toda lista, dos produtos que a família compra sempre (a partir da terceira compra seguida), e dos itens acabando
 - Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
 - Lista de compras enxuta: uma linha por item, só o nome e o check de comprado; avisos como linhas de texto, sem cartão; resumo do Dashboard em grade 2 por 2 no celular
 
@@ -163,7 +162,7 @@ Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábit
 - Dashboard inicial: próximos compromissos, itens na lista, produtos acabando, gasto do mês
 - Gasto total do mês e comparação com o mês anterior
 - Gastos por categoria e por mercado
-- Tendências de preço por produto
+- Produto mais comprado e mercado mais usado do mês
 - Produtos comprados em excesso em relação ao histórico
 - Metas de gasto mensais (opcional)
 
@@ -171,7 +170,7 @@ Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábit
 
 - Quanto gastamos com supermercado este mês?
 - Em que categoria gastamos mais?
-- O café aumentou de preço?
+- Que produto compramos mais?
 - Estamos comprando algo além do normal?
 
 ---
@@ -373,6 +372,29 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): calendário maior e compromissos menores no computador; apagar evento no computador sem depender de deslizar; menu do rodapé rolável para caber tudo. Revoga, só em aparelho com mouse, a regra da 057 de mostrar lápis e lixeira apenas ao clicar no compromisso. A escolha entre mouse e toque segue o tipo de ponteiro do aparelho, não a largura da tela; aparelho com os dois mostra os botões. Compromisso de vários dias mostra a lixeira e continua sem lápis, com a nota da 057. Os alvos do menu têm pelo menos 44 px. O aceite inclui apagar um evento real, no computador, com o Google conectado: a conferência de 2026-12-23 não passou pelo Google; se aí a exclusão falhar, a correção entra nesta feature. São definidos no Grill: se os dias do mês, no computador, mostram o nome dos compromissos além do emoji (sugestão: sim, até dois por dia e "+N"), e a partir de que largura "Vem aí" vai para o lado.
 - **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois, nos dois temas: calendário em 1440 px, 768 px e 360 px, janela do dia no computador com lápis e lixeira e com a confirmação, e a barra inferior em 360 px no começo e no fim da rolagem, com o Admin.
 
+### Feature 063 - Remove Price Trends
+
+- **Problema:** a tela Análises (032) mostra "Tendências de preço", que compara o preço de um produto com o da compra anterior. Desde que os nomes ficaram genéricos (036 e 037), o mesmo produto reúne marcas e tamanhos diferentes: "Suco" pode ser uma caixinha ou uma garrafa de 1 litro. A variação mostra a troca de embalagem, não aumento de preço, e nunca vai fazer sentido.
+- **Resultado esperado:** o painel "Tendências de preço" some da tela Análises, sem deixar coluna ou espaço vazio no lugar. Continuam como estão: total gasto e comparação com o mês anterior, categoria principal, produto mais comprado, mercado mais usado, gastos por categoria, gastos por mercado e "Comprado acima do usual". O cálculo, os textos nos dois idiomas e os testes da tendência saem do código.
+- **Fora de escopo:** comparar preço por litro, quilo, marca ou tamanho; guardar o tamanho da embalagem; qualquer outra análise de preço por produto; análises novas; mudar as análises que ficam; tirar o preço dos itens do cupom, das compras ou do histórico.
+- **Depende de:** 032, 036, 037.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23). Revoga a tendência de preço da 032. O preço pago continua guardado em cada compra, porque os totais e os gastos dependem dele. A tendência é calculada só no frontend, então não há mudança de banco nem de API.
+- **Interface:** sem mock novo; em `insights.png`, ignorar a tendência de preço. O PR traz prints da tela Análises em 360 px e 1440 px.
+
+### Feature 064 - Recurring Product Suggestions
+
+- **Problema:** a sugestão da lista (027) só aparece quando a despensa estimada (026) acha que o produto está acabando ou acabou. Um produto que a família compra sempre some das sugestões enquanto a estimativa diz "em estoque", e a pessoa precisa lembrar dele e adicionar à mão.
+- **Resultado esperado:** a partir da terceira compra seguida, o app entende que a família compra aquele produto sempre e passa a sugeri-lo em toda lista, mesmo que a despensa diga "em estoque". A pessoa continua decidindo: manter põe o item na lista; dispensar tira a sugestão só da lista atual, e ela volta na próxima, quando a lista é finalizada ou uma compra é registrada (025). O produto que a família parou de comprar deixa de ser sugerido sozinho. Os demais produtos seguem a regra da 027 (acabando ou sem estoque, com pelo menos duas compras).
+- **Regra de "compra sempre":**
+  - Contam as datas de compra do próprio produto, em qualquer mercado, por cupom ou manual; duas compras no mesmo dia contam uma vez.
+  - São "seguidas" as três compras mais recentes do produto quando há no máximo 45 dias entre uma e a próxima. Uma ida ao mercado ou à padaria sem o produto no meio não zera a contagem.
+  - O produto deixa de ser sugerido quando sai da despensa pela regra da 040 (sem estoque e mais de três vezes o intervalo normal sem comprar, ou removido pela pessoa). Se voltar a ser comprado, a mesma regra das três compras decide.
+  - Produto que já está na lista, inclusive fixo, não é sugerido.
+- **Fora de escopo:** pôr o item direto na lista sem a pessoa manter; sugerir quantidade, marca, mercado ou preço; tela para configurar a regra; marcar produto como fixo automaticamente; uso de IA; mudar a estimativa da despensa.
+- **Depende de:** 025, 026, 027, 036, 040, 047, 058.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): sugerir em toda lista a partir da terceira compra seguida. Revoga, só para esses produtos, duas regras da 027: sugerir apenas o que está acabando e manter a dispensa até a próxima compra do produto. "Seguida" olha o produto, e não todas as compras da família, porque uma compra pequena no meio quebraria a sequência; o limite de 45 dias cobre quem compra uma vez por mês. As compras já registradas contam desde o primeiro dia. A sugestão por compra recorrente não gera aviso no sino (047), que senão mostraria os mesmos produtos em toda lista; os avisos de estoque continuam. O texto "Sugerido pela sua despensa" muda, porque a despensa deixa de ser o único motivo. São definidos no Grill: se há um botão para manter todas as sugestões de uma vez (sugestão: sim, porque a seção pode passar de vinte itens); e se "ainda tenho", marcado na despensa, segura a sugestão na lista atual (sugestão: sim, como uma dispensa).
+- **Interface:** mesma seção "Sugeridos" e mesmas linhas da 058, sem motivo visível. O PR traz prints em 360 px e 1440 px com muitas sugestões.
+
 ### Feature 062 - Full Interface Review
 
 - **Problema:** as telas foram feitas e ajustadas uma a uma, quase sempre conferidas só no celular (os prints dos PRs são de celular). O calendário no computador (061) mostrou que uma tela pode ficar ruim numa largura sem ninguém perceber. Outros casos já vistos em 2026-12-23: em 768 px, os quatro cartões do Dashboard quebram palavras no meio ("prod-utos", "event-os"); no computador, botões simples se esticam por quase toda a largura ("Convidar pessoa", "Ver calendário", "Tentar de novo"); na lista de compras, com mouse, fixar e remover ficam escondidos no clique do nome, o mesmo problema da lixeira do calendário.
@@ -383,7 +405,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
   - toda ação feita por deslizar ou tocar no celular também existe no computador por um controle visível;
   - o último item da página não fica escondido atrás da barra inferior ou do botão flutuante.
 - **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
-- **Depende de:** 021, 039, 046, 052, 053, 058, 061.
+- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
 - **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 
