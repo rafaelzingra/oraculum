@@ -10,16 +10,16 @@
 
 ## Phase 1: Calendário (US1, US2)
 
-- [ ] T001 [US1] **Mês grande no computador**: "Vem aí" irmão do mês, layout de 1100 px, dia alto, `dayItems` (ordem compromissos, aniversários e feriados, contas) com dois nomes e "+N", testes unitário e Playwright em 1440, 1099, 768 e 360 px ([Solutions, Calendário no computador](solutions.md#calendário-no-computador-us1)).
-- [ ] T002 [US2] **Lápis e lixeira visíveis**: `usePointerFine` e `CalendarEventItem` com as ações na linha, vários dias, erro e confirmação, testes Playwright com ponteiro fino e com toque ([Solutions, Editar e apagar](solutions.md#editar-e-apagar-com-mouse-us2)).
+- [x] T001 [US1] **Mês grande no computador**: "Vem aí" irmão do mês, layout de 1100 px, dia alto, `dayItems` (ordem compromissos, aniversários e feriados, contas) com dois nomes e "+N", testes unitário e Playwright em 1440, 1099, 768 e 360 px ([Solutions, Calendário no computador](solutions.md#calendário-no-computador-us1)).
+- [x] T002 [US2] **Lápis e lixeira visíveis**: `usePointerFine` e `CalendarEventItem` com as ações na linha, vários dias, erro e confirmação, testes Playwright com ponteiro fino e com toque ([Solutions, Editar e apagar](solutions.md#editar-e-apagar-com-mouse-us2)).
 
 ## Phase 2: Menu (US3)
 
-- [ ] T003 [US3] **Barra inferior rolável**: CSS (remover o bloco de 440 px da 060, `font-size` calculado de 11 px em 360 px), sinal de continuação, destino atual à vista, testes Playwright a 360 px com e sem Admin, incluindo `scrollWidth <= clientWidth` de cada link em pt ([Solutions, Menu do rodapé](solutions.md#menu-do-rodapé-us3)).
+- [x] T003 [US3] **Barra inferior rolável**: CSS (remover o bloco de 440 px da 060, `font-size` calculado de 11 px em 360 px), sinal de continuação, destino atual à vista, testes Playwright a 360 px com e sem Admin, incluindo `scrollWidth <= clientWidth` de cada link em pt ([Solutions, Menu do rodapé](solutions.md#menu-do-rodapé-us3)).
 
 ## Phase 3: Fechamento
 
-- [ ] T004 **Testes e gates**: paridade pt/en e `no-literal-text`; contraste e prints do PR (lista na Spec, seção Interface), nos dois temas; `mobile-experience.spec.ts` e specs do calendário (`calendar-*`, `cozy-*`) ajustados e verdes; `tsc`, lint e Playwright verdes.
+- [x] T004 **Testes e gates**: paridade pt/en e `no-literal-text`; contraste e prints do PR (lista na Spec, seção Interface), nos dois temas; `mobile-experience.spec.ts` e specs do calendário (`calendar-*`, `cozy-*`) ajustados e verdes; `tsc`, lint e Playwright verdes.
 
 ## Dependências
 
