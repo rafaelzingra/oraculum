@@ -20,7 +20,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright com mocks e com backend real do Solutions e ajuste dos specs da 027 e 047 afetados; paridade pt/en e `no-literal-text`; 360 px e dois temas; prints em 360 px e 1440 px com muitas sugestões; `tsc`, lint e suítes verdes.
+- [x] T005 **Testes e gates**: Playwright com mocks e com backend real do Solutions e ajuste dos specs da 027 e 047 afetados; paridade pt/en e `no-literal-text`; 360 px e dois temas; prints em 360 px e 1440 px com muitas sugestões; `tsc`, lint e suítes verdes.
 
 ## Dependências
 
