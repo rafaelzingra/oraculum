@@ -171,13 +171,29 @@ for (const language of ['pt', 'en']) {
         expect(size.fits).toBe(true)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await nav.evaluate((element) => { element.scrollLeft = 0 })
+      await expect(nav).toHaveClass(/nav--more-end/)
+      await expect(nav).not.toHaveClass(/nav--more-start/)
       await nav.evaluate((element) => { element.scrollLeft = element.scrollWidth })
+      await expect(nav).toHaveClass(/nav--more-start/)
+      await expect(nav).not.toHaveClass(/nav--more-end/)
       const last = await links.last().boundingBox()
       expect(last!.x + last!.width).toBeLessThanOrEqual(360)
       expect(last!.x).toBeGreaterThanOrEqual(0)
     })
   }
 }
+
+test('with reduced motion the current destination is in view at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setup(page)
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+  await page.reload()
+  await page.evaluate(() => { window.location.hash = '#administracao' })
+  const current = page.locator('.sidebar nav a[aria-current="page"]')
+  await expect(current).toHaveAttribute('href', '#administracao')
+  await expect.poll(async () => (await current.boundingBox())!.x + 72, { timeout: 500, intervals: [50] }).toBeLessThanOrEqual(360)
+})
 
 test('the bottom bar shows the current destination', async ({ page }) => {
   await setup(page)
