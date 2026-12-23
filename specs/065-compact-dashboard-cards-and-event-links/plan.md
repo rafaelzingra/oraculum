@@ -33,7 +33,7 @@ Cartões de resumo com o emoji ao lado do título e mais baixos, grade 2 por 2 a
 ## Estratégia de Execução
 
 ### Etapa 1 — Cartões (US1)
-Layout emoji e título, altura menor, grade até 1024 px.
+Medir a altura atual, depois layout emoji e título, altura abaixo do limite medido, grade até 1024 px.
 
 ### Etapa 2 — Linhas clicáveis (US2)
 `calendarHash`, link na linha, "›", teclado.

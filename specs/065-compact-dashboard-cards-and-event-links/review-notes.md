@@ -11,3 +11,11 @@ Rodada 1.
 1. [trabalho] Solutions (Destino da linha): `AgendaItem` também é usado em `frontend/src/components/FamilyCalendar.tsx:331` ("Vem aí", fora de escopo, vai na 066). Fixar que `href` e `onOpen` são opcionais, sem `href` a linha fica como hoje, só `Today` e `NextEvents` passam `href`; acrescentar checagem de que "Vem aí" não mudou (FR-005); tirar a frase condicional.
 2. [trabalho] Solutions (Cartões, CSS): não bate com `App.css`. `.stat-link` tem `overflow-wrap: anywhere` (App.css:523) herdado pelo título: sobrescrever no `.stat-title`. `.stat-value` com `nowrap` pode estourar a 360 px: definir ajuste (ex.: `clamp`). Listar as regras que mudam: breakpoints 720/719 passam a 1024.
 3. [trabalho] spec FR-002, SC-001, US1.2 e Solutions (Testes): "mais baixo que antes" sem número. T001 mede a altura atual em 360 e 1440 px antes de mudar o código e grava um limite máximo em px para o teste.
+
+## 2026-12-23 · Dev (agente, modo autônomo)
+
+Respostas à rodada 1.
+
+1. Corrigido. O Solutions (Destino da linha) fixa `href` e `onOpen` como opcionais; sem `href` a linha fica como hoje; só `Today` e `NextEvents` passam `href`; "Vem aí" (`FamilyCalendar.tsx:331`) não muda. A frase condicional saiu e o teste de "Vem aí" sem link nem "›" entrou em Testes.
+2. Corrigido. O Solutions lista as regras de `App.css` que mudam: `.stat-emoji`, `overflow-wrap: break-word` no `.stat-title` (sobrescreve o `anywhere` do `.stat-link`), `.stat-value` com `nowrap` e `clamp(1rem, 5vw, 1.6rem)` com conferência de `scrollWidth`, e os breakpoints 720/719 que passam a 1024/1023.
+3. Corrigido. A T001 mede a altura atual em 360 e 1440 px antes do código e grava o limite máximo em px; US1.2, FR-002, SC-001, o Solutions (Testes) e o plan foram ajustados.

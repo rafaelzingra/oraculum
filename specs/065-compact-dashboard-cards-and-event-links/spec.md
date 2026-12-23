@@ -31,7 +31,7 @@ Como pessoa da família, quero ver os quatro cartões menores, para sobrar tela 
 **Acceptance Scenarios**:
 
 1. **Given** o Dashboard, **Then** cada cartão mostra o emoji e o título na mesma linha (emoji à esquerda), e abaixo o número e a linha curta; o emoji é menor que o de hoje.
-2. **Given** 360 px e 1440 px, **Then** cada cartão é mais baixo que antes da feature.
+2. **Given** 360 px e 1440 px, **Then** a altura de cada cartão é no máximo o limite em px definido na T001, a partir da medida do cartão atual (SC-001).
 3. **Given** qualquer largura (360, 768, 1024, 1440), pt e en, **Then** nenhuma palavra ou valor quebra no meio, e a página não rola para os lados.
 4. **Given** carregando ou erro de um cartão, **Then** o status e o "Tentar de novo" continuam como hoje, abaixo.
 5. **Given** o cartão como um todo, **Then** o link continua levando ao mesmo destino de hoje e com alvo de 44 px.
@@ -64,13 +64,13 @@ Como pessoa da família, quero tocar no Natal e ver o dia dele no calendário.
 ## Requirements *(mandatory)*
 
 - **FR-001**: Cada cartão de resumo mostra emoji (menor) e título na mesma linha, com o valor e a nota embaixo.
-- **FR-002**: Os cartões ficam mais baixos que hoje em 360 e 1440 px e sem quebra no meio de palavra ou valor em 360, 768, 1024 e 1440 px; a grade é 2 por 2 abaixo de 1024 px.
+- **FR-002**: Os cartões ficam mais baixos que hoje em 360 e 1440 px, com altura máxima em px fixada na T001 (medida antes da mudança), e sem quebra no meio de palavra ou valor em 360, 768, 1024 e 1440 px; a grade é 2 por 2 abaixo de 1024 px.
 - **FR-003**: Cada linha de "Hoje" e de "Próximos eventos" é um link para o destino do calendário; contrato no [Solutions](solutions.md#destino-da-linha).
 - **FR-004**: A linha mostra o "›", tem alvo de 44 px, funciona por teclado e vale nos dois temas e idiomas.
 - **FR-005**: Nada muda no que os cartões mostram, nos filtros, em "Ver calendário" nem no calendário.
 
 ## Success Criteria
 
-- **SC-001**: a grade de cartões ocupa menos altura que antes em 360 px e 1440 px.
+- **SC-001**: em 360 px e 1440 px, cada cartão fica dentro do limite máximo em px da T001, abaixo da altura medida antes da feature.
 - **SC-002**: do Dashboard à janela do dia do Natal em um toque.
 - **SC-003 (aceite real do Rafael)**: no celular e no computador, tocar num compromisso do Dashboard e ver o compromisso aberto na janela do dia.

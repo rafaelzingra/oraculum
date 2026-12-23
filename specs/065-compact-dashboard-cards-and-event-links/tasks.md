@@ -10,7 +10,7 @@
 
 ## Phase 1: Cartões (US1)
 
-- [ ] T001 [US1] **Layout do cartão**: emoji menor e título na mesma linha em `StatCard`, nota e valor embaixo, cartão mais baixo ([Solutions, Cartões de resumo](solutions.md#cartões-de-resumo)).
+- [ ] T001 [US1] **Layout do cartão**: antes de mudar o código, medir a altura atual de cada cartão em 360 e 1440 px e gravar no teste de layout um limite máximo em px menor que a medida (registrar as duas medidas no PR); então emoji menor e título na mesma linha em `StatCard`, nota e valor embaixo, cartão mais baixo ([Solutions, Cartões de resumo](solutions.md#cartões-de-resumo)).
 - [ ] T002 [US1] **Grade**: 2 por 2 abaixo de 1024 px, sem quebra no meio de palavra ou valor em 360, 768, 1024 e 1440 px, pt e en, dois temas ([Solutions, Cartões de resumo](solutions.md#cartões-de-resumo)).
 
 ## Phase 2: Linhas clicáveis (US2)
