@@ -15,8 +15,8 @@
 
 ## Phase 2: Frontend (US1, US3)
 
-- [ ] T003 [US1] **Razão e sino**: validador aceita `recurring`; `buildNotifications` ignora essa razão; texto novo da seção em pt e en ([Solutions, Frontend](solutions.md#frontend)).
-- [ ] T004 [US3] **Manter todas**: botão e fluxo em `ShoppingList.tsx`, chaves pt e en ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T003 [US1] **Razão e sino**: validador aceita `recurring`; `buildNotifications` ignora essa razão; texto novo da seção em pt e en ([Solutions, Frontend](solutions.md#frontend)).
+- [x] T004 [US3] **Manter todas**: botão e fluxo em `ShoppingList.tsx`, chaves pt e en ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 3: Fechamento
 

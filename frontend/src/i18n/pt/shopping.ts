@@ -1,7 +1,9 @@
 export const shoppingPt = {
   'shopping.suggested_label': 'Itens sugeridos',
   'shopping.suggested': 'Sugeridos',
-  'shopping.suggested_hint': 'Sugerido pela sua despensa. Pode estar errado.',
+  'shopping.suggested_hint': 'Sugerido pelas suas compras e pela despensa. Pode estar errado.',
+  'shopping.keep_all': 'Manter todas',
+  'shopping.keep_all_aria': 'Manter todas as sugestões na lista',
   'shopping.keep_aria': 'Manter {name} na lista',
   'shopping.keep': 'Manter',
   'shopping.remove_suggestion_aria': 'Remover {name} das sugestões',

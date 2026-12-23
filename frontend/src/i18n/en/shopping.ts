@@ -3,7 +3,9 @@ import type { shoppingPt } from '../pt/shopping'
 export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
   'shopping.suggested_label': 'Suggested items',
   'shopping.suggested': 'Suggested',
-  'shopping.suggested_hint': 'Suggested from your pantry. It can be wrong.',
+  'shopping.suggested_hint': 'Suggested from your purchases and pantry. It can be wrong.',
+  'shopping.keep_all': 'Keep all',
+  'shopping.keep_all_aria': 'Keep all suggested items on the list',
   'shopping.keep_aria': 'Keep {name} on the list',
   'shopping.keep': 'Keep',
   'shopping.remove_suggestion_aria': 'Remove {name} from suggestions',
