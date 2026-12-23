@@ -52,3 +52,12 @@ Rodada 1.
 2. [trabalho] Solutions descreve `dayItems(day)` em `calendarMonth.ts`; o código tem `calendarDayItems.ts` com `dayItems(events, special, bills)` e `DAY_ITEMS_SHOWN`. Corrigir o Solutions.
 3. [trabalho] `calendar-web.spec.ts`: faltam teste de `any-pointer: fine` com `hasTouch` (botões visíveis), alvo de 44 px do lápis e da lixeira e uso por teclado (Tab e Enter).
 4. [trabalho] `mobile-experience.spec.ts`: faltam asserções de `nav--more-end`/`nav--more-start` (começo, fim) e teste com `reducedMotion: 'reduce'` da posição do destino atual.
+
+## 2026-12-23 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor.
+
+1. Corrigido. `bar-start-*` refeitos com `scrollLeft = 0`; prints `*-before-*` tirados de `origin/develop` num worktree temporário (apagado) e `*-after-*`, nos dois temas.
+2. Corrigido. Solutions descreve `dayItems(events, special, bills)` em `calendarDayItems.ts`, com `DAY_ITEMS_SHOWN = 2`.
+3. Corrigido. Bloco "mouse and touch together" em `calendar-web.spec.ts`: ponteiro fino com toque, alvos de 44 px, Enter e Tab.
+4. Corrigido. `nav--more-start`/`nav--more-end` no começo e no fim; teste com `reducedMotion: 'reduce'`.
