@@ -136,6 +136,7 @@ Ter o calendário da família dentro do app, com a mesma versão para os usuári
 - Exclusão de compromissos pelo app
 - Edição de compromissos pelo app
 - Emoji escolhido para cada compromisso
+- Anotação da família em feriados e aniversários
 - Aniversários dos membros da família
 - Feriados
 - Lembretes recorrentes de contas a pagar (sem valores)
@@ -373,6 +374,22 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): calendário maior e compromissos menores no computador; apagar evento no computador sem depender de deslizar; menu do rodapé rolável para caber tudo. Revoga, só em aparelho com mouse, a regra da 057 de mostrar lápis e lixeira apenas ao clicar no compromisso. A escolha entre mouse e toque segue o tipo de ponteiro do aparelho, não a largura da tela; aparelho com os dois mostra os botões. Compromisso de vários dias mostra a lixeira e continua sem lápis, com a nota da 057. Os alvos do menu têm pelo menos 44 px. O aceite inclui apagar um evento real, no computador, com o Google conectado: a conferência de 2026-12-23 não passou pelo Google; se aí a exclusão falhar, a correção entra nesta feature. São definidos no Grill: se os dias do mês, no computador, mostram o nome dos compromissos além do emoji (sugestão: sim, até dois por dia e "+N"), e a partir de que largura "Vem aí" vai para o lado.
 - **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois, nos dois temas: calendário em 1440 px, 768 px e 360 px, janela do dia no computador com lápis e lixeira e com a confirmação, e a barra inferior em 360 px no começo e no fim da rolagem, com o Admin.
 
+### Feature 066 - Clickable Calendar Items
+
+- **Problema:** no uso real (2026-12-23), parte do calendário parece tocável e não é:
+  - **Feriados e aniversários:** na janela do dia, tocar no Natal não faz nada. Não há onde escrever algo importante sobre a data, como onde vai ser a ceia ou o que levar.
+  - **Compromisso que "duplica":** ao tocar num compromisso, a caixa roxa cresce e abre uma segunda linha só para o lápis e a lixeira, mesmo sem descrição para mostrar.
+  - **"Vem aí":** as linhas da lista embaixo do mês não respondem ao toque; para ver ou editar o compromisso é preciso achar o dia no mês.
+- **Resultado esperado:**
+  - **Compromisso numa linha só:** no toque, tocar no compromisso ou deslizá-lo mostra o lápis e a lixeira na ponta da própria linha, ao lado do nome, sem abrir outra linha. Com mouse, eles já ficam na linha (061). A confirmação de apagar também aparece na própria linha, no lugar dos dois botões. Só a descrição, quando existe, aparece embaixo do nome.
+  - **Anotação em feriado e aniversário:** tocar ou clicar num feriado ou aniversário mostra a anotação da família para aquela data e um lápis na mesma linha para escrever ou mudar. Salvar com o texto vazio apaga a anotação. A anotação vale para todos os usuários da família, e a linha mostra um sinal discreto quando ela existe. O nome, a data e o emoji do feriado e do aniversário não mudam.
+  - **Conta na janela do dia:** tocar numa conta mostra na mesma linha o lápis e a lixeira, com as mesmas ações e regras que a lista de contas já tem (030).
+  - **"Vem aí" clicável:** tocar ou clicar numa linha abre a janela do dia daquele item, com o item já aberto e à vista, como o aviso do sino (060). Vale para compromisso, aniversário, feriado e conta. Se o item for de outro mês, o calendário vai para esse mês. Ao fechar a janela, o foco volta para a linha tocada.
+- **Fora de escopo:** renomear, mover, esconder ou apagar feriado ou aniversário; trocar o emoji deles; anotação que se repete todo ano; aviso no sino, lembrete ou histórico de anotação; mostrar a anotação no Google Calendar; anotação em conta; deixar os eventos do Dashboard clicáveis; feriados estaduais ou municipais; mudar quem pode editar ou apagar compromissos (043 e 057).
+- **Depende de:** 029, 030, 043, 057, 060, 061.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23). O feriado é calculado pelo app e o aniversário vem do cadastro do membro, então não há evento da família para editar; a possibilidade de "escrever alguma coisa importante" vira uma anotação. A anotação é da data daquele ano: a do Natal de 2026 não aparece em 2027. Ela fica no banco do app, por família, e não no Google, para não criar um compromisso duplicado no mesmo dia; ela segue o boundary de família da constituição e some se o membro do aniversário for excluído. Revoga, no toque, a regra da 057 de mostrar lápis e lixeira num bloco embaixo do compromisso. Os alvos têm pelo menos 44 px; nome longo quebra em mais linhas e os botões continuam na ponta. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: o tamanho máximo da anotação (sugestão: 500 caracteres) e qual é o sinal de que ela existe (sugestão: 📝 depois do nome).
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: compromisso tocado, com e sem descrição; confirmação de apagar; feriado sem anotação, com anotação e em edição; conta tocada; e a janela aberta a partir de "Vem aí".
+
 ### Feature 062 - Full Interface Review
 
 - **Problema:** as telas foram feitas e ajustadas uma a uma, quase sempre conferidas só no celular (os prints dos PRs são de celular). O calendário no computador (061) mostrou que uma tela pode ficar ruim numa largura sem ninguém perceber. Outros casos já vistos em 2026-12-23: em 768 px, os quatro cartões do Dashboard quebram palavras no meio ("prod-utos", "event-os"); no computador, botões simples se esticam por quase toda a largura ("Convidar pessoa", "Ver calendário", "Tentar de novo"); na lista de compras, com mouse, fixar e remover ficam escondidos no clique do nome, o mesmo problema da lixeira do calendário.
@@ -383,7 +400,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
   - toda ação feita por deslizar ou tocar no celular também existe no computador por um controle visível;
   - o último item da página não fica escondido atrás da barra inferior ou do botão flutuante.
 - **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
-- **Depende de:** 021, 039, 046, 052, 053, 058, 061.
+- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 066.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
 - **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 
