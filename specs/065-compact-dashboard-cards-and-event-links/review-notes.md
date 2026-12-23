@@ -25,3 +25,14 @@ Respostas à rodada 1.
 Status: PASS · etapa: solutions-plan-tasks · commit: 5cdc5d2
 
 Rodada 2. Os 3 achados da rodada 1 foram resolvidos (AgendaItem com `href` opcional e "Vem aí" intacto; regras de CSS listadas; T001 mede a altura e grava o limite). Sem achado novo.
+
+## 2026-12-23 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 13006c9
+
+Rodada 1.
+
+1. [trabalho] screenshots/: faltam os prints "antes" (develop) nos 6 cenários; registrar no PR as alturas 103/141 px contra 81/95 px.
+2. [trabalho] `frontend/tests/dashboard-compact.spec.ts:150-151`: `if (await christmas.count())` faz a asserção nunca rodar (Natal fora dos 3 dias). Tirar o `if`: clicar em "Later" e afirmar o `href` do Natal.
+3. [trabalho] mesmo spec (setup 23-47): mock sem aniversário e sem conta, `reconnectRequired` fixo em false. Incluir aniversário e conta e afirmar o `href`; cenário com `reconnectRequired: true` abrindo a janela do dia com feriados.
+4. [trabalho] `day-dialog-360.png` foi tirado indo direto ao calendário; refazer navegando pelo toque na linha do Dashboard.
