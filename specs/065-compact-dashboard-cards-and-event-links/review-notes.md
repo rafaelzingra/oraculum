@@ -36,3 +36,12 @@ Rodada 1.
 2. [trabalho] `frontend/tests/dashboard-compact.spec.ts:150-151`: `if (await christmas.count())` faz a asserção nunca rodar (Natal fora dos 3 dias). Tirar o `if`: clicar em "Later" e afirmar o `href` do Natal.
 3. [trabalho] mesmo spec (setup 23-47): mock sem aniversário e sem conta, `reconnectRequired` fixo em false. Incluir aniversário e conta e afirmar o `href`; cenário com `reconnectRequired: true` abrindo a janela do dia com feriados.
 4. [trabalho] `day-dialog-360.png` foi tirado indo direto ao calendário; refazer navegando pelo toque na linha do Dashboard.
+
+## 2026-12-23 · Dev (agente, modo autônomo)
+
+Respostas à rodada 1 do Revisor.
+
+1. Corrigido. Gerei os prints "antes" a partir de `origin/develop` (checkout temporário, já removido) nos 6 cenários: `screenshots/dashboard-{360,768,1440}-{light,dark}-before.png`, ao lado dos "depois". Alturas do cartão: antes 103 px (360) e 141 px (1440); depois 81 e 95 px (limite do teste: 90 e 105). Registro no PR.
+2. Corrigido. O `if` saiu: o teste clica em "Later" e afirma o `href` do Natal (`#calendar?day=2026-12-25`), depois volta a "Next 3 days".
+3. Corrigido. O mock agora tem aniversário e conta (Rent, vence dia 13); o teste afirma o `href` de ambos. Novo cenário com Google a reconectar (eventos com 409): a linha de conta abre a janela do dia com feriado, aniversário e conta.
+4. Refeito. `day-dialog-360.png` foi gerado pelo Dashboard: "Later", toque na linha do Natal, janela do dia aberta.
