@@ -10,12 +10,12 @@
 
 ## Phase 1: Remover a tendência (US1)
 
-- [ ] T001 [US1] **Código e textos**: apagar `Trend`, `trends`, `buildTrends` e `TREND_LIMIT` de `services/insights.ts`, o painel de `InsightsPage.tsx` e as seis chaves de pt e en, sem deixar importação ou auxiliar sem uso ([Solutions, Remoção](solutions.md#remoção)).
-- [ ] T002 [US1] **Layout**: "Comprado acima do usual" em linha inteira, sem coluna vazia ([Solutions, Layout](solutions.md#layout)).
+- [x] T001 [US1] **Código e textos**: apagar `Trend`, `trends`, `buildTrends` e `TREND_LIMIT` de `services/insights.ts`, o painel de `InsightsPage.tsx` e as seis chaves de pt e en, sem deixar importação ou auxiliar sem uso ([Solutions, Remoção](solutions.md#remoção)).
+- [x] T002 [US1] **Layout**: "Comprado acima do usual" em linha inteira, sem coluna vazia ([Solutions, Layout](solutions.md#layout)).
 
 ## Phase 2: Fechamento
 
-- [ ] T003 **Testes e gates**: apagar os testes de tendência de `insights.spec.ts`, acrescentar os do [Solutions, Testes](solutions.md#testes); `tsc`, lint, paridade pt/en e `no-literal-text`; prints da tela Análises em 360 px e 1440 px.
+- [x] T003 **Testes e gates**: apagar os testes de tendência de `insights.spec.ts`, acrescentar os do [Solutions, Testes](solutions.md#testes); `tsc`, lint, paridade pt/en e `no-literal-text`; prints da tela Análises em 360 px e 1440 px.
 
 ## Dependências
 
