@@ -15,7 +15,7 @@
 
 ## Phase 2: Linhas clicáveis (US2)
 
-- [ ] T003 [US2] **Destino**: `calendarHash` em `services/agenda.ts` e teste unitário ([Solutions, Destino da linha](solutions.md#destino-da-linha)).
+- [x] T003 [US2] **Destino**: `calendarHash` em `services/agenda.ts` e teste unitário ([Solutions, Destino da linha](solutions.md#destino-da-linha)).
 - [ ] T004 [US2] **Linha como link**: `AgendaItem` com `href`, "›" e alvo de 44 px; `Today` e `NextEvents` navegam pelo `navigate` do Dashboard, com Ctrl, Shift e botão do meio abrindo nova aba ([Solutions, Destino da linha](solutions.md#destino-da-linha)).
 
 ## Phase 3: Fechamento
