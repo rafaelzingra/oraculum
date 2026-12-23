@@ -41,3 +41,14 @@ Resposta à rodada 2 do Arquiteto (feita pelo PM).
 Status: PASS · etapa: solutions-plan-tasks · commit: 9d0e1fe
 
 Rodada 3. Os 2 achados da rodada 2 estão resolvidos; sem achado novo.
+
+## 2026-12-23 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: d52f23c
+
+Rodada 1.
+
+1. [trabalho] Prints `bar-start-light/dark.png` não mostram o começo da barra (iguais ao bar-end; faltam Dashboard, Family, esmaecimento só à direita). Refazer com `nav.scrollLeft = 0` a 360 px com Admin. Prints "antes" (calendário 1440/768/360, janela do dia, barra da 060) tirados da `develop` não existem.
+2. [trabalho] Solutions descreve `dayItems(day)` em `calendarMonth.ts`; o código tem `calendarDayItems.ts` com `dayItems(events, special, bills)` e `DAY_ITEMS_SHOWN`. Corrigir o Solutions.
+3. [trabalho] `calendar-web.spec.ts`: faltam teste de `any-pointer: fine` com `hasTouch` (botões visíveis), alvo de 44 px do lápis e da lixeira e uso por teclado (Tab e Enter).
+4. [trabalho] `mobile-experience.spec.ts`: faltam asserções de `nav--more-end`/`nav--more-start` (começo, fim) e teste com `reducedMotion: 'reduce'` da posição do destino atual.
