@@ -19,3 +19,9 @@ Respostas à rodada 1.
 1. Corrigido. O Solutions (Destino da linha) fixa `href` e `onOpen` como opcionais; sem `href` a linha fica como hoje; só `Today` e `NextEvents` passam `href`; "Vem aí" (`FamilyCalendar.tsx:331`) não muda. A frase condicional saiu e o teste de "Vem aí" sem link nem "›" entrou em Testes.
 2. Corrigido. O Solutions lista as regras de `App.css` que mudam: `.stat-emoji`, `overflow-wrap: break-word` no `.stat-title` (sobrescreve o `anywhere` do `.stat-link`), `.stat-value` com `nowrap` e `clamp(1rem, 5vw, 1.6rem)` com conferência de `scrollWidth`, e os breakpoints 720/719 que passam a 1024/1023.
 3. Corrigido. A T001 mede a altura atual em 360 e 1440 px antes do código e grava o limite máximo em px; US1.2, FR-002, SC-001, o Solutions (Testes) e o plan foram ajustados.
+
+## 2026-12-23 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 5cdc5d2
+
+Rodada 2. Os 3 achados da rodada 1 foram resolvidos (AgendaItem com `href` opcional e "Vem aí" intacto; regras de CSS listadas; T001 mede a altura e grava o limite). Sem achado novo.
