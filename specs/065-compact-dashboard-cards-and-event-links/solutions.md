@@ -18,7 +18,7 @@ Nenhum endpoint muda ou nasce. A agenda do Dashboard continua com as mesmas leit
 - Regras de `App.css` que mudam:
   - `.stat-emoji` (linha 524): 1.7rem passa a cerca de 1.1rem; some a regra de 1.25rem no celular.
   - `.stat-link` (523) tem `overflow-wrap: anywhere`, que o título herda e quebra palavra no meio: `.stat-title` sobrescreve com `overflow-wrap: break-word`. `.stat-link` e `.stat-card` (522) com menos `gap` e `padding` verticais.
-  - `.stat-value` (526) ganha `white-space: nowrap` e `font-size: clamp(1rem, 5vw, 1.6rem)`, para "R$ 1.234,56" caber em 360 px sem quebrar nem estourar (o teste confere `scrollWidth <= clientWidth` do cartão).
+  - `.stat-value` (526) ganha `white-space: nowrap` e `font-size: clamp(1rem, 10cqi, 1.6rem)` (com `container-type: inline-size` em `.stat-card`, pois em 1024 px, com quatro colunas, `5vw` estourava o cartão), para "R$ 1.234,56" caber em 360 px sem quebrar nem estourar (o teste confere `scrollWidth <= clientWidth` do cartão).
   - Breakpoints (Q2): `@media (min-width: 720px)` (407, quatro colunas) passa a `min-width: 1024px`; `@media (max-width: 719px)` (412, grade 2 por 2 compacta da 058) passa a `max-width: 1023px`. As regras compactas internas dela (414 a 420) são ajustadas ao novo layout do cartão.
 
 ## Destino da linha
