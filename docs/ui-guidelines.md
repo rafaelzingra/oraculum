@@ -12,6 +12,7 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 
 - Desktop: sidebar persistente, barra superior e conteúdo em seções, com a mesma regra de poucos cartões do celular (Feature 006).
 - Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (Dashboard, Compras, Despensa, Calendário); a barra superior mantém só identidade e ações essenciais.
+- A barra inferior do celular rola para os lados quando os destinos não cabem com largura confortável; nunca espreme os itens, e o destino atual fica à vista (Feature 061).
 - Sem busca global no cabeçalho nem tela de configurações (Feature 045). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
 - O sino de notificações fica visual até a Feature 047.
 
@@ -27,6 +28,14 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - Lista que pode passar de 20 itens usa o controle de páginas único (`Pagination`, 20 por página) e busca por nome quando a pessoa precisa achar um item.
 - Formulários em uma coluna, teclado numérico para quantidade e preço.
 - Cupom entra pela leitura do QR Code da NFC-e com a câmera do celular, pelo próprio navegador. Foto e OCR do cupom estão fora de escopo (Product Vision).
+
+## Padrões no computador
+
+Pedido do Rafael (2026-12-23, Features 061 e 062). Toda tela nova ou alterada é conferida em 360, 768 e 1440 px.
+
+- O conteúdo principal da tela usa a largura disponível e é o maior elemento; listas de apoio ficam menores, ao lado ou embaixo. Sem coluna vazia.
+- Com mouse, toda ação tem um controle visível. Deslizar é atalho só do toque, nunca o único caminho nem um que a pessoa precise adivinhar.
+- Botões e campos têm largura proporcional ao conteúdo; largura cheia só no celular.
 
 ## Contraste
 

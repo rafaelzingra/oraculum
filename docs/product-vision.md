@@ -299,7 +299,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-21.
+Atualizado em 2026-12-23.
 
 ## Guardrails das features
 
@@ -357,6 +357,35 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar o que cada passo faz (recursos, segredos, OIDC, região), rollback automático, aprovação manual entre etapas, novos ambientes, notificações.
 - **Depende de:** 024.
 - **Decisões tomadas:** pedido do Rafael (2026-12-18), que acompanha o deploy pelo summary e quer rodar o deploy de infra separado do deploy de frontend, backend e banco. Os dois workflows podem ser disparados à mão a partir da `main`. No merge em `main`, cada um roda sozinho só quando a área dele mudou: `infra/**` dispara o Deploy infra; `backend/**` ou `frontend/**` dispara o Deploy app; se as duas mudaram, o app roda depois da infra. Os dois usam o mesmo grupo de concorrência, para nunca rodarem ao mesmo tempo. O zip da Lambda é gerado uma vez por run e passado entre jobs como artifact; saídas entre jobs vão como outputs, sem segredo (segredos vêm de secrets em cada job que precisa). Cada job assume a role `oraculum-github-deploy` por OIDC. A Lambda já ignora mudanças de código no Terraform (`ignore_changes`), então o apply não desfaz a versão publicada pelo Deploy app. Ficam para o Grill: como o Deploy app lê os valores da infra (`terraform output` do estado ou nomes fixos), que zip o Terraform usa quando cria a Lambda do zero, e se Lambda e frontend rodam em paralelo, desde que as checagens finais rodem depois dos dois.
+
+### Feature 061 - Calendar on Web and Mobile Menu
+
+- **Problema:** no uso real (2026-12-23), três coisas incomodam:
+  - **Calendário pequeno no computador:** o mês e "Vem aí" dividem um único cartão que ocupa só dois terços da largura; o terço da direita fica vazio, sobra da coluna do card do dia que a 057 tirou. Numa tela de 1440 × 900, cada dia tem 44 px de altura (o tamanho do celular), com emojis minúsculos, enquanto a lista de compromissos ocupa quase o mesmo espaço que o mês.
+  - **Apagar evento no computador parece impossível:** a janela do dia mostra só a caixinha, o horário e o nome. O lápis e a lixeira só aparecem depois de clicar no nome, e nada na tela diz isso, nem ao passar o mouse; o Rafael entendeu que o app esperava deslizar. No código, a exclusão com mouse funciona depois desse clique (conferido em 2026-12-23 com a API simulada): o que falta é a ação estar visível.
+  - **Menu do rodapé apertado no celular:** a barra inferior espreme 8 destinos (9 com o Admin) em 360 px, com cerca de 38 a 44 px e letra de 10 px para cada um, com os nomes quase encostados.
+- **Resultado esperado:**
+  - **Calendário no computador:** o mês é o elemento principal da página e usa a largura disponível, sem coluna vazia, com os dias bem mais altos que hoje e os emojis legíveis. "Vem aí" vira uma parte secundária e compacta, menor que o mês, ao lado dele quando houver largura. Numa tela de 1440 × 900, o mês inteiro aparece sem rolar. Em larguras intermediárias (tablet, janela reduzida), "Vem aí" fica embaixo do mês. No celular, a página continua como está.
+  - **Editar e apagar com mouse:** na janela do dia, em aparelho com mouse, cada compromisso mostra o lápis e a lixeira na própria linha, sempre visíveis, sem precisar clicar no nome nem passar o mouse. Clicar no nome continua abrindo a descrição. A lixeira pede confirmação e apaga o evento, como na 043; se o Google recusar, a mensagem de erro aparece na janela. No toque, deslizar e tocar no nome continuam como na 057.
+  - **Menu do rodapé:** a barra inferior do celular rola para os lados e mostra todos os destinos, cada um com largura confortável e nome legível, sem espremer. Um destino cortado na borda (ou sinal equivalente) mostra que há mais para o lado. Ao abrir uma tela, o destino atual aparece à vista na barra. A página em si continua sem rolagem horizontal.
+- **Fora de escopo:** revisão das outras telas (062); visão de semana ou de agenda; arrastar evento entre dias; mudar as regras de quem pode editar ou apagar (043 e 057); editar ou apagar aniversários e feriados; tirar, juntar ou reordenar destinos do menu; mudar o menu lateral do computador.
+- **Depende de:** 021, 043, 053, 057, 059.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): calendário maior e compromissos menores no computador; apagar evento no computador sem depender de deslizar; menu do rodapé rolável para caber tudo. Revoga, só em aparelho com mouse, a regra da 057 de mostrar lápis e lixeira apenas ao clicar no compromisso. A escolha entre mouse e toque segue o tipo de ponteiro do aparelho, não a largura da tela; aparelho com os dois mostra os botões. Compromisso de vários dias mostra a lixeira e continua sem lápis, com a nota da 057. Os alvos do menu têm pelo menos 44 px. O aceite inclui apagar um evento real, no computador, com o Google conectado: a conferência de 2026-12-23 não passou pelo Google; se aí a exclusão falhar, a correção entra nesta feature. São definidos no Grill: se os dias do mês, no computador, mostram o nome dos compromissos além do emoji (sugestão: sim, até dois por dia e "+N"), e a partir de que largura "Vem aí" vai para o lado.
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois, nos dois temas: calendário em 1440 px, 768 px e 360 px, janela do dia no computador com lápis e lixeira e com a confirmação, e a barra inferior em 360 px no começo e no fim da rolagem, com o Admin.
+
+### Feature 062 - Full Interface Review
+
+- **Problema:** as telas foram feitas e ajustadas uma a uma, quase sempre conferidas só no celular (os prints dos PRs são de celular). O calendário no computador (061) mostrou que uma tela pode ficar ruim numa largura sem ninguém perceber. Outros casos já vistos em 2026-12-23: em 768 px, os quatro cartões do Dashboard quebram palavras no meio ("prod-utos", "event-os"); no computador, botões simples se esticam por quase toda a largura ("Convidar pessoa", "Ver calendário", "Tentar de novo"); na lista de compras, com mouse, fixar e remover ficam escondidos no clique do nome, o mesmo problema da lixeira do calendário.
+- **Resultado esperado:** todas as telas do app são abertas e conferidas em celular (360 px), tablet (768 px) e computador (1440 px), com dados fictícios realistas (listas cheias, nomes longos) e também vazias, e o que estiver fora do padrão é corrigido nesta feature. As telas são: login e convite, Dashboard, Família, Compras (menu, lista, ler cupom, produtos, compra manual e histórico), Despensa, Mercados, Análises, Calendário, Receitas, Administração, o painel do sino e o menu do avatar. Ao final, em cada tela e em cada largura:
+  - nada fica cortado, sobreposto, com palavra quebrada no meio ou com rolagem horizontal da página;
+  - o conteúdo principal é o maior elemento e não há coluna vazia nem bloco estreito perdido numa tela larga;
+  - botões, campos e linhas de texto têm largura proporcional ao conteúdo no computador, e largura cheia só no celular;
+  - toda ação feita por deslizar ou tocar no celular também existe no computador por um controle visível;
+  - o último item da página não fica escondido atrás da barra inferior ou do botão flutuante.
+- **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
+- **Depende de:** 021, 039, 046, 052, 053, 058, 061.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
+- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 
 ---
 
