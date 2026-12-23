@@ -74,10 +74,15 @@ test('an event notice opens its day with that event expanded, and reload or back
   await expect(dayButton(page, '17 December 2026')).toBeFocused()
   await expect(dayButton(page, '17 December 2026')).toHaveAttribute('aria-pressed', 'true')
 
+  // Fechar chama history.back(), que é assíncrono: recarregar antes de ele terminar aborta a navegação.
+  const historyReturned = () => expect.poll(() => page.evaluate(() => window.history.state?.oraculumDay ?? false)).toBe(false)
+  await historyReturned()
+
   // Reaberta pela grade, a janela é a da 057: nada vem aberto.
   await openDay(page, '17 December 2026')
   await expect(summary(page, 'Market')).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Escape')
+  await historyReturned()
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'December 2026', exact: true })).toBeVisible()
