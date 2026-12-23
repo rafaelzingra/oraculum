@@ -20,10 +20,11 @@ const events = [
 ]
 const specials = [
   { date: '2026-12-13', kind: 'HOLIDAY', title: 'Family day' },
+  { date: '2026-12-13', kind: 'BIRTHDAY', title: 'Ana birthday' },
   { date: '2026-12-25', kind: 'HOLIDAY', title: 'Christmas' },
 ]
 
-type Setup = { connected?: boolean }
+type Setup = { connected?: boolean; reconnect?: boolean }
 
 async function setup(page: Page, options: Setup = {}) {
   const connected = options.connected !== false
@@ -37,11 +38,11 @@ async function setup(page: Page, options: Setup = {}) {
   await page.route('**/families/me/products', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/calendar', (r) => r.fulfill({ json: { connected, reconnectRequired: false, notShared: [] } }))
-  await page.route('**/families/me/calendar/events?*', (r) => connected
-    ? r.fulfill({ json: events }) : r.fulfill({ status: 404, json: { code: 'CALENDAR_NOT_CONNECTED' } }))
+  await page.route('**/families/me/calendar', (r) => r.fulfill({ json: { connected, reconnectRequired: options.reconnect === true, notShared: [] } }))
+  await page.route('**/families/me/calendar/events?*', (r) => options.reconnect ? r.fulfill({ status: 409, json: { code: 'CALENDAR_RECONNECT_REQUIRED' } })
+    : connected ? r.fulfill({ json: events }) : r.fulfill({ status: 404, json: { code: 'CALENDAR_NOT_CONNECTED' } }))
   await page.route('**/families/me/calendar/special-dates?*', (r) => r.fulfill({ json: specials }))
-  await page.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [] }))
+  await page.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [{ id: 'bill1', name: 'Rent', dueDay: 13 }] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/pantry', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [purchase('2026-12-05', '123456.78')] }))
@@ -120,7 +121,7 @@ test('every row is a link to its day: tap opens the calendar window, back return
   await setup(page)
   await page.goto('/')
   const rows = page.locator('.dashboard-today .agenda-link')
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(5)
   for (const row of await rows.all()) {
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await expect(row.locator('.agenda-chevron')).toHaveText('›')
@@ -128,6 +129,8 @@ test('every row is a link to its day: tap opens the calendar window, back return
   }
   await expect(page.locator('.dashboard-today').getByRole('link', { name: /Dentist/ })).toHaveAttribute('href', '#calendar?day=2026-12-13&event=a%20b%2F1')
   await expect(page.locator('.dashboard-today').getByRole('link', { name: /Family day/ })).toHaveAttribute('href', '#calendar?day=2026-12-13')
+  await expect(page.locator('.dashboard-today').getByRole('link', { name: /Ana birthday/ })).toHaveAttribute('href', '#calendar?day=2026-12-13')
+  await expect(page.locator('.dashboard-today').getByRole('link', { name: /Rent/ })).toHaveAttribute('href', '#calendar?day=2026-12-13')
   // Multidia em andamento abre em hoje.
   await expect(page.locator('.dashboard-today').getByRole('link', { name: /Ongoing/ })).toHaveAttribute('href', '#calendar?day=2026-12-13&event=4')
   await page.locator('.dashboard-today').getByRole('link', { name: /Dentist/ }).click()
@@ -145,8 +148,9 @@ test('next events link to their day and Ctrl click keeps the dashboard', async (
   await page.goto('/')
   const next = page.locator('.dashboard-events .agenda-link')
   await expect(next.first()).toBeVisible()
-  const christmas = page.locator('.dashboard-events').getByRole('link', { name: /Christmas/ })
-  if (await christmas.count()) await expect(christmas).toHaveAttribute('href', '#calendar?day=2026-12-25')
+  await page.getByRole('button', { name: 'Later' }).click()
+  await expect(page.locator('.dashboard-events').getByRole('link', { name: /Christmas/ })).toHaveAttribute('href', '#calendar?day=2026-12-25')
+  await page.getByRole('button', { name: 'Next 3 days' }).click()
   const class_ = page.locator('.dashboard-events').getByRole('link', { name: /Class/ })
   await expect(class_).toHaveAttribute('href', '#calendar?day=2026-12-15&event=5')
   await class_.click({ modifiers: ['Control'] })
@@ -178,4 +182,16 @@ test('"Coming up" in the calendar stays without link or chevron (FR-005)', async
   const upcoming = page.locator('.calendar-upcoming')
   await expect(upcoming.locator('.agenda-item').first()).toBeVisible()
   await expect(upcoming.locator('a, .agenda-chevron')).toHaveCount(0)
+})
+
+test('with Google to reconnect the day window still opens with holidays, birthdays and bills', async ({ page }) => {
+  await setup(page, { reconnect: true })
+  await page.goto('/')
+  await expect(page.locator('.dashboard-today .agenda-link')).toHaveCount(3)
+  await page.locator('.dashboard-today').getByRole('link', { name: /Rent/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Family day')
+  await expect(dialog).toContainText('Ana birthday')
+  await expect(dialog).toContainText('Rent')
 })
