@@ -142,6 +142,32 @@ export function ApplicationLayout({ children, email, hasFamily, isAdmin = false,
     return () => window.removeEventListener('hashchange', updateActiveSection)
   }, [])
 
+  const navigation = useRef<HTMLElement>(null)
+
+  // Feature 061: a barra do celular rola; as bordas com mais itens esmaecem e o destino atual fica à vista.
+  useEffect(() => {
+    const nav = navigation.current
+    if (!nav) return
+    function update() {
+      if (!nav) return
+      nav.classList.toggle('nav--more-start', nav.scrollLeft > 1)
+      nav.classList.toggle('nav--more-end', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1)
+    }
+    update()
+    nav.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      nav.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [hasFamily, isAdmin])
+
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 720px)').matches) return
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    navigation.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior })
+  }, [currentSection, hasFamily, isAdmin])
+
   function navigateToView(view: ViewName, hash: string) {
     navigateHash(hash)
     window.scrollTo(0, 0)
@@ -167,7 +193,7 @@ export function ApplicationLayout({ children, email, hasFamily, isAdmin = false,
     <div className="application-layout" onKeyDown={closeOnEscape}>
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} id="application-navigation">
         <Brand href={homeHash} onNavigate={goHome} />
-        <nav aria-label={t('nav.main')}>
+        <nav ref={navigation} aria-label={t('nav.main')}>
           {hasFamily ? <a href="#dashboard" aria-current={currentSection === 'dashboard' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('dashboard', '#dashboard')
