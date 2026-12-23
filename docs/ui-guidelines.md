@@ -11,9 +11,9 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 ## Shell
 
 - Desktop: sidebar persistente, barra superior e conteúdo em seções, com a mesma regra de poucos cartões do celular (Feature 006).
-- Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (Dashboard, Compras, Despensa, Calendário); a barra superior mantém só identidade e ações essenciais.
+- Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (ver menu abaixo); a barra superior mantém só identidade e ações essenciais.
 - A barra inferior do celular rola para os lados quando os destinos não cabem com largura confortável; nunca espreme os itens, e o destino atual fica à vista (Feature 061).
-- Sem busca global no cabeçalho nem tela de configurações (Feature 045). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
+- Sem busca global no cabeçalho (Feature 045). Menu, no celular e no computador: Painel, Compras, Despensa, Calendário, Análises, Receitas e Configurações, que reúne Família, Mercados e Infraestrutura em abas (Feature 067). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
 - O sino de notificações fica visual até a Feature 047.
 
 ## Padrões no celular
