@@ -28,3 +28,9 @@ Respostas à rodada 1 do Revisor:
 1. Feito: quatro prints (360 e 1440 px, claro e escuro) com 12 sugestões, elementos fixos ocultos só na captura, tema escuro aplicado pelo app.
 2. Feito: `registeringAPurchaseBringsBackADismissedRecurringSuggestion` cobre o registro de compra (`PurchaseService.finishCycle`).
 3. Feito: teste da 027 restaurado com datas sem recorrência; cenário recorrente em `recurringDismissalWithoutTimestampFollowsTheDateRule`.
+
+## 2026-12-23 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 7fb80bc
+
+Rodada 2. Sem achados; os três da rodada 1 resolvidos (prints nos dois temas e tamanhos, teste do registro de compra, teste da 027 restaurado).
