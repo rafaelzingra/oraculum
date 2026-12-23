@@ -20,7 +20,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright e ajustes dos specs do Solutions (8 cartões em 360 × 740, sem rolagem horizontal em 360, 768 e 1440 px, nome longo, teclado e foco, números dos filtros após acabou, remover e desfazer); paridade pt/en e `no-literal-text`; prints de depois nos mesmos cenários da T001; `tsc`, lint e suítes verdes.
+- [ ] T005 **Testes e gates**: Playwright e ajustes dos specs do Solutions (8 cartões em 360 × 740, sem rolagem horizontal em 360, 768 e 1440 px nos dois temas (SC-002), teste da tela Produtos, ajuste de todos os specs listados no Solutions (`pantry-estimated`, `long-lists`, `product-grid`, `pantry-cleanup`), nome longo, teclado e foco, números dos filtros após acabou, remover e desfazer); paridade pt/en e `no-literal-text`; prints de depois nos mesmos cenários da T001; `tsc`, lint e suítes verdes.
 
 ## Dependências
 

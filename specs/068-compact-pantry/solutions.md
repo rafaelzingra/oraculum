@@ -14,6 +14,7 @@ Só frontend: CSS e marcação. Sem endpoint, banco, dependência ou serviço no
 
 - Linha horizontal: `ProductThumb` pequeno à esquerda (Q4); à direita um bloco com `.product-card-name` (até duas linhas, `line-clamp: 2`, `overflow-wrap: anywhere`) e, abaixo, o `badge` (status da despensa) em uma linha.
 - `.product-card`: `display: flex`, `align-items: center`, `gap`, texto alinhado à esquerda, `min-height: 44px`, sem `aspect-ratio`; borda, fundo, foco e estado aberto (`aria-expanded`) como hoje. Remover `.product-card .product-thumb--large` e o tamanho `large` se ficar sem uso.
+- Altura: ícone de 40 px mais padding vertical de .4rem em cada lado dá cerca de 56 px (acima dos 44 px); nome de duas linhas mais status cabe nisso. Com gap de .5rem, 4 linhas somam cerca de 240 px, o que sustenta 8 cartões em 360 × 740 junto do topo reduzido (a T001 mede o real).
 - `.product-grid`: duas colunas (`repeat(2, minmax(0, 1fr))`) e, de 640 px para cima, `repeat(auto-fill, minmax(200px, 1fr))` (Q3); `gap` menor que o atual (.5rem).
 
 ## Topo da Despensa
@@ -26,5 +27,5 @@ Só frontend: CSS e marcação. Sem endpoint, banco, dependência ou serviço no
 
 - Playwright (celular 360 × 740, 20 produtos simulados): pelo menos 8 cartões inteiros dentro da viewport sem rolar; sem rolagem horizontal em 360, 768 e 1440 px.
 - Playwright: cartão com nome longo não estoura nem passa de duas linhas; Enter e Espaço abrem as ações; foco volta ao cartão ao fechar; filtros mostram os números e atualizam após "acabou", remover e desfazer.
-- Ajustar `product-grid.spec.ts` e `pantry-cleanup.spec.ts` ao novo formato e aos contadores nos botões, sem enfraquecer as verificações; cobrir a tela Produtos no mesmo formato.
+- Ajustar, sem enfraquecer, todos os specs que usam os contadores ou os nomes dos filtros (Grep por `Pantry summary`, `pantry-counter`, `name: 'All'|'Running low'|'Out of stock'`): `pantry-estimated.spec.ts:87` (`getByLabel('Pantry summary')`), `long-lists.spec.ts:244`, `product-grid.spec.ts:148` e `:151` (nomes com `exact: true` passam a incluir o número, ex. regex) e `pantry-cleanup.spec.ts:82` (`.pantry-counter`, passa a ler o número do botão). Cobrir a tela Produtos no mesmo formato.
 - Paridade pt/en e `no-literal-text`; `tsc` e lint.
