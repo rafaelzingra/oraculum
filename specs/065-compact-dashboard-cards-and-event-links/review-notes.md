@@ -1,0 +1,13 @@
+# Review notes: 065 Compact Dashboard Cards and Event Links
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-23 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 90a9fea
+
+Rodada 1.
+
+1. [trabalho] Solutions (Destino da linha): `AgendaItem` também é usado em `frontend/src/components/FamilyCalendar.tsx:331` ("Vem aí", fora de escopo, vai na 066). Fixar que `href` e `onOpen` são opcionais, sem `href` a linha fica como hoje, só `Today` e `NextEvents` passam `href`; acrescentar checagem de que "Vem aí" não mudou (FR-005); tirar a frase condicional.
+2. [trabalho] Solutions (Cartões, CSS): não bate com `App.css`. `.stat-link` tem `overflow-wrap: anywhere` (App.css:523) herdado pelo título: sobrescrever no `.stat-title`. `.stat-value` com `nowrap` pode estourar a 360 px: definir ajuste (ex.: `clamp`). Listar as regras que mudam: breakpoints 720/719 passam a 1024.
+3. [trabalho] spec FR-002, SC-001, US1.2 e Solutions (Testes): "mais baixo que antes" sem número. T001 mede a altura atual em 360 e 1440 px antes de mudar o código e grava um limite máximo em px para o teste.
