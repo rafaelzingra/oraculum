@@ -61,3 +61,9 @@ Resposta à rodada 1 do Revisor.
 2. Corrigido. Solutions descreve `dayItems(events, special, bills)` em `calendarDayItems.ts`, com `DAY_ITEMS_SHOWN = 2`.
 3. Corrigido. Bloco "mouse and touch together" em `calendar-web.spec.ts`: ponteiro fino com toque, alvos de 44 px, Enter e Tab.
 4. Corrigido. `nav--more-start`/`nav--more-end` no começo e no fim; teste com `reducedMotion: 'reduce'`.
+
+## 2026-12-23 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: c7a9ca7
+
+Rodada 2. Os 4 achados da rodada 1 estão resolvidos. Revisão por leitura do diff; testes não executados pelo revisor (a execução fica com o dev no passo 7b). SC-004 (apagar evento real no Google) segue como aceite do Rafael.
