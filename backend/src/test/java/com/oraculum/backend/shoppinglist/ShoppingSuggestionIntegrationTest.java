@@ -66,7 +66,7 @@ class ShoppingSuggestionIntegrationTest {
     @AfterEach
     void cleanUp() {
         for (UUID id : List.of(family, otherFamily)) {
-            for (String table : List.of("shopping_list_item", "shopping_suggestion_dismissal", "pantry_adjustment",
+            for (String table : List.of("shopping_list_item", "shopping_list_cycle", "shopping_suggestion_dismissal", "pantry_adjustment",
                     "purchase_item", "purchase", "product", "store")) {
                 jdbc.update("DELETE FROM " + table + " WHERE family_id = ?", id);
             }
@@ -143,6 +143,37 @@ class ShoppingSuggestionIntegrationTest {
         purchase(family, store, rice, today.minusDays(30));
         purchase(family, store, rice, today.minusDays(1));
         jdbc.update("UPDATE shopping_suggestion_dismissal SET dismissed_on = ?", today.minusDays(1));
+        // Com quatro compras regulares o produto passa a ser recorrente e volta com a razão recurring (064).
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].reason").value("recurring"));
+    }
+
+    @Test
+    void recurringProductIsSuggestedAndComesBackAfterFinishingTheList() throws Exception {
+        UUID milk = product(family, "Milk");
+        purchase(family, store, milk, today.minusDays(50));
+        purchase(family, store, milk, today.minusDays(25));
+        purchase(family, store, milk, today.minusDays(2));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].reason").value("recurring"));
+
+        mockMvc.perform(as(user, put(dismissal(milk)))).andExpect(status().isNoContent());
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
+        assertEquals(1, count("SELECT count(*) FROM shopping_suggestion_dismissal WHERE dismissed_at IS NOT NULL"
+                + " AND product_id = ?", milk));
+
+        mockMvc.perform(as(user, post("/families/me/shopping-list/finish"))).andExpect(status().isOk());
+        assertEquals(1, count("SELECT count(*) FROM shopping_list_cycle WHERE family_id = ?", family));
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].reason").value("recurring"));
+        mockMvc.perform(as(otherUser, get(URL))).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void recurringProductWithTwoPurchasesIsNotSuggested() throws Exception {
+        UUID milk = product(family, "Milk");
+        purchase(family, store, milk, today.minusDays(25));
+        purchase(family, store, milk, today.minusDays(2));
         mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$.length()").value(0));
     }
 

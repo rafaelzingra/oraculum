@@ -28,11 +28,12 @@ Migration `V22__recurring_suggestions.sql`:
 ```sql
 ALTER TABLE shopping_suggestion_dismissal ADD COLUMN IF NOT EXISTS dismissed_at TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS shopping_list_cycle (
-    family_id UUID NOT NULL PRIMARY KEY REFERENCES family(id),
+    family_id UUID NOT NULL PRIMARY KEY REFERENCES family(id) ON DELETE CASCADE,
     finished_at TIMESTAMPTZ NOT NULL
 );
 ```
 
+- A FK de `shopping_list_cycle` é `ON DELETE CASCADE`, para a exclusão de família (e os testes que a limpam) não depender de limpar o marcador.
 - `saveDismissal` grava também `dismissed_at = now()`.
 - `ShoppingListRepository.finishCycle` faz upsert de `finished_at = now()` em `shopping_list_cycle`. `PurchaseService` já chama `finishCycle` ao registrar compra, então um só marcador cobre os dois casos (Q1, Q2).
 
