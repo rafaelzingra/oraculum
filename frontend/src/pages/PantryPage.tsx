@@ -189,16 +189,11 @@ export function PantryPage() {
       {!loading && !error && items.length === 0 && <EmptyState>{t('pantry.empty')}</EmptyState>}
       {!loading && !error && items.length > 0 && (
         <>
-          <div className="pantry-counters" aria-label={t('pantry.summary')}>
-            <div className="pantry-counter"><strong>{items.length}</strong><span>{t('pantry.products')}</span></div>
-            <div className="pantry-counter"><strong>{lowCount}</strong><span>{t('pantry.running_low')}</span></div>
-            <div className="pantry-counter"><strong>{outCount}</strong><span>{t('pantry.out_of_stock')}</span></div>
-          </div>
           <div className="pantry-filters" role="group" aria-label={t('pantry.filter')}>
             {filters.map((option) => (
               <Button key={option.value} type="button" variant={filter === option.value ? 'primary' : 'secondary'}
                 aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
-                {t(option.label)}
+                {t(option.label)} {option.value === 'all' ? items.length : option.value === 'running_low' ? lowCount : outCount}
               </Button>
             ))}
           </div>
