@@ -20,7 +20,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright e unitários do Solutions e ajuste dos specs da 031 e 058 afetados; paridade pt/en e `no-literal-text`; prints de antes e depois do Dashboard em 360, 768 e 1440 px nos dois temas e da janela do dia aberta a partir do Natal; `tsc`, lint e suítes verdes.
+- [x] T005 **Testes e gates**: Playwright e unitários do Solutions e ajuste dos specs da 031 e 058 afetados; paridade pt/en e `no-literal-text`; prints de antes e depois do Dashboard em 360, 768 e 1440 px nos dois temas e da janela do dia aberta a partir do Natal; `tsc`, lint e suítes verdes.
 
 ## Dependências
 
