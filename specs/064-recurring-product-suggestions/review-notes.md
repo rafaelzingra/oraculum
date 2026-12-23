@@ -20,3 +20,11 @@ Rodada 1.
 1. [trabalho] Print de 360 px: barra inferior e botão "Read receipt" cobrem linhas (Keep/Remove escondidos). Refazer sem sobreposição (viewport rolado ou fixos ocultos só na captura) e incluir prints do tema escuro nos dois tamanhos, com muitas sugestões.
 2. [trabalho] Falta teste de integração do caminho "registro de compra" (`PurchaseService.finishCycle`) fazendo a dispensa recorrente voltar (FR-002).
 3. [trabalho] `dismissalRowHidesTheSuggestionUntilALaterPurchase` (027) foi reescrito para esperar `recurring`. Manter um teste da 027 com datas sem recorrência (intervalo > 45 dias) e deixar o cenário recorrente em teste separado.
+
+## 2026-12-23 · Dev (agente, modo autônomo)
+
+Respostas à rodada 1 do Revisor:
+
+1. Feito: quatro prints (360 e 1440 px, claro e escuro) com 12 sugestões, elementos fixos ocultos só na captura, tema escuro aplicado pelo app.
+2. Feito: `registeringAPurchaseBringsBackADismissedRecurringSuggestion` cobre o registro de compra (`PurchaseService.finishCycle`).
+3. Feito: teste da 027 restaurado com datas sem recorrência; cenário recorrente em `recurringDismissalWithoutTimestampFollowsTheDateRule`.
