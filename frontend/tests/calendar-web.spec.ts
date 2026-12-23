@@ -121,6 +121,54 @@ test.describe('actions with a mouse (US2)', () => {
   })
 })
 
+test.describe('mouse and touch together (US2)', () => {
+  // O Chromium emulado com toque só informa ponteiro grosso; o script faz o aparelho dizer que também há mouse.
+  test.use({ hasTouch: true, isMobile: true })
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = window.matchMedia.bind(window)
+      window.matchMedia = (query: string) => {
+        const media = original(query)
+        if (!query.includes('any-pointer: fine')) return media
+        return new Proxy(media, { get: (target, key) => key === 'matches' ? true : Reflect.get(target, key) === undefined ? undefined : typeof target[key as keyof MediaQueryList] === 'function' ? (target[key as keyof MediaQueryList] as () => unknown).bind(target) : target[key as keyof MediaQueryList] })
+      }
+    })
+  })
+
+  test('any-pointer fine keeps the buttons visible, with 44 px targets, and the keyboard works', async ({ page }) => {
+    const mock = await setupCalendar(page, { events })
+    await page.goto('/#calendar')
+    await openDay(page, '15 December 2026')
+    const edit = dayDialog(page).getByRole('button', { name: 'Edit Dentist' })
+    const trash = dayDialog(page).getByRole('button', { name: 'Delete Dentist' })
+    await expect(edit).toBeVisible()
+    for (const box of [(await edit.boundingBox())!, (await trash.boundingBox())!]) {
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+    await trash.focus()
+    await page.keyboard.press('Enter')
+    const confirm = dayDialog(page).getByRole('button', { name: 'Confirm delete Dentist' })
+    await expect(confirm).toBeVisible()
+    await confirm.focus()
+    await page.keyboard.press('Enter')
+    await expect(dayDialog(page).getByText('Dentist')).toHaveCount(0)
+    expect(mock.eventDeletes).toEqual(['e1'])
+  })
+
+  test('Tab reaches the pencil and Enter opens the edit form', async ({ page }) => {
+    await setupCalendar(page, { events })
+    await page.goto('/#calendar')
+    await openDay(page, '15 December 2026')
+    const edit = dayDialog(page).getByRole('button', { name: 'Edit Dentist' })
+    await dayDialog(page).getByRole('button', { name: /^Dentist,/ }).focus()
+    await page.keyboard.press('Tab')
+    await expect(edit).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('form', { name: 'Edit event' })).toBeVisible()
+  })
+})
+
 test.describe('touch only (US2)', () => {
   test.use({ hasTouch: true, isMobile: true })
 
