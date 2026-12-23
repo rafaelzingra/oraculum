@@ -49,7 +49,7 @@ class ShoppingSuggestionServiceTest {
             rows.add(new ShoppingSuggestionRepository.Row(new PantryRepository.Row(id, name, "pantry_staples",
                     "quilograma", TODAY.minusDays(days), action,
                     adjustedDaysAgo == null ? null : TODAY.minusDays(adjustedDaysAgo), null, null),
-                    dismissedDaysAgo == null ? null : TODAY.minusDays(dismissedDaysAgo), inList));
+                    dismissedDaysAgo == null ? null : TODAY.minusDays(dismissedDaysAgo), null, null, inList));
         }
         return id;
     }

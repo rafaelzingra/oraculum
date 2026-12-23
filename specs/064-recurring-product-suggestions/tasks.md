@@ -10,7 +10,7 @@
 
 ## Phase 1: Backend (US1, US2)
 
-- [ ] T001 [US2] **Dados**: migration `V22` e marcador de finalização em `finishCycle`; `saveDismissal` grava `dismissed_at` ([Solutions, Dados](solutions.md#dados)).
+- [x] T001 [US2] **Dados**: migration `V22` e marcador de finalização em `finishCycle`; `saveDismissal` grava `dismissed_at` ([Solutions, Dados](solutions.md#dados)).
 - [ ] T002 [US1] [US2] **Regra**: "compra sempre", dispensa e "ainda tenho" vigentes, razão `recurring` e ordem no `ShoppingSuggestionService`/`Repository`, com os testes unitários e de integração do Solutions, incluindo contagem constante de SQL ([Solutions, Regra](solutions.md#regra)).
 
 ## Phase 2: Frontend (US1, US3)
