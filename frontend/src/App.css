@@ -404,18 +404,16 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .period-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .period-chips .button { min-height: 44px; padding: .4rem .9rem; font-size: .8rem; }
 .dashboard-calendar-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
-@media (min-width: 720px) {
+@media (min-width: 1024px) {
   .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Feature 058: no celular, os quatro cartões de resumo em grade de 2 por 2, compactos. */
-@media (max-width: 719px) {
+@media (max-width: 1023px) {
   .dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
   .dashboard-cards .stat-card { gap: .35rem; padding: .7rem .75rem; }
   .dashboard-cards .stat-link { gap: .1rem; }
-  .dashboard-cards .stat-emoji { font-size: 1.25rem; }
   .dashboard-cards .stat-title { font-size: .8rem; }
-  .dashboard-cards .stat-value { font-size: 1.2rem; }
   .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: anywhere; }
   .dashboard-cards .stat-card .button { padding: .4rem .5rem; }
 }
@@ -519,11 +517,12 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .avatar { display: grid; justify-items: center; gap: .3rem; width: 4.6rem; min-width: 0; }
 .avatar-face { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-size: 1.8rem; box-shadow: var(--shadow-soft); }
 .avatar-name { max-width: 100%; overflow: hidden; color: var(--color-text); font-size: .8rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.stat-card { display: grid; gap: .5rem; align-content: start; min-width: 0; padding: 1.1rem; border-radius: var(--radius-card); box-shadow: var(--shadow-soft); }
-.stat-link { display: grid; gap: .25rem; min-height: 44px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.stat-emoji { font-size: 1.7rem; line-height: 1; }
-.stat-title { font-size: .85rem; font-weight: 800; }
-.stat-value { font-size: 1.6rem; line-height: 1.15; }
+.stat-card { container-type: inline-size; display: grid; gap: .3rem; align-content: start; min-width: 0; padding: .75rem .9rem; border-radius: var(--radius-card); box-shadow: var(--shadow-soft); }
+.stat-link { display: grid; gap: .15rem; min-height: 44px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.stat-head { display: flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.stat-emoji { font-size: 1.1rem; line-height: 1; }
+.stat-title { font-size: .85rem; font-weight: 800; overflow-wrap: break-word; min-width: 0; }
+.stat-value { font-size: clamp(1rem, 10cqi, 1.6rem); line-height: 1.15; white-space: nowrap; }
 .stat-note { font-size: .82rem; font-weight: 600; }
 .stat-card .button { min-height: 44px; }
 .stat-card .message-text { font-size: .85rem; font-weight: 600; }
@@ -531,6 +530,10 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .agenda-title { overflow-wrap: anywhere; font-weight: 700; }
 .agenda-when { font-size: .8rem; font-weight: 700; text-align: right; }
 .agenda-emoji { font-size: 1.3rem; }
+.agenda-item:has(.agenda-link) { display: block; padding: 0; }
+.agenda-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .7rem; min-height: 44px; padding: .65rem .8rem; border-radius: inherit; color: inherit; text-decoration: none; }
+.agenda-link:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.agenda-chevron { font-size: 1.2rem; font-weight: 700; color: var(--color-muted); }
 .progress { display: grid; gap: .4rem; }
 .progress-text { display: flex; justify-content: space-between; gap: .75rem; font-weight: 700; }
 .progress-track { height: .8rem; border-radius: var(--radius-pill); background: var(--pastel-lilac); overflow: hidden; }

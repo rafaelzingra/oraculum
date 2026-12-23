@@ -19,8 +19,10 @@ export function StatCard({ emoji, tone, title, hash, onNavigate, value, note, ch
   return (
     <section className={`stat-card pastel pastel--${tone}`}>
       <a className="stat-link" href={hash} onClick={(event) => onNavigate(event, hash)}>
-        <span className="stat-emoji" aria-hidden="true">{emoji}</span>
-        <span className="stat-title">{title}</span>
+        <span className="stat-head">
+          <span className="stat-emoji" aria-hidden="true">{emoji}</span>
+          <span className="stat-title">{title}</span>
+        </span>
         {value !== undefined && <strong className="stat-value">{value}</strong>}
         {note && <span className="stat-note">{note}</span>}
       </a>
