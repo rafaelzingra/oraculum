@@ -15,3 +15,9 @@ Status: corrigido · etapa: solutions-plan-tasks
 
 1. Aceito. O Solutions lista agora `pantry-estimated.spec.ts:87`, `long-lists.spec.ts:244`, `product-grid.spec.ts:148` e `:151` e `pantry-cleanup.spec.ts:82` (conferido por Grep), e a T005 inclui esses specs, o teste da tela Produtos e a rolagem horizontal nos dois temas.
 2. Aceito. O Q4 do Grill agora tem como A o thumb existente de 40 px com fundo pastel e como B o ícone de 2rem sem fundo. A conta da altura (cerca de 56 px por cartão, cerca de 240 px em 4 linhas) entrou no Solutions.
+
+## 2026-12-23 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 3d7559d
+
+Rodada 2. Achados 1 (lista de testes) e 2 (alternativas do Q4) resolvidos; Solutions confere com o código; sem mudança de contrato de API.
