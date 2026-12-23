@@ -241,7 +241,7 @@ test.describe('US2 — catalog and pantry', () => {
     await page.getByLabel('Search pantry').fill('cafe')
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
     await expect(page.getByText('Showing 23 of 45 products')).toBeVisible()
-    await page.getByRole('button', { name: 'Running low', exact: true }).first().click()
+    await page.getByRole('button', { name: /^Running low \d+$/ }).first().click()
     await expect(page.getByText(/Showing \d+ of 45 products/)).toBeVisible()
     await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
     await page.getByLabel('Search pantry').fill('zzz')
