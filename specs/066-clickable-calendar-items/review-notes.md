@@ -33,3 +33,7 @@ Status: CONCERNS · etapa: implementacao · commit: 38eee4c
 1. [trabalho] screenshots/: faltam prints que a spec (seção Interface) pede em 360 e 1440 px, nos dois temas. Sem 1440 px (claro e escuro): conta tocada, anotação em edição, janela aberta a partir de "Vem aí" e linha sem anotação. Também não há print de feriado sem anotação (só de aniversário). Gerar os que faltam e refazer o "sem anotação" com um feriado (Natal) em 360 e 1440 px, nos dois temas.
 
 Sem achado: backend (16 testes verdes, filtro por family_id, V23), frontend (15 testes verdes de calendar-clickable-items), prints existentes sem corte ou sobreposição.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: gerados os prints que faltavam em 360 e 1440 px, claro e escuro (conta tocada, anotação em edição, janela aberta de "Vem aí", feriado sem anotação com Natal). O print de aniversário sem anotação foi substituído pelo de feriado. Commit 9e3ccb2.
