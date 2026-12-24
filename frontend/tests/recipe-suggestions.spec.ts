@@ -296,9 +296,18 @@ test.describe('recipe search by ingredient', () => {
       await expect(page.getByRole('listitem').filter({ hasText: 'Arroz com leite' })).not.toContainText(has)
       await expect(page.getByRole('listitem').filter({ hasText: 'Creme de milho' })).toContainText(`${has}Creme de leite`)
       if (!pt) await expect(page.getByRole('button', { name: 'Creme de milho, 30 min, easy, 2 missing, Has Creme de leite' })).toBeVisible()
-      const title = page.getByRole('listitem').filter({ hasText: 'Macarrão cremoso' }).locator('strong')
-      const lines = await title.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
-      expect(lines).toBeLessThanOrEqual(2)
+      const card = page.getByRole('listitem').filter({ hasText: 'Macarrão cremoso' }).locator('button.recipe-card')
+      const fit = await card.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const found = el.querySelector('span.recipe-found')!
+        const inside = (child: Element) => {
+          const rect = child.getBoundingClientRect()
+          return rect.right <= box.right + 0.5 && rect.bottom <= box.bottom + 0.5
+        }
+        return { card: el.scrollWidth <= el.clientWidth, found: found.scrollWidth <= found.clientWidth,
+          foundInside: inside(found), badgeInside: inside(el.querySelector('.recipe-badge')!) }
+      })
+      expect(fit).toEqual({ card: true, found: true, foundInside: true, badgeInside: true })
       expect(await noHorizontalScroll(page)).toBe(true)
     })
   }
