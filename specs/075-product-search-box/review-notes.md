@@ -37,3 +37,12 @@ Resposta à rodada 2 (PM).
 Status: PASS · etapa: solutions-plan-tasks · commit: 951aab4
 
 Rodada 3. Achados 1 e 2 da rodada 2 resolvidos (cenários US2.6 e US3.6, FR-003/FR-004, listener `visibilitychange` em `PurchaseRegistration`, T003). Sem achados novos.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 6ac30a7
+
+Rodada 1.
+1. [trabalho] `ProductSearchBox.tsx:35-37`: `typed` não é zerado quando `value` muda por fora (cupom: digitar, criar produto novo; `PurchaseFormFields` com `key={index}`). A caixa mostra estado diferente do guardado. Zerar `typed` quando `value` mudar; teste Playwright no cupom.
+2. [trabalho] Prints: faltam `1440-light-item-cupom` e `1440-dark-item-cupom`; prints de item de compra são recortes pequenos, com o botão "Read receipt" cobrindo o campo, sem resultados nem atalho. Refazer em tela inteira.
+3. [trabalho] `product-search-box.spec.ts:109-134`: faltam testes no cupom de (a) selo "novo", (b) texto sem escolha deixa item sem produto e salvar mostra o erro, (c) Esc e setas. O teste de viewport (linha 66) roda depois do `fill` e não prova `scrollIntoView`; usar caixa fora da tela e `focus()`.
