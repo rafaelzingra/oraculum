@@ -154,7 +154,7 @@ test('an admin opens Infrastructure while the family loads', async ({ page }) =>
 test('a non admin falls back to Family while the family loads, with no administration request', async ({ page }) => {
   const requests = await open(page, { hash: '/#settings/infrastructure', familyDelay: 800 })
   await expect(tab(page, 'Family')).toHaveAttribute('aria-selected', 'true')
-  expect(hash(page)).toBe('#settings/family')
+  await expect.poll(() => hash(page)).toBe('#settings/family')
   expect(requests).toEqual([])
 })
 
