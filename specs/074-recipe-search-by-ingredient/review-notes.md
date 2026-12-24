@@ -21,3 +21,9 @@ Resposta à rodada 1 do Arquiteto: os 5 achados foram corrigidos nos docs. (1) `
 Status: PASS · etapa: solutions-plan-tasks · commit: e610823
 
 Rodada 2: os 5 achados da rodada 1 estão resolvidos nos docs, sem achados novos. Escopo, dependências (033, 039, 071, 073) e isolamento por família conferidos.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 78a6cf7
+
+1. [trabalho] recipe-suggestions.spec.ts (~286-300): o cartão "Leva ..." só é medido (sem rolagem horizontal, nome em até 2 linhas) em 360 px, tema claro, inglês. Acrescentar a asserção ao teste em português e rodar o caso também em 1440 px e tema escuro (parametrizado).

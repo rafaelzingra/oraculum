@@ -282,20 +282,26 @@ test.describe('recipe search by ingredient', () => {
   const found = recipe('creme', 'Creme de milho', { matchedIngredient: 'Creme de leite', availableCount: 0, missingCount: 2 })
   const byName = recipe('leite-arroz', 'Arroz com leite')
 
-  test('shows "Has ..." only on cards found by ingredient, with the name untruncated at 360 px', async ({ page }) => {
-    const long = recipe('longa', 'Macarrão cremoso ao molho de queijo com frango desfiado e legumes assados',
-      { matchedIngredient: 'Creme de leite culinário', availableCount: 0, missingCount: 2 })
-    await setup(page, [ready], { search: (_q, r) => r.fulfill({ json: [byName, found, long] }) })
-    await page.getByRole('searchbox', { name: 'Search recipe or ingredient' }).fill('leite')
-    await expect(page.getByRole('listitem')).toHaveCount(3)
-    await expect(page.getByRole('listitem').filter({ hasText: 'Arroz com leite' })).not.toContainText('Has ')
-    await expect(page.getByRole('listitem').filter({ hasText: 'Creme de milho' })).toContainText('Has Creme de leite')
-    await expect(page.getByRole('button', { name: 'Creme de milho, 30 min, easy, 2 missing, Has Creme de leite' })).toBeVisible()
-    const title = page.getByRole('listitem').filter({ hasText: 'Macarrão cremoso' }).locator('strong')
-    const lines = await title.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
-    expect(lines).toBeLessThanOrEqual(2)
-    expect(await noHorizontalScroll(page)).toBe(true)
-  })
+  for (const width of [360, 1440]) for (const dark of [false, true]) for (const pt of [false, true]) {
+    test(`card with "${pt ? 'Leva' : 'Has'} ..." fits: ${width} px, ${dark ? 'dark' : 'light'}, ${pt ? 'pt' : 'en'}`, async ({ page }) => {
+      const long = recipe('longa', 'Macarrão cremoso ao molho de queijo com frango desfiado e legumes assados',
+        { matchedIngredient: 'Creme de leite culinário', availableCount: 0, missingCount: 2 })
+      await setup(page, [ready], { search: (_q, r) => r.fulfill({ json: [byName, found, long] }) })
+      await page.setViewportSize({ width, height: width === 360 ? 740 : 900 })
+      if (dark) await page.locator('.theme-toggle').click()
+      if (pt) await page.getByRole('button', { name: 'Language EN. Switch to PT' }).click()
+      const has = pt ? 'Leva ' : 'Has '
+      await page.getByRole('searchbox', { name: pt ? 'Buscar receita ou ingrediente' : 'Search recipe or ingredient' }).fill('leite')
+      await expect(page.getByRole('listitem')).toHaveCount(3)
+      await expect(page.getByRole('listitem').filter({ hasText: 'Arroz com leite' })).not.toContainText(has)
+      await expect(page.getByRole('listitem').filter({ hasText: 'Creme de milho' })).toContainText(`${has}Creme de leite`)
+      if (!pt) await expect(page.getByRole('button', { name: 'Creme de milho, 30 min, easy, 2 missing, Has Creme de leite' })).toBeVisible()
+      const title = page.getByRole('listitem').filter({ hasText: 'Macarrão cremoso' }).locator('strong')
+      const lines = await title.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+      expect(lines).toBeLessThanOrEqual(2)
+      expect(await noHorizontalScroll(page)).toBe(true)
+    })
+  }
 
   test('empty pantry shows only the box and the notice, filters come back with a search', async ({ page }) => {
     await setup(page, [], { search: (_q, r) => r.fulfill({ json: [found] }) })
