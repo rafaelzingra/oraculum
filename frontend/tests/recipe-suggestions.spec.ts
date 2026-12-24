@@ -183,13 +183,41 @@ test.describe('recipe filters, search and detail', () => {
     await expect(page.getByRole('dialog', { name })).toBeVisible()
   })
 
-  test('the filters stay on one scrollable row', async ({ page }) => {
+  test('the filters stay on one row with their own horizontal scroll', async ({ page }) => {
     await setup(page, all)
-    const heights = await page.locator('.recipe-tabs .button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
-    expect(new Set(heights).size).toBe(1)
+    const tops = await page.locator('.recipe-tabs .button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    expect(new Set(tops).size).toBe(1)
     expect(await noHorizontalScroll(page)).toBe(true)
+    const tabs = page.locator('.recipe-tabs')
+    expect(await tabs.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    // Rolagem feita pelo teste, sem depender do auto-scroll do clique.
+    await tabs.evaluate((el) => { el.scrollLeft = el.scrollWidth })
+    const inside = await page.getByRole('button', { name: 'Quick (2)' }).evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const area = el.closest('.recipe-tabs')!.getBoundingClientRect()
+      return box.left >= area.left - 1 && box.right <= area.right + 1
+    })
+    expect(inside).toBe(true)
     await page.getByRole('button', { name: 'Quick (2)' }).click()
-    await expect(page.getByRole('button', { name: 'Quick (2)' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Quick (2)' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('texts in Portuguese, card label and language change with the dialog open', async ({ page }) => {
+    await setup(page, all)
+    await page.getByRole('button', { name: 'Language EN. Switch to PT' }).click()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Arroz com feijão' })).toContainText('Você tem tudo')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Omelete' })).toContainText('Falta 1')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Feijoada' })).toContainText('Faltam 3')
+    const card = page.getByRole('button', { name: 'Omelete, 10 min, fácil, Falta 1' })
+    await expect(card).toBeVisible()
+    await card.click()
+    const dialog = page.getByRole('dialog', { name: 'Omelete' })
+    await expect(dialog.getByText('Rende 4')).toBeVisible()
+    await expect(dialog).toContainText('10 min · fácil')
+    await page.getByRole('button', { name: 'Idioma PT. Mudar para EN' }).dispatchEvent('click')
+    await expect(dialog.getByText('Serves 4')).toBeVisible()
+    await expect(dialog).toContainText('10 min · easy')
+    await expect(dialog).toContainText('1 missing')
   })
 
   test('sends no write request', async ({ page }) => {

@@ -119,7 +119,7 @@ export function RecipesPage() {
                 const level = t(`recipes.difficulty_${recipe.difficulty}` as const)
                 return (
                   <li key={recipe.id}>
-                    <button type="button" className="recipe-card" aria-haspopup="dialog"
+                    <button type="button" className="recipe-card" data-recipe-id={recipe.id} aria-haspopup="dialog"
                       aria-label={t('recipes.card_aria', { name: recipe.name, minutes: recipe.prepMinutes, difficulty: level, missing })}
                       onClick={() => setOpen(recipe.id)}>
                       <span className="recipe-card-top">
@@ -137,7 +137,8 @@ export function RecipesPage() {
             </ul>
           )}
           {selected && (
-            <CalendarDayDialog title={selected.name} onClose={() => setOpen(null)}>
+            <CalendarDayDialog title={selected.name} onClose={() => setOpen(null)}
+              returnFocus={() => document.querySelector<HTMLElement>(`.recipe-card[data-recipe-id="${selected.id}"]`)}>
               <p>
                 {t('recipes.minutes', { minutes: selected.prepMinutes, difficulty: t(`recipes.difficulty_${selected.difficulty}` as const) })}
                 {' '}
