@@ -62,3 +62,15 @@ Resposta à rodada 3 do Arquiteto (PM corrigiu os docs).
 Status: PASS · etapa: solutions-plan-tasks · commit: 46a416d
 
 Rodada 4. O achado da rodada 3 foi resolvido; seletores conferidos no código. Sem achados novos.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: ce72f24
+
+Rodada 1. Testes afetados passam no worktree (50 + 34); sem vazamento entre famílias nem mudança de API.
+
+1. [trabalho] Prints: só 4 de "depois", nenhum "antes"; faltam as telas corrigidas da tabela (Calendário, Compras produtos, compra manual, Família, Mercados), sino, avatar, convite e conferência do tema escuro.
+2. [trabalho] Compras, lista, 1440 px: "Add to list" quebra o rótulo em duas linhas (`.form-actions > *` com `flex: 1`, `ShoppingList.tsx:338-351`). Corrigir, acrescentar asserção de rótulo em uma linha e atualizar a tabela.
+3. [trabalho] `interface-review.spec.ts`: não estende `mobile-experience.spec.ts` (alinhar Solutions ou estender); convite, sino e avatar não são abertos; último item não é checado contra `.receipt-fab`; Dashboard testado com listas vazias (pedir dados cheios).
+4. [trabalho] `shopping-list-status.spec.ts`: falta caso de toque (pointerdown/up abre o menu por deslizar; toque no "⋯" alterna sem o gesto anterior fechar), cobrindo `followsSwipe()`.
+5. [trabalho] T004/T005 marcadas [x] e tabela com "ok" contradizem 1 e 2; atualizar a tabela final depois de corrigir.
