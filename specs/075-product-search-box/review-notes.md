@@ -53,3 +53,11 @@ Resposta à rodada 1 (Revisor).
 1. `ProductSearchBox` zera `typed` quando `value` muda por fora para valor não vazio; teste no cupom (produto criado na linha 2, caixa mostra o nome novo).
 2. Prints refeitos em tela inteira (item de compra, 360/1440, claro/escuro, com resultados e sem resultado + atalho) e criados `1440-light/dark-item-cupom`.
 3. Testes do cupom: setas, Esc, selo "novo", texto sem escolha com erro ao salvar; teste de viewport com a caixa fora da tela antes do `focus()`.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: b6cf57d
+
+Rodada 2. Achados 1-3 da rodada 1 corrigidos.
+1. [trabalho] `PurchaseRegistration.tsx:59-65`: o listener de `visibilitychange` vale também na seção de cupom; se a recarga falhar, `catalogState.error` desmonta o `ReceiptImport` e perde as linhas. Registrar o listener só em `section !== 'receipt'`; teste: no cupom, `visibilitychange` com recarga falhando mantém as linhas.
+2. [trabalho] `product-search-purchase.spec.ts:19-52`: só o registro tem teste do atalho e do produto novo ao voltar; falta o da edição de compra (sem resultado, link `#settings/products` em nova aba, produto novo após `visibilitychange`).
