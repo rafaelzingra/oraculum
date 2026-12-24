@@ -17,3 +17,13 @@ Status: CONCERNS · etapa: implementacao · commit: 5a393a3
 3. [trabalho] screenshots/: T002 marcada, mas só há 2 prints. Faltam escuro, Despensa, histórico, "antes" e pt; gerar ou desmarcar e justificar.
 4. [trabalho] Falta teste de foco no título da lista após `next.click()` em 360 px (AC5, FR-003), ou citar o teste da 039 que cobre.
 5. [trabalho] long-lists.spec.ts:119/123: asserções coladas com `;`; no teste de 1440 px conferir que o total fica à direita de "Next page".
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor. Testes afetados verdes (`compact-pagination.spec.ts` e `long-lists.spec.ts`, 34 passaram), eslint e tsc limpos.
+
+1. Corrigido. O teste da barra inferior usa `.sidebar` (com `toBeVisible`), mede o fim do controle contra o topo da barra sem `if` e confere `.receipt-fab` oculto na conferência do cupom (o botão some ali pela regra `body:has(.receipt-review)`; nenhuma tela com "Ler cupom" tem paginação). A Despensa em 360 px está em `compact-pagination.spec.ts`.
+2. Corrigido. `compact-pagination.spec.ts` cobre a Despensa com 200 itens em en/pt e claro/escuro ("10 de 10", "200 itens", altura ≤ 48, sem rolagem horizontal). O tema vem do `localStorage` `oraculum.theme` e o teste confere `data-theme` antes de medir.
+3. Corrigido. `screenshots/antes/` (worktree temporário do commit `010f2d8`, sem git stash) e `screenshots/depois/`: Despensa 360 px (en/pt, claro/escuro), Despensa 1440 px, histórico com compra aberta, cupom 360 e 1440. Todos abertos e conferidos. Sem "antes" do cupom, anotado em `tasks.md`.
+4. Corrigido. Novo teste "focuses the list title after the next button on a phone" (360 px): foco no `h2` "Import receipt" depois de `next.click()`.
+5. Corrigido. Asserções separadas em linhas; no teste de 1440 px o total fica à direita de "Next page" (`total.x >= next.x + next.width`).
