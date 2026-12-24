@@ -394,14 +394,16 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
       availableCount: 1, missingCount: 0, ingredients: [], steps: [],
     }))
     await mockApp(page)
-    await page.route('**/families/me/recipes/suggestions', (r) => r.fulfill({ json: recipes }))
-    await page.route('**/families/me/recipes**', (r) => r.fulfill({ json: recipes }))
+    await page.route('**/families/me/recipes/suggestions**', (r) => {
+      const q = new URL(r.request().url()).searchParams.get('q')?.toLowerCase()
+      return r.fulfill({ json: q ? recipes.filter((recipe) => recipe.name.toLowerCase().includes(q)) : recipes })
+    })
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Recipes', exact: true }).click()
     await expect(page.getByText('Page 1 of 3')).toBeVisible()
     await page.getByRole('button', { name: 'Next page' }).click()
-    await page.getByLabel('Search recipes').fill('receita 1')
+    await page.getByLabel('Search recipe or ingredient').fill('receita 1')
     await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
-    await expect(page.getByText('Showing 10 of 45 recipes')).toBeVisible()
+    await expect(page.getByText('Showing 10 of 10 recipes')).toBeVisible()
     await expect(page.getByText('10 items', { exact: true })).toBeVisible()
   })
 

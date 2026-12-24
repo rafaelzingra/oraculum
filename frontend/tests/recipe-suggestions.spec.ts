@@ -5,7 +5,7 @@ import { RecipeEmoji } from '../src/services/recipes'
 type Ingredient = { name: string; quantity: string; basic: boolean; available: boolean }
 type Recipe = {
   id: string; name: string; prepMinutes: number; difficulty: 'easy' | 'medium' | 'hard'; servings: number
-  availableCount: number; missingCount: number; ingredients: Ingredient[]; steps: string[]
+  availableCount: number; missingCount: number; ingredients: Ingredient[]; steps: string[]; matchedIngredient?: string
 }
 
 const recipe = (id: string, name: string, over: Partial<Recipe> = {}): Recipe => ({
@@ -26,11 +26,14 @@ const quickMissing = recipe('omelete', 'Omelete', { prepMinutes: 10, availableCo
   ] })
 const slowMissing = recipe('feijoada', 'Feijoada', { prepMinutes: 90, difficulty: 'hard', availableCount: 1, missingCount: 3 })
 
-type Options = { recipes?: (route: Route) => Promise<void> | void; pantry?: unknown[] }
-type State = { requests: string[]; writes: string[] }
+type Options = {
+  recipes?: (route: Route) => Promise<void> | void; pantry?: unknown[]
+  search?: (q: string, route: Route) => Promise<void> | void
+}
+type State = { requests: string[]; writes: string[]; searches: string[] }
 
 async function setup(page: Page, recipes: Recipe[], options: Options = {}): Promise<State> {
-  const state: State = { requests: [], writes: [] }
+  const state: State = { requests: [], writes: [], searches: [] }
   await page.setViewportSize({ width: 360, height: 740 })
   page.on('request', (request) => {
     if (request.method() !== 'GET' && !request.url().includes('/actuator')) state.writes.push(`${request.method()} ${request.url()}`)
@@ -44,7 +47,13 @@ async function setup(page: Page, recipes: Recipe[], options: Options = {}): Prom
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/pantry', (r) => { state.requests.push('pantry'); return r.fulfill({ json: options.pantry ?? [] }) })
-  await page.route('**/families/me/recipes/suggestions', (r) => {
+  await page.route('**/families/me/recipes/suggestions**', (r) => {
+    const q = new URL(r.request().url()).searchParams.get('q')
+    if (q !== null) {
+      state.searches.push(q)
+      if (options.search) return options.search(q, r)
+      return r.fulfill({ json: recipes.filter((entry) => entry.name.toLowerCase().includes(q.toLowerCase())) })
+    }
     state.requests.push('recipes')
     return options.recipes ? options.recipes(r) : r.fulfill({ json: recipes })
   })
@@ -122,19 +131,29 @@ test.describe('recipe filters, search and detail', () => {
     expect(state.requests).toEqual(['recipes'])
   })
 
-  test('search ignores accents and case, and an empty result is explained', async ({ page }) => {
-    await setup(page, all)
-    const search = page.getByRole('searchbox', { name: 'Search recipes' })
-    await search.fill('FEIJÃO')
-    await expect(page.getByRole('listitem')).toHaveCount(1)
-    await expect(page.getByRole('listitem')).toContainText('Arroz com feijão')
+  test('search asks the API after 300 ms and an empty result is explained', async ({ page }) => {
+    const state = await setup(page, all)
+    const search = page.getByRole('searchbox', { name: 'Search recipe or ingredient' })
     await search.fill('omel')
     await expect(page.getByRole('listitem')).toHaveCount(1)
     await expect(page.getByRole('listitem')).toContainText('Omelete')
-    await search.fill('cheese')
-    await expect(page.getByText('No recipes match.')).toBeVisible()
+    expect(state.searches).toEqual(['omel'])
     await search.fill('xyz')
     await expect(page.getByText('No recipes match.')).toBeVisible()
+    await expect(page.getByText('Showing 0 of 0 recipes')).toBeVisible()
+    await search.fill('')
+    await expect(page.getByRole('listitem')).toHaveCount(3)
+    expect(state.requests).toEqual(['recipes'])
+  })
+
+  test('filter keeps working with the search and the counts follow the result', async ({ page }) => {
+    await setup(page, all, { search: (_q, r) => r.fulfill({ json: [ready, quickMissing] }) })
+    await page.getByRole('searchbox', { name: 'Search recipe or ingredient' }).fill('e')
+    await expect(page.getByRole('button', { name: 'All (2)' })).toBeVisible()
+    await expect(page.getByText('Showing 2 of 2 recipes')).toBeVisible()
+    await page.getByRole('button', { name: 'Missing ingredients (1)' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByText('Showing 1 of 2 recipes')).toBeVisible()
   })
 
   test('opens the recipe in a dialog and closes it by X, outside and Esc', async ({ page }) => {
@@ -223,7 +242,7 @@ test.describe('recipe filters, search and detail', () => {
   test('sends no write request', async ({ page }) => {
     const state = await setup(page, all)
     await page.getByRole('button', { name: /^Omelete, / }).click()
-    await page.getByRole('searchbox', { name: 'Search recipes' }).fill('a')
+    await page.getByRole('searchbox', { name: 'Search recipe or ingredient' }).fill('a')
     expect(state.writes).toEqual([])
   })
 })
@@ -232,7 +251,7 @@ test.describe('recipes on mobile', () => {
   test('has no horizontal scroll and 44 px targets at 360 px', async ({ page }) => {
     await setup(page, [ready, quickMissing, slowMissing])
     expect(await noHorizontalScroll(page)).toBe(true)
-    const controls = page.locator('main').getByRole('button').or(page.getByRole('searchbox', { name: 'Search recipes' }))
+    const controls = page.locator('main').getByRole('button').or(page.getByRole('searchbox', { name: 'Search recipe or ingredient' }))
     const boxes = await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))
     expect(boxes.length).toBeGreaterThan(5)
     for (const height of boxes) expect(height).toBeGreaterThanOrEqual(44)
@@ -257,6 +276,82 @@ test.describe('recipe grid', () => {
       expect(new Set(lefts.slice(0, 8)).size).toBe(columns)
     })
   }
+})
+
+test.describe('recipe search by ingredient', () => {
+  const found = recipe('creme', 'Creme de milho', { matchedIngredient: 'Creme de leite', availableCount: 0, missingCount: 2 })
+  const byName = recipe('leite-arroz', 'Arroz com leite')
+
+  test('shows "Has ..." only on cards found by ingredient, with the name untruncated at 360 px', async ({ page }) => {
+    const long = recipe('longa', 'Macarrão cremoso ao molho de queijo com frango desfiado e legumes assados',
+      { matchedIngredient: 'Creme de leite culinário', availableCount: 0, missingCount: 2 })
+    await setup(page, [ready], { search: (_q, r) => r.fulfill({ json: [byName, found, long] }) })
+    await page.getByRole('searchbox', { name: 'Search recipe or ingredient' }).fill('leite')
+    await expect(page.getByRole('listitem')).toHaveCount(3)
+    await expect(page.getByRole('listitem').filter({ hasText: 'Arroz com leite' })).not.toContainText('Has ')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Creme de milho' })).toContainText('Has Creme de leite')
+    await expect(page.getByRole('button', { name: 'Creme de milho, 30 min, easy, 2 missing, Has Creme de leite' })).toBeVisible()
+    const title = page.getByRole('listitem').filter({ hasText: 'Macarrão cremoso' }).locator('strong')
+    const lines = await title.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+    expect(lines).toBeLessThanOrEqual(2)
+    expect(await noHorizontalScroll(page)).toBe(true)
+  })
+
+  test('empty pantry shows only the box and the notice, filters come back with a search', async ({ page }) => {
+    await setup(page, [], { search: (_q, r) => r.fulfill({ json: [found] }) })
+    const search = page.getByRole('searchbox', { name: 'Search recipe or ingredient' })
+    await expect(search).toBeVisible()
+    await expect(page.getByText('Register purchases to get recipe suggestions.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^All/ })).toHaveCount(0)
+    await expect(page.getByText(/^Showing/)).toHaveCount(0)
+    await search.fill('leite')
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'All (1)' })).toBeVisible()
+    await expect(page.getByText('Showing 1 of 1 recipes')).toBeVisible()
+    await search.fill('')
+    await expect(page.getByRole('listitem')).toHaveCount(0)
+    await expect(page.getByText('Register purchases to get recipe suggestions.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^All/ })).toHaveCount(0)
+  })
+
+  test('an old response never overwrites the newest search', async ({ page }) => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const state = await setup(page, [ready], { search: async (q, r) => {
+      if (q === 'le') {
+        await gate
+        await r.fulfill({ json: [ready] })
+      } else await r.fulfill({ json: [found] })
+    } })
+    const search = page.getByRole('searchbox', { name: 'Search recipe or ingredient' })
+    await search.fill('le')
+    await expect.poll(() => state.searches).toEqual(['le'])
+    await search.fill('leite')
+    await expect(page.getByRole('listitem')).toContainText('Creme de milho')
+    release()
+    await page.waitForTimeout(200)
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('listitem')).toContainText('Creme de milho')
+  })
+
+  test('a failed search shows the error and clearing the text returns to the suggestions', async ({ page }) => {
+    await setup(page, [ready], { search: (_q, r) => r.fulfill({ status: 500, json: {} }) })
+    const search = page.getByRole('searchbox', { name: 'Search recipe or ingredient' })
+    await search.fill('leite')
+    await expect(page.getByRole('alert')).toHaveText('Could not load recipes.')
+    await expect(search).toBeVisible()
+    await search.fill('')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  })
+
+  test('texts in Portuguese', async ({ page }) => {
+    await setup(page, [ready], { search: (_q, r) => r.fulfill({ json: [found] }) })
+    await page.getByRole('button', { name: 'Language EN. Switch to PT' }).click()
+    const search = page.getByRole('searchbox', { name: 'Buscar receita ou ingrediente' })
+    await search.fill('leite')
+    await expect(page.getByRole('listitem')).toContainText('Leva Creme de leite')
+  })
 })
 
 test('RecipeEmoji maps ids and falls back', () => {
