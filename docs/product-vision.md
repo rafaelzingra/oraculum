@@ -308,6 +308,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 068 | Compact Pantry | ✅ Concluída | PR #231. |
 | 069 | Settings Products Tab | ✅ Concluída | PR #242. |
 | 070 | Insights Dashboard | ✅ Concluída | PR #243. |
+| 072 | Pantry Action Dialog | ✅ Concluída | PR #245. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
