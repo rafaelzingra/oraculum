@@ -82,7 +82,7 @@ class SessionSecurityIntegrationTest {
     @Test
     void tokenWithAlgNoneIsRefused() throws Exception {
         long exp = Instant.now().plusSeconds(600).getEpochSecond();
-        String token = base64("{\"alg\":\"none\"}") + "." + base64("{\"sub\":\"" + user + "\",\"exp\":" + exp + "}") + ".";
+        String token = base64("{\"alg\":\"none\"}") + "." + base64("{\"jti\":\"" + UUID.randomUUID() + "\",\"sub\":\"" + user + "\",\"exp\":" + exp + "}") + ".";
         assertEquals(403, statusOf(token));
     }
 
@@ -90,20 +90,20 @@ class SessionSecurityIntegrationTest {
     void tokenWithTamperedPayloadIsRefused() throws Exception {
         String[] parts = jwtService.generateToken(user).split("\\.");
         long exp = Instant.now().plusSeconds(600).getEpochSecond();
-        String forged = parts[0] + "." + base64("{\"sub\":\"" + UUID.randomUUID() + "\",\"exp\":" + exp + "}") + "." + parts[2];
+        String forged = parts[0] + "." + base64("{\"jti\":\"" + UUID.randomUUID() + "\",\"sub\":\"" + UUID.randomUUID() + "\",\"exp\":" + exp + "}") + "." + parts[2];
         assertEquals(403, statusOf(forged));
     }
 
     @Test
     void tokenSignedWithAnotherSecretIsRefused() throws Exception {
-        String token = Jwts.builder().subject(user.toString()).expiration(Date.from(Instant.now().plusSeconds(600)))
+        String token = Jwts.builder().id(UUID.randomUUID().toString()).subject(user.toString()).expiration(Date.from(Instant.now().plusSeconds(600)))
                 .signWith(key("another-secret-with-more-than-thirty-two-bytes")).compact();
         assertEquals(403, statusOf(token));
     }
 
     @Test
     void expiredTokenIsRefused() throws Exception {
-        String token = Jwts.builder().subject(user.toString()).expiration(Date.from(Instant.now().minusSeconds(5)))
+        String token = Jwts.builder().id(UUID.randomUUID().toString()).subject(user.toString()).expiration(Date.from(Instant.now().minusSeconds(5)))
                 .signWith(key(secret)).compact();
         assertEquals(403, statusOf(token));
     }
@@ -115,7 +115,7 @@ class SessionSecurityIntegrationTest {
 
     @Test
     void tokenWithoutSubjectOrWithGarbageIsRefused() throws Exception {
-        String noSubject = Jwts.builder().expiration(Date.from(Instant.now().plusSeconds(600))).signWith(key(secret)).compact();
+        String noSubject = Jwts.builder().id(UUID.randomUUID().toString()).expiration(Date.from(Instant.now().plusSeconds(600))).signWith(key(secret)).compact();
         assertEquals(403, statusOf(noSubject));
         assertEquals(403, statusOf("not-a-jwt"));
     }
@@ -134,7 +134,7 @@ class SessionSecurityIntegrationTest {
 
     @Test
     void logoutExpiresTheCookieOnTheClient() throws Exception {
-        String cookie = mockMvc.perform(post("/auth/expire-cookie")).andExpect(status().isNoContent())
+        String cookie = mockMvc.perform(post("/auth/logout")).andExpect(status().isNoContent())
                 .andReturn().getResponse().getHeader("Set-Cookie");
         assertTrue(cookie.startsWith("jwt=;"));
         assertTrue(cookie.contains("Max-Age=0"));

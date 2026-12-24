@@ -36,6 +36,7 @@ public class JwtService {
     public String generateToken(UUID userId) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(userId.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(expirationSeconds)))
@@ -49,7 +50,22 @@ public class JwtService {
         if (claims.get(PURPOSE_CLAIM) != null || claims.getSubject() == null) {
             throw new JwtException("Token não é de sessão.");
         }
+        sessionId(claims);
         return claims;
+    }
+
+    /** {@code jti} e expiração do token de sessão (assinatura e validade verificadas). */
+    public SessionToken parseSession(String token) {
+        Claims claims = parseToken(token);
+        return new SessionToken(sessionId(claims), claims.getExpiration().toInstant());
+    }
+
+    private UUID sessionId(Claims claims) {
+        try {
+            return UUID.fromString(claims.getId());
+        } catch (RuntimeException exception) {
+            throw new JwtException("Token sem jti válido.", exception);
+        }
     }
 
     /** {@code state} de 10 minutos, com usuário e família e sem o {@code sub} de sessão. */
@@ -112,6 +128,9 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    public record SessionToken(UUID jti, Instant expiresAt) {
     }
 
     public record CalendarState(UUID userId, UUID familyId) {

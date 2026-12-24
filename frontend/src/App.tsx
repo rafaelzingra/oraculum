@@ -181,14 +181,27 @@ function App() {
     if (result.ok) {
       setUser(null)
       setFamily(null)
+      setProductCatalog(null)
       setActiveView('settings')
+      setEmail('')
+      setPassword('')
       setFamilyName('')
+      setEditingFamily(false)
+      setEditedFamilyName('')
       setFamilyMessage(null)
+      setFamilyLoading(false)
       setFamilyLoadError(null)
       setMembers([])
       setMemberName('')
+      setEditingMember(null)
+      setEditedMemberName('')
+      setEditedBirthDate('')
+      setMemberGender('UNSPECIFIED')
+      setEditedGender('UNSPECIFIED')
       setMemberMessage(null)
+      setMembersLoading(false)
       setMembersLoadError(null)
+      setMembersMutating(false)
     }
   }
 

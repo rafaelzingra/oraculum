@@ -287,6 +287,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 048 | Interface Polish | ✅ Concluída | PR #168. |
 | 049 | Notification Dates | ✅ Concluída | PR #164. |
 | 050 | Remove Product Photos | ✅ Concluída | PR #165. |
+| 051 | Real Logout | ✅ Concluída | PR #166. |
 | 052 | Admin Panel | ✅ Concluída | PR #207. |
 | 053 | Cozy Visual Refresh | ✅ Concluída | PR #170. |
 | 054 | Deploy Workflow Stages | ✅ Concluída | PR #219. |
