@@ -45,3 +45,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 6c2a975
 Status: corrigido · etapa: solutions-plan-tasks
 
 1. (i) T004 migra o `variationNote` de `DashboardPage.tsx` para as chaves novas; só `InsightsPage.tsx:87` mantém `dashboard.vs_previous` até a T005 removê-la. (ii) Dependências: "T005 depois de T003 e T004". Usos conferidos por Grep (i18n pt/en, DashboardPage, InsightsPage).
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 1a4a576
+
+Achado da rodada 3 resolvido: `DashboardPage.tsx` migrado na T004, `InsightsPage.tsx` mantém a chave antiga até a T005, dependências "T005 depois de T003 e T004". Sem achados novos.
