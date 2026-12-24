@@ -15,3 +15,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: d2499f8
 ## 2026-12-24 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Arquiteto: os 5 achados foram corrigidos nos docs. (1) `@JsonInclude(NON_NULL)` em `matchedIngredient`, JSON sem `q` idêntico ao de hoje; Grill Q9 "Decidido no modo autônomo, revisar". (2) Cenário 10 com 300 ms e teste Playwright com `page.route` atrasando a resposta antiga. (3) Limite de 80 no `q` bruto; `q` repetido ou outra chave dá 400 `recipe.invalid`, coberto em `RecipeIntegrationTest`. (4) "Leva ..." é `span` dentro de `recipe-card-meta`, critério de 360 px em T003. (5) Busca vazia sem sugestões mostra só caixa e aviso.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: e610823
+
+Rodada 2: os 5 achados da rodada 1 estão resolvidos nos docs, sem achados novos. Escopo, dependências (033, 039, 071, 073) e isolamento por família conferidos.
