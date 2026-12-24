@@ -10,7 +10,7 @@
 
 ## Phase 1: Cartão, grade e filtros (US1)
 
-- [ ] T001 [US1] **Antes**: prints de Receitas em 360 e 1440 px, nos dois temas, com nomes longos e uma receita aberta.
+- [x] T001 [US1] **Antes**: prints de Receitas em 360 e 1440 px, nos dois temas, com nomes longos e uma receita aberta.
 - [x] T002 [US1] **Textos e emoji**: chaves novas e ajustadas em pt e en e `RecipeEmoji` com teste ([Solutions, Cartão e Textos](solutions.md#cartão)).
 - [x] T003 [US1] **Cartão e grade**: botão inteiro com emoji, nome em até duas linhas, tempo e o que falta; 2, 3 e 4 colunas; aviso e contador menores ([Solutions, Cartão e Grade](solutions.md#grade)).
 - [x] T004 [US1] **Filtros**: linha única com rolagem horizontal e selecionado visível ([Solutions, Filtros](solutions.md#filtros)).
