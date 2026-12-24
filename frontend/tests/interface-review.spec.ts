@@ -14,14 +14,22 @@ const members = Array.from({ length: 6 }, (_, index) => ({
   id: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`, name: `Membro da família com nome longo ${index + 1}`, responsible: index === 0,
 }))
 const stores = [{ id: '00000000-0000-4000-8000-000000000401', name: 'Supermercado Bairro Nobre Avenida Central Unidade' }]
+const pantry = products.slice(0, 8).map((product, index) => ({
+  productId: product.id, name: product.name, category: product.category, unit: product.unit,
+  status: index % 2 === 0 ? 'running_low' : 'out_of_stock', adjusted: false, lastPurchaseDate: '2026-12-10',
+}))
+const today = new Date().toISOString().slice(0, 10)
+const events = Array.from({ length: 6 }, (_, index) => ({
+  id: `event-${index}`, title: `Reunião de família com título bem longo número ${index + 1}`, allDay: true, start: today, end: today,
+}))
 const purchases = [{
   id: '00000000-0000-4000-8000-000000000501', date: '2026-12-10', store: stores[0], itemCount: 1, total: '24.90',
   items: [{ product: products[0], quantity: '1', unitPrice: '24.90' }],
 }]
 
-type Options = { admin?: boolean; calendarError?: boolean; anonymous?: boolean }
+type Options = { admin?: boolean; calendarError?: boolean; anonymous?: boolean; noFamily?: boolean }
 
-async function setup(page: Page, { admin = false, calendarError = false, anonymous = false }: Options = {}) {
+async function setup(page: Page, { admin = false, calendarError = false, anonymous = false, noFamily = false }: Options = {}) {
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   if (anonymous) {
     await page.route('**/auth/me', (r) => r.fulfill({ status: 401, json: { message: 'Unauthorized' } }))
@@ -30,12 +38,18 @@ async function setup(page: Page, { admin = false, calendarError = false, anonymo
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin } }))
   await page.route('**/families/me/**', (r) => r.fulfill({ json: [] }))
   if (calendarError) await page.route('**/families/me/calendar**', (r) => r.fulfill({ status: 500, json: { message: 'error' } }))
-  await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
+  await page.route('**/families/me/pantry', (r) => r.fulfill({ json: pantry }))
+  await page.route('**/families/me/calendar/events**', (r) => r.fulfill({ json: events }))
+  await page.route('**/families/me', (r) => noFamily
+    ? r.fulfill({ status: 404, json: { error: 'Sem família.', code: 'FAMILY_NOT_FOUND' } })
+    : r.fulfill({ json: { id: 'family', name: 'Family' } }))
+  await page.route('**/families/invitations/lookup', (r) => r.fulfill({ json: { familyName: 'Silva', expiresAt: '2026-12-31T15:00:00Z' } }))
   await page.route('**/families/me/products', (r) => r.fulfill({ json: products }))
   await page.route('**/families/me/members', (r) => r.fulfill({ json: members }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: stores }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: purchases }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: list }))
+  if (calendarError) await page.route('**/families/me/calendar/**', (r) => r.fulfill({ status: 500, json: { message: 'error' } }))
   await page.route('**/families/me/invitations/active', (r) => r.fulfill({ json: { invitation: null } }))
 }
 
@@ -80,6 +94,15 @@ for (const width of widths) {
 
         const main = await page.locator('main.application-content').boundingBox()
         if (width >= 768) expect(main!.width).toBeGreaterThanOrEqual(width * 0.6)
+
+        const wrapped = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main button.button, main a.button')].filter((element) => {
+          const label = element.textContent?.trim() ?? ''
+          if (!label || label.length > 24 || element.getClientRects().length === 0) return false
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1
+        }).map((element) => element.textContent))
+        if (width > 720) expect(wrapped, 'short button labels stay on one line').toEqual([])
 
         if (width > 720) {
           const buttons = await page.evaluate((selectors) => selectors.flatMap((selector) => [...document.querySelectorAll<HTMLElement>(selector)].map((element) => {
@@ -129,10 +152,37 @@ test('the last item of each page stays above the bottom bar at 360 px', async ({
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     const result = await page.evaluate(() => {
       const bar = document.querySelector('#application-navigation')!.getBoundingClientRect().top
-      const content = [...document.querySelectorAll('main.application-content *')].filter((element) => element.getBoundingClientRect().height > 0)
-      return { bar, bottom: Math.max(...content.map((element) => element.getBoundingClientRect().bottom)) }
+      const content = [...document.querySelectorAll('main.application-content *')].filter((element) => element.getBoundingClientRect().height > 0 && !element.closest('.receipt-fab'))
+      const fab = document.querySelector('.receipt-fab')?.getBoundingClientRect()
+      return { bar: fab && fab.height > 0 ? Math.min(bar, fab.top) : bar, bottom: Math.max(...content.map((element) => element.getBoundingClientRect().bottom)) }
     })
     expect(result.bottom, screen.name).toBeLessThanOrEqual(result.bar + 1)
     await page.unrouteAll()
   }
 })
+
+for (const width of widths) {
+  test(`Invite, bell and avatar menu at ${width} px: no horizontal scroll and inside the viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await setup(page, { noFamily: true })
+    await page.goto('/#invite=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE')
+    await expect(page.getByRole('heading', { name: 'Join Silva' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+    await page.evaluate(() => sessionStorage.clear())
+    await page.unrouteAll()
+    await page.goto('about:blank')
+    await setup(page)
+    await page.goto('/#dashboard')
+    await expect(page.locator('main.application-content h1').first()).toBeVisible()
+    await page.getByRole('button', { name: /^Notifications, / }).click()
+    await expect(page.getByRole('dialog').or(page.getByRole('region', { name: /Notifications/ })).first()).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.keyboard.press('Escape')
+    await page.locator('.profile-menu summary').click()
+    const menu = await page.locator('.profile-menu .profile-actions').boundingBox()
+    expect(menu!.x).toBeGreaterThanOrEqual(0)
+    expect(menu!.x + menu!.width).toBeLessThanOrEqual(width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
