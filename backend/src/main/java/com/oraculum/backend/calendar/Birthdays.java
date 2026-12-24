@@ -4,13 +4,14 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /** Aniversários dos membros em um intervalo. Regra pura, sem acesso a dados. */
 final class Birthdays {
-    record Person(String name, LocalDate birthDate) {
+    record Person(UUID memberId, String name, LocalDate birthDate) {
     }
 
-    record Birthday(LocalDate date, String name, int age) {
+    record Birthday(UUID memberId, LocalDate date, String name, int age) {
     }
 
     private Birthdays() {
@@ -30,7 +31,7 @@ final class Birthdays {
             for (int year = Math.max(from.getYear(), birth.getYear() + 1); year <= to.minusDays(1).getYear(); year++) {
                 LocalDate date = anniversary(birth, year);
                 if (!date.isBefore(from) && date.isBefore(to)) {
-                    result.add(new Birthday(date, person.name(), year - birth.getYear()));
+                    result.add(new Birthday(person.memberId(), date, person.name(), year - birth.getYear()));
                 }
             }
         }

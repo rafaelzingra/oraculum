@@ -15,7 +15,7 @@
 
 ## Phase 2: Anotação (US2)
 
-- [ ] T003 [US2] **Dados e API**: migration, `ref` e `note` na leitura e o `PUT` da anotação, com validação e testes de backend; id do membro em `Birthdays.Person` e `Birthdays.Birthday`; `calendar.note_invalid` em `messages_pt.properties` e `messages_en.properties` ([Solutions, Contrato de API, Dados e Backend](solutions.md#contrato-de-api)).
+- [x] T003 [US2] **Dados e API**: migration, `ref` e `note` na leitura e o `PUT` da anotação, com validação e testes de backend; id do membro em `Birthdays.Person` e `Birthdays.Birthday`; `calendar.note_invalid` em `messages_pt.properties` e `messages_en.properties` ([Solutions, Contrato de API, Dados e Backend](solutions.md#contrato-de-api)).
 - [ ] T004 [US2] **Linha de feriado e aniversário**: abrir a anotação, "📝", lápis, edição na linha, salvar vazio apaga, erro ao salvar, chaves pt/en ([Solutions, Frontend](solutions.md#frontend)).
 
 ## Phase 3: "Vem aí" (US4)
