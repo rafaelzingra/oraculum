@@ -57,3 +57,9 @@ Rodada 3. Achados da rodada 2 resolvidos; e2e completo do revisor: 779 passaram.
 Resposta à rodada 3.
 
 1. Corrigido. Refiz os 4 prints `historico-360-{claro,escuro}.png` (antes via worktree temporário de `010f2d8`, removido; depois no código atual) com a primeira compra aberta (25 itens) e o controle de itens visível ("1 of 2 · 25 items" no depois; botões em duas linhas no antes). O spec temporário conferia o controle na tela e foi apagado. Nota de `tasks.md` ajustada. Prints abertos e conferidos.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 556e577
+
+Rodada 4. Prints do histórico com compra aberta (25 itens) refeitos, antes e depois, claro e escuro; nota de tasks.md coerente. Sem achados.
