@@ -46,7 +46,7 @@ async function setup(page: Page, items: Item[], options: Options = {}): Promise<
   return state
 }
 
-const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
+const panel = (page: Page) => page.getByRole('dialog')
 const card = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name })
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
@@ -58,11 +58,11 @@ test.describe('estimated pantry list', () => {
     await expect(page.getByRole('listitem')).toHaveCount(3)
     await expect(card(page, 'Rice')).toContainText('In stock')
     await openProductCard(page, /^Rice, /)
-    await expect(panel(page)).toContainText('Pantry Staples — quilograma')
-    await expect(panel(page)).toContainText('Last purchase 12/01/2026')
+    await expect(panel(page)).toHaveAccessibleName('Rice')
+    await expect(panel(page)).not.toContainText('Pantry Staples')
+    await expect(panel(page)).not.toContainText('Last purchase')
     await expect(card(page, 'Beans')).toContainText('Running low')
     await expect(card(page, 'Coffee')).toContainText('Out of stock')
-    await expect(page.getByText('Adjusted manually')).toHaveCount(0)
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 })
@@ -73,10 +73,9 @@ test.describe('manual adjustment', () => {
     await openProductCard(page, /^Rice, /)
     await panel(page).getByRole('button', { name: 'Ran out' }).click()
     await expect(card(page, 'Rice')).toContainText('Out of stock')
-    await expect(panel(page)).toContainText('Adjusted manually')
+    await expect(panel(page)).toHaveCount(0)
     await expect(card(page, 'Beans')).toContainText('Running low')
     await openProductCard(page, /^Beans, /)
-    await expect(panel(page)).not.toContainText('Adjusted manually')
     expect(state.puts).toEqual([{ id: rice.productId, body: { action: 'ran_out' } }])
   })
 })
