@@ -51,3 +51,12 @@ Status: corrigido · etapa: solutions-plan-tasks
 Status: PASS · etapa: solutions-plan-tasks · commit: 1a4a576
 
 Achado da rodada 3 resolvido: `DashboardPage.tsx` migrado na T004, `InsightsPage.tsx` mantém a chave antiga até a T005, dependências "T005 depois de T003 e T004". Sem achados novos.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 2bbd97e
+
+1. [trabalho] Prints `depois-*-360-*`: a barra inferior fixa cobre a legenda do gráfico e a borda do painel; refazer sem a barra sobreposta (captura por seção ou esconder a barra), mostrando gráfico e legenda completos em todos os cenários.
+2. [trabalho] solutions.md: atualizar com as decisões do código: (a) `cutoffDay` em mês fechado = dias do mês anterior; (b) total do cartão de gasto usa o mês inteiro, variação/contagem/delta usam a janela; (c) nota da "Média por mês" é texto fixo; (d) legenda do gráfico "Linha tracejada: média por mês, R$ ...".
+3. [trabalho] `InsightsBlocks.tsx:56` e `InsightsPage.tsx:59`: `dashboard.same_month` ("Igual ao mês anterior.") aparece no mês em andamento, onde a janela é 1 a N. Criar texto de "igual" que cite a janela quando `partial` (pt e en) e ajustar o teste `insights-dashboard.spec.ts:85`.
+4. [trabalho] `App.css:276-277` e `InsightsPage.tsx:74,76`: setas ‹ › pequenas e fracas frente ao mock `analises-celular.png`; aumentar o glifo ou usar o ícone do mock e conferir o contraste do estado desabilitado nos dois temas.
