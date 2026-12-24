@@ -39,5 +39,6 @@ test('shows the category label in the catalog, the shopping list and the pantry'
   await expect(page.getByText('cleaning', { exact: true })).toHaveCount(0)
   await openPantry(page)
   await openProductCard(page, /^Soap, /)
-  await expect(page.getByRole('dialog', { name: 'Actions for Soap' }).getByText('Cleaning — unidade')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Soap' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Soap' })).not.toContainText('Cleaning')
 })

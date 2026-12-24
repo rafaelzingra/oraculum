@@ -18,7 +18,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T003 **Testes e gates**: Playwright e ajuste dos specs do Solutions (janela, ações, fechar sem mudar, erro, foco, `scrollY`, sem rolagem horizontal em 360 e 1440 px, altura em 360 px de no máximo 200 px; botões desabilitados e uma só requisição; fechar durante a ação; erro limpo ao reabrir; ação que falha depois de fechar a janela, sem mensagem ao reabrir; troca de idioma com a janela aberta; "voltar" do celular; `product-grid.spec.ts` sem `aria-controls` na Despensa); tela Produtos intacta; paridade pt/en e `no-literal-text`; prints em 360 px e 1440 px, nos dois temas, da janela aberta e com erro; `tsc`, lint e suítes verdes.
+- [x] T003 **Testes e gates**: Playwright e ajuste dos specs do Solutions (janela, ações, fechar sem mudar, erro, foco, `scrollY`, sem rolagem horizontal em 360 e 1440 px, altura em 360 px de no máximo 200 px; botões desabilitados e uma só requisição; fechar durante a ação; erro limpo ao reabrir; ação que falha depois de fechar a janela, sem mensagem ao reabrir; troca de idioma com a janela aberta; "voltar" do celular; `product-grid.spec.ts` sem `aria-controls` na Despensa); tela Produtos intacta; paridade pt/en e `no-literal-text`; prints em 360 px e 1440 px, nos dois temas, da janela aberta e com erro; `tsc`, lint e suítes verdes.
 
 ## Dependências
 

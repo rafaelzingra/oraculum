@@ -94,7 +94,7 @@ export function CalendarDayDialog({ title, onClose, expanded = false, compact = 
   }, [])
 
   return (
-    <div className={`day-dialog-backdrop${compact ? ' day-dialog-backdrop--compact' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <div className={`day-dialog-backdrop${compact ? ' day-dialog-backdrop--compact' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); onClose() } }}>
       <div ref={dialog} className={`day-dialog${expanded ? ' day-dialog--expanded' : ''}${compact ? ' day-dialog--compact' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="day-dialog-header">
           <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
