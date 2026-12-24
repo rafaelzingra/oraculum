@@ -69,3 +69,9 @@ Status: corrigido · etapa: implementacao · commit: 184619a
 2. solutions.md atualizado (cutoffDay de mês fechado, bases do cartão de gasto, nota fixa da Média, legenda do gráfico, texto de "igual").
 3. Chave `insights.same_window` (pt/en) e helper `sameText`; usado no Painel, no cartão de gasto, em Compras e nas categorias; teste ajustado.
 4. Setas 48 px, glifo 2,1 rem, peso 800, borda de 2 px; desabilitado com borda/texto cinza legíveis nos dois temas.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 184619a
+
+Achados 1 a 4 da rodada 1 resolvidos; sem achados novos. Suíte Playwright completa: 730 passaram, 0 falharam.
