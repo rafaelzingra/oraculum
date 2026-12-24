@@ -1,0 +1,13 @@
+# Review notes: 072 Pantry Action Dialog
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: feaf066
+
+1. [trabalho] solutions.md (Comportamento): `adjust`/`remove` chamam `setOpenId(null)` sem passar por `closePanel`; foco não volta ao cartão em Safari iOS (elemento ativo = body). Usar `returnFocus={() => document.getElementById('pantry-card-<id>')}` e fechar no sucesso só se `openId.id` ainda for o do item que agiu.
+2. [trabalho] solutions.md (Janela, CSS): `.day-dialog--compact` fica na janela filha, mas `align-items: flex-end` está em `.day-dialog-backdrop` (`App.css:360`). Definir classe `day-dialog-backdrop--compact` (ou `:has()`) e listar as regras sobrescritas (width 100%, border-radius, max-width 480px do @media) nos dois pontos de corte.
+3. [trabalho] spec.md (SC-001) e solutions.md (Testes): "cerca de 200 px" não é testável. Fixar "≤ 200 px com título de uma linha e sem erro", medido por `boundingBox().height`.
+4. [trabalho] tasks.md (T003) e solutions.md (Testes): faltam testes para fechar durante a ação (Q4), erro limpo ao reabrir (Q6), botões desabilitados sem segunda requisição (Q3), troca de idioma com a janela aberta, "voltar" do celular.
+5. [trabalho] solutions.md/tasks.md: `PantryPage` ainda passa `controls="pantry-actions"` e `product-grid.spec.ts:166-167` afirma `aria-controls`/`id=pantry-actions`. Remover o `controls` e ajustar o spec (T003); o equivalente do catálogo segue em `product-actions`.
