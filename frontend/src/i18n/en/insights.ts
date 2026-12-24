@@ -9,6 +9,7 @@ export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.not_connected': 'Not connected',
   'dashboard.reconnect': 'Reconnect',
   'dashboard.loading': 'Loading...',
+  'dashboard.card_failed': 'Did not load',
   'dashboard.try_again': 'Try again',
   'dashboard.same_month': 'Same as the previous month.',
   'dashboard.vs_window': '{percent}% vs 1 to {day} {month}',

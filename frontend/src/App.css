@@ -459,8 +459,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .dashboard-cards .stat-card { gap: .35rem; padding: .7rem .75rem; }
   .dashboard-cards .stat-link { gap: .1rem; }
   .dashboard-cards .stat-title { font-size: .8rem; }
-  .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: break-word; }
-  .dashboard-cards .stat-card .button { padding: .4rem .5rem; }
+  .dashboard-cards .stat-note { font-size: .75rem; overflow-wrap: break-word; }
 }
 
 /* Feature 041: miniatura de produto (40 px). */
@@ -564,8 +563,12 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .stat-title { font-size: .85rem; font-weight: 800; overflow-wrap: break-word; min-width: 0; }
 .stat-value { font-size: clamp(1rem, 10cqi, 1.6rem); line-height: 1.15; white-space: nowrap; }
 .stat-note { font-size: .82rem; font-weight: 600; }
-.stat-card .button { min-height: 44px; }
-.stat-card .message-text { font-size: .85rem; font-weight: 600; }
+/* Erro no cartão: ocupa o lugar do valor e da linha curta, sem crescer; o botão inteiro tem 44 px de toque. */
+.stat-card:has(.stat-retry) { gap: 0; }
+.stat-card:has(.stat-retry) .stat-link { min-height: 0; }
+.stat-retry { display: grid; align-content: center; justify-items: start; gap: .1rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
+.stat-retry strong { font-size: .95rem; }
+.stat-retry-action { font-size: .8rem; font-weight: 600; text-decoration: underline; }
 .agenda-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .65rem .8rem; border-radius: 16px; background: var(--pastel-lilac); color: var(--pastel-lilac-ink); }
 .agenda-title { overflow-wrap: anywhere; font-weight: 700; }
 .agenda-when { font-size: .8rem; font-weight: 700; text-align: right; }

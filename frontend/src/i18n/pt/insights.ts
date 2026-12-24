@@ -7,6 +7,7 @@ export const insightsPt = {
   'dashboard.not_connected': 'Não conectado',
   'dashboard.reconnect': 'Reconectar',
   'dashboard.loading': 'Carregando...',
+  'dashboard.card_failed': 'Não carregou',
   'dashboard.try_again': 'Tentar de novo',
   'dashboard.same_month': 'Igual ao mês anterior.',
   'dashboard.vs_window': '{percent}% em relação a 1 a {day} de {month}',

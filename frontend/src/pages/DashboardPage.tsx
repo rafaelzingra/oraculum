@@ -62,8 +62,12 @@ function Card<T>({ emoji, tone, title, hash, block, onRetry, render }: CardProps
       {block === null && <span className="stat-note" role="status">{t('dashboard.loading')}</span>}
       {block?.state === 'error' && (
         <>
-          <span className="message-text" role="alert">{block.message}</span>
-          <Button type="button" variant="secondary" onClick={onRetry}>{t('dashboard.try_again')}</Button>
+          {/* A mensagem inteira não cabe no cartão compacto (065): fica para o leitor de tela. */}
+          <span className="visually-hidden" role="alert">{block.message}</span>
+          <button type="button" className="stat-retry" title={block.message} aria-label={t('dashboard.try_again')} onClick={onRetry}>
+            <strong>{t('dashboard.card_failed')}</strong>
+            <span className="stat-retry-action">{t('dashboard.try_again')}</span>
+          </button>
         </>
       )}
     </StatCard>
