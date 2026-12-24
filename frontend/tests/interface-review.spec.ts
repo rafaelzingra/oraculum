@@ -11,7 +11,7 @@ const list = Array.from({ length: 22 }, (_, index) => ({
   status: index % 4 === 0 ? 'completed' : 'necessary', fixed: false,
 }))
 const members = Array.from({ length: 6 }, (_, index) => ({
-  id: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`, name: `Membro da família com nome longo ${index + 1}`, responsible: index === 0,
+  id: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`, name: `Membro da família com nome longo ${index + 1}`, responsible: index === 0, primary: index === 0, gender: 'UNSPECIFIED',
 }))
 const stores = [{ id: '00000000-0000-4000-8000-000000000401', name: 'Supermercado Bairro Nobre Avenida Central Unidade' }]
 const pantry = products.slice(0, 8).map((product, index) => ({
@@ -20,7 +20,7 @@ const pantry = products.slice(0, 8).map((product, index) => ({
 }))
 const today = new Date().toISOString().slice(0, 10)
 const events = Array.from({ length: 6 }, (_, index) => ({
-  id: `event-${index}`, title: `Reunião de família com título bem longo número ${index + 1}`, allDay: true, start: today, end: today,
+  id: `event-${index}`, title: `Reunião de família com título bem longo número ${index + 1}`, allDay: true, start: today, end: today, description: '', done: false,
 }))
 const purchases = [{
   id: '00000000-0000-4000-8000-000000000501', date: '2026-12-10', store: stores[0], itemCount: 1, total: '24.90',
@@ -55,6 +55,7 @@ async function setup(page: Page, { admin = false, calendarError = false, anonymo
 
 const screens: { name: string; hash: string; options?: Options }[] = [
   { name: 'Dashboard', hash: '#dashboard' },
+  { name: 'Dashboard, erro de eventos', hash: '#dashboard', options: { calendarError: true } },
   { name: 'Compras, menu', hash: '#shopping-list' },
   { name: 'Compras, lista', hash: '#shopping-list/list' },
   { name: 'Compras, ler cupom', hash: '#shopping-list/receipt' },
@@ -72,7 +73,7 @@ const screens: { name: string; hash: string; options?: Options }[] = [
 
 // Botões de rótulo curto da tabela (Spec): nunca mais largos que o rótulo mais 3 rem de preenchimento acima de 720 px.
 const shortButtons = [
-  '.dashboard-events > .dashboard-calendar-link', '.calendar-error > .button', '.panel-heading > .button',
+  '.dashboard-events > .dashboard-calendar-link', '.dashboard-events > .button', '.calendar-error > .button', '.panel-heading > .button',
   '#register-purchase .form > .button', '#register-purchase .form-actions > .button', '.store-form .form-actions > .button',
   '.family-access .form-actions > .button', '#members .form > .button',
 ]
