@@ -70,16 +70,17 @@ test('keeps markets with the same name separate and breaks ties by name', () => 
   expect(result.categories.map((c) => c.label)).toEqual(['Bakery', 'Dairy, Eggs & Deli'])
 })
 
-test('picks the most bought product by distinct purchases and the most used market', () => {
+test('counts a product once per purchase and a market per purchase', () => {
   const all = [
     purchase('2026-03-02', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00', product: bread }]),
     purchase('2026-03-03', [{ quantity: '1.000', unitPrice: '1.00', product: bread }]),
     purchase('2026-03-04', [{ quantity: '1.000', unitPrice: '1.00', product: bread }], { store: other }),
   ]
   const result = buildInsights(all, '2026-03')
-  expect(result.topProduct).toEqual({ name: 'Bread', purchases: 3 })
-  expect(result.topMarket).toEqual({ name: 'Market', purchases: 2 })
-  expect(buildInsights(all, '2026-05')).toMatchObject({ categories: [], markets: [], topProduct: null, topMarket: null })
+  expect(result.products.byCount[0]).toMatchObject({ name: 'Bread', purchases: 3 })
+  expect(result.products.byCount.find((p) => p.name === 'Milk')).toMatchObject({ purchases: 1, cents: 200 })
+  expect(result.markets.find((m) => m.key === store.id)).toMatchObject({ purchases: 2 })
+  expect(buildInsights(all, '2026-05')).toMatchObject({ categories: [], markets: [], products: { byCount: [], bySpend: [] } })
 })
 
 const priced = (date: string, unitPrice: string, extra: Partial<Purchase> = {}) => purchase(date, [{ quantity: '1.000', unitPrice }], extra)
@@ -87,7 +88,9 @@ const priced = (date: string, unitPrice: string, extra: Partial<Purchase> = {}) 
 test('does not expose price trends', () => {
   const result = buildInsights([priced('2026-02-20', '100.00'), priced('2026-03-05', '120.00')], '2026-03')
   expect(result).not.toHaveProperty('trends')
-  expect(result).toMatchObject({ totalCents: 12000, previousTotalCents: 10000, variationPercent: 20, topProduct: { name: 'Milk', purchases: 1 } })
+  expect(result).toMatchObject({ totalCents: 12000, previousTotalCents: 10000, variationPercent: 20 })
+  expect(result).not.toHaveProperty('topProduct')
+  expect(result).not.toHaveProperty('topMarket')
 })
 
 test('flags products bought 1.5 times above the average of at least two earlier months', () => {

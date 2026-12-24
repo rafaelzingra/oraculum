@@ -119,7 +119,7 @@ test('the month total equals the one on Insights', async ({ page }) => {
   const total = (await card(page, 'Spent this month').locator('.stat-value').textContent())?.trim()
   expect(total).toBe('R$ 175.50')
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
-  await expect(page.locator('.insight-card', { hasText: 'Total spent' }).locator('.insight-value')).toHaveText(total!)
+  await expect(page.locator('.insight-card', { hasText: 'Spent in the month' }).locator('.insight-value')).toHaveText(total!)
 })
 
 test('shows zeros and no variation without data', async ({ page }) => {

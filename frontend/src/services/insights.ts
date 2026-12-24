@@ -27,9 +27,6 @@ export type Insights = {
   sixMonths: MonthBar[] | null
   categories: CategoryShare[]
   markets: MarketShare[]
-  /** Saem na T005, com os cartões antigos. */
-  topProduct: { name: string; purchases: number } | null
-  topMarket: { name: string; purchases: number } | null
   products: { byCount: ProductRow[]; bySpend: ProductRow[] }
   aboveUsual: AboveUsual[]
 }
@@ -55,10 +52,6 @@ function addTo(map: Map<string, { label: string; cents: number }>, key: string, 
   const entry = map.get(key) ?? { label, cents: 0 }
   entry.cents += cents
   map.set(key, entry)
-}
-
-function mostFrequent(counts: Map<string, { name: string; purchases: number }>) {
-  return [...counts].sort(([ka, a], [kb, b]) => b.purchases - a.purchases || byLabel(a.name, b.name) || byLabel(ka, kb))[0]?.[1] ?? null
 }
 
 const big = (value: string) => BigInt(value)
@@ -211,11 +204,9 @@ export function buildInsights(purchases: Purchase[], month: string, now: Date = 
   const currentByCategory = categoryTotals(inWindow(inMonth, window))
   const marketTotals = new Map<string, { label: string; cents: number }>()
   const marketCounts = new Map<string, number>()
-  const marketNames = new Map<string, { name: string; purchases: number }>()
   for (const purchase of inMonth) {
     addTo(marketTotals, purchase.store.id, purchase.store.name, purchaseCents(purchase))
     marketCounts.set(purchase.store.id, (marketCounts.get(purchase.store.id) ?? 0) + 1)
-    marketNames.set(purchase.store.id, { name: purchase.store.name, purchases: marketCounts.get(purchase.store.id) ?? 0 })
   }
   const categories = shares(categoryTotals(inMonth), totalCents).map((share) => ({
     ...share,
@@ -225,7 +216,6 @@ export function buildInsights(purchases: Purchase[], month: string, now: Date = 
     const count = marketCounts.get(share.key) ?? 0
     return { ...share, purchases: count, averageCents: count > 0 ? Math.round(share.cents / count) : 0 }
   })
-  const products = productRows(inMonth)
   return {
     month, previousMonth, hasPurchases: inMonth.length > 0, totalCents, previousTotalCents: comparison.previousCents,
     variationPercent: comparison.variationPercent, ...window,
@@ -233,9 +223,7 @@ export function buildInsights(purchases: Purchase[], month: string, now: Date = 
     perPurchaseCents: inMonth.length > 0 ? Math.round(totalCents / inMonth.length) : null,
     monthlyAverageCents: monthlyAverage(purchases, month, now),
     sixMonths: sixMonths(purchases, month, now),
-    topProduct: products.byCount[0] ? { name: products.byCount[0].name, purchases: products.byCount[0].purchases } : null,
-    topMarket: mostFrequent(marketNames),
-    categories, markets, products,
+    categories, markets, products: productRows(inMonth),
     aboveUsual: buildAboveUsual(purchases, month),
   }
 }

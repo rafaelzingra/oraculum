@@ -17,13 +17,13 @@
 
 ## Phase 2: Tela (US1, US2, US3)
 
-- [ ] T005 [US1] **Troca de mês e cartões**: uma linha com setas de nome acessível e grade 2 por 2 ([Solutions, Tela](solutions.md#tela)); remover `topProduct` e `topMarket` de `Insights`, os usos em `InsightsPage.tsx` e as chaves `insights.top_*` de pt e en e, ao reescrever o cartão de gasto, a chave `dashboard.vs_previous` (mantida pela T004), tudo no mesmo commit, para o `tsc` não quebrar.
-- [ ] T006 [US2] **Gráfico**: barras em HTML e CSS, média tracejada, toque e texto equivalente.
-- [ ] T007 [US3] **Listas**: categorias com "Ver as outras", mercados, produtos com os dois botões e acima do costume; estados vazios; textos pt e en.
+- [x] T005 [US1] **Troca de mês e cartões**: uma linha com setas de nome acessível e grade 2 por 2 ([Solutions, Tela](solutions.md#tela)); remover `topProduct` e `topMarket` de `Insights`, os usos em `InsightsPage.tsx` e as chaves `insights.top_*` de pt e en e, ao reescrever o cartão de gasto, a chave `dashboard.vs_previous` (mantida pela T004), tudo no mesmo commit, para o `tsc` não quebrar.
+- [x] T006 [US2] **Gráfico**: barras em HTML e CSS, média tracejada, toque e texto equivalente.
+- [x] T007 [US3] **Listas**: categorias com "Ver as outras", mercados, produtos com os dois botões e acima do costume; estados vazios; textos pt e en.
 
 ## Phase 3: Fechamento
 
-- [ ] T008 **Testes e gates**: Playwright e ajuste dos specs do Solutions; paridade pt/en e `no-literal-text`; prints de depois nos cenários da T001; `tsc`, lint e suítes verdes.
+- [x] T008 **Testes e gates**: Playwright e ajuste dos specs do Solutions; paridade pt/en e `no-literal-text`; prints de depois nos cenários da T001; `tsc`, lint e suítes verdes.
 
 ## Dependências
 
