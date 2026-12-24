@@ -14,7 +14,7 @@ O token de sessão ganha um identificador; "Sair" grava o identificador numa lis
 
 **Primary Dependencies**: só as existentes.
 
-**Storage**: PostgreSQL; migration V18 (tabela `revoked_session`).
+**Storage**: PostgreSQL; migration V24 (tabela `revoked_session`).
 
 **Testing**: JUnit e testes de integração; Playwright com mocks de rede (o backend real é coberto pelos testes de integração).
 

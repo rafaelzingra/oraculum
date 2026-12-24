@@ -56,7 +56,7 @@ Como pessoa da família, quero que, ao sair, nada da minha família fique na tel
 ### Edge Cases
 
 - Duplo toque em "Sair": a segunda chamada é inofensiva (idempotente).
-- Sessão encerrada em outro aparelho (token recusado): o app se comporta como hoje com sessão expirada, sem tratamento novo; a próxima chamada responde 401 e a tela mostra a mensagem de sessão desconhecida (`app.state_unknown_sign_in`) (Q11).
+- Sessão encerrada em outro aparelho (token recusado): o app se comporta como hoje com sessão expirada, sem tratamento novo; a próxima chamada responde 403 e a tela mostra a mensagem de sessão desconhecida (`app.state_unknown_sign_in`) (Q11).
 - Falha do banco ao validar um token: a requisição é tratada como não autenticada (fecha por segurança).
 
 ## Interface
@@ -91,4 +91,4 @@ Como pessoa da família, quero que, ao sair, nada da minha família fique na tel
 ## Assumptions
 
 - 005 e 045 estão em `develop`; login local e Google emitem o token por `JwtService.generateToken`.
-- O banco está na V17 (047); a migration desta feature é a V18, ou o próximo número livre na implementação.
+- O banco está na V17 (047); a migration desta feature é a V24, próximo número livre no merge.
