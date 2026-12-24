@@ -1,0 +1,39 @@
+# Review notes: 075 Product Search Box
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 951aab4
+
+Rodada 1.
+1. [trabalho] Atalho "Cadastrar produto" sem resultado: a spec manda na lista e no registro, mas o Solutions só passa `noResultAction` na lista. Definir destino do atalho e como evita perder o rascunho do registro (`draft` é `useState`); passar `noResultAction` em `PurchaseFormFields`; citar em T002/T003 e cobrir no Playwright.
+2. [trabalho] SC-001 "menos de 50 ms por tecla" medido em Playwright é instável, e "teclado não cobre a caixa" não tem teste. Medir `searchProducts` com 1000 produtos no unitário; trocar o critério do teclado por caixa dentro da viewport em 360 px e `scrollIntoView` ao focar; contar `role=listbox` no cupom de 200 itens.
+3. [trabalho] Grill: faltam decisões com a marca "Decidido no modo autônomo, revisar" (tocar em "já na lista" fecha e limpa; selo "novo" no cupom; botão Cadastrar ao lado da caixa e saída da `<option>` CREATE; digitar com produto escolhido chama `onClear`). Acrescentar Q8/Q9 com alternativas.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (PM).
+1. Atalho: Grill Q8 (decidido no modo autônomo, revisar). Na lista abre Produtos na mesma aba; no registro/edição abre em nova aba para preservar o `draft`, recarregando produtos ao voltar o foco. `noResultAction` em lista, registro e edição; T002/T003/T005 e Playwright atualizados.
+2. SC-001 passou a medir `searchProducts` com 1000 produtos (<50 ms) em teste unitário; teclado vira "caixa focada na viewport em 360 px + `scrollIntoView`"; cupom de 200 itens conta no máximo um `role=listbox`.
+3. Grill Q9 (a-d) com alternativas e a marca de revisão.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 951aab4
+
+Rodada 2. Achados 1-3 da rodada 1 resolvidos.
+1. [trabalho] O atalho "Cadastrar em Produtos" (Q8) não tem cenário de aceite nem FR na Spec. Acrescentar cenário testável (lista, registro, edição; cupom mantém a opção atual) e citar no FR-003/FR-004.
+2. [trabalho] Solutions não diz quem escuta `visibilitychange` nem qual função recarrega. Listener em `PurchaseRegistration` chamando `onCatalogChanged`, com cleanup; destino `#settings/products` (`settingsRoute`); teste na T003 de produto cadastrado na outra aba aparecendo ao voltar.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 (PM).
+1. Spec: US2 cenário 6 (lista, atalho para `#settings/products` na mesma aba) e US3 cenário 6 (registro/edição em nova aba, rascunho intacto, produto novo aparece ao voltar; cupom mantém a opção atual). FR-003 e FR-004 citam o atalho.
+2. Solutions: `PurchaseRegistration` escuta `visibilitychange` em `useEffect` com cleanup e chama `onCatalogChanged` quando visível; destino via `settingsRoute`. T003 inclui listener e teste.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 951aab4
+
+Rodada 3. Achados 1 e 2 da rodada 2 resolvidos (cenários US2.6 e US3.6, FR-003/FR-004, listener `visibilitychange` em `PurchaseRegistration`, T003). Sem achados novos.
