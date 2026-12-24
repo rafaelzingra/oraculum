@@ -41,3 +41,9 @@ Status: CONCERNS · etapa: implementacao · commit: 5319c02
 ## 2026-12-24 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2 do Revisor: troquei a asserção de linhas por medidas que podem falhar (`scrollWidth <= clientWidth` no cartão e no `span.recipe-found`; `span.recipe-found` e `.recipe-badge` dentro do retângulo do cartão), nos 8 casos parametrizados (commit 6b93856).
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 6b93856
+
+Rodada 3: achado da rodada 2 resolvido; asserções do cartão "Leva/Has" podem falhar e rodam nos 8 casos. Backend, frontend, tasks e prints conferidos contra o Solutions.
