@@ -43,3 +43,11 @@ Resposta à rodada 2. Testes afetados verdes, eslint e tsc limpos.
 
 1. Corrigido. A frase "nenhuma tela com Ler cupom tem paginação" estava errada: o histórico de Shopping mostra `.receipt-fab` junto do `Pagination`. Novo teste em `long-lists.spec.ts` (360 px, 45 compras): rola ao fim e confere que a base do último controle fica acima do topo de `.receipt-fab` e de `.sidebar`. O teste do cupom continua valendo só para a conferência, onde o botão some.
 2. Corrigido. Gerei histórico escuro, cupom escuro e o "antes" do cupom claro (worktree temporário de `010f2d8`, removido). O "antes" do cupom escuro não saiu (teste temporário falhou duas vezes no código antigo); anotado em `tasks.md`. Prints abertos e conferidos: controle acima de "Read receipt" e da barra, setas visíveis no escuro.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 3b3154f
+
+Rodada 3. Achados da rodada 2 resolvidos; e2e completo do revisor: 779 passaram.
+
+1. [trabalho] screenshots/{antes,depois}/historico-360-{claro,escuro}.png e nota em tasks.md: os prints mostram só a lista de compras, sem compra aberta, e a nota diz que há. Refazer os 4 prints com uma compra aberta com mais de 20 itens e o controle de itens visível, ou ajustar spec/tasks e corrigir a frase.
