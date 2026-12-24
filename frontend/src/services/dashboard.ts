@@ -32,7 +32,7 @@ export type EventsSummary = { count: number }
 export type Agenda = { today: AgendaItemData[]; soon: AgendaItemData[]; later: AgendaItemData[] }
 export type AgendaView = Agenda & { calendar: 'ok' | 'notConnected' | 'reconnect'; calendarError?: string }
 export type PantrySummary = { count: number; outOfStock: number }
-export type SpentSummary = { total: string; variationPercent: number | null }
+export type SpentSummary = { total: string; variationPercent: number | null; partial: boolean; cutoffDay: number }
 
 export type Dashboard = {
   events: Block<EventsSummary>
@@ -64,9 +64,9 @@ export function summarizePantry(items: PantryItem[]): PantrySummary {
   return { count: needed.length, outOfStock: needed.filter((item) => item.status === 'out_of_stock').length }
 }
 
-export function summarizeSpent(purchases: Purchase[], month: string = currentMonth()): SpentSummary {
-  const insights = buildInsights(purchases, month)
-  return { total: formatCents(insights.totalCents), variationPercent: insights.variationPercent }
+export function summarizeSpent(purchases: Purchase[], month: string = currentMonth(), now: Date = new Date()): SpentSummary {
+  const insights = buildInsights(purchases, month, now)
+  return { total: formatCents(insights.totalCents), variationPercent: insights.variationPercent, partial: insights.partial, cutoffDay: insights.cutoffDay }
 }
 
 export async function loadEvents(now: Date = new Date()): Promise<Block<EventsSummary>> {

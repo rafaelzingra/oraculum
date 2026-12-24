@@ -8,9 +8,9 @@ import { PagedList } from '../components/PagedList'
 import { Button, EmptyState, Message, Panel } from '../components/Visual'
 import { formatLongDate } from '../i18n/format'
 import { useI18n } from '../i18n/I18nContext'
-import { translate } from '../i18n/translate'
 import { calendarHash } from '../services/agenda'
 import { dayKey } from '../services/calendarDates'
+import { currentMonth, shiftMonth, variationText } from '../services/insights'
 import {
   dayLabelFor, loadAgenda, loadEvents, loadList, loadMembers, loadPantry, loadSpent,
   type AgendaView, type Block, type EventsSummary, type PantrySummary, type SpentSummary,
@@ -70,9 +70,8 @@ function Card<T>({ emoji, tone, title, hash, block, onRetry, render }: CardProps
   )
 }
 
-function variationNote(percent: number | null) {
-  if (percent === null) return undefined
-  return percent === 0 ? translate('dashboard.same_month') : translate('dashboard.vs_previous', { percent: `${percent > 0 ? '+' : ''}${percent}` })
+function variationNote(value: SpentSummary) {
+  return variationText(value.variationPercent, value.partial, value.cutoffDay, shiftMonth(currentMonth(), -1))
 }
 
 type Period = 'soon' | 'later'
@@ -176,7 +175,7 @@ export function DashboardPage() {
         <Card<PantrySummary> emoji="🥫" tone="peach" title={t('dashboard.running_low')} hash="#pantry" block={pantry.block} onRetry={pantry.retry}
           render={(value) => ({ value: t(value.count === 1 ? 'dashboard.product_one' : 'dashboard.product_other', { count: value.count }), note: value.outOfStock > 0 ? t('dashboard.out_of_stock', { count: value.outOfStock }) : undefined })} />
         <Card<SpentSummary> emoji="💰" tone="mint" title={t('dashboard.spent')} hash="#insights" block={spent.block} onRetry={spent.retry}
-          render={(value) => ({ value: value.total, note: variationNote(value.variationPercent) })} />
+          render={(value) => ({ value: value.total, note: variationNote(value) })} />
       </div>
       <Today block={agenda.block} />
       <NextEvents block={agenda.block} onRetry={agenda.retry} />
