@@ -37,3 +37,9 @@ Sem achado: backend (16 testes verdes, filtro por family_id, V23), frontend (15 
 ## 2026-12-24 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor: gerados os prints que faltavam em 360 e 1440 px, claro e escuro (conta tocada, anotação em edição, janela aberta de "Vem aí", feriado sem anotação com Natal). O print de aniversário sem anotação foi substituído pelo de feriado. Commit 9e3ccb2.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 4879906
+
+Rodada 2: achado dos prints resolvido (360 e 1440 px, claro e escuro, incluindo feriado sem anotação). Sem bug novo no código alterado; escopo por family_id e V23 com cascade conferidos.
