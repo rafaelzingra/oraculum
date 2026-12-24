@@ -618,3 +618,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .store-form .form-actions > .button,
   .family-access .form-actions > .button { flex: 0 1 auto; }
 }
+
+/* Feature 062: o rótulo de "Adicionar à lista" não quebra em duas linhas no computador. */
+#shopping-list .form-actions > .button { white-space: nowrap; }
