@@ -10,6 +10,7 @@ import { buildUpcoming } from '../services/agenda'
 import { dayLabelFor } from '../services/dashboard'
 import { AgendaItem } from './AgendaItem'
 import { eventEmoji } from './eventEmoji'
+import { dayItems, DAY_ITEMS_SHOWN } from '../services/calendarDayItems'
 import { CalendarDayItems } from './CalendarDayItems'
 import { CalendarDayDialog } from './CalendarDayDialog'
 import { BillReminderForm } from './BillReminderForm'
@@ -302,6 +303,7 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
             const special = specialDays.get(day) ?? []
             const birthdayCount = special.filter((item) => item.kind === 'BIRTHDAY').length
             const holidayCount = special.length - birthdayCount
+            const items = dayItems(byDay.get(day) ?? [], special, billDays.get(day) ?? [])
             const outside = Number(day.slice(5, 7)) - 1 !== view.month
             const classes = ['calendar-day']
             if (outside) classes.push('calendar-day--outside')
@@ -310,7 +312,7 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
               <button key={day} type="button" className={classes.join(' ')} aria-pressed={day === selected}
                 aria-label={`${dayLabel(day)}${count ? `, ${count} ${t(count === 1 ? 'calendar.event_one' : 'calendar.event_other')}` : ''}${billCount ? `, ${billCount} ${t(billCount === 1 ? 'calendar.bill_one' : 'calendar.bill_other')}` : ''}${birthdayCount ? `, ${birthdayCount} ${t(birthdayCount === 1 ? 'calendar.birthday_one' : 'calendar.birthday_other')}` : ''}${holidayCount ? `, ${holidayCount} ${t(holidayCount === 1 ? 'calendar.holiday_one' : 'calendar.holiday_other')}` : ''}`}
                 onClick={() => openDay(day)}>
-                <span>{Number(day.slice(8))}</span>
+                <span className="calendar-day-number">{Number(day.slice(8))}</span>
                 {(count > 0 || billCount > 0 || special.length > 0) && (
                   <span className="calendar-marks" aria-hidden="true">
                     {count > 0 && <span className="calendar-dot">{eventEmoji('event', dayEventEmoji(byDay.get(day) ?? []))}</span>}
@@ -319,20 +321,21 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
                     {holidayCount > 0 && <span className="calendar-holiday-mark">{eventEmoji('holiday', special.find((item) => item.kind === 'HOLIDAY')?.emoji)}</span>}
                   </span>
                 )}
+                {items.length > 0 && (
+                  <span className="calendar-day-items" aria-hidden="true">
+                    {items.slice(0, DAY_ITEMS_SHOWN).map((item, index) => (
+                      <span key={index} className="calendar-day-item">
+                        <span className="calendar-day-item-emoji">{item.emoji}</span>
+                        <span className="calendar-day-item-title">{item.title}</span>
+                      </span>
+                    ))}
+                    {items.length > DAY_ITEMS_SHOWN && <span className="calendar-day-more">+{items.length - DAY_ITEMS_SHOWN}</span>}
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
-        {!loading && (
-          <section className="calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
-            <h3>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
-            {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
-              <ul className="calendar-upcoming-list">
-                {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />)}
-              </ul>
-            )}
-          </section>
-        )}
         {specialError && (
           <div className="calendar-error">
             <Message tone="error">{specialError}</Message>
@@ -347,6 +350,16 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
           </div>
         )}
       </section>
+      {!loading && (
+        <section className="panel calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
+          <h3>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
+          {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
+            <ul className="calendar-upcoming-list">
+              {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />)}
+            </ul>
+          )}
+        </section>
+      )}
       {dayOpen && (
         <CalendarDayDialog title={dayLabel(selected)} onClose={closeDay} expanded={form !== null}>
           {form === null && (
