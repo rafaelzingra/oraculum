@@ -3,7 +3,7 @@ import type { PastelTone } from '../components/avatars'
 import { AboveUsual, Categories, Markets, MonthChart, Products } from '../components/InsightsBlocks'
 import { Button, EmptyState, Message } from '../components/Visual'
 import { monthName } from '../services/calendarDates'
-import { buildInsights, currentMonth, formatCents, monthLabel, monthOf, shiftMonth, variationText } from '../services/insights'
+import { buildInsights, currentMonth, formatCents, monthLabel, monthOf, sameText, shiftMonth, variationText } from '../services/insights'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import { useI18n } from '../i18n/I18nContext'
@@ -56,7 +56,7 @@ export function InsightsPage() {
   const previousName = monthName(Number(insights.previousMonth.slice(5, 7)) - 1)
   const signed = (delta: number) => `${delta > 0 ? '+' : ''}${delta}`
   const countNote = insights.purchaseCountDelta === null ? t('insights.no_previous')
-    : insights.purchaseCountDelta === 0 ? t('dashboard.same_month')
+    : insights.purchaseCountDelta === 0 ? sameText(insights.partial, insights.cutoffDay, insights.previousMonth)
       : t(insights.partial ? 'insights.delta_window' : 'insights.delta_closed', { delta: signed(insights.purchaseCountDelta), day: insights.cutoffDay, month: previousName })
 
   return (
@@ -78,7 +78,7 @@ export function InsightsPage() {
           <div className="insight-cards">
             <SummaryCard tone="lilac" emoji="💰" label={t('insights.spent')} value={formatCents(insights.totalCents)}
               note={variationText(insights.variationPercent, insights.partial, insights.cutoffDay, insights.previousMonth)
-                ?? (insights.variationPercent === 0 ? t('dashboard.same_month') : t('insights.no_previous'))} />
+                ?? t('insights.no_previous')} />
             <SummaryCard tone="mint" emoji="🧾" label={t('insights.purchases')} value={String(insights.purchaseCount)} note={countNote} />
             <SummaryCard tone="peach" emoji="🛒" label={t('insights.per_purchase')} value={formatCents(insights.perPurchaseCents ?? 0)} note={t('insights.per_purchase_note')} />
             <SummaryCard tone="yellow" emoji="📅" label={t('insights.monthly_average')}

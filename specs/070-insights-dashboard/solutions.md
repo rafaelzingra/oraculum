@@ -13,6 +13,11 @@ Só frontend: serviço de cálculo, marcação e CSS. Sem endpoint, banco, depen
 Em `services/insights.ts`, que o Painel já usa. Datas são `YYYY-MM-DD` de `purchase.date`; valores em centavos (`purchaseCents`).
 
 - **Janela de comparação** (Q5): se `month === currentMonth()`, o corte é `min(dia de hoje, dias do mês anterior)` e a comparação soma, nos dois meses, só as compras com dia menor ou igual ao corte; caso contrário, os meses inteiros. A janela é devolvida com `partial: boolean` e `cutoffDay`, para o texto ("comparado a 1 a 24 de novembro" ou "comparado a novembro inteiro").
+- **`cutoffDay` em mês fechado**: dias do mês anterior (a janela é o mês anterior inteiro, e `partial` é `false`).
+- **Total do cartão de gasto**: o mês inteiro; a variação, a contagem de compras e o delta das categorias usam a janela (só diferem nos dias depois do corte, como 31 de dezembro ou compra com data futura). "Por compra" usa o mês inteiro.
+- **"Igual"**: com variação ou diferença zero, o texto cita a janela: "Igual a 1 a {day} de {month}." no mês em andamento (`insights.same_window`) e "Igual ao mês anterior." em mês fechado.
+- **Nota da "Média por mês"**: texto fixo ("dos meses fechados anteriores"), sem listar os meses usados; sem histórico, "Ainda sem histórico.".
+- **Legenda do gráfico**: "Linha tracejada: média por mês, R$ ... Toque num mês para abrir." (sem a linha, só "Toque num mês para abrir.").
 - **Variação**: `null` quando o mês anterior não tem compras na janela (ou soma 0); senão `round((total - anterior) * 100 / anterior)`, como hoje.
 - **Compras**: contagem de compras do mês (na janela, no mês em andamento); diferença para a mesma janela anterior; `null` sem compras na janela anterior (Q9).
 - **Por compra**: `round(total / compras)`; `null` sem compras.

@@ -82,7 +82,7 @@ test('open month shows the same-day comparison in the cards', async ({ page }) =
   await expect(card(page, 'Spent in the month')).toContainText('R$ 160.00')
   await expect(card(page, 'Spent in the month')).toContainText('+100% vs 1 to 24 November')
   await expect(card(page, 'Purchases')).toContainText('3')
-  await expect(card(page, 'Purchases')).toContainText('Same as the previous month.')
+  await expect(card(page, 'Purchases')).toContainText('Same as 1 to 24 November.')
   await expect(card(page, 'Per purchase')).toContainText('R$ 53.33')
   await expect(card(page, 'Monthly average')).toContainText('R$ 80.00')
 })
@@ -99,7 +99,7 @@ test('closed month compares whole months and the next button stops at the last m
 test('on December 31 the open month is compared with the 30 days of November', async ({ page }) => {
   await open(page, [...history, purchase('2026-12-31', [[0, '500.00']])], { now: '2026-12-31T12:00:00' })
   await expect(card(page, 'Spent in the month')).toContainText('vs 1 to 30 November')
-  await expect(card(page, 'Purchases')).toContainText('Same as the previous month.')
+  await expect(card(page, 'Purchases')).toContainText('Same as 1 to 30 November.')
 })
 
 test('previous month without purchases shows no percentage, and no history says so', async ({ page }) => {

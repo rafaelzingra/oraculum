@@ -274,7 +274,8 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 
 /* Feature 032 e 070: Análises como painel visual */
 .month-selector { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.month-selector .button { flex: none; width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+.month-selector .button { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0 0 .15rem; border-width: 2px; border-color: var(--color-primary); color: var(--color-primary-ink); font-size: 2.1rem; font-weight: 800; line-height: 1; }
+.month-selector .button:disabled { opacity: 1; border-color: var(--color-border); color: var(--color-muted); background: transparent; }
 .month-selector strong { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .insight-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .insight-cards .insight-card { gap: .2rem; padding: .6rem .7rem; overflow-wrap: break-word; }

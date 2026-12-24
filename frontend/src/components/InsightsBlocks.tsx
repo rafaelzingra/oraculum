@@ -3,7 +3,7 @@ import { EmptyState, Panel } from './Visual'
 import { useI18n } from '../i18n/I18nContext'
 import { formatNumber } from '../i18n/format'
 import { monthName } from '../services/calendarDates'
-import { formatCents, monthLabel, type CategoryShare, type Insights, type MarketShare, type ProductRow } from '../services/insights'
+import { formatCents, monthLabel, sameText, type CategoryShare, type Insights, type MarketShare, type ProductRow } from '../services/insights'
 import { categoryEmoji } from '../types/product'
 
 const VISIBLE_CATEGORIES = 5
@@ -53,7 +53,7 @@ export function MonthChart({ insights, onOpen }: { insights: Insights; onOpen: (
 function deltaText(t: ReturnType<typeof useI18n>['t'], insights: Insights, share: CategoryShare): string {
   const percent = `${share.percent}%`
   if (share.deltaCents === null) return percent
-  if (share.deltaCents === 0) return `${percent} · ${t('dashboard.same_month')}`
+  if (share.deltaCents === 0) return `${percent} · ${sameText(insights.partial, insights.cutoffDay, insights.previousMonth)}`
   const signed = `${share.deltaCents > 0 ? '+' : '-'}${formatCents(Math.abs(share.deltaCents))}`
   const key = insights.partial ? 'insights.delta_window' : 'insights.delta_closed'
   return `${percent} · ${t(key, { delta: signed, day: insights.cutoffDay, month: monthName(Number(insights.previousMonth.slice(5, 7)) - 1) })}`

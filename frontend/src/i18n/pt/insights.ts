@@ -10,6 +10,7 @@ export const insightsPt = {
   'dashboard.try_again': 'Tentar de novo',
   'dashboard.same_month': 'Igual ao mês anterior.',
   'dashboard.vs_window': '{percent}% em relação a 1 a {day} de {month}',
+  'insights.same_window': 'Igual a 1 a {day} de {month}.',
   'dashboard.vs_closed': '{percent}% em relação ao mês anterior',
   'dashboard.cal_not_connected': 'O Google Agenda não está conectado.',
   'dashboard.cal_reconnect': 'Reconecte o Google Agenda para ver os eventos.',

@@ -80,10 +80,16 @@ export function shiftMonth(month: string, delta: number): string {
   return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
 }
 
+/** "Igual" citando a janela comparada: 1 a N do mês anterior no mês em andamento, o mês anterior inteiro nos demais. */
+export function sameText(partial: boolean, cutoffDay: number, previousMonth: string): string {
+  if (!partial) return translate('dashboard.same_month')
+  return translate('insights.same_window', { day: cutoffDay, month: monthName(Number(previousMonth.slice(5, 7)) - 1) })
+}
+
 /** Texto da variação: diz a janela comparada (mês em andamento ou mês anterior inteiro). Sem variação, `undefined`. */
 export function variationText(percent: number | null, partial: boolean, cutoffDay: number, previousMonth: string): string | undefined {
   if (percent === null) return undefined
-  if (percent === 0) return translate('dashboard.same_month')
+  if (percent === 0) return sameText(partial, cutoffDay, previousMonth)
   const signed = `${percent > 0 ? '+' : ''}${percent}`
   if (!partial) return translate('dashboard.vs_closed', { percent: signed })
   return translate('dashboard.vs_window', { percent: signed, day: cutoffDay, month: monthName(Number(previousMonth.slice(5, 7)) - 1) })
