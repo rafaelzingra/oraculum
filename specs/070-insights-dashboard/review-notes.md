@@ -1,0 +1,21 @@
+# Review notes: 070 Insights Dashboard
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: feaf066
+
+1. [trabalho] solutions.md (regra "Painel", Q10) e spec.md (FR-007): o Painel mantém o texto `dashboard.vs_previous` ("{percent}% em relação ao mês anterior"), mas o número passa a ser a comparação pelos mesmos dias. Incluir no Solutions e na T004 o ajuste do texto da variação do Painel em pt e en ("em relação a 1 a 24 de novembro" no mês em andamento); `SpentSummary` devolve `partial` e `cutoffDay`, ou o texto fica neutro. Corrigir o Q10 ("mantém seus textos"), marcando como decidido no modo autônomo.
+2. [trabalho] tasks.md: a T003 remove `topProduct`/`topMarket` de `Insights`, mas `InsightsPage.tsx` (linhas 96 a 102) só deixa de usá-los na T005/T007; o `tsc` quebra entre commits. Mover a remoção de `topProduct`/`topMarket` e das chaves `insights.top_*` para a T005 (ou T005 depender da T003).
+3. [trabalho] spec.md (SC-001): "cerca de 40% da altura" não é testável. Fixar número: troca de mês + grade menor ou igual a 40% de 740 px (296 px), medida em Playwright; mesmo valor no Solutions.
+4. [trabalho] solutions.md (Regras dos números e Testes): especificar parâmetro `now: Date` (padrão `new Date()`) na função de comparação, em `buildInsights` e em `summarizeSpent`, no padrão de `currentMonth`; dizer como o Playwright fixa a data (`page.clock`).
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Status: corrigido · etapa: solutions-plan-tasks
+
+1. Painel: `SpentSummary` ganha `partial` e `cutoffDay`; `dashboard.vs_previous` vira duas chaves pt/en ("em relação a 1 a {day} de {month}" / "ao mês anterior"). Q10, FR-007 e T004 atualizados.
+2. T003 não remove mais `topProduct`/`topMarket`; a T005 remove tipo, usos e chaves `insights.top_*` no mesmo commit.
+3. SC-001: troca de mês + grade de quatro cartões ≤ 296 px (40% de 740), medido com `boundingBox`; mesmo valor no Solutions.
+4. Nova regra "Data de referência": `now: Date` (padrão `new Date()`) na comparação, `buildInsights` e `summarizeSpent`; Playwright fixa a data com `page.clock.setFixedTime`.
