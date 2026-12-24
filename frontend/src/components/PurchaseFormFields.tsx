@@ -1,6 +1,10 @@
+import { useMemo } from 'react'
 import { normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
-import { disambiguate, productLabel } from '../labels'
-import type { Product } from '../types/product'
+import { disambiguate } from '../labels'
+import { settingsHash } from '../services/settingsRoute'
+import { categoryLabel, type Product } from '../types/product'
+import { ProductSearchBox } from './ProductSearchBox'
+import type { SearchOption } from '../utils/productSearch'
 import type { PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { Button, Field, Message } from './Visual'
@@ -43,6 +47,10 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
 }) {
   const { t } = useI18n()
 
+  const options = useMemo<SearchOption[]>(() => products.map((product) => ({
+    value: product.id, name: product.name, category: categoryLabel(product.category), unit: product.unit,
+  })), [products])
+
   function changeItem(index: number, patch: Partial<DraftItem>) {
     onChange({ ...draft, items: draft.items.map((entry, i) => i === index ? { ...entry, ...patch } : entry) })
   }
@@ -59,15 +67,11 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
       </label>
       {draft.items.map((entry, index) => (
         <div className="form purchase-item-card" key={index}>
-          <label className="field"><span>{t(editing ? 'purchase.product_edit' : 'purchase.product', { n: index + 1 })}</span>
-            <select value={entry.productId}
-              onChange={(event) => changeItem(index, { productId: event.target.value, unitChangedTo: undefined })}>
-              <option value="">{t('purchase.select_product')}</option>
-              {products.map((product) => <option key={product.id} value={product.id}>
-                {productLabel(product)}
-              </option>)}
-            </select>
-          </label>
+          <ProductSearchBox label={t(editing ? 'purchase.product_edit' : 'purchase.product', { n: index + 1 })}
+            options={options} value={entry.productId}
+            onSelect={(option) => changeItem(index, { productId: option.value, unitChangedTo: undefined })}
+            onClear={() => changeItem(index, { productId: '', unitChangedTo: undefined })}
+            noResultAction={<a href={settingsHash('products')} target="_blank" rel="noopener">{t('product_search.register')}</a>} />
           {entry.unitChangedTo && (
             <Message tone="warning">{t('purchase.unit_changed', { unit: entry.unitChangedTo })}</Message>
           )}

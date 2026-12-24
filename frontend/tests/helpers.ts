@@ -98,10 +98,10 @@ export async function openProductForm(page: Page) {
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
 }
 
-/** Feature 075: digita no `ProductSearchBox` e toca no resultado (um nome só por busca; `category` desempata). */
-export async function chooseProduct(box: Locator, name: string, category?: string) {
+/** Feature 075: digita no `ProductSearchBox` e toca no resultado (`category` e `nth` desempatam nomes iguais). */
+export async function chooseProduct(box: Locator, name: string, category?: string, nth = 0) {
   await box.click()
   await box.fill(name)
   const options = box.page().getByRole('option').filter({ hasText: name })
-  await (category ? options.filter({ hasText: category }) : options).first().click()
+  await (category ? options.filter({ hasText: category }) : options).nth(nth).click()
 }

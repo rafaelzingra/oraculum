@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { goToShoppingTile, openShopping, withSummary } from './helpers'
+import { chooseProduct, goToShoppingTile, openShopping, withSummary } from './helpers'
 
 const storeId = '00000000-0000-4000-8000-000000000001'
 const productId = '00000000-0000-4000-8000-000000000002'
@@ -21,7 +21,7 @@ async function setup(page: Page) {
 async function fillPurchase(page: Page) {
   await page.getByLabel('Purchase date').fill('2026-01-01')
   await page.getByLabel('Purchase store').selectOption(storeId)
-  await page.getByLabel('Purchase product 1').selectOption(productId)
+  await chooseProduct(page.getByLabel('Purchase product 1'), 'Milk')
   await page.getByLabel('Quantity 1').fill('1,5')
   await page.getByLabel('Unit price 1').fill('2,50')
 }
