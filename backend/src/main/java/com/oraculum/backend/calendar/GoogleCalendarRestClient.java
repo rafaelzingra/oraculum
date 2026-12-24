@@ -9,8 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -338,13 +338,13 @@ public class GoogleCalendarRestClient implements GoogleCalendarClient {
     static String reason(String body) {
         try {
             JsonNode error = JSON.readTree(body == null ? "" : body).path("error");
-            String reason = error.path("errors").path(0).path("reason").asText("");
+            String reason = error.path("errors").path(0).path("reason").asString("");
             if (reason.isBlank()) {
-                reason = error.path("status").asText("");
+                reason = error.path("status").asString("");
             }
             String clean = reason.replaceAll("[^A-Za-z_]", "");
             return clean.length() > 64 ? clean.substring(0, 64) : clean;
-        } catch (java.io.IOException | RuntimeException exception) {
+        } catch (RuntimeException exception) {
             return "";
         }
     }

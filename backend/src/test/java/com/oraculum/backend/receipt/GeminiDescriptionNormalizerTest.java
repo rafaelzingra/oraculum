@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.oraculum.backend.product.Product;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -98,12 +98,12 @@ class GeminiDescriptionNormalizerTest {
         assertEquals("/v1beta/models/test-model:generateContent", paths.get(0));
         assertFalse(paths.get(0).contains("secret-key"));
         JsonNode body = JSON.readTree(bodies.get(0));
-        assertEquals("application/json", body.at("/generationConfig/responseMimeType").asText());
+        assertEquals("application/json", body.at("/generationConfig/responseMimeType").asString());
         assertTrue(body.at("/generationConfig/responseSchema/items/properties/category/enum").isArray());
-        JsonNode content = JSON.readTree(body.at("/contents/0/parts/0/text").asText());
-        assertEquals("BANANA PRATA KG", content.at("/items/0/description").asText());
+        JsonNode content = JSON.readTree(body.at("/contents/0/parts/0/text").asString());
+        assertEquals("BANANA PRATA KG", content.at("/items/0/description").asString());
         assertEquals(1, content.get("items").get(0).size() - 1);
-        assertEquals("Arroz", content.at("/products/0/name").asText());
+        assertEquals("Arroz", content.at("/products/0/name").asString());
         assertEquals(2, content.at("/products/0").size());
         assertFalse(bodies.get(0).contains("secret-key"));
     }
@@ -116,7 +116,7 @@ class GeminiDescriptionNormalizerTest {
         List<Product> products = new ArrayList<>();
         for (int i = 0; i < 600; i++) products.add(product(String.format("P%04d", i), "other"));
         client().normalize(descriptions, products);
-        JsonNode content = JSON.readTree(JSON.readTree(bodies.get(0)).at("/contents/0/parts/0/text").asText());
+        JsonNode content = JSON.readTree(JSON.readTree(bodies.get(0)).at("/contents/0/parts/0/text").asString());
         assertEquals(100, content.get("items").size());
         assertEquals(500, content.get("products").size());
     }

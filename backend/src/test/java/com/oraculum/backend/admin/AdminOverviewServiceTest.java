@@ -15,8 +15,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import com.oraculum.backend.admin.AdminBlocks.Day;
 import com.oraculum.backend.admin.AdminBlocks.Overview;
 import com.oraculum.backend.admin.AdminSources.BudgetInfo;
@@ -174,8 +173,7 @@ class AdminOverviewServiceTest {
 
     @Test
     void jsonHasNoEmailOrUserIdAndKeepsExplicitNulls() throws Exception {
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule())
-                .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        ObjectMapper mapper = new ObjectMapper();
 
         String json = mapper.writeValueAsString(service().overview());
 

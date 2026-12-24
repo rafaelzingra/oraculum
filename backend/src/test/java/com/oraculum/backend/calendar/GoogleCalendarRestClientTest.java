@@ -138,7 +138,7 @@ class GoogleCalendarRestClientTest {
             assertEquals("PATCH", method.get());
             assertEquals("/calendar/v3/calendars/cal/events/abc?sendUpdates=none", target.get());
             assertEquals("Bearer tok", auth.get());
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.ObjectMapper();
             assertEquals(mapper.readTree("{\"extendedProperties\":{\"shared\":{\"done\":\"true\"}}}"),
                     mapper.readTree(body.get()));
             assertTrue(result.done());

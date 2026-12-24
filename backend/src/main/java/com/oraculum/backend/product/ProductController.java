@@ -2,7 +2,7 @@ package com.oraculum.backend.product;
 
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -34,14 +34,14 @@ public class ProductController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
-                || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
-                || !request.has("category") || !request.get("category").isTextual()
-                || !request.has("unit") || !request.get("unit").isTextual()) {
+                || request.size() != 3 || !request.has("name") || !request.get("name").isString()
+                || !request.has("category") || !request.get("category").isString()
+                || !request.has("unit") || !request.get("unit").isString()) {
             return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
         }
         try {
-            Product product = products.create(userId, request.get("name").textValue(),
-                    request.get("category").textValue(), request.get("unit").textValue());
+            Product product = products.create(userId, request.get("name").stringValue(),
+                    request.get("category").stringValue(), request.get("unit").stringValue());
             return ResponseEntity.status(HttpStatus.CREATED).body(response(product));
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
@@ -55,14 +55,14 @@ public class ProductController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
-                || request.size() != 3 || !request.has("name") || !request.get("name").isTextual()
-                || !request.has("category") || !request.get("category").isTextual()
-                || !request.has("unit") || !request.get("unit").isTextual()) {
+                || request.size() != 3 || !request.has("name") || !request.get("name").isString()
+                || !request.has("category") || !request.get("category").isString()
+                || !request.has("unit") || !request.get("unit").isString()) {
             return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
         }
         try {
-            Product product = products.update(userId, productUuid(productId), request.get("name").textValue(),
-                    request.get("category").textValue(), request.get("unit").textValue());
+            Product product = products.update(userId, productUuid(productId), request.get("name").stringValue(),
+                    request.get("category").stringValue(), request.get("unit").stringValue());
             return ResponseEntity.ok(response(product));
         } catch (CatalogException exception) {
             return exception.response();

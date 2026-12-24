@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.product.CatalogException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,17 +40,17 @@ public class PurchaseController {
         try {
             if (!httpRequest.getParameterMap().isEmpty()
                     || !hasOnly(request, Set.of("date", "items"), Set.of("storeId", "newStore", "newProducts", "accessKey"))
-                    || !request.get("date").isTextual() || !request.get("items").isArray()
+                    || !request.get("date").isString() || !request.get("items").isArray()
                     || !optionalText(request, "storeId") || !optionalText(request, "accessKey")) {
                 return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
             }
             String newStoreName = null;
             if (request.has("newStore")) {
                 JsonNode store = request.get("newStore");
-                if (!hasOnly(store, Set.of("name"), Set.of()) || !store.get("name").isTextual()) {
+                if (!hasOnly(store, Set.of("name"), Set.of()) || !store.get("name").isString()) {
                     return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 }
-                newStoreName = store.get("name").textValue();
+                newStoreName = store.get("name").stringValue();
             }
             List<PurchaseService.NewProduct> newProducts = new ArrayList<>();
             if (request.has("newProducts")) {
@@ -60,9 +60,9 @@ public class PurchaseController {
                             || !allText(product, "key", "name", "category", "unit")) {
                         return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                     }
-                    newProducts.add(new PurchaseService.NewProduct(product.get("key").textValue(),
-                            product.get("name").textValue(), product.get("category").textValue(),
-                            product.get("unit").textValue()));
+                    newProducts.add(new PurchaseService.NewProduct(product.get("key").stringValue(),
+                            product.get("name").stringValue(), product.get("category").stringValue(),
+                            product.get("unit").stringValue()));
                 }
             }
             List<PurchaseService.ItemRequest> items = new ArrayList<>();
@@ -74,12 +74,12 @@ public class PurchaseController {
                     return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 }
                 items.add(new PurchaseService.ItemRequest(
-                        item.has("productId") ? parseId(item.get("productId").textValue()) : null,
-                        text(item, "newProductKey"), item.get("quantity").textValue(), item.get("unitPrice").textValue(),
+                        item.has("productId") ? parseId(item.get("productId").stringValue()) : null,
+                        text(item, "newProductKey"), item.get("quantity").stringValue(), item.get("unitPrice").stringValue(),
                         text(item, "receiptDescription"), text(item, "receiptGtin")));
             }
-            var input = new PurchaseService.CreateRequest(request.get("date").textValue(),
-                    request.has("storeId") ? parseId(request.get("storeId").textValue()) : null, newStoreName,
+            var input = new PurchaseService.CreateRequest(request.get("date").stringValue(),
+                    request.has("storeId") ? parseId(request.get("storeId").stringValue()) : null, newStoreName,
                     newProducts, items, text(request, "accessKey"));
             return ResponseEntity.status(HttpStatus.CREATED).body(purchases.create(user, input));
         } catch (FamilyOperationException exception) {
@@ -104,11 +104,11 @@ public class PurchaseController {
                         || !allText(item, "productId", "quantity", "unitPrice")) {
                     return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
                 }
-                items.add(new PurchaseService.ItemRequest(parseId(item.get("productId").textValue()),
-                        item.get("quantity").textValue(), item.get("unitPrice").textValue()));
+                items.add(new PurchaseService.ItemRequest(parseId(item.get("productId").stringValue()),
+                        item.get("quantity").stringValue(), item.get("unitPrice").stringValue()));
             }
-            var input = new PurchaseService.UpdateRequest(request.get("date").textValue(),
-                    parseId(request.get("storeId").textValue()), items);
+            var input = new PurchaseService.UpdateRequest(request.get("date").stringValue(),
+                    parseId(request.get("storeId").stringValue()), items);
             return ResponseEntity.ok(purchases.update(user, purchaseUuid(id), input));
         } catch (CatalogException exception) {
             return exception.response();
@@ -169,27 +169,25 @@ public class PurchaseController {
         for (String field : required) {
             if (!node.has(field)) return false;
         }
-        var names = node.fieldNames();
-        while (names.hasNext()) {
-            String name = names.next();
+        for (String name : node.propertyNames()) {
             if (!required.contains(name) && !optional.contains(name)) return false;
         }
         return true;
     }
 
     private boolean optionalText(JsonNode node, String field) {
-        return !node.has(field) || node.get(field).isTextual();
+        return !node.has(field) || node.get(field).isString();
     }
 
     private boolean allText(JsonNode node, String... fields) {
         for (String field : fields) {
-            if (!node.get(field).isTextual()) return false;
+            if (!node.get(field).isString()) return false;
         }
         return true;
     }
 
     private String text(JsonNode node, String field) {
-        return node.has(field) ? node.get(field).textValue() : null;
+        return node.has(field) ? node.get(field).stringValue() : null;
     }
 
     private UUID parseId(String value) {

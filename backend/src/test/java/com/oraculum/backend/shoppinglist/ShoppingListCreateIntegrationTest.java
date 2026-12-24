@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.MediaType;
@@ -101,8 +101,8 @@ class ShoppingListCreateIntegrationTest {
                 .andExpect(jsonPath("$.productId").value(product.toString()))
                 .andExpect(jsonPath("$.status").value("necessary"))
                 .andReturn();
-        String itemId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
-                .readTree(created.getResponse().getContentAsString()).get("id").asText();
+        String itemId = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(created.getResponse().getContentAsString()).get("id").asString();
 
         mockMvc.perform(post("/families/me/shopping-list/items").cookie(cookie())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
