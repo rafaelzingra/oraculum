@@ -20,4 +20,4 @@
 
 T001 antes de T002.
 
-**Nota de prints (T002)**: `screenshots/antes/` (commit `010f2d8`, via worktree temporário) e `screenshots/depois/` trazem a Despensa em 360 px (en e pt, claro e escuro), a Despensa em 1440 px, o histórico com compra aberta (claro e escuro) e o cupom com 200 itens (claro e escuro no depois, 1440 px só no depois). O "antes" do cupom escuro não saiu: no código antigo o teste temporário falhou duas vezes ao carregar o cupom no tema escuro (o claro saiu); o componente é o mesmo da Despensa e do histórico, que têm "antes" nos dois temas.
+**Nota de prints (T002)**: `screenshots/antes/` (commit `010f2d8`, via worktree temporário) e `screenshots/depois/` trazem a Despensa em 360 px (en e pt, claro e escuro), a Despensa em 1440 px, o histórico em 360 px com uma compra aberta de 25 itens e o controle de itens visível (claro e escuro, antes e depois) e o cupom com 200 itens (claro e escuro no depois, 1440 px só no depois). O "antes" do cupom escuro não saiu: no código antigo o teste temporário falhou duas vezes ao carregar o cupom no tema escuro (o claro saiu); o componente é o mesmo da Despensa e do histórico, que têm "antes" nos dois temas.

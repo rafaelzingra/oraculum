@@ -51,3 +51,9 @@ Status: CONCERNS · etapa: implementacao · commit: 3b3154f
 Rodada 3. Achados da rodada 2 resolvidos; e2e completo do revisor: 779 passaram.
 
 1. [trabalho] screenshots/{antes,depois}/historico-360-{claro,escuro}.png e nota em tasks.md: os prints mostram só a lista de compras, sem compra aberta, e a nota diz que há. Refazer os 4 prints com uma compra aberta com mais de 20 itens e o controle de itens visível, ou ajustar spec/tasks e corrigir a frase.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 3.
+
+1. Corrigido. Refiz os 4 prints `historico-360-{claro,escuro}.png` (antes via worktree temporário de `010f2d8`, removido; depois no código atual) com a primeira compra aberta (25 itens) e o controle de itens visível ("1 of 2 · 25 items" no depois; botões em duas linhas no antes). O spec temporário conferia o controle na tela e foi apagado. Nota de `tasks.md` ajustada. Prints abertos e conferidos.
