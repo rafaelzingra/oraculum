@@ -16,9 +16,12 @@ public class RecipeService {
         this.catalog = catalog;
     }
 
-    public List<RecipeDtos.SuggestionResponse> suggestions(UUID userId) {
+    public List<RecipeDtos.SuggestionResponse> suggestions(UUID userId, String q) {
         List<RecipeMatcher.PantryItem> items = pantry.list(userId).stream()
                 .map(item -> new RecipeMatcher.PantryItem(item.name(), item.status())).toList();
-        return RecipeMatcher.match(catalog.recipes(), items);
+        if (q == null || RecipeMatcher.normalize(q).isEmpty()) {
+            return RecipeMatcher.match(catalog.recipes(), items);
+        }
+        return RecipeMatcher.search(catalog.recipes(), items, q);
     }
 }

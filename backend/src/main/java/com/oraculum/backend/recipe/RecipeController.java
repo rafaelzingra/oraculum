@@ -26,11 +26,14 @@ public class RecipeController {
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        if (!httpRequest.getParameterMap().isEmpty()) {
+        var parameters = httpRequest.getParameterMap();
+        String[] values = parameters.get("q");
+        boolean otherKey = parameters.size() > (values == null ? 0 : 1);
+        if (otherKey || (values != null && (values.length != 1 || values[0].length() > 80))) {
             return rejected(HttpStatus.BAD_REQUEST, "recipe.invalid");
         }
         try {
-            return ResponseEntity.ok(recipes.suggestions(user));
+            return ResponseEntity.ok(recipes.suggestions(user, values == null ? null : values[0]));
         } catch (FamilyOperationException exception) {
             return rejected(HttpStatus.CONFLICT, exception.getMessage());
         }

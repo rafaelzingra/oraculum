@@ -20,14 +20,18 @@ const tabs: { value: Tab; label: TranslationKey; matches: (recipe: RecipeSuggest
   { value: 'quick', label: 'recipes.quick', matches: (recipe) => recipe.prepMinutes <= 30 },
 ]
 
-/** Mesma normalização do backend: minúsculas, sem acento, não alfanumérico vira espaço. */
+/** Mesma normalização do backend, só para saber se a busca está vazia. */
 function normalize(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
 export function RecipesPage() {
   const { t } = useI18n()
-  const [recipes, setRecipes] = useState<RecipeSuggestion[]>([])
+  const [suggestions, setRecipes] = useState<RecipeSuggestion[]>([])
+  const [results, setResults] = useState<RecipeSuggestion[] | null>(null)
+  const [searchError, setSearchError] = useState<string | null>(null)
+  const [searchKey, setSearchKey] = useState(0)
+  const requestId = useRef(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [emptiness, setEmptiness] = useState<Emptiness>('no-matches')
@@ -60,6 +64,10 @@ export function RecipesPage() {
 
   // Troca de idioma: o erro em estado volta no idioma antigo; limpa e relê.
   useLanguageChange(() => {
+    if (searchError) {
+      setSearchError(null)
+      setSearchKey((key) => key + 1)
+    }
     if (!error) return
     setError(null)
     setLoading(true)
@@ -74,8 +82,33 @@ export function RecipesPage() {
   })
 
   const needle = normalize(query)
-  const visible = recipes.filter((recipe) => tabs.find((entry) => entry.value === tab)!.matches(recipe)
-    && (needle === '' || normalize(recipe.name).includes(needle)))
+
+  // Busca: 300 ms sem digitar; resposta de pedido antigo é descartada (o contador sobe a cada mudança).
+  const discard = () => { requestId.current++ }
+  useEffect(() => {
+    if (needle === '') {
+      setResults(null)
+      setSearchError(null)
+      return
+    }
+    setSearchError(null)
+    const timer = setTimeout(() => {
+      const id = ++requestId.current
+      void listRecipeSuggestions(query).then((result) => {
+        if (id !== requestId.current) return
+        if (result.ok) setResults(result.recipes)
+        else setSearchError(result.message)
+      })
+    }, 300)
+    return () => {
+      clearTimeout(timer)
+      discard()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needle, searchKey])
+
+  const recipes = needle === '' ? suggestions : results ?? suggestions
+  const visible = recipes.filter((recipe) => tabs.find((entry) => entry.value === tab)!.matches(recipe))
 
   const selected = open === null ? null : recipes.find((recipe) => recipe.id === open) ?? null
 
@@ -91,14 +124,20 @@ export function RecipesPage() {
       <div className="recipe-note"><Message>{t('recipes.estimated')}</Message></div>
       {loading && <Message>{t('recipes.loading')}</Message>}
       {!loading && error && <Message tone="error">{error}</Message>}
-      {!loading && !error && recipes.length === 0 && (
-        <EmptyState>{emptiness === 'no-products'
-          ? t('recipes.no_products')
-          : t('recipes.no_matches_pantry')}</EmptyState>
-      )}
-      {!loading && !error && recipes.length > 0 && (
+      {!loading && !error && (
         <>
-          <Field label={t('recipes.search')} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <Field label={t('recipes.search')} type="search" value={query} maxLength={80}
+            onChange={(event) => setQuery(event.target.value)} />
+          {searchError && <Message tone="error">{searchError}</Message>}
+          {recipes.length === 0 && needle === '' && (
+            <EmptyState>{emptiness === 'no-products'
+              ? t('recipes.no_products')
+              : t('recipes.no_matches_pantry')}</EmptyState>
+          )}
+        </>
+      )}
+      {!loading && !error && !searchError && (recipes.length > 0 || needle !== '') && (
+        <>
           <div className="recipe-tabs" role="group" aria-label={t('recipes.filter')}>
             {tabs.map((option) => (
               <Button key={option.value} type="button" variant={tab === option.value ? 'primary' : 'secondary'}
@@ -116,11 +155,14 @@ export function RecipesPage() {
               {pagination.pageItems.map((recipe) => {
                 const missing = recipe.missingCount === 0 ? t('recipes.have_everything')
                   : recipe.missingCount === 1 ? t('recipes.missing_one') : t('recipes.missing_count', { count: recipe.missingCount })
+                const found = recipe.matchedIngredient ? t('recipes.found_in', { ingredient: recipe.matchedIngredient }) : ''
                 const level = t(`recipes.difficulty_${recipe.difficulty}` as const)
                 return (
                   <li key={recipe.id}>
                     <button type="button" className="recipe-card" data-recipe-id={recipe.id} aria-haspopup="dialog"
-                      aria-label={t('recipes.card_aria', { name: recipe.name, minutes: recipe.prepMinutes, difficulty: level, missing })}
+                      aria-label={recipe.matchedIngredient
+                        ? t('recipes.card_aria_found', { name: recipe.name, minutes: recipe.prepMinutes, difficulty: level, missing, found })
+                        : t('recipes.card_aria', { name: recipe.name, minutes: recipe.prepMinutes, difficulty: level, missing })}
                       onClick={() => setOpen(recipe.id)}>
                       <span className="recipe-card-top">
                         <span className="recipe-emoji" aria-hidden="true">{RecipeEmoji(recipe.id)}</span>
@@ -128,6 +170,7 @@ export function RecipesPage() {
                       </span>
                       <span className="recipe-card-meta">
                         <span>{t('recipes.minutes', { minutes: recipe.prepMinutes, difficulty: level })}</span>
+                        {found && <span className="recipe-found">{found}</span>}
                         <span className={`recipe-badge recipe-badge--${recipe.missingCount === 0 ? 'ready' : 'missing'}`}>{missing}</span>
                       </span>
                     </button>
