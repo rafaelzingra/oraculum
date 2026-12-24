@@ -10,7 +10,7 @@
 
 ## Phase 1: Cálculos (US1, US2, US3)
 
-- [ ] T001 [US1] **Antes**: prints de Análises em 360, 768 e 1440 px, nos dois temas (mês em andamento, mês fechado, primeiro mês de uso e mês sem compras).
+- [x] T001 [US1] **Antes**: prints de Análises em 360, 768 e 1440 px, nos dois temas (mês em andamento, mês fechado, primeiro mês de uso e mês sem compras).
 - [ ] T002 [US1] **Janela e resumo**: comparação pelos mesmos dias, compras, por compra e média por mês, com testes de borda ([Solutions, Regras dos números](solutions.md#regras-dos-números)).
 - [ ] T003 [US2, US3] **Seis meses, categorias, mercados e produtos**: cálculos e testes (`topProduct` e `topMarket` seguem no tipo até a T005).
 - [ ] T004 [US1] **Painel**: `summarizeSpent` usa a mesma comparação (SC-003), com `partial` e `cutoffDay`, e o texto da variação ajustado em pt e en: adiciona as chaves novas, migra o `variationNote` de `DashboardPage.tsx` (linha 75) para elas e mantém `dashboard.vs_previous` só porque o `InsightsPage.tsx` (linha 87) ainda a usa até a T005 (para o `tsc` não quebrar) ([Solutions, Painel](solutions.md#regras-dos-números)).
