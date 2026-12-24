@@ -23,16 +23,16 @@ export function calendarHash(item: AgendaItemData): string {
 }
 
 export function eventItem(event: CalendarEvent, day: string): AgendaItemData {
-  return { kind: 'event', id: event.id, title: event.title, day, timeLabel: event.allDay ? undefined : event.start.slice(11, 16), emoji: event.emoji }
+  return { kind: 'event', id: event.id, ref: event.id, title: event.title, day, timeLabel: event.allDay ? undefined : event.start.slice(11, 16), emoji: event.emoji }
 }
 
 export function specialItem(date: SpecialDate): AgendaItemData {
   const kind = date.kind === 'BIRTHDAY' ? 'birthday' : 'holiday'
-  return { kind, id: `${kind}-${date.date}-${date.title}`, title: date.title, day: date.date, emoji: date.emoji }
+  return { kind, id: `${kind}-${date.date}-${date.title}`, title: date.title, day: date.date, emoji: date.emoji, ref: date.ref }
 }
 
 export function billItem(bill: BillReminder, day: string): AgendaItemData {
-  return { kind: 'bill', id: `${bill.id}-${day}`, title: bill.name, day }
+  return { kind: 'bill', id: `${bill.id}-${day}`, ref: bill.id, title: bill.name, day }
 }
 
 /** Próxima ocorrência do vencimento a partir de `today` (inclusive), por `billDay`: este mês ou, já passado, o seguinte. */

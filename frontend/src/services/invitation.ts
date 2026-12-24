@@ -87,7 +87,7 @@ export function capturePendingInvite(): string | null {
 export function clearPendingInvite(): void {
   sessionStorage.removeItem(PENDING_INVITE)
   if (window.location.hash === '#invite') {
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#family`)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#settings/family`)
   }
 }
 

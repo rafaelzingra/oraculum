@@ -38,6 +38,7 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
   const done = pending ?? event.done
   const open = expanded || confirming
   const detailsId = `event-details-${event.id}`
+  const actionsId = `event-actions-${event.id}`
 
   useEffect(() => {
     if (!focused) return
@@ -95,7 +96,7 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
   }
 
   const actions = (
-    <div className="calendar-event-actions">
+    <div className="calendar-event-actions" id={actionsId}>
       {canEditEvent(event) ? (
         <IconButton icon="edit" label={t('calendar.edit', { title: event.title })} onClick={() => onEdit(event)} />
       ) : (
@@ -105,32 +106,34 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
         onClick={() => { setNotice(null); onAskConfirm(event.id) }} />
     </div>
   )
+  const showActions = !confirming && (pointerFine || expanded)
 
   return (
     <li ref={row} className={`calendar-event calendar-event-item${done ? ' calendar-event-item--done' : ''}`}>
-      <div className={`calendar-event-row${pointerFine ? ' calendar-event-row--actions' : ''}`} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+      <div className="calendar-event-row" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
         <label className="calendar-event-check">
           <input type="checkbox" checked={done} disabled={pending !== null}
             aria-label={t('calendar.mark_done', { title: event.title })} onChange={() => void toggleDone()} />
         </label>
-        <button type="button" className="calendar-event-summary" aria-expanded={open} aria-controls={detailsId}
+        <button type="button" className="calendar-event-summary" aria-expanded={open}
+          aria-controls={showActions ? actionsId : event.description && open ? detailsId : undefined}
           aria-label={`${event.title}, ${timeLabel(event)}`} onClick={onSummaryClick}>
           <span className="calendar-event-time">{timeLabel(event)}</span>
           <strong className="calendar-event-title"><span className="calendar-event-emoji" aria-hidden="true">{eventEmoji('event', event.emoji)}</span> {event.title}</strong>
         </button>
-        {pointerFine && !confirming && actions}
+        {showActions && actions}
+        {confirming && (
+          <div className="calendar-event-confirm">
+            <Button type="button" variant="danger" disabled={busy} aria-label={t('event.confirm_delete', { title: event.title })}
+              onClick={() => void remove()}>{t('event.delete')}</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => onAskConfirm(null)}>{t('event.keep')}</Button>
+          </div>
+        )}
       </div>
       {notice && <Message tone="error">{notice}</Message>}
-      {open && (!pointerFine || event.description || confirming) && (
+      {open && event.description && (
         <div className="calendar-event-details" id={detailsId}>
-          {event.description && <p className="calendar-event-description">{event.description}</p>}
-          {confirming ? (
-            <div className="calendar-form-actions">
-              <Button type="button" variant="danger" disabled={busy} aria-label={t('event.confirm_delete', { title: event.title })}
-                onClick={() => void remove()}>{t('event.delete')}</Button>
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => onAskConfirm(null)}>{t('event.keep')}</Button>
-            </div>
-          ) : !pointerFine && actions}
+          <p className="calendar-event-description">{event.description}</p>
         </div>
       )}
     </li>

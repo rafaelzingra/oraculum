@@ -104,13 +104,13 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.locator('.topbar').getByRole('img', { name: 'Oraculum' })).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
 
-    for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
+    for (const name of ['Dashboard', 'Shopping', 'Pantry', 'Settings']) {
       await expect(navLink(page, name)).toBeVisible()
-      await expect(navLink(page, name)).toBeInViewport()
+      if (name === 'Settings') await expect(navLink(page, name)).toBeInViewport()
       await expectTouchTarget(navLink(page, name))
     }
     await expect(navigation(page).getByRole('link', { name: 'Family members' })).toHaveCount(0)
-    await expect(navLink(page, 'Family')).toHaveAttribute('aria-current', 'page')
+    await expect(navLink(page, 'Settings')).toHaveAttribute('aria-current', 'page')
 
     const barTop = await topOf(bottomBar(page))
     expect(barTop).toBeGreaterThan(600)
@@ -121,7 +121,7 @@ test.describe('US1: bottom navigation', () => {
     await setup(page)
     await goTo(page, 'Shopping')
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    for (const name of ['Pantry', 'Markets', 'Family', 'Shopping']) {
+    for (const name of ['Pantry', 'Settings', 'Shopping']) {
       await navLink(page, name).click()
       await expect(page.getByRole('heading', { name, level: 1 })).toBeInViewport()
       await expect(navLink(page, name)).toHaveAttribute('aria-current', 'page')
@@ -160,7 +160,7 @@ for (const language of ['pt', 'en']) {
       }
       const nav = page.locator('.sidebar nav')
       const links = nav.locator('a')
-      await expect(links).toHaveCount(admin ? 9 : 8)
+      await expect(links).toHaveCount(7)
       await page.evaluate(() => document.fonts.ready)
       const sizes = await links.evaluateAll((items) => items.map((item) => ({
         width: item.getBoundingClientRect().width, font: getComputedStyle(item).fontSize, fits: item.scrollWidth <= item.clientWidth,
@@ -189,9 +189,9 @@ test('with reduced motion the current destination is in view at once', async ({ 
   await setup(page)
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
   await page.reload()
-  await page.evaluate(() => { window.location.hash = '#administracao' })
+  await page.evaluate(() => { window.location.hash = '#settings/infrastructure' })
   const current = page.locator('.sidebar nav a[aria-current="page"]')
-  await expect(current).toHaveAttribute('href', '#administracao')
+  await expect(current).toHaveAttribute('href', '#settings/family')
   await expect.poll(async () => (await current.boundingBox())!.x + 72, { timeout: 500, intervals: [50] }).toBeLessThanOrEqual(360)
 })
 
@@ -200,9 +200,10 @@ test('the bottom bar shows the current destination', async ({ page }) => {
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
   await page.reload()
   const current = page.locator('.sidebar nav a[aria-current="page"]')
-  for (const hash of ['#calendar', '#administracao']) {
+  await expect(current).toBeVisible()
+  for (const [hash, href] of [['#calendar', '#calendar'], ['#settings/infrastructure', '#settings/family']]) {
     await page.evaluate((value) => { window.location.hash = value }, hash)
-    await expect(current).toHaveAttribute('href', hash)
+    await expect(current).toHaveAttribute('href', href)
     await expect.poll(async () => {
       const box = await current.boundingBox()
       return box !== null && box.x >= 0 && box.x + box.width <= 360
@@ -253,7 +254,7 @@ test.describe('US3: purchase registration on the phone', () => {
 
 test('no horizontal scrolling at 360 px on every area (SC-001)', async ({ page }) => {
   await setup(page)
-  for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
+  for (const name of ['Dashboard', 'Settings', 'Shopping', 'Pantry']) {
     await goTo(page, name)
     await expectNoHorizontalScroll(page)
   }

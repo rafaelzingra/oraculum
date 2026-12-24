@@ -52,7 +52,7 @@ test('a refused write keeps the panel open with the message, and tapping again c
   await expect(failure(page)).toBeVisible()
   await expect(panel(page)).toBeVisible()
   await expect(notice(page, 1)).toHaveAttribute('data-read', 'false')
-  await expect(page).toHaveURL(/#family$/)
+  await expect(page).toHaveURL(/#settings\/family$/)
 
   state.putStatus = 204
   const release = hold(state)
@@ -70,7 +70,7 @@ test('the panel only closes and navigates after the write, even when tapped twic
   await expect(notice(page, 1)).toHaveAttribute('data-read', 'true')
   await notice(page, 1).click()
   await expect(panel(page)).toBeVisible()
-  await expect(page).toHaveURL(/#family$/)
+  await expect(page).toHaveURL(/#settings\/family$/)
   release()
   await expect(panel(page)).toHaveCount(0)
   await expect(page).toHaveURL(/#pantry$/)
@@ -85,7 +85,7 @@ test('closing the panel during the write does not navigate later', async ({ page
   await expect(panel(page)).toHaveCount(0)
   release()
   await expect.poll(() => state.puts).toBe(1)
-  await expect(page).toHaveURL(/#family$/)
+  await expect(page).toHaveURL(/#settings\/family$/)
 })
 
 test('Mark all as read still works and clears the message', async ({ page }) => {
@@ -113,7 +113,7 @@ for (const [name, options] of [
     await expect(panel(page)).toBeVisible()
     release()
     await expect(panel(page)).toHaveCount(0)
-    await expect(page).toHaveURL(/#family$/)
+    await expect(page).toHaveURL(/#settings\/family$/)
   })
 
   test(`opening with ${name} keeps the panel open with the message when the write fails`, async ({ page }) => {

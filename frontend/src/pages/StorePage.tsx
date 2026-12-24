@@ -42,8 +42,9 @@ function MarketPurchase({ purchase }: { purchase: Purchase }) {
   )
 }
 
-export function StorePage() {
+export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   const { t } = useI18n()
+  const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [name, setName] = useState('')
@@ -225,14 +226,14 @@ export function StorePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1><span className="page-emoji" aria-hidden="true">🏪</span>{t('store.title')}</h1>
+          <Heading><span className="page-emoji" aria-hidden="true">🏪</span>{t('store.title')}</Heading>
         </div>
       </div>
       <Panel>
         <div className="panel-heading">
           <h2 tabIndex={-1} ref={pagination.headingRef}>{t('store.list_title')}</h2>
         </div>
-        <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
           {uncertain && <Message tone="warning">{t('store.uncertain')}</Message>}
           <div className="form-actions">
@@ -248,7 +249,7 @@ export function StorePage() {
                 {pagination.pageItems.map((store) => (
                   <ListItem key={store.id} className="catalog-item">
                     {editing?.id === store.id ? (
-                      <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
+                      <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                         <Field label={t('store.edit_name')} value={editing.name}
                           onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
                         <div className="form-actions">

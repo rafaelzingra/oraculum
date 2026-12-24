@@ -19,6 +19,7 @@ export const shoppingPt = {
   'shopping.fix_aria': 'Marcar {name} como fixo',
   'shopping.unfix': 'Remover marca de fixo',
   'shopping.fix': 'Marcar como fixo',
+  'shopping.row_actions': 'Ações de {name}',
   'shopping.remove_item_aria': 'Remover {name} da lista de compras',
   'shopping.title': 'Lista de compras',
   'shopping.progress': '{done} de {total} no carrinho',
