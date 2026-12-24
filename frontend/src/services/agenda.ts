@@ -17,6 +17,11 @@ export function agendaOrder(a: AgendaItemData, b: AgendaItemData): number {
     || (a.timeLabel ?? '').localeCompare(b.timeLabel ?? '') || a.title.localeCompare(b.title)
 }
 
+/** Destino da linha no calendário (formato da 060): o dia e, só no compromisso, o id. */
+export function calendarHash(item: AgendaItemData): string {
+  return `#calendar?day=${item.day}${item.kind === 'event' ? `&event=${encodeURIComponent(item.id)}` : ''}`
+}
+
 export function eventItem(event: CalendarEvent, day: string): AgendaItemData {
   return { kind: 'event', id: event.id, title: event.title, day, timeLabel: event.allDay ? undefined : event.start.slice(11, 16), emoji: event.emoji }
 }

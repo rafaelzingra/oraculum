@@ -70,6 +70,8 @@ public class ShoppingListRepository {
     }
 
     public void finishCycle(UUID familyId) {
+        jdbc.update("INSERT INTO shopping_list_cycle (family_id, finished_at) VALUES (?, now())"
+                + " ON CONFLICT (family_id) DO UPDATE SET finished_at = EXCLUDED.finished_at", familyId);
         jdbc.update("DELETE FROM shopping_list_item WHERE family_id = ? AND fixed = FALSE", familyId);
         jdbc.update("""
                 UPDATE shopping_list_item SET status = 'necessary'

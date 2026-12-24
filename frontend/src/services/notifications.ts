@@ -154,7 +154,7 @@ export function buildNotifications(
   }
 
   for (const suggestion of sources.suggestions ?? []) {
-    if (withPantryNotice.has(suggestion.productId)) continue
+    if (suggestion.reason === 'recurring' || withPantryNotice.has(suggestion.productId)) continue
     add('suggestion', `suggestion:${suggestion.productId}`,
       translate('notifications.suggestion', { name: suggestion.name }), today)
   }

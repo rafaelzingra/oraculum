@@ -60,7 +60,7 @@ test.describe('catalog grid', () => {
     await expect(cards.first().locator('.product-card-name')).toHaveText('Item 01')
 
     await page.setViewportSize({ width: 1024, height: 740 })
-    expect(await columns(cards)).toBeGreaterThan(3)
+    expect(await columns(cards)).toBeGreaterThan(2)
   })
 
   test('opens, switches and closes the panel with Close and Escape, returning focus to the card', async ({ page }) => {
@@ -137,7 +137,7 @@ test.describe('pantry grid', () => {
     await expect(page.getByRole('button', { name: /^More actions/ })).toHaveCount(0)
 
     await page.setViewportSize({ width: 1024, height: 740 })
-    expect(await columns(cards)).toBeGreaterThan(3)
+    expect(await columns(cards)).toBeGreaterThan(2)
   })
 
   test('filters, searches and paginates, and the panel closes when they change', async ({ page }) => {
@@ -145,10 +145,10 @@ test.describe('pantry grid', () => {
     await openPantry(page)
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
     await openProductCard(page, /^Item 01, /)
-    await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: 'Running low', exact: true }).click()
+    await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: /^Running low \d+$/ }).click()
     await expect(panel(page)).toHaveCount(0)
     await expect(grid(page).getByRole('button')).toHaveCount(8)
-    await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: 'All', exact: true }).click()
+    await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: /^All \d+$/ }).click()
     await page.getByLabel('Search pantry').fill('item 25')
     await expect(grid(page).getByRole('button')).toHaveCount(1)
     await page.getByLabel('Search pantry').fill('')

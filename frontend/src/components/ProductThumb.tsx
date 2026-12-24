@@ -2,7 +2,7 @@ import { categoryEmoji, type ProductCategory } from '../types/product'
 
 import type { PastelTone } from './avatars'
 
-type ProductThumbProps = { category: string; size?: 'small' | 'large' }
+type ProductThumbProps = { category: string }
 
 /** Fundo pastel de cada categoria (Feature 053, Q9); o emoji vem de `categoryEmoji`. */
 export const categoryTones: Record<ProductCategory, PastelTone> = {
@@ -25,8 +25,7 @@ export function categoryTone(code: string): PastelTone {
   return categoryTones[code as ProductCategory] ?? categoryTones.other
 }
 
-/** Miniatura (40 px, ou a largura do cartão em `large`): o ícone da categoria do produto. */
-export function ProductThumb({ category, size = 'small' }: ProductThumbProps) {
-  const sizeClass = size === 'large' ? ' product-thumb--large' : ''
-  return <span className={`product-thumb product-thumb--icon pastel pastel--${categoryTone(category)}${sizeClass}`} aria-hidden="true">{categoryEmoji(category)}</span>
+/** Miniatura (40 px): o ícone da categoria do produto. */
+export function ProductThumb({ category }: ProductThumbProps) {
+  return <span className={`product-thumb product-thumb--icon pastel pastel--${categoryTone(category)}`} aria-hidden="true">{categoryEmoji(category)}</span>
 }

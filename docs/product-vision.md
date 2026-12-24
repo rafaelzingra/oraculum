@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Oraculum é uma plataforma de organização familiar que combina calendário compartilhado, lista de compras, registro de compras por foto do cupom, despensa estimada, histórico de preços, insights de gastos e sugestão de receitas.
+Oraculum é uma plataforma de organização familiar que combina calendário compartilhado, lista de compras, registro de compras por foto do cupom, despensa estimada, histórico de compras, insights de gastos e sugestão de receitas.
 
 O objetivo é que os adultos responsáveis pela casa tenham a mesma versão dos compromissos e das compras da família em um único lugar, acessível de qualquer lugar e principalmente pelo celular, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
 
@@ -42,7 +42,6 @@ Exemplos:
 - Compras realizadas
 - Produtos
 - Despensa
-- Histórico de preços
 - Insights
 - Receitas
 
@@ -110,7 +109,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Reconhecimento do mesmo produto do cupom entre mercados e marcas, sem duplicar o catálogo
 - Correção e exclusão de cadastros e compras
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
-- Sugestão automática de itens frequentes e de itens acabando na lista
+- Sugestão automática, em toda lista, dos produtos que a família compra sempre (a partir da terceira compra seguida), e dos itens acabando
 - Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
 - Lista de compras enxuta: uma linha por item, só o nome e o check de comprado; avisos como linhas de texto, sem cartão; resumo do Dashboard em grade 2 por 2 no celular
 
@@ -136,6 +135,7 @@ Ter o calendário da família dentro do app, com a mesma versão para os usuári
 - Exclusão de compromissos pelo app
 - Edição de compromissos pelo app
 - Emoji escolhido para cada compromisso
+- Anotação da família em feriados e aniversários
 - Aniversários dos membros da família
 - Feriados
 - Lembretes recorrentes de contas a pagar (sem valores)
@@ -163,7 +163,7 @@ Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábit
 - Dashboard inicial: próximos compromissos, itens na lista, produtos acabando, gasto do mês
 - Gasto total do mês e comparação com o mês anterior
 - Gastos por categoria e por mercado
-- Tendências de preço por produto
+- Produto mais comprado e mercado mais usado do mês
 - Produtos comprados em excesso em relação ao histórico
 - Metas de gasto mensais (opcional)
 
@@ -171,7 +171,7 @@ Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábit
 
 - Quanto gastamos com supermercado este mês?
 - Em que categoria gastamos mais?
-- O café aumentou de preço?
+- Que produto compramos mais?
 - Estamos comprando algo além do normal?
 
 ---
@@ -296,10 +296,15 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 058 | Fewer Boxes | ✅ Concluída | PR #218. |
 | 059 | Event Icons | ✅ Concluída | PR #214. |
 | 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
+| 061 | Calendar on Web and Mobile Menu | ✅ Concluída | PR #226. |
+| 063 | Remove Price Trends | ✅ Concluída | PR #228. |
+| 064 | Recurring Product Suggestions | ✅ Concluída | PR #229. |
+| 065 | Compact Dashboard Cards and Event Links | ✅ Concluída | PR #230. |
+| 068 | Compact Pantry | ✅ Concluída | PR #231. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-21.
+Atualizado em 2026-12-23.
 
 ## Guardrails das features
 
@@ -357,6 +362,107 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar o que cada passo faz (recursos, segredos, OIDC, região), rollback automático, aprovação manual entre etapas, novos ambientes, notificações.
 - **Depende de:** 024.
 - **Decisões tomadas:** pedido do Rafael (2026-12-18), que acompanha o deploy pelo summary e quer rodar o deploy de infra separado do deploy de frontend, backend e banco. Os dois workflows podem ser disparados à mão a partir da `main`. No merge em `main`, cada um roda sozinho só quando a área dele mudou: `infra/**` dispara o Deploy infra; `backend/**` ou `frontend/**` dispara o Deploy app; se as duas mudaram, o app roda depois da infra. Os dois usam o mesmo grupo de concorrência, para nunca rodarem ao mesmo tempo. O zip da Lambda é gerado uma vez por run e passado entre jobs como artifact; saídas entre jobs vão como outputs, sem segredo (segredos vêm de secrets em cada job que precisa). Cada job assume a role `oraculum-github-deploy` por OIDC. A Lambda já ignora mudanças de código no Terraform (`ignore_changes`), então o apply não desfaz a versão publicada pelo Deploy app. Ficam para o Grill: como o Deploy app lê os valores da infra (`terraform output` do estado ou nomes fixos), que zip o Terraform usa quando cria a Lambda do zero, e se Lambda e frontend rodam em paralelo, desde que as checagens finais rodem depois dos dois.
+
+### Feature 061 - Calendar on Web and Mobile Menu
+
+- **Problema:** no uso real (2026-12-23), três coisas incomodam:
+  - **Calendário pequeno no computador:** o mês e "Vem aí" dividem um único cartão que ocupa só dois terços da largura; o terço da direita fica vazio, sobra da coluna do card do dia que a 057 tirou. Numa tela de 1440 × 900, cada dia tem 44 px de altura (o tamanho do celular), com emojis minúsculos, enquanto a lista de compromissos ocupa quase o mesmo espaço que o mês.
+  - **Apagar evento no computador parece impossível:** a janela do dia mostra só a caixinha, o horário e o nome. O lápis e a lixeira só aparecem depois de clicar no nome, e nada na tela diz isso, nem ao passar o mouse; o Rafael entendeu que o app esperava deslizar. No código, a exclusão com mouse funciona depois desse clique (conferido em 2026-12-23 com a API simulada): o que falta é a ação estar visível.
+  - **Menu do rodapé apertado no celular:** a barra inferior espreme 8 destinos (9 com o Admin) em 360 px, com cerca de 38 a 44 px e letra de 10 px para cada um, com os nomes quase encostados.
+- **Resultado esperado:**
+  - **Calendário no computador:** o mês é o elemento principal da página e usa a largura disponível, sem coluna vazia, com os dias bem mais altos que hoje e os emojis legíveis. "Vem aí" vira uma parte secundária e compacta, menor que o mês, ao lado dele quando houver largura. Numa tela de 1440 × 900, o mês inteiro aparece sem rolar. Em larguras intermediárias (tablet, janela reduzida), "Vem aí" fica embaixo do mês. No celular, a página continua como está.
+  - **Editar e apagar com mouse:** na janela do dia, em aparelho com mouse, cada compromisso mostra o lápis e a lixeira na própria linha, sempre visíveis, sem precisar clicar no nome nem passar o mouse. Clicar no nome continua abrindo a descrição. A lixeira pede confirmação e apaga o evento, como na 043; se o Google recusar, a mensagem de erro aparece na janela. No toque, deslizar e tocar no nome continuam como na 057.
+  - **Menu do rodapé:** a barra inferior do celular rola para os lados e mostra todos os destinos, cada um com largura confortável e nome legível, sem espremer. Um destino cortado na borda (ou sinal equivalente) mostra que há mais para o lado. Ao abrir uma tela, o destino atual aparece à vista na barra. A página em si continua sem rolagem horizontal.
+- **Fora de escopo:** revisão das outras telas (062); visão de semana ou de agenda; arrastar evento entre dias; mudar as regras de quem pode editar ou apagar (043 e 057); editar ou apagar aniversários e feriados; tirar, juntar ou reordenar destinos do menu; mudar o menu lateral do computador.
+- **Depende de:** 021, 043, 053, 057, 059.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): calendário maior e compromissos menores no computador; apagar evento no computador sem depender de deslizar; menu do rodapé rolável para caber tudo. Revoga, só em aparelho com mouse, a regra da 057 de mostrar lápis e lixeira apenas ao clicar no compromisso. A escolha entre mouse e toque segue o tipo de ponteiro do aparelho, não a largura da tela; aparelho com os dois mostra os botões. Compromisso de vários dias mostra a lixeira e continua sem lápis, com a nota da 057. Os alvos do menu têm pelo menos 44 px. O aceite inclui apagar um evento real, no computador, com o Google conectado: a conferência de 2026-12-23 não passou pelo Google; se aí a exclusão falhar, a correção entra nesta feature. São definidos no Grill: se os dias do mês, no computador, mostram o nome dos compromissos além do emoji (sugestão: sim, até dois por dia e "+N"), e a partir de que largura "Vem aí" vai para o lado.
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois, nos dois temas: calendário em 1440 px, 768 px e 360 px, janela do dia no computador com lápis e lixeira e com a confirmação, e a barra inferior em 360 px no começo e no fim da rolagem, com o Admin.
+
+### Feature 063 - Remove Price Trends
+
+- **Problema:** a tela Análises (032) mostra "Tendências de preço", que compara o preço de um produto com o da compra anterior. Desde que os nomes ficaram genéricos (036 e 037), o mesmo produto reúne marcas e tamanhos diferentes: "Suco" pode ser uma caixinha ou uma garrafa de 1 litro. A variação mostra a troca de embalagem, não aumento de preço, e nunca vai fazer sentido.
+- **Resultado esperado:** o painel "Tendências de preço" some da tela Análises, sem deixar coluna ou espaço vazio no lugar. Continuam como estão: total gasto e comparação com o mês anterior, categoria principal, produto mais comprado, mercado mais usado, gastos por categoria, gastos por mercado e "Comprado acima do usual". O cálculo, os textos nos dois idiomas e os testes da tendência saem do código.
+- **Fora de escopo:** comparar preço por litro, quilo, marca ou tamanho; guardar o tamanho da embalagem; qualquer outra análise de preço por produto; análises novas; mudar as análises que ficam; tirar o preço dos itens do cupom, das compras ou do histórico.
+- **Depende de:** 032, 036, 037.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23). Revoga a tendência de preço da 032. O preço pago continua guardado em cada compra, porque os totais e os gastos dependem dele. A tendência é calculada só no frontend, então não há mudança de banco nem de API.
+- **Interface:** sem mock novo; em `insights.png`, ignorar a tendência de preço. O PR traz prints da tela Análises em 360 px e 1440 px.
+
+### Feature 064 - Recurring Product Suggestions
+
+- **Problema:** a sugestão da lista (027) só aparece quando a despensa estimada (026) acha que o produto está acabando ou acabou. Um produto que a família compra sempre some das sugestões enquanto a estimativa diz "em estoque", e a pessoa precisa lembrar dele e adicionar à mão.
+- **Resultado esperado:** a partir da terceira compra seguida, o app entende que a família compra aquele produto sempre e passa a sugeri-lo em toda lista, mesmo que a despensa diga "em estoque". A pessoa continua decidindo: manter põe o item na lista; dispensar tira a sugestão só da lista atual, e ela volta na próxima, quando a lista é finalizada ou uma compra é registrada (025). O produto que a família parou de comprar deixa de ser sugerido sozinho. Os demais produtos seguem a regra da 027 (acabando ou sem estoque, com pelo menos duas compras).
+- **Regra de "compra sempre":**
+  - Contam as datas de compra do próprio produto, em qualquer mercado, por cupom ou manual; duas compras no mesmo dia contam uma vez.
+  - São "seguidas" as três compras mais recentes do produto quando há no máximo 45 dias entre uma e a próxima. Uma ida ao mercado ou à padaria sem o produto no meio não zera a contagem.
+  - O produto deixa de ser sugerido quando sai da despensa pela regra da 040 (sem estoque e mais de três vezes o intervalo normal sem comprar, ou removido pela pessoa). Se voltar a ser comprado, a mesma regra das três compras decide.
+  - Produto que já está na lista, inclusive fixo, não é sugerido.
+- **Fora de escopo:** pôr o item direto na lista sem a pessoa manter; sugerir quantidade, marca, mercado ou preço; tela para configurar a regra; marcar produto como fixo automaticamente; uso de IA; mudar a estimativa da despensa.
+- **Depende de:** 025, 026, 027, 036, 040, 047, 058.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): sugerir em toda lista a partir da terceira compra seguida. Revoga, só para esses produtos, duas regras da 027: sugerir apenas o que está acabando e manter a dispensa até a próxima compra do produto. "Seguida" olha o produto, e não todas as compras da família, porque uma compra pequena no meio quebraria a sequência; o limite de 45 dias cobre quem compra uma vez por mês. As compras já registradas contam desde o primeiro dia. A sugestão por compra recorrente não gera aviso no sino (047), que senão mostraria os mesmos produtos em toda lista; os avisos de estoque continuam. O texto "Sugerido pela sua despensa" muda, porque a despensa deixa de ser o único motivo. São definidos no Grill: se há um botão para manter todas as sugestões de uma vez (sugestão: sim, porque a seção pode passar de vinte itens); e se "ainda tenho", marcado na despensa, segura a sugestão na lista atual (sugestão: sim, como uma dispensa).
+- **Interface:** mesma seção "Sugeridos" e mesmas linhas da 058, sem motivo visível. O PR traz prints em 360 px e 1440 px com muitas sugestões.
+
+### Feature 065 - Compact Dashboard Cards and Event Links
+
+- **Problema:** no uso real (2026-12-23), o Dashboard agradou e cabe quase todo numa tela, mas duas coisas incomodam. Nos quatro cartões de resumo, o emoji ocupa uma linha só dele, acima do título, e deixa o cartão mais alto do que precisa. E os itens de "Hoje" e "Próximos eventos" são só texto: tocar no Natal não faz nada, e a pessoa precisa abrir o calendário e procurar o dia.
+- **Resultado esperado:**
+  - **Cartões de resumo:** o emoji fica menor e na mesma linha do título, à esquerda dele (📅 Próximos eventos, 🛒 Itens na lista, 🥫 Acabando, 💰 Gasto neste mês). O número e a linha curta continuam embaixo. Os cartões ficam mais baixos que hoje no celular e no computador, e nenhuma palavra ou valor quebra no meio, em nenhuma largura.
+  - **Eventos clicáveis:** cada linha de "Hoje" e de "Próximos eventos", nos dois filtros, leva ao calendário e abre a janela do dia daquele item (057), como os avisos do sino (060). Vale para compromissos, feriados, aniversários e contas. Um sinal discreto na ponta da linha (por exemplo "›") mostra que ela abre algo.
+- **Fora de escopo:** mudar o que os cartões mostram, suas cores, a ordem ou o destino de cada um; editar, apagar ou marcar como feito direto no Dashboard; mudar os filtros de período ou o botão "Ver calendário"; a lista "Vem aí" do calendário (066).
+- **Depende de:** 053, 057, 058, 060.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): emoji menor ao lado do título, para o cartão ficar menor, e evento do Dashboard clicável, levando ao calendário. Revoga, só nos cartões de resumo, o emoji acima do título da 053. Reaproveita o destino que o calendário já entende desde a 060 (`#calendar?day=...&event=...`), sem mudança de API nem de banco; compromisso leva também o identificador, e os demais só o dia. Compromisso em andamento desde antes abre no dia de hoje. Com o Google Calendar desconectado, vale o comportamento da 060. A linha inteira é o alvo do toque, com pelo menos 44 px, e funciona pelo teclado. Entre o celular e o computador (por exemplo 768 px), onde quatro cartões lado a lado já quebram palavras hoje, a grade fica 2 por 2 até haver largura para os quatro.
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois do Dashboard em 360 px, 768 px e 1440 px, nos dois temas, e da janela do dia aberta a partir do Natal.
+
+### Feature 066 - Clickable Calendar Items
+
+- **Problema:** no uso real (2026-12-23), parte do calendário parece tocável e não é:
+  - **Feriados e aniversários:** na janela do dia, tocar no Natal não faz nada. Não há onde escrever algo importante sobre a data, como onde vai ser a ceia ou o que levar.
+  - **Compromisso que "duplica":** ao tocar num compromisso, a caixa roxa cresce e abre uma segunda linha só para o lápis e a lixeira, mesmo sem descrição para mostrar.
+  - **"Vem aí":** as linhas da lista embaixo do mês não respondem ao toque; para ver ou editar o compromisso é preciso achar o dia no mês.
+- **Resultado esperado:**
+  - **Compromisso numa linha só:** no toque, tocar no compromisso ou deslizá-lo mostra o lápis e a lixeira na ponta da própria linha, ao lado do nome, sem abrir outra linha. Com mouse, eles já ficam na linha (061). A confirmação de apagar também aparece na própria linha, no lugar dos dois botões. Só a descrição, quando existe, aparece embaixo do nome.
+  - **Anotação em feriado e aniversário:** tocar ou clicar num feriado ou aniversário mostra a anotação da família para aquela data e um lápis na mesma linha para escrever ou mudar. Salvar com o texto vazio apaga a anotação. A anotação vale para todos os usuários da família, e a linha mostra um sinal discreto quando ela existe. O nome, a data e o emoji do feriado e do aniversário não mudam.
+  - **Conta na janela do dia:** tocar numa conta mostra na mesma linha o lápis e a lixeira, com as mesmas ações e regras que a lista de contas já tem (030).
+  - **"Vem aí" clicável:** tocar ou clicar numa linha abre a janela do dia daquele item, com o item já aberto e à vista, como o aviso do sino (060). Vale para compromisso, aniversário, feriado e conta. Se o item for de outro mês, o calendário vai para esse mês. Ao fechar a janela, o foco volta para a linha tocada.
+- **Fora de escopo:** renomear, mover, esconder ou apagar feriado ou aniversário; trocar o emoji deles; anotação que se repete todo ano; aviso no sino, lembrete ou histórico de anotação; mostrar a anotação no Google Calendar; anotação em conta; deixar os eventos do Dashboard clicáveis; feriados estaduais ou municipais; mudar quem pode editar ou apagar compromissos (043 e 057).
+- **Depende de:** 029, 030, 043, 057, 060, 061.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23). O feriado é calculado pelo app e o aniversário vem do cadastro do membro, então não há evento da família para editar; a possibilidade de "escrever alguma coisa importante" vira uma anotação. A anotação é da data daquele ano: a do Natal de 2026 não aparece em 2027. Ela fica no banco do app, por família, e não no Google, para não criar um compromisso duplicado no mesmo dia; ela segue o boundary de família da constituição e some se o membro do aniversário for excluído. Revoga, no toque, a regra da 057 de mostrar lápis e lixeira num bloco embaixo do compromisso. Os alvos têm pelo menos 44 px; nome longo quebra em mais linhas e os botões continuam na ponta. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: o tamanho máximo da anotação (sugestão: 500 caracteres) e qual é o sinal de que ela existe (sugestão: 📝 depois do nome).
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: compromisso tocado, com e sem descrição; confirmação de apagar; feriado sem anotação, com anotação e em edição; conta tocada; e a janela aberta a partir de "Vem aí".
+
+### Feature 067 - Settings Menu
+
+- **Problema:** o menu tem 8 destinos (9 com o Admin), e três deles quase não são usados no dia a dia: Família, Mercados e Administração. Eles disputam a barra do rodapé do celular com o que a família abre sempre e não deixam espaço para destinos novos (2026-12-23).
+- **Resultado esperado:** Família, Mercados e Administração saem do menu e viram abas de uma tela nova, Configurações. O menu passa a ter, nesta ordem: Painel, Compras, Despensa, Calendário, Análises, Receitas e Configurações. A tela Configurações tem as abas:
+  - **Família:** o que a tela Família mostra hoje (membros, pessoas com acesso e convite).
+  - **Mercados:** o que a tela Mercados mostra hoje.
+  - **Infraestrutura:** o que a tela Administração mostra hoje (disponibilidade, região, custo, acessos), só para quem é admin. Para os demais, a aba não aparece.
+  Configurações abre na aba Família. Cada aba tem endereço próprio, que funciona ao recarregar a página e com o voltar do celular. Os endereços antigos (`#family`, `#markets` e `#administracao`) abrem a aba correspondente. Usuário que ainda não tem família continua caindo direto na criação da família ou no convite, como hoje.
+- **Fora de escopo:** mudar o conteúdo ou as regras das três telas; mover idioma, tema ou "Sair", que ficam no cabeçalho e no menu do avatar (045); configuração nova; mudar quem é admin (052); mudar como a barra do rodapé rola (061).
+- **Depende de:** 013, 018, 045, 052, 061.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23), com a ordem dos destinos dada por ele e Configurações por último. Revoga a decisão da 045 de não ter tela de configurações; o botão Settings que a 045 tirou não fazia nada, e esta tela tem conteúdo. O menu lateral do computador usa os mesmos destinos e a mesma ordem do celular. Esconder a aba Infraestrutura não é a proteção: a API continua recusando quem não é admin (052). A barra do rodapé continua rolável como na 061, agora com 7 destinos. As abas seguem o padrão acessível de abas, funcionam por teclado e cabem em 360 px sem rolagem horizontal da página.
+- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: o menu novo e as três abas, com e sem admin.
+
+### Feature 068 - Compact Pantry
+
+- **Problema:** na Despensa (042), cada produto é um quadrado grande, quase todo ocupado pelo ícone da categoria. Num celular de 360 × 740, os quadrados têm 160 px de lado e só começam a 465 px do topo, depois dos contadores, dos filtros e da busca: aparecem dois produtos inteiros antes de rolar (medido em 2026-12-23). Achar um produto exige rolar muito.
+- **Resultado esperado:** cada produto vira um cartão baixo, com o ícone pequeno à esquerda e, ao lado, o nome e o status ("Abóbora", "Em estoque"). No celular são duas colunas, e no computador, mais colunas. O topo da página também encolhe: os três contadores deixam de ser cartões, e os números passam para os botões de filtro ("Todos 12", "Acabando 4", "Em falta 4"). Num celular de 360 × 740, pelo menos 8 produtos aparecem inteiros sem rolar. Tocar no cartão continua abrindo as mesmas ações ("acabou", "ainda tenho" e remover).
+- **Fora de escopo:** mudar a estimativa, os status, os filtros, a busca, a ordem ou as ações; tirar a paginação de 20 por página (039); mudar os ícones das categorias (050); mostrar quantidade; a lista de compras.
+- **Depende de:** 026, 039, 040, 042, 050, 053.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): ícone do tamanho de um ícone, com o nome e o status ao lado, para ver mais produtos por tela. Revoga, na Despensa, o cartão quadrado da 042. O status continua em texto, não só em cor. O cartão inteiro é tocável, com pelo menos 44 px de altura. Nome longo ocupa até duas linhas, e o nome completo aparece ao abrir as ações. Vale nos dois temas (046) e nos dois idiomas (044). É definido no Grill se a tela Produtos, que usa o mesmo cartão, muda junto (sugestão: sim, para as duas ficarem iguais).
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com 20 produtos e nomes longos.
+
+### Feature 062 - Full Interface Review
+
+- **Problema:** as telas foram feitas e ajustadas uma a uma, quase sempre conferidas só no celular (os prints dos PRs são de celular). O calendário no computador (061) mostrou que uma tela pode ficar ruim numa largura sem ninguém perceber. Outros casos já vistos em 2026-12-23: em 768 px, os quatro cartões do Dashboard quebram palavras no meio ("prod-utos", "event-os"); no computador, botões simples se esticam por quase toda a largura ("Convidar pessoa", "Ver calendário", "Tentar de novo"); na lista de compras, com mouse, fixar e remover ficam escondidos no clique do nome, o mesmo problema da lixeira do calendário.
+- **Resultado esperado:** todas as telas do app são abertas e conferidas em celular (360 px), tablet (768 px) e computador (1440 px), com dados fictícios realistas (listas cheias, nomes longos) e também vazias, e o que estiver fora do padrão é corrigido nesta feature. As telas são: login e convite, Dashboard, Compras (menu, lista, ler cupom, produtos, compra manual e histórico), Despensa, Análises, Calendário, Receitas, Configurações (Família, Mercados e Infraestrutura), o painel do sino e o menu do avatar. Ao final, em cada tela e em cada largura:
+  - nada fica cortado, sobreposto, com palavra quebrada no meio ou com rolagem horizontal da página;
+  - o conteúdo principal é o maior elemento e não há coluna vazia nem bloco estreito perdido numa tela larga;
+  - botões, campos e linhas de texto têm largura proporcional ao conteúdo no computador, e largura cheia só no celular;
+  - toda ação feita por deslizar ou tocar no celular também existe no computador por um controle visível;
+  - o último item da página não fica escondido atrás da barra inferior ou do botão flutuante.
+- **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
+- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064, 065, 066, 067, 068.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
+- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 
 ---
 

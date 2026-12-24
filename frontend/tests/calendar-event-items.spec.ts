@@ -93,6 +93,8 @@ test.describe('day list and actions (057)', () => {
     expect(mock.eventDeletes).toEqual(['e1'])
   })
 
+  test.describe('touch only', () => {
+  test.use({ hasTouch: true, isMobile: true })
   test('multi-day and midnight-crossing events have no pencil and show the Google note', async ({ page }) => {
     await setupCalendar(page, {
       events: { '2026-11-29': [
@@ -112,9 +114,13 @@ test.describe('day list and actions (057)', () => {
     await openEvent(page, 'Single')
     await expect(dayDialog(page).getByRole('button', { name: 'Edit Single' })).toBeVisible()
   })
+  })
 })
 
 test.describe('swipe (057)', () => {
+  // Só toque: com mouse as ações já ficam à vista (Feature 061).
+  test.use({ hasTouch: true, isMobile: true })
+
   async function swipe(page: import('@playwright/test').Page, pointerType: string) {
     const row = dayDialog(page).locator('.calendar-event-row').first()
     const box = (await row.boundingBox())!
