@@ -213,7 +213,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .shopping-rows { margin: 0; padding: 0; list-style: none; }
 .shopping-row { border-bottom: 1px solid var(--color-border); }
 .shopping-row:last-child { border-bottom: 0; }
-.shopping-row-main { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: .5rem; touch-action: pan-y; }
+.shopping-row-main { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; gap: .5rem; touch-action: pan-y; }
 .shopping-row-name { min-width: 0; min-height: 44px; padding: .35rem 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .shopping-row-check { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
 .shopping-row-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-primary); cursor: pointer; }
@@ -434,7 +434,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .dashboard-cards .stat-card { gap: .35rem; padding: .7rem .75rem; }
   .dashboard-cards .stat-link { gap: .1rem; }
   .dashboard-cards .stat-title { font-size: .8rem; }
-  .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: anywhere; }
+  .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: break-word; }
   .dashboard-cards .stat-card .button { padding: .4rem .5rem; }
 }
 
@@ -605,3 +605,20 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .settings-tab:hover, .settings-tab:focus-visible { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 .settings-tab[aria-selected="true"] { border-bottom-color: var(--color-primary-dark); color: var(--color-primary-ink); }
 .settings-panel { display: grid; gap: 1rem; min-width: 0; }
+
+/* Feature 062: no computador, botão de rótulo curto ocupa a largura do conteúdo, não a do contêiner (grade estica o filho).
+   Fica de fora a regra global `.form-actions > *` (usada por outras telas) e `.completed-toggle`, a linha toda é o alvo de toque. */
+@media (min-width: 721px) {
+  .dashboard-events > .dashboard-calendar-link,
+  .dashboard-events > .button,
+  .calendar-error > .button,
+  .panel-heading > .button,
+  #register-purchase .form > .button,
+  #members .form > .button { justify-self: start; }
+  #register-purchase .form-actions > .button,
+  .store-form .form-actions > .button,
+  .family-access .form-actions > .button { flex: 0 1 auto; }
+}
+
+/* Feature 062: o rótulo de "Adicionar à lista" não quebra em duas linhas no computador. */
+#shopping-list .form-actions > .button { white-space: nowrap; }

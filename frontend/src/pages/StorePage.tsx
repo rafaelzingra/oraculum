@@ -233,7 +233,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         <div className="panel-heading">
           <h2 tabIndex={-1} ref={pagination.headingRef}>{t('store.list_title')}</h2>
         </div>
-        <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
           {uncertain && <Message tone="warning">{t('store.uncertain')}</Message>}
           <div className="form-actions">
@@ -249,7 +249,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
                 {pagination.pageItems.map((store) => (
                   <ListItem key={store.id} className="catalog-item">
                     {editing?.id === store.id ? (
-                      <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
+                      <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                         <Field label={t('store.edit_name')} value={editing.name}
                           onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
                         <div className="form-actions">

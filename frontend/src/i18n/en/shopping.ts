@@ -21,6 +21,7 @@ export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
   'shopping.fix_aria': 'Mark as fixed {name}',
   'shopping.unfix': 'Remove fixed mark',
   'shopping.fix': 'Mark as fixed',
+  'shopping.row_actions': 'Actions for {name}',
   'shopping.remove_item_aria': 'Remove {name} from shopping list',
   'shopping.title': 'Shopping list',
   'shopping.progress': '{done} of {total} in the cart',
