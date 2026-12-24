@@ -37,3 +37,9 @@ Status: corrigido · etapa: implementacao
 1. Aceito. O teste agora usa o topo da `.sidebar` como limite de baixo, com o nome longo no 1º cartão. Os botões de filtro ganharam `padding-inline: .6rem` e cabem numa linha (antes o 3º quebrava e empurrava a grade 52 px). Medição em 360 × 740: 8 cartões inteiros, o 8º termina em 632 px e a barra começa em 674 px. Prints de depois refeitos. Em Produtos a grade começa mais abaixo e só 6 cartões ficam inteiros acima do botão "Read receipt" (600 px); a meta de 8 é da Despensa (FR-003), e Produtos só pede o mesmo formato (FR-005), então não ajustei a densidade lá.
 2. Aceito. A conta de altura do `solutions.md` usa agora a medição real (55 px por cartão, 68 px o de nome longo, 257 px em 4 linhas, limite na `.sidebar`).
 3. Aceito. O botão monta uma string só (`` `${t(option.label)} ${n}` ``), então vira um único nó de texto.
+
+## 2026-12-23 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 97dd79a
+
+Rodada 2. Os três achados da rodada 1 resolvidos (8 cartões inteiros acima da barra, conta de altura no Solutions, nó de texto único). Observação sem correção: em Produtos só 6 cartões ficam inteiros acima do botão flutuante; a meta de 8 é da Despensa (FR-003).
