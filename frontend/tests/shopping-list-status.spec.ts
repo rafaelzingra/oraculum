@@ -46,3 +46,33 @@ test('changes status in both directions and removes only the list item', async (
   await page.getByRole('button', { name: 'Remove Milk from shopping list' }).click()
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
 })
+
+// Feature 062 (US3): com mouse, fixar e remover ficam no botão "⋯" visível da linha.
+test('opens the item menu from the visible actions button with the mouse', async ({ page }) => {
+  let item: ListItem | null = { ...product, id: itemId, productId, status: 'necessary', fixed: false }
+  await authenticatedFamily(page)
+  await page.route('**/families/me/shopping-list/suggestions', (route) => route.fulfill({ json: [] }))
+  await page.route('**/families/me/shopping-list', (route) => route.fulfill({ json: item ? [item] : [] }))
+  await page.route('**/families/me/shopping-list/items/*', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    item = null
+    return route.fulfill({ json: { id: itemId, deleted: true } })
+  })
+
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  const actions = page.getByRole('button', { name: 'Actions for Milk' })
+  await expect(actions).toBeVisible()
+  await expect(actions).toHaveAttribute('aria-expanded', 'false')
+  const box = await actions.boundingBox()
+  expect(box!.width).toBeGreaterThanOrEqual(44)
+  expect(box!.height).toBeGreaterThanOrEqual(44)
+  await actions.click()
+  await expect(actions).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Mark as fixed Milk' })).toBeVisible()
+  await actions.click()
+  await expect(page.getByRole('button', { name: 'Mark as fixed Milk' })).toBeHidden()
+  await actions.click()
+  await page.getByRole('button', { name: 'Remove Milk from shopping list' }).click()
+  await expect(page.getByText('No shopping list items yet.')).toBeVisible()
+})

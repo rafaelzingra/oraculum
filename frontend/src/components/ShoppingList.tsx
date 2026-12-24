@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { IconButton } from './IconButton'
 import { ProgressBar } from './ProgressBar'
 import { Button, EmptyState, Message, Panel, type MessageTone } from './Visual'
 import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
@@ -311,6 +312,9 @@ export function ShoppingList({ products }: ShoppingListProps) {
                 void changeStatus(item, completed ? 'necessary' : 'completed')
               }} />
           </label>
+          <IconButton icon="more" label={t('shopping.row_actions', { name: item.name })} aria-expanded={open}
+            aria-controls={`item-menu-${item.id}`}
+            onClick={() => { if (!followsSwipe()) setOpenMenuId(open ? null : item.id) }} />
         </div>
         <div id={`item-menu-${item.id}`} className="shopping-row-menu" hidden={!open}>
           <Button type="button" variant="secondary" disabled={busy} aria-pressed={item.fixed}

@@ -15,7 +15,7 @@
 ## Phase 2: Correções (US2, US3)
 
 - [ ] T002 [US2] **Correções compartilhadas**: botões esticados no computador, cartões do Dashboard em 768 px, folga inferior no celular e largura do conteúdo  (seletores da tabela da Spec, sem tocar na regra global `.form-actions > *`; classe `store-form` nos dois formulários de Mercados) ([Solutions, Correções compartilhadas](solutions.md#correções-compartilhadas)).
-- [ ] T003 [US3] **"⋯" na lista de compras**: ícone `more` no `IconButton`, botão dentro de `.shopping-row-main` com o guarda `followsSwipe()`, menu existente, rótulo pt e en ([Solutions, Lista de compras](solutions.md#lista-de-compras-q1-q4)).
+- [x] T003 [US3] **"⋯" na lista de compras**: ícone `more` no `IconButton`, botão dentro de `.shopping-row-main` com o guarda `followsSwipe()`, menu existente, rótulo pt e en ([Solutions, Lista de compras](solutions.md#lista-de-compras-q1-q4)).
 - [ ] T004 [US2] **Achados por tela**: corrigir cada linha da tabela que as T002 e T003 não resolveram, até todas ficarem "ok".
 
 ## Phase 3: Fechamento
