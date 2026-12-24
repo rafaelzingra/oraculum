@@ -22,7 +22,7 @@ Só frontend (React e CSS). Sem rota de API, migration ou dependência. Nenhum c
 ## Menu
 
 - `Layouts.tsx`: remove os links de Família, Mercados e Admin e acrescenta Configurações (`⚙️`, chave `nav.settings`) por último, sempre disponível (com ou sem família). Ordem: Painel, Compras, Despensa, Calendário, Análises, Receitas, Configurações; o estado de "indisponível" sem família continua como está para os outros destinos. `aria-current` em Configurações para qualquer aba. O `nav.admin` e o emoji `admin` e `family`/`market` de menu deixam de ser usados no menu (a chave `nav.admin` pode ser removida se nada mais a usa; `nav.family` e `nav.markets` viram os nomes das abas).
-- Barra do rodapé, sinal de continuação e destino atual à vista: como na [061](../061-calendar-on-web-and-mobile-menu/solutions.md#menu-do-rodapé-us3), sem mudança de CSS além do que a contagem exigir.
+- Barra do rodapé, sinal de continuação e destino atual à vista: como na [061](../061-calendar-on-web-and-mobile-menu/solutions.md#menu-do-rodapé-us3), sem mudança de CSS além do que a contagem exigir. Com Configurações em pt ("Configurações") o rótulo não cabia nos 72 px a 11 px; a barra do celular passou a `padding: .35rem 0` e `letter-spacing: -.03em` nos links, sem mudar largura nem fonte.
 
 ## Configurações
 
@@ -32,7 +32,7 @@ Só frontend (React e CSS). Sem rota de API, migration ou dependência. Nenhum c
 - Títulos (K2): `FamilyPage`, `StorePage` e `AdminPage` mantêm o texto, mas o `h1` vira `h2` quando renderizados dentro das abas (prop `headingLevel` opcional, padrão `1`).
 - `AdminPage` só monta quando a aba resolvida é `infrastructure` e `user.admin === true`; caso contrário não renderiza e nenhuma requisição à API de administração sai.
 - Abas, padrão ARIA: `div[role="tablist"][aria-label]` com `button[role="tab"]` (`aria-selected`, `aria-controls`, `id`, `tabIndex` 0 só na aba ativa) e `div[role="tabpanel"][aria-labelledby]`. Clique, Home e End mudam a aba com `navigateHash` (empilham); setas esquerda e direita (com volta ao fim e ao início) usam `replaceState` mais atualização do estado, sem empilhar (Q5). Todas movem o foco, com ativação automática. Abas ausentes (Mercados sem família, Infraestrutura sem admin) não são renderizadas.
-- CSS: abas em `display: flex`, cada uma `flex: 1 1 0`, `min-height: 44px`, texto com `overflow-wrap: anywhere` e quebra de linha permitida, para caberem em 360 px com os nomes em pt e en; aba ativa com sublinhado e `aria-selected` no estilo da 053; sem cores novas além dos tokens e dos dois temas.
+- CSS: abas em `display: flex`, cada uma `flex: 1 1 0`, `min-height: 44px`, texto com `overflow-wrap: anywhere` e quebra de linha permitida, para caberem em 360 px com os nomes em pt e en; aba ativa com sublinhado e `aria-selected` no estilo da 053; sem cores novas além dos tokens e dos dois temas. Fonte das abas em `.875rem` e `padding` lateral de `.15rem`, para "Infraestrutura" não quebrar no meio da palavra a 360 px.
 
 ## Textos
 

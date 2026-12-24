@@ -10,15 +10,15 @@
 
 ## Phase 1: Rotas e menu (US1)
 
-- [ ] T001 [US1] **Endereços e menu**: `ViewName` com `settings`, `settingsTabFromHash`, aliases e `replaceState`, `invitation.ts` e home sem família, menu de sete destinos na ordem da Spec, remoção do redirecionamento do admin em `App.tsx`; ordem Painel, Compras, Despensa, Calendário, Análises, Receitas, Configurações, `currentSection`/`homeView` e os `setActiveView('family')` de `App.tsx` (dismissInvite, handleJoined, handleExpire, handleCreateFamily); testes unitários ([Solutions, Endereços](solutions.md#endereços) e [Menu](solutions.md#menu)).
+- [x] T001 [US1] **Endereços e menu**: `ViewName` com `settings`, `settingsTabFromHash`, aliases e `replaceState`, `invitation.ts` e home sem família, menu de sete destinos na ordem da Spec, remoção do redirecionamento do admin em `App.tsx`; ordem Painel, Compras, Despensa, Calendário, Análises, Receitas, Configurações, `currentSection`/`homeView` e os `setActiveView('family')` de `App.tsx` (dismissInvite, handleJoined, handleExpire, handleCreateFamily); testes unitários ([Solutions, Endereços](solutions.md#endereços) e [Menu](solutions.md#menu)).
 
 ## Phase 2: Configurações (US2)
 
-- [ ] T002 [US2] **Tela e abas**: `SettingsPage` com abas acessíveis (teclado, Home e End), regras de família e admin (`AdminPage` só para admin), o ramo final de `App.tsx` (fallback sem família), `headingLevel` nas três telas, CSS para 360 px, textos pt e en ([Solutions, Configurações](solutions.md#configurações) e [Textos](solutions.md#textos)).
+- [x] T002 [US2] **Tela e abas**: `SettingsPage` com abas acessíveis (teclado, Home e End), regras de família e admin (`AdminPage` só para admin), o ramo final de `App.tsx` (fallback sem família), `headingLevel` nas três telas, CSS para 360 px, textos pt e en ([Solutions, Configurações](solutions.md#configurações) e [Textos](solutions.md#textos)).
 
 ## Phase 3: Fechamento
 
-- [ ] T003 **Testes e gates**: specs Playwright novos e ajuste dos existentes, incluindo a asserção de `federated-auth.spec.ts` (link Markets `href="#markets"`) e a limpeza do emoji `admin` e de `nav.admin` sem uso (menu antigo, `#family`, `#markets`, `#administracao`, `mobile-experience`), paridade pt/en e `no-literal-text`, contraste, `tsc`, lint e prints do PR (lista na Spec, seção Interface), nos dois temas ([Solutions, Testes](solutions.md#testes)).
+- [x] T003 **Testes e gates**: specs Playwright novos e ajuste dos existentes, incluindo a asserção de `federated-auth.spec.ts` (link Markets `href="#markets"`) e a limpeza do emoji `admin` e de `nav.admin` sem uso (menu antigo, `#family`, `#markets`, `#administracao`, `mobile-experience`), paridade pt/en e `no-literal-text`, contraste, `tsc`, lint e prints do PR (lista na Spec, seção Interface), nos dois temas ([Solutions, Testes](solutions.md#testes)).
 
 ## Dependências
 

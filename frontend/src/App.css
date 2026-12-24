@@ -202,7 +202,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .sidebar nav.nav--more-start { mask-image: linear-gradient(to right, transparent, #000 16px); }
   .sidebar nav.nav--more-end { mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
   .sidebar nav.nav--more-start.nav--more-end { mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
-  .sidebar nav a { flex: 0 0 72px; min-width: 72px; flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .35rem .1rem; border-radius: 18px; font-size: .6875rem; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; scroll-snap-align: center; }
+  .sidebar nav a { flex: 0 0 72px; min-width: 72px; flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .35rem 0; border-radius: 18px; font-size: .6875rem; letter-spacing: -.03em; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; scroll-snap-align: center; }
   .sidebar nav a[aria-current="page"] { background: var(--color-primary-dark); color: var(--color-on-primary); }
   .application-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .receipt-confirm { bottom: calc(80px + env(safe-area-inset-bottom)); }
@@ -583,7 +583,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 
 /* Feature 067: abas de Configurações (Família, Mercados, Infraestrutura). */
 .settings-tabs { display: flex; gap: .25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
-.settings-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: .5rem .4rem; border: 0; border-bottom: 3px solid transparent; border-radius: 12px 12px 0 0; background: transparent; color: var(--color-text); font: inherit; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.settings-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: .5rem .15rem; border: 0; border-bottom: 3px solid transparent; border-radius: 12px 12px 0 0; background: transparent; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
 .settings-tab:hover, .settings-tab:focus-visible { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 .settings-tab[aria-selected="true"] { border-bottom-color: var(--color-primary-dark); color: var(--color-primary-ink); }
 .settings-panel { display: grid; gap: 1rem; min-width: 0; }

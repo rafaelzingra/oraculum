@@ -209,7 +209,7 @@ test('the Dashboard menu item returns to the dashboard', async ({ page }) => {
 test('a user without a family opens Family with the Dashboard disabled', async ({ page }) => {
   const { requests } = await setup(page, { family: false })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Family', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toHaveCount(0)
   await expect(page.locator('.navigation-unavailable', { hasText: 'Dashboard' })).toHaveAttribute('aria-disabled', 'true')
   expect(requests).toEqual([])

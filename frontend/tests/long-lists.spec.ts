@@ -295,7 +295,7 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
       id: uuid(5, index + 1), name: `Membro ${String(index + 1).padStart(2, '0')}`, responsible: false, primary: false, gender: 'UNSPECIFIED',
     }))
     await mockApp(page, { members })
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Family', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Settings', exact: true }).click()
     await expect(page.locator('#members').getByRole('listitem')).toHaveCount(20)
     await page.locator('#members').getByRole('button', { name: 'Next page' }).click()
     await expect(page.getByText('Membro 21')).toBeVisible()

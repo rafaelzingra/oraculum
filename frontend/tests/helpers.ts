@@ -51,7 +51,9 @@ export async function openPantry(page: Page) {
 }
 
 export async function openMarkets(page: Page) {
-  await openSection(page, 'Markets')
+  await openSection(page, 'Settings')
+  await page.getByRole('tab', { name: 'Markets' }).click()
+  await expect(page.getByRole('heading', { name: 'Markets', level: 2 })).toBeVisible()
 }
 
 type MockItem = { quantity: string; unitPrice: string }

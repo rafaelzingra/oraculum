@@ -45,7 +45,7 @@ async function stubAuthenticatedFamily(page: Page) {
 
 async function openMarkets(page: Page) {
   await page.goto('/#markets')
-  await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Markets', level: 2 })).toBeVisible()
 }
 
 test('groups purchases by store identity and preserves purchase and item multiplicity', async ({ page }) => {

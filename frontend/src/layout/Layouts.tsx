@@ -205,14 +205,14 @@ export function ApplicationLayout({ children, email, hasFamily, isAdmin = false,
             event.preventDefault()
             navigateToView('pantry', '#pantry')
           }}><NavEmoji name="pantry" />{t('nav.pantry')}</a>}
-          {hasFamily ? <a href="#insights" aria-current={currentSection === 'insights' ? 'page' : undefined} onClick={(event) => {
-            event.preventDefault()
-            navigateToView('insights', '#insights')
-          }}><NavEmoji name="insights" />{t('nav.insights')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="insights" />{t('nav.insights')}</span>}
           {hasFamily ? <a href="#calendar" aria-current={currentSection === 'calendar' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('calendar', '#calendar')
           }}><NavEmoji name="calendar" />{t('nav.calendar')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="calendar" />{t('nav.calendar')}</span>}
+          {hasFamily ? <a href="#insights" aria-current={currentSection === 'insights' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('insights', '#insights')
+          }}><NavEmoji name="insights" />{t('nav.insights')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="insights" />{t('nav.insights')}</span>}
           {hasFamily ? <a href="#recipes" aria-current={currentSection === 'recipes' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('recipes', '#recipes')
