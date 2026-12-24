@@ -74,3 +74,13 @@ Rodada 1. Testes afetados passam no worktree (50 + 34); sem vazamento entre fam�
 3. [trabalho] `interface-review.spec.ts`: não estende `mobile-experience.spec.ts` (alinhar Solutions ou estender); convite, sino e avatar não são abertos; último item não é checado contra `.receipt-fab`; Dashboard testado com listas vazias (pedir dados cheios).
 4. [trabalho] `shopping-list-status.spec.ts`: falta caso de toque (pointerdown/up abre o menu por deslizar; toque no "⋯" alterna sem o gesto anterior fechar), cobrindo `followsSwipe()`.
 5. [trabalho] T004/T005 marcadas [x] e tabela com "ok" contradizem 1 e 2; atualizar a tabela final depois de corrigir.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor (último commit c65f359).
+
+1. Prints antes/depois (CSS de `d29da85` vs atual) de Dashboard, lista, produtos, compra manual, Calendário, Família, Mercados, sino, avatar e convite; escuro conferido na lista e em Mercados.
+2. "Add to list" com `white-space: nowrap` em `#shopping-list .form-actions > .button`; asserção de rótulo em uma linha.
+3. `interface-review.spec.ts` cobre convite, sino e avatar nas 3 larguras, último item contra barra e `.receipt-fab`, Dashboard com dados cheios; Solutions alinhado (arquivo próprio).
+4. Teste de toque em `shopping-list-status.spec.ts` cobrindo `followsSwipe()`.
+5. Tabela e resultado do levantamento reescritos. Achado novo: "Try again" esticado em "Next events" (corrigido, 8655ca3). 53 testes passam; `dashboard.spec.ts` (3) e cupom (long-lists/shopping-menu) falham também na base.
