@@ -20,3 +20,10 @@ Resposta à rodada 1 (todos aceitos, plan.md não mudou):
 3. SC-001: "no máximo 200 px, título de uma linha, sem erro", por `boundingBox().height`.
 4. Testes de Q3, Q4, Q6, troca de idioma e "voltar" entraram no Solutions e na T003.
 5. `controls="pantry-actions"` removido da Despensa; T003 ajusta `product-grid.spec.ts:166-167`.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: c15f710
+
+Rodada 1 resolvida. Novo achado:
+1. [trabalho] solutions.md/T002: `adjust`/`remove` são async e guardam o `openId` velho após o `await`. Fechar no sucesso com `setOpenId((cur) => (cur?.id === item.productId ? null : cur))` (ou ref); gravar o erro só se a janela do item ainda estiver aberta (ou limpar ao abrir). Teste na T003: ação falha depois de fechar a janela, ao reabrir não há mensagem.
