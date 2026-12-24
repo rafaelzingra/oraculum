@@ -46,3 +46,10 @@ Rodada 1.
 1. [trabalho] `ProductSearchBox.tsx:35-37`: `typed` não é zerado quando `value` muda por fora (cupom: digitar, criar produto novo; `PurchaseFormFields` com `key={index}`). A caixa mostra estado diferente do guardado. Zerar `typed` quando `value` mudar; teste Playwright no cupom.
 2. [trabalho] Prints: faltam `1440-light-item-cupom` e `1440-dark-item-cupom`; prints de item de compra são recortes pequenos, com o botão "Read receipt" cobrindo o campo, sem resultados nem atalho. Refazer em tela inteira.
 3. [trabalho] `product-search-box.spec.ts:109-134`: faltam testes no cupom de (a) selo "novo", (b) texto sem escolha deixa item sem produto e salvar mostra o erro, (c) Esc e setas. O teste de viewport (linha 66) roda depois do `fill` e não prova `scrollIntoView`; usar caixa fora da tela e `focus()`.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (Revisor).
+1. `ProductSearchBox` zera `typed` quando `value` muda por fora para valor não vazio; teste no cupom (produto criado na linha 2, caixa mostra o nome novo).
+2. Prints refeitos em tela inteira (item de compra, 360/1440, claro/escuro, com resultados e sem resultado + atalho) e criados `1440-light/dark-item-cupom`.
+3. Testes do cupom: setas, Esc, selo "novo", texto sem escolha com erro ao salvar; teste de viewport com a caixa fora da tela antes do `focus()`.
