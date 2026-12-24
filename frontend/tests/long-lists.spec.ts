@@ -345,6 +345,24 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
     await expectNoHorizontalScroll(page)
   })
 
+  test('purchase history control stays above the bottom bar and the Read receipt button', async ({ page }) => {
+    const store = { id: uuid(3, 1), name: 'Market' }
+    const purchases = Array.from({ length: 45 }, (_, index) => withSummary({
+      id: uuid(4, index + 1), date: `2026-01-${String(index % 28 + 1).padStart(2, '0')}`, store, items: [lineItem(1)],
+    }))
+    await mockApp(page, { purchases, stores: [store] })
+    await openShopping(page, 'Purchase history')
+    const nav = page.locator('#purchases').getByRole('navigation', { name: 'Pagination' }).last()
+    await nav.scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const fab = page.locator('.receipt-fab')
+    await expect(fab).toBeVisible()
+    const navBox = (await nav.boundingBox())!
+    const bottom = navBox.y + navBox.height
+    expect(bottom).toBeLessThanOrEqual((await fab.boundingBox())!.y)
+    expect(bottom).toBeLessThanOrEqual((await page.locator('.sidebar').boundingBox())!.y)
+  })
+
   test('markets paginate stores and the history of each store', async ({ page }) => {
     const stores = Array.from({ length: 45 }, (_, index) => ({ id: uuid(3, index + 1), name: `Loja ${String(index + 1).padStart(2, '0')}` }))
     const purchases = Array.from({ length: 25 }, (_, index) => withSummary({

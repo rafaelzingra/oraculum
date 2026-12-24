@@ -36,3 +36,10 @@ Rodada 2. Os 5 achados da rodada 1 foram resolvidos.
 
 1. [trabalho] long-lists.spec.ts:155-167 e resposta do Dev ao item 1: a afirmação "nenhuma tela com Ler cupom tem paginação" é falsa; a ShoppingPage mostra `.receipt-fab` junto do histórico (`PurchaseList.tsx:157` usa Pagination). Adicionar teste em 360 px no histórico (mais de 20 compras ou compra aberta com mais de 20 itens), rolar ao fim e conferir que a base do controle fica acima do topo de `.receipt-fab` e de `.sidebar`; corrigir a frase no review-notes.
 2. [trabalho] screenshots/ e tasks.md T002: faltam histórico no tema escuro, cupom no tema escuro e "antes" do cupom (gerável no worktree de 010f2d8). Gerar, ou ajustar spec e T002 ao entregue.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2. Testes afetados verdes, eslint e tsc limpos.
+
+1. Corrigido. A frase "nenhuma tela com Ler cupom tem paginação" estava errada: o histórico de Shopping mostra `.receipt-fab` junto do `Pagination`. Novo teste em `long-lists.spec.ts` (360 px, 45 compras): rola ao fim e confere que a base do último controle fica acima do topo de `.receipt-fab` e de `.sidebar`. O teste do cupom continua valendo só para a conferência, onde o botão some.
+2. Corrigido. Gerei histórico escuro, cupom escuro e o "antes" do cupom claro (worktree temporário de `010f2d8`, removido). O "antes" do cupom escuro não saiu (teste temporário falhou duas vezes no código antigo); anotado em `tasks.md`. Prints abertos e conferidos: controle acima de "Read receipt" e da barra, setas visíveis no escuro.
