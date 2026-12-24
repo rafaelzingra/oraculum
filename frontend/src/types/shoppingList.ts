@@ -34,7 +34,7 @@ export function isShoppingListItem(value: unknown): value is ShoppingListItem {
     && 'fixed' in value && typeof value.fixed === 'boolean'
 }
 
-export const suggestionReasons = ['running_low', 'out_of_stock'] as const
+export const suggestionReasons = ['running_low', 'out_of_stock', 'recurring'] as const
 export type SuggestionReason = typeof suggestionReasons[number]
 
 /** Sugestão derivada da despensa (Feature 027); ainda não é item da lista. */

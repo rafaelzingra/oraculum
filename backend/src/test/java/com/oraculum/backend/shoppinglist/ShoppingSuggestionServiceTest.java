@@ -44,12 +44,17 @@ class ShoppingSuggestionServiceTest {
 
     private UUID product(String name, int[] daysAgo, String action, Integer adjustedDaysAgo, Integer dismissedDaysAgo,
                          boolean inList) {
+        return product(name, daysAgo, action, adjustedDaysAgo, dismissedDaysAgo, null, null, inList);
+    }
+
+    private UUID product(String name, int[] daysAgo, String action, Integer adjustedDaysAgo, Integer dismissedDaysAgo,
+                         Instant dismissedAt, Instant finishedAt, boolean inList) {
         UUID id = UUID.randomUUID();
         for (int days : daysAgo) {
             rows.add(new ShoppingSuggestionRepository.Row(new PantryRepository.Row(id, name, "pantry_staples",
                     "quilograma", TODAY.minusDays(days), action,
                     adjustedDaysAgo == null ? null : TODAY.minusDays(adjustedDaysAgo), null, null),
-                    dismissedDaysAgo == null ? null : TODAY.minusDays(dismissedDaysAgo), inList));
+                    dismissedDaysAgo == null ? null : TODAY.minusDays(dismissedDaysAgo), dismissedAt, finishedAt, inList));
         }
         return id;
     }
@@ -104,6 +109,68 @@ class ShoppingSuggestionServiceTest {
         List<ShoppingSuggestionDtos.Suggestion> result = service.list(user);
 
         assertEquals(List.of("OlderDismissal", "SameDay"), result.stream().map(s -> s.name()).toList());
+    }
+
+    private static final Instant NOW = Instant.parse("2026-12-14T02:30:00Z");
+
+    private List<String> names() {
+        return service.list(user).stream().map(s -> s.name() + ":" + s.reason()).toList();
+    }
+
+    @Test
+    void recurringGapLimitIsFortyFiveDays() {
+        assertEquals(true, ShoppingSuggestionService.isRecurring(List.of(TODAY.minusDays(90), TODAY.minusDays(45), TODAY)));
+        assertEquals(false, ShoppingSuggestionService.isRecurring(List.of(TODAY.minusDays(91), TODAY.minusDays(45), TODAY)));
+        assertEquals(false, ShoppingSuggestionService.isRecurring(List.of(TODAY.minusDays(45), TODAY)));
+        assertEquals(false, ShoppingSuggestionService.isRecurring(List.of(TODAY.minusDays(46), TODAY.minusDays(23), TODAY.minusDays(23))
+                .subList(0, 2)));
+    }
+
+    @Test
+    void recurringProductInStockIsSuggestedWithRecurringReason() {
+        product("Milk", new int[] {50, 25, 2}, null, null, null, false);
+        assertEquals(List.of("Milk:recurring"), names());
+    }
+
+    @Test
+    void recurringProductRunningLowKeepsStockReasonAndOrderPutsRecurringLast() {
+        product("Zed", new int[] {50, 25, 2}, null, null, null, false);
+        product("Beans", new int[] {60, 30, 28}, null, null, null, false);
+        List<String> result = names();
+        assertEquals("Beans:out_of_stock", result.get(0));
+        assertEquals("Zed:recurring", result.get(result.size() - 1));
+    }
+
+    @Test
+    void twoPurchasesAreNotRecurring() {
+        product("Milk", new int[] {25, 2}, null, null, null, false);
+        assertEquals(List.of(), names());
+    }
+
+    @Test
+    void recurringHiddenWhenOnListOrDismissedAfterFinish() {
+        product("Listed", new int[] {50, 25, 2}, null, null, null, true);
+        product("Dismissed", new int[] {50, 25, 2}, null, null, null, NOW.minusSeconds(60), null, false);
+        product("DismissedBeforeFinish", new int[] {50, 25, 2}, null, null, null, NOW.minusSeconds(60),
+                NOW.minusSeconds(30), false);
+        assertEquals(List.of("DismissedBeforeFinish:recurring"), names());
+    }
+
+    @Test
+    void recurringDismissalWithoutTimestampFollowsDateRule() {
+        product("Old", new int[] {50, 25, 2}, null, null, 5, false);
+        product("New", new int[] {50, 25, 2}, null, null, 1, false);
+        assertEquals(List.of("Old:recurring"), names());
+    }
+
+    @Test
+    void recurringStillHaveHoldsUntilAFinishOnALaterDay() {
+        product("Holds", new int[] {50, 25, 2}, "still_have", 1, null, null, NOW.minusSeconds(86400 * 3L), false);
+        product("NoFinish", new int[] {50, 25, 2}, "still_have", 1, null, null, null, false);
+        product("Expired", new int[] {50, 25, 2}, "still_have", 1, null, null, Instant.parse("2026-12-12T12:00:00Z"),
+                false);
+        product("SameDay", new int[] {50, 25, 2}, "still_have", 0, null, null, NOW, false);
+        assertEquals(List.of("Expired:recurring", "SameDay:recurring"), names());
     }
 
     @Test

@@ -179,3 +179,8 @@ test('a done event produces no notification', () => {
   const done = { ...allDay('done', '2026-12-14', '2026-12-15'), done: true }
   expect(buildNotifications({ events: [open, done] }, none, now).map((notice) => notice.key.includes('done'))).toEqual([false])
 })
+
+test('a recurring suggestion creates no bell notice', () => {
+  const suggestion = { productId: 'milk', name: 'milk', category: 'x', unit: 'litro' as const, reason: 'recurring' as const }
+  expect(buildNotifications({ suggestions: [suggestion] }, none, now)).toEqual([])
+})
