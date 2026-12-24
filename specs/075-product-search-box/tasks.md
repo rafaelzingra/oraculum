@@ -10,7 +10,7 @@
 
 ## Phase 1: Busca e componente (US1)
 
-- [ ] T001 [US1] **Busca e caixa**: `productSearch.ts` com teste unitário, `ProductSearchBox`, textos `product_search.*` (pt e en) e estilos ([Solutions, Busca e Componente](solutions.md#busca)).
+- [x] T001 [US1] **Busca e caixa**: `productSearch.ts` com teste unitário, `ProductSearchBox`, textos `product_search.*` (pt e en) e estilos ([Solutions, Busca e Componente](solutions.md#busca)).
 
 ## Phase 2: Telas (US2, US3)
 
