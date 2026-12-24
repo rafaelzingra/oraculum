@@ -43,3 +43,7 @@ Rodada 3: achados das rodadas 1 e 2 resolvidos; sem achado novo.
 Status: CONCERNS · etapa: implementacao · commit: HEAD da rodada 1
 
 1. [trabalho] `PantryPage.tsx:141-148` (`adjust`, sucesso): com filtro "Running low"/"Out of stock", "Ainda tenho"/"Acabou" tira o cartão da lista; `returnFocus` não acha o cartão e o foco cai no `body`. Chamar `headingRef.focus()` em `requestAnimationFrame` como em `remove` quando o item sai da lista; teste Playwright com filtro "Running low" + "Still have" → foco no título "Pantry".
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: aceito. `adjust` agora foca o título "Pantry" quando o filtro ativo exclui o item (commit 4a0f275), com teste Playwright (filtro "Running low" + "Still have"). Lint, build e testes afetados verdes.
