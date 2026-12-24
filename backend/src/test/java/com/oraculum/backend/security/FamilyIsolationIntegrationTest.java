@@ -108,7 +108,7 @@ class FamilyIsolationIntegrationTest {
         EXCLUDED.put("DELETE /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
         EXCLUDED.put("PUT /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
         EXCLUDED.put("PATCH /families/me/calendar/events/{eventId}/done", NO_LOCAL_ID);
-        for (String key : List.of("POST /auth/register", "POST /auth/login", "POST /auth/expire-cookie",
+        for (String key : List.of("POST /auth/register", "POST /auth/login", "POST /auth/logout",
                 "GET /auth/federated/{provider}/start", "GET /auth/federated/{provider}/callback",
                 "POST /families/invitations/lookup", "GET /families/me/calendar/callback")) {
             EXCLUDED.put(key, PUBLIC);

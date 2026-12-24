@@ -18,7 +18,7 @@ async function setup(page: Page, options: Options = {}) {
   await page.setViewportSize({ width: options.width ?? 360, height: 800 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => signedIn ? r.fulfill({ json: { id: 'user', email: 'person@example.com', language } }) : r.fulfill({ status: 401, json: {} }))
-  await page.route('**/auth/expire-cookie', (r) => {
+  await page.route('**/auth/logout', (r) => {
     if ((options.signOutStatus ?? 204) === 204) signedIn = false
     return r.fulfill({ status: options.signOutStatus ?? 204 })
   })
@@ -98,7 +98,7 @@ test.describe('US2 — avatar and sign out', () => {
   test('Sign out returns to the login without any notice', async ({ page }) => {
     await setup(page)
     await page.locator('.profile-menu summary').click()
-    const request = page.waitForRequest((r) => r.url().endsWith('/auth/expire-cookie') && r.method() === 'POST')
+    const request = page.waitForRequest((r) => r.url().endsWith('/auth/logout') && r.method() === 'POST')
     await page.getByRole('button', { name: 'Sign out' }).click()
     await request
     await expect(page.locator('[data-layout="public"]')).toBeVisible()

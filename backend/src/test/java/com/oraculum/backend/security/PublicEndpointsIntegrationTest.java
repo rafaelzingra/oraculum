@@ -61,7 +61,7 @@ class PublicEndpointsIntegrationTest {
                 json("/families/invitations/lookup", "{\"token\":null}"),
                 json("/families/invitations/lookup", "{\"token\":\"" + "a".repeat(5000) + "\"}"),
                 json("/families/invitations/lookup", "not json"),
-                post("/auth/expire-cookie").content("lixo"));
+                post("/auth/logout").content("lixo"));
         List<String> failures = new ArrayList<>();
         for (MockHttpServletRequestBuilder request : requests) {
             try {
