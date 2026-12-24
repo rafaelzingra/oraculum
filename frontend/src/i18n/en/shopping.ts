@@ -49,7 +49,6 @@ export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
   'menu.sections': 'Shopping sections',
   'menu.list': 'Shopping list',
   'menu.receipt': 'Read receipt',
-  'menu.products': 'Products',
   'menu.manual': 'Manual purchase',
   'menu.history': 'Purchase history',
   'shopping_page.back': 'Back to Shopping',

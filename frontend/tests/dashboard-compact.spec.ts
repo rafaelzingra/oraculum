@@ -24,7 +24,7 @@ const specials = [
   { date: '2026-12-25', kind: 'HOLIDAY', title: 'Christmas' },
 ]
 
-type Setup = { connected?: boolean; reconnect?: boolean }
+type Setup = { connected?: boolean; reconnect?: boolean; purchasesFail?: boolean }
 
 async function setup(page: Page, options: Setup = {}) {
   const connected = options.connected !== false
@@ -45,7 +45,8 @@ async function setup(page: Page, options: Setup = {}) {
   await page.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [{ id: 'bill1', name: 'Rent', dueDay: 13 }] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/pantry', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [purchase('2026-12-05', '123456.78')] }))
+  await page.route('**/families/me/purchases', (r) => options.purchasesFail
+    ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: [purchase('2026-12-05', '123456.78')] }))
 }
 
 /**
@@ -61,6 +62,21 @@ for (const width of [360, 1440] as const) {
     await page.goto('/')
     const cards = page.locator('.dashboard-cards .stat-card')
     await expect(cards.filter({ hasText: 'R$' })).toHaveCount(1)
+    const heights = await cards.evaluateAll((list) => list.map((card) => Math.round(card.getBoundingClientRect().height)))
+    for (const height of heights) expect(height).toBeLessThanOrEqual(MAX_HEIGHT[width])
+  })
+}
+
+for (const width of [360, 1440] as const) {
+  test(`a card that failed to load stays compact at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await setup(page, { purchasesFail: true })
+    await page.goto('/')
+    const cards = page.locator('.dashboard-cards .stat-card')
+    const retry = cards.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+    await expect(cards.getByRole('alert')).toHaveText('Could not load purchases.')
+    expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     const heights = await cards.evaluateAll((list) => list.map((card) => Math.round(card.getBoundingClientRect().height)))
     for (const height of heights) expect(height).toBeLessThanOrEqual(MAX_HEIGHT[width])
   })

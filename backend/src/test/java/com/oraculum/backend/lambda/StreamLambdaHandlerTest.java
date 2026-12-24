@@ -5,9 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
+import com.oraculum.backend.purchase.PurchaseDtos;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.json.JsonMapper;
 
 @Tag("unit")
 class StreamLambdaHandlerTest {
@@ -34,5 +41,24 @@ class StreamLambdaHandlerTest {
         String response = output.toString(StandardCharsets.UTF_8);
         assertTrue(response.contains("\"statusCode\":200"), response);
         assertTrue(response.contains("UP"), response);
+    }
+
+    /**
+     * Só o pacote da Lambda tem o Afterburner, que quebrava GET /families/me/purchases em produção
+     * ("Multiple definitions of method total found") sem que os testes do pacote normal percebessem.
+     */
+    @Test
+    void purchaseIsWrittenAsJsonWithTheLambdaDependencies() {
+        PurchaseDtos.PurchaseResponse purchase = new PurchaseDtos.PurchaseResponse("p", "2026-12-24",
+                new PurchaseDtos.StoreResponse("s", "Mercado"),
+                List.of(new PurchaseDtos.ItemResponse(
+                        new PurchaseDtos.ProductResponse("i", "Leite", "dairy_eggs_deli", "litro"), "2.000", "5.25")));
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class))
+                .run(context -> {
+                    String json = context.getBean(JsonMapper.class).writeValueAsString(purchase);
+                    assertTrue(json.contains("\"total\":\"10.50\""), json);
+                });
     }
 }

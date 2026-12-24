@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openMarkets, openPantry, openShopping, openProductCard } from './helpers'
+import { openProducts, openMarkets, openPantry, openShopping, openProductCard } from './helpers'
 
 async function setupFamily(page: Page) {
   const email = `catalog-${crypto.randomUUID()}@example.test`
@@ -23,7 +23,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   const { product, store } = await setupFamily(page)
   await page.goto('/')
 
-  await openShopping(page, 'Products')
+  await openProducts(page)
   await openProductCard(page, 'Milk, Other, litro')
   await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
   await page.getByLabel('Edit product name').fill('Whole milk')
@@ -58,7 +58,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   const unused = await (await page.request.post('/families/me/products',
     { data: { name: 'Unused', category: 'cleaning', unit: 'unidade' } })).json() as { id: string }
   await page.reload()
-  await openShopping(page, 'Products')
+  await openProducts(page)
   await openProductCard(page, 'Unused, Cleaning, unidade')
   await page.getByRole('button', { name: 'Delete Unused, Cleaning, unidade' }).click()
   await page.getByRole('button', { name: `Confirm delete Unused, Cleaning, unidade` }).click()

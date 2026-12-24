@@ -1,7 +1,7 @@
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test, type Page } from '@playwright/test'
 import { setupCalendar } from './calendar-support'
-import { goToShoppingTile, openMarkets, openPantry, openShopping, withSummary, openProductCard } from './helpers'
+import { openProducts, openMarkets, openPantry, openShopping, withSummary, openProductCard } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
 
@@ -198,7 +198,7 @@ test.describe('US2 — catalog and pantry', () => {
     const products = catalog(41)
     products[7] = { ...products[7], name: 'Pão de Forma' }
     await mockApp(page, { products })
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.locator('#products').getByRole('listitem')).toHaveCount(20)
     await expect(page.getByText('Page 1 of 3')).toBeVisible()
     await page.getByRole('button', { name: 'Next page' }).click()
@@ -221,7 +221,7 @@ test.describe('US2 — catalog and pantry', () => {
 
   test('short catalog has no page buttons and no total', async ({ page }) => {
     await mockApp(page, { products: catalog(3) })
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.locator('#products').getByRole('listitem')).toHaveCount(3)
     await expect(page.getByRole('navigation', { name: 'Pagination' })).toHaveCount(0)
     await expect(page.getByText('3 items', { exact: true })).toHaveCount(0)
@@ -435,9 +435,9 @@ test.describe('US5 — no technical IDs on screen', () => {
       stores, products: [milk, milkTwin],
       pantry: [{ productId: milk.id, name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro', status: 'in_stock', adjusted: false, lastPurchaseDate: '2026-01-01' }],
     })
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expectNoIds(page)
-    await goToShoppingTile(page, 'Manual purchase')
+    await openShopping(page, 'Manual purchase')
     await expectNoIds(page)
     await openPantry(page)
     await expectNoIds(page)
@@ -454,7 +454,7 @@ test.describe('Long lists — states', () => {
   test('a load error shows no empty list, no "Page 0 of 0" and no pagination', async ({ page }) => {
     await mockApp(page)
     await page.route('**/families/me/products', (r) => r.fulfill({ status: 500 }))
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.locator('#products').getByRole('alert')).toBeVisible()
     await expect(page.getByText('No products yet.')).toHaveCount(0)
     await expect(page.getByText('Page 0 of 0')).toHaveCount(0)
@@ -467,22 +467,22 @@ test.describe('Long lists — states', () => {
       id: uuid(1, index + 1), name: `Produto ${String(index + 1).padStart(2, '0')}`, category: 'other', unit: 'unidade',
     }))
     await mockApp(page, { products })
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await page.getByRole('button', { name: 'Next page' }).click()
     await expect(page.getByText('Page 2 of 3')).toBeVisible()
     await openPantry(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.getByText('Page 1 of 3')).toBeVisible()
     await page.getByLabel('Search products').fill('produto 4')
     await openPantry(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.getByLabel('Search products')).toHaveValue('')
   })
 
   test('a short list has no total and no buttons, and shows the total only while searching', async ({ page }) => {
     const products = Array.from({ length: 5 }, (_, index) => ({ id: uuid(1, index + 1), name: `Item ${index + 1}`, category: 'other', unit: 'unidade' }))
     await mockApp(page, { products })
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.getByText('5 items', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
     await page.getByLabel('Search products').fill('item')
