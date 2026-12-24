@@ -111,6 +111,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
 - Sugestão automática, em toda lista, dos produtos que a família compra sempre (a partir da terceira compra seguida), e dos itens acabando
 - Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
+- Busca de produto com resultado ao digitar na lista de compras, no registro de compra e no cupom, no lugar do menu com o catálogo inteiro
 - Lista de compras enxuta: uma linha por item, só o nome e o check de comprado; avisos como linhas de texto, sem cartão; resumo do Dashboard em grade 2 por 2 no celular
 
 ### Future Scenarios
@@ -187,6 +188,7 @@ Sugerir receitas usando o que está na despensa, sem custo de operação.
 
 - Sugestão de receitas com os produtos da despensa
 - Identificação de ingredientes faltantes
+- Busca pelo nome da receita ou de um ingrediente
 
 ### Future Scenarios
 
@@ -531,6 +533,27 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Depende de:** 039, 062, 068, 070, 071.
 - **Decisões tomadas:** pedido do Rafael (2026-12-24): revisar os botões de paginação de todas as telas no celular. As setas no lugar dos textos são a sugestão do Claude, aceita com o merge deste texto. A correção é feita uma vez, no componente compartilhado, sem estilo próprio por tela. Na primeira e na última página, a seta sem uso fica desabilitada e visível. A troca de página continua anunciada ao leitor de tela e o foco continua indo para o começo da lista (039). O controle não fica atrás da barra inferior nem do botão "Ler cupom" ao rolar até o fim (062).
 - **Interface:** sem mock; seguir a troca de mês da 070 e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px, nos dois temas, da Despensa, do histórico com uma compra aberta e do cupom com 200 itens, e um print em 1440 px mostrando que o computador não mudou.
+
+### Feature 074 - Recipe Search by Ingredient
+
+- **Problema:** a busca de Receitas (033) só olha o nome da receita. Buscar "leite" não traz nada, embora 10 das 30 receitas do catálogo levem leite ou creme de leite (conferido em 2026-12-24). Além disso, a tela só conhece as receitas que têm algum ingrediente na despensa, então a busca não acha as outras.
+- **Resultado esperado:** a mesma caixa de busca acha a receita pelo nome ou por qualquer ingrediente. Buscar "leite" traz as receitas que levam leite e as que têm leite no nome, sem repetir nenhuma. A busca atualiza enquanto a pessoa digita e não diferencia acento nem maiúscula. Com texto na busca, ela procura no catálogo inteiro, mesmo nas receitas sem nenhum ingrediente na despensa, e o cartão continua dizendo quanto falta. Com a busca vazia, a tela mostra as sugestões de hoje. Quando a receita aparece só pelo ingrediente, o cartão diz qual foi ("Leva creme de leite").
+- **Fora de escopo:** receitas novas ou da internet; buscar no modo de preparo; excluir ingrediente ("sem leite"); sinônimos; traduzir o catálogo; mudar os filtros, os cartões da 071 ou a regra do que está disponível na despensa.
+- **Depende de:** 033, 039, 071, 073.
+- **Decisões tomadas:** pedido do Rafael (2026-12-24): buscar pelo nome da receita e pelo nome do ingrediente. São sugestão do Claude, aceita com o merge deste texto: procurar no catálogo inteiro, mostrar o ingrediente encontrado no cartão, listar primeiro as que têm o termo no nome e depois as do ingrediente (dentro de cada grupo vale a ordem de hoje), casar pelo começo da palavra ("lei" acha "leite", "ovo" não acha "novo") e, com mais de uma palavra, exigir todas. Ingredientes básicos, como sal e óleo, também contam. Os filtros continuam valendo junto com a busca, e o número de cada filtro acompanha o resultado. Família com a despensa vazia também pode buscar.
+- **Interface:** sem mock; mesma tela da 071, com a caixa de busca dizendo que aceita receita ou ingrediente. O PR traz prints em 360 px e 1440 px, nos dois temas: busca por "leite" e busca sem resultado.
+
+### Feature 075 - Product Search Box
+
+- **Problema:** para pôr um item na lista de compras, a pessoa escolhe o produto num menu que mostra o catálogo inteiro. O cupom cadastra produtos sozinho (035), então o catálogo só cresce: com mil produtos, são mil linhas para procurar, no celular, dentro do mercado. O mesmo menu aparece em cada item ao registrar ou editar uma compra e ao corrigir o produto de um item do cupom.
+- **Resultado esperado:** nas três telas, no lugar do menu há uma caixa de busca. A pessoa começa a digitar e os produtos que combinam aparecem logo abaixo, atualizando a cada letra, sem botão de buscar. A busca não diferencia acento nem maiúscula e acha qualquer palavra do nome ("integral" acha "Leite integral"). Aparecem no máximo 8 resultados, com um aviso para digitar mais quando houver outros. Com mil produtos, os resultados acompanham a digitação sem travar, inclusive num cupom de 200 itens.
+  - **Lista de compras:** tocar num resultado põe o produto na lista na hora, limpa a caixa e deixa o cursor nela para o próximo item. Produto que já está na lista aparece marcado como "já na lista" e não entra de novo.
+  - **Registrar e editar compra:** tocar num resultado escolhe o produto daquele item, e o nome fica na caixa. Para trocar, basta digitar de novo.
+  - **Ler cupom:** igual ao registro de compra. A busca também acha os produtos novos daquele cupom, ainda não salvos, e a opção de cadastrar um produto continua sempre disponível.
+- **Fora de escopo:** trocar os menus de mercado, categoria e unidade; mudar o reconhecimento de produtos do cupom (034 a 037) ou as ações em lote; buscar entre os itens que já estão na lista; mudar as sugestões (027 e 064), o deslizar ou o "Finalizar compras"; instalar servidor de busca (OpenSearch ou parecido); tolerar erro de digitação; busca por voz.
+- **Depende de:** 021, 034, 035, 036, 058, 062.
+- **Decisões tomadas:** pedido do Rafael (2026-12-24): caixa de busca no lugar do menu, com resultado automático ao digitar, no estilo do OpenSearch, também em registrar compra e em ler cupom. São sugestão do Claude, aceita com o merge deste texto: a busca roda no próprio navegador, com os produtos que a tela já carrega, sem custo e sem chamada ao servidor a cada letra; nada aparece com a caixa vazia; os nomes que começam com o texto vêm primeiro; na lista de compras, tocar já adiciona, e os botões "Adicionar à lista" e "Cancelar" saem. A caixa é um componente só, usado nas três telas. Produtos de mesmo nome se diferenciam por categoria e unidade, como hoje no registro de compra e no cupom. Texto digitado sem escolher um resultado não vale como produto: o item continua sem produto, com o erro de hoje ao salvar. Funciona pelo teclado (setas, Enter e Esc) e anuncia os resultados ao leitor de tela; cada resultado tem pelo menos 44 px e o teclado do celular não cobre a caixa. Se adicionar à lista falhar, o texto digitado continua na caixa, com o erro. São definidos no Grill: o que fazer quando nenhum produto combina na lista e no registro de compra (sugestão: dizer que não achou e oferecer um atalho para cadastrar em Produtos) e o que acontece ao tocar num item que está na lista já marcado como comprado (sugestão: ele volta para os que faltam comprar).
+- **Interface:** sem mock; seguir a lista da 058 e `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: resultados ao digitar com um catálogo de mil produtos, produto que já está na lista, busca sem resultado, um item no registro de compra e um item no cupom.
 
 ---
 
