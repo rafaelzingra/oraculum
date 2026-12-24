@@ -65,6 +65,7 @@ export const familyPt = {
   'pagination.previous': 'Página anterior',
   'pagination.next': 'Próxima página',
   'pagination.page': 'Página {page} de {count}',
+  'pagination.page_short': '{page} de {count}',
   'pagination.item_one': '{count} item',
   'pagination.item_other': '{count} itens',
 } as const

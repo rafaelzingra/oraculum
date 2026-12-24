@@ -67,6 +67,7 @@ export const familyEn: Record<keyof typeof familyPt, string> = {
   'pagination.previous': 'Previous page',
   'pagination.next': 'Next page',
   'pagination.page': 'Page {page} of {count}',
+  'pagination.page_short': '{page} of {count}',
   'pagination.item_one': '{count} item',
   'pagination.item_other': '{count} items',
 }
