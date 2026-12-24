@@ -297,6 +297,8 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 059 | Event Icons | ✅ Concluída | PR #214. |
 | 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
 | 061 | Calendar on Web and Mobile Menu | ✅ Concluída | PR #226. |
+| 063 | Remove Price Trends | ✅ Concluída | PR #228. |
+| 068 | Compact Pantry | ✅ Concluída | PR #231. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -397,6 +399,17 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): sugerir em toda lista a partir da terceira compra seguida. Revoga, só para esses produtos, duas regras da 027: sugerir apenas o que está acabando e manter a dispensa até a próxima compra do produto. "Seguida" olha o produto, e não todas as compras da família, porque uma compra pequena no meio quebraria a sequência; o limite de 45 dias cobre quem compra uma vez por mês. As compras já registradas contam desde o primeiro dia. A sugestão por compra recorrente não gera aviso no sino (047), que senão mostraria os mesmos produtos em toda lista; os avisos de estoque continuam. O texto "Sugerido pela sua despensa" muda, porque a despensa deixa de ser o único motivo. São definidos no Grill: se há um botão para manter todas as sugestões de uma vez (sugestão: sim, porque a seção pode passar de vinte itens); e se "ainda tenho", marcado na despensa, segura a sugestão na lista atual (sugestão: sim, como uma dispensa).
 - **Interface:** mesma seção "Sugeridos" e mesmas linhas da 058, sem motivo visível. O PR traz prints em 360 px e 1440 px com muitas sugestões.
 
+### Feature 065 - Compact Dashboard Cards and Event Links
+
+- **Problema:** no uso real (2026-12-23), o Dashboard agradou e cabe quase todo numa tela, mas duas coisas incomodam. Nos quatro cartões de resumo, o emoji ocupa uma linha só dele, acima do título, e deixa o cartão mais alto do que precisa. E os itens de "Hoje" e "Próximos eventos" são só texto: tocar no Natal não faz nada, e a pessoa precisa abrir o calendário e procurar o dia.
+- **Resultado esperado:**
+  - **Cartões de resumo:** o emoji fica menor e na mesma linha do título, à esquerda dele (📅 Próximos eventos, 🛒 Itens na lista, 🥫 Acabando, 💰 Gasto neste mês). O número e a linha curta continuam embaixo. Os cartões ficam mais baixos que hoje no celular e no computador, e nenhuma palavra ou valor quebra no meio, em nenhuma largura.
+  - **Eventos clicáveis:** cada linha de "Hoje" e de "Próximos eventos", nos dois filtros, leva ao calendário e abre a janela do dia daquele item (057), como os avisos do sino (060). Vale para compromissos, feriados, aniversários e contas. Um sinal discreto na ponta da linha (por exemplo "›") mostra que ela abre algo.
+- **Fora de escopo:** mudar o que os cartões mostram, suas cores, a ordem ou o destino de cada um; editar, apagar ou marcar como feito direto no Dashboard; mudar os filtros de período ou o botão "Ver calendário"; a lista "Vem aí" do calendário (066).
+- **Depende de:** 053, 057, 058, 060.
+- **Decisões tomadas:** pedido do Rafael (2026-12-23): emoji menor ao lado do título, para o cartão ficar menor, e evento do Dashboard clicável, levando ao calendário. Revoga, só nos cartões de resumo, o emoji acima do título da 053. Reaproveita o destino que o calendário já entende desde a 060 (`#calendar?day=...&event=...`), sem mudança de API nem de banco; compromisso leva também o identificador, e os demais só o dia. Compromisso em andamento desde antes abre no dia de hoje. Com o Google Calendar desconectado, vale o comportamento da 060. A linha inteira é o alvo do toque, com pelo menos 44 px, e funciona pelo teclado. Entre o celular e o computador (por exemplo 768 px), onde quatro cartões lado a lado já quebram palavras hoje, a grade fica 2 por 2 até haver largura para os quatro.
+- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois do Dashboard em 360 px, 768 px e 1440 px, nos dois temas, e da janela do dia aberta a partir do Natal.
+
 ### Feature 066 - Clickable Calendar Items
 
 - **Problema:** no uso real (2026-12-23), parte do calendário parece tocável e não é:
@@ -445,7 +458,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
   - toda ação feita por deslizar ou tocar no celular também existe no computador por um controle visível;
   - o último item da página não fica escondido atrás da barra inferior ou do botão flutuante.
 - **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
-- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064, 066, 067, 068.
+- **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064, 065, 066, 067, 068.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
 - **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 

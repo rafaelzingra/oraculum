@@ -79,7 +79,7 @@ test.describe('pantry cleanup', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Removed Coffee' })).toBeVisible()
     await expect(card(page, 'Coffee')).toHaveCount(0)
     await expect(page.getByText('Showing 2 of 2 products')).toBeVisible()
-    await expect(page.locator('.pantry-counter').filter({ hasText: 'Out of stock' }).locator('strong')).toHaveText('0')
+    await expect(page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: /^Out of stock / })).toHaveText('Out of stock 0')
     expect(state.calls).toEqual([`PUT ${coffee.productId}`])
     expect(await noHorizontalScroll(page)).toBe(true)
     const box = await page.getByRole('button', { name: 'Undo' }).boundingBox()
