@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconButton } from './IconButton'
 import { ProgressBar } from './ProgressBar'
+import { ProductSearchBox } from './ProductSearchBox'
 import { Button, EmptyState, Message, Panel, type MessageTone } from './Visual'
 import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
-import type { Product } from '../types/product'
+import { categoryLabel, type Product } from '../types/product'
+import { settingsHash } from '../services/settingsRoute'
+import type { SearchOption } from '../utils/productSearch'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
@@ -18,7 +21,6 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const { t } = useI18n()
   const [items, setItems] = useState<ShoppingListItem[]>([])
   const [completedOpen, setCompletedOpen] = useState(false)
-  const [selectedProductId, setSelectedProductId] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -123,6 +125,14 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
   }
 
+  const searchOptions = useMemo<SearchOption[]>(() => products.map((product) => {
+    const listed = items.find((item) => item.productId === product.id)
+    return {
+      value: product.id, name: product.name, category: categoryLabel(product.category), unit: product.unit,
+      tag: listed ? (listed.status === 'completed' ? 'in_list_done' : 'in_list') : undefined,
+    }
+  }), [products, items])
+
   async function runMutation(action: () => Promise<void>) {
     if (pending.current) return
     pending.current = true
@@ -136,21 +146,44 @@ export function ShoppingList({ products }: ShoppingListProps) {
     }
   }
 
-  async function addItem() {
-    if (!selectedProductId) return
+  async function addItem(productId: string): Promise<boolean> {
+    let added = false
     await runMutation(async () => {
-      const result = await addShoppingListItem(selectedProductId)
+      const result = await addShoppingListItem(productId)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
+        added = true
         setItems((current) => current.some((item) => item.id === result.value.id)
           ? current.map((item) => item.id === result.value.id ? result.value : item)
           : [...current, result.value])
-        setSelectedProductId('')
         await refreshSuggestions()
       } else if (result.outcome === 'unknown') {
         await Promise.all([recoverList(), refreshSuggestions()])
       }
     })
+    return added
+  }
+
+  /** Feature 075: escolher um resultado adiciona; já na lista não duplica e comprado volta para "Falta comprar". */
+  async function pickProduct(option: SearchOption): Promise<boolean> {
+    if (option.tag === 'in_list') return true
+    if (option.tag === 'in_list_done') {
+      const item = items.find((entry) => entry.productId === option.value)
+      if (!item) return true
+      let restored = false
+      await runMutation(async () => {
+        const result = await updateShoppingListItemStatus(item.id, 'necessary')
+        setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+        if (result.outcome === 'success') {
+          restored = true
+          setItems((current) => current.map((entry) => entry.id === item.id ? result.value : entry))
+        } else if (result.outcome === 'unknown') {
+          await recoverList()
+        }
+      })
+      return restored
+    }
+    return addItem(option.value)
   }
 
   async function changeStatus(item: ShoppingListItem, status: ShoppingListStatus) {
@@ -335,23 +368,11 @@ export function ShoppingList({ products }: ShoppingListProps) {
       <div className="panel-heading">
         <h2>{t('shopping.title')}</h2>
       </div>
-      <form className="form inline-form" onSubmit={(event) => { event.preventDefault(); void addItem() }}>
-        <label className="field">
-          <span>{t('shopping.product')}</span>
-          <select aria-label={t('shopping.product')} value={selectedProductId} disabled={loading || busy || products.length === 0}
-            onChange={(event) => setSelectedProductId(event.target.value)}>
-            <option value="">{t('shopping.select_product')}</option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>{product.name}</option>
-            ))}
-          </select>
-        </label>
-        <div className="form-actions">
-          <Button type="submit" disabled={loading || busy || !selectedProductId}>{t('shopping.add')}</Button>
-          <Button type="button" variant="secondary" disabled={loading || busy || !selectedProductId}
-            onClick={() => { setSelectedProductId(''); setNotice(null) }}>{t('shopping.cancel')}</Button>
-        </div>
-      </form>
+      <div className="form">
+        <ProductSearchBox label={t('shopping.product')} value="" options={searchOptions} clearOnSelect
+          disabled={loading || products.length === 0} onSelect={pickProduct}
+          noResultAction={<a href={settingsHash('products')}>{t('product_search.register')}</a>} />
+      </div>
       {loading ? <Message>{t('shopping.loading')}</Message> : (
         <>
           {renderSuggestions()}

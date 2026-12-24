@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /**
  * Abre uma área pela navegação principal em qualquer viewport.
@@ -96,4 +96,12 @@ export async function openCalendar(page: Page) {
 export async function openProductForm(page: Page) {
   const toggle = page.getByRole('button', { name: 'Add product' })
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
+}
+
+/** Feature 075: digita no `ProductSearchBox` e toca no resultado (um nome só por busca; `category` desempata). */
+export async function chooseProduct(box: Locator, name: string, category?: string) {
+  await box.click()
+  await box.fill(name)
+  const options = box.page().getByRole('option').filter({ hasText: name })
+  await (category ? options.filter({ hasText: category }) : options).first().click()
 }

@@ -72,7 +72,8 @@ test.describe('US1 — fix a product', () => {
     await expect(panel(page)).toContainText('Dairy, Eggs & Deli — mililitro')
     expect(state.productPuts).toEqual([{ name: 'Whole milk', category: 'dairy_eggs_deli', unit: 'mililitro' }])
     await openShopping(page, 'Shopping list')
-    await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Whole milk' })).toHaveCount(1)
+    await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Whole milk')
+  await expect(page.getByRole('option').filter({ hasText: 'Whole milk' })).toHaveCount(1)
   })
 })
 
