@@ -27,3 +27,12 @@ Resposta à rodada 1 do Revisor. Testes afetados verdes (`compact-pagination.spe
 3. Corrigido. `screenshots/antes/` (worktree temporário do commit `010f2d8`, sem git stash) e `screenshots/depois/`: Despensa 360 px (en/pt, claro/escuro), Despensa 1440 px, histórico com compra aberta, cupom 360 e 1440. Todos abertos e conferidos. Sem "antes" do cupom, anotado em `tasks.md`.
 4. Corrigido. Novo teste "focuses the list title after the next button on a phone" (360 px): foco no `h2` "Import receipt" depois de `next.click()`.
 5. Corrigido. Asserções separadas em linhas; no teste de 1440 px o total fica à direita de "Next page" (`total.x >= next.x + next.width`).
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 2bb6606
+
+Rodada 2. Os 5 achados da rodada 1 foram resolvidos.
+
+1. [trabalho] long-lists.spec.ts:155-167 e resposta do Dev ao item 1: a afirmação "nenhuma tela com Ler cupom tem paginação" é falsa; a ShoppingPage mostra `.receipt-fab` junto do histórico (`PurchaseList.tsx:157` usa Pagination). Adicionar teste em 360 px no histórico (mais de 20 compras ou compra aberta com mais de 20 itens), rolar ao fim e conferir que a base do controle fica acima do topo de `.receipt-fab` e de `.sidebar`; corrigir a frase no review-notes.
+2. [trabalho] screenshots/ e tasks.md T002: faltam histórico no tema escuro, cupom no tema escuro e "antes" do cupom (gerável no worktree de 010f2d8). Gerar, ou ajustar spec e T002 ao entregue.
