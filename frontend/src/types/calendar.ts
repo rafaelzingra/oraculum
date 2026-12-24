@@ -39,6 +39,10 @@ export type SpecialDate = {
   title: string
   /** Feriado: emoji do backend; aniversário: "". */
   emoji: string
+  /** Chave do feriado ou id do membro (aniversário). */
+  ref: string
+  /** Anotação da família para esta data; "" quando não há. */
+  note: string
 }
 
 /** Conta a pagar recorrente: vence todo mês no `dueDay` (1 a 31). */

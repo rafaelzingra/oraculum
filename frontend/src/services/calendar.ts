@@ -19,7 +19,8 @@ function isEvent(value: unknown): value is CalendarEvent {
   return record(value) && typeof value.id === 'string' && typeof value.title === 'string'
     && typeof value.allDay === 'boolean' && typeof value.start === 'string' && typeof value.end === 'string'
     && typeof value.description === 'string' && typeof value.done === 'boolean'
-    && optionalEmoji(value)
+    && optionalEmoji(value) && (value.ref === undefined || typeof value.ref === 'string')
+    && (value.note === undefined || typeof value.note === 'string')
     && (value.allDay ? dateOnly.test(value.start) && dateOnly.test(value.end)
       : dateTime.test(value.start) && dateTime.test(value.end))
 }
@@ -104,7 +105,8 @@ export async function listCalendarEvents(from: string, to: string): Promise<Even
 function isSpecialDate(value: unknown): value is SpecialDate {
   return record(value) && typeof value.date === 'string' && dateOnly.test(value.date)
     && (value.kind === 'BIRTHDAY' || value.kind === 'HOLIDAY') && typeof value.title === 'string'
-    && optionalEmoji(value)
+    && optionalEmoji(value) && (value.ref === undefined || typeof value.ref === 'string')
+    && (value.note === undefined || typeof value.note === 'string')
 }
 
 export type SpecialDatesResult = { ok: true; dates: SpecialDate[] } | { ok: false; message: string }
@@ -116,7 +118,7 @@ export async function listSpecialDates(from: string, to: string): Promise<Specia
     const response = await fetch(`/families/me/calendar/special-dates?from=${from}&to=${to}`)
     if (!response.ok) return failure
     const value: unknown = await response.json()
-    if (Array.isArray(value) && value.every(isSpecialDate)) return { ok: true, dates: value.map(withEmoji) }
+    if (Array.isArray(value) && value.every(isSpecialDate)) return { ok: true, dates: value.map(withSpecialDefaults) }
   } catch {
     // Cai na falha genérica abaixo.
   }
@@ -202,4 +204,27 @@ export async function deleteCalendarEvent(id: string): Promise<DeleteResult> {
     // Cai na falha genérica abaixo.
   }
   return { ok: false, message: translate('calendar.svc_delete_failed') }
+}
+
+const withSpecialDefaults = (value: SpecialDate): SpecialDate =>
+  ({ ...value, emoji: value.emoji ?? '', ref: value.ref ?? value.title, note: value.note ?? '' })
+
+export type SaveNoteResult = { ok: true; note: string } | { ok: false; message: string }
+
+/** Grava (ou, com texto vazio, apaga) a anotação da família numa data especial. */
+export async function saveSpecialDateNote(item: Pick<SpecialDate, 'date' | 'kind' | 'ref'>, note: string): Promise<SaveNoteResult> {
+  try {
+    const response = await fetch('/families/me/calendar/special-dates/note', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: item.date, kind: item.kind, ref: item.ref, note }),
+    })
+    if (response.ok) {
+      const value: unknown = await response.json()
+      return { ok: true, note: record(value) && typeof value.note === 'string' ? value.note : note.trim() }
+    }
+  } catch {
+    // Cai na falha genérica abaixo.
+  }
+  return { ok: false, message: translate('calendar.svc_note_failed') }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
-import { listSpecialDates } from '../services/calendar'
+import { listSpecialDates, saveSpecialDateNote } from '../services/calendar'
 import { addDays, billsByDay, dayLabel } from '../services/calendarDates'
 import type { BillReminder, SpecialDate } from '../types/calendar'
 import { useI18n } from '../i18n/I18nContext'
@@ -31,6 +31,15 @@ export function DayWithoutGoogle({ day, hint, onClose }: Props) {
     return () => { active = false }
   }, [day])
 
+  async function saveNote(item: SpecialDate, note: string) {
+    const result = await saveSpecialDateNote(item, note)
+    if (result.ok) {
+      setReading((current) => current && { ...current, special: current.special.map((entry) =>
+        entry.kind === item.kind && entry.ref === item.ref ? { ...entry, note: result.note } : entry) })
+    }
+    return result
+  }
+
   const count = reading ? reading.special.length + reading.bills.length : 0
 
   return (
@@ -40,7 +49,7 @@ export function DayWithoutGoogle({ day, hint, onClose }: Props) {
       {reading && count === 0 && reading.errors.length === 0 && <EmptyState>{hint}</EmptyState>}
       {reading && count > 0 && (
         <ul className="calendar-events calendar-day-list">
-          <CalendarDayItems special={reading.special} bills={reading.bills} />
+          <CalendarDayItems special={reading.special} bills={reading.bills} onSaveNote={saveNote} />
         </ul>
       )}
     </CalendarDayDialog>

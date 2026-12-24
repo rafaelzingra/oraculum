@@ -8,6 +8,8 @@ type Props = {
   onClose: () => void
   /** Com um formulário dentro, a janela cresce (tela cheia no celular). */
   expanded?: boolean
+  /** Para onde o foco volta ao fechar, quando o elemento ativo na abertura não é o certo (a lista mudou de mês). Nulo: usa esse elemento. */
+  returnFocus?: () => HTMLElement | null
   children: ReactNode
 }
 
@@ -23,13 +25,15 @@ let pendingBack: ReturnType<typeof setTimeout> | undefined
  * Janela do dia: foco preso e devolvido, Esc, toque no fundo, X e "voltar" do celular (uma entrada de histórico, sem
  * mudar a URL). Em celular é uma folha ancorada embaixo; em tela larga, centralizada.
  */
-export function CalendarDayDialog({ title, onClose, expanded = false, children }: Props) {
+export function CalendarDayDialog({ title, onClose, expanded = false, returnFocus, children }: Props) {
   const { t } = useI18n()
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const latestClose = useRef(onClose)
   latestClose.current = onClose
+  const latestReturn = useRef(returnFocus)
+  latestReturn.current = returnFocus
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -82,7 +86,8 @@ export function CalendarDayDialog({ title, onClose, expanded = false, children }
           window.history.back()
         }, 0)
       }
-      if (opener?.isConnected) opener.focus()
+      const target = latestReturn.current?.() ?? (opener?.isConnected ? opener : null)
+      target?.focus()
     }
   }, [])
 

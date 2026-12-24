@@ -13,7 +13,7 @@ const party: MockEvent = {
 }
 
 test.describe('birthdays and holidays', () => {
-  test('marks the grid by type and lists the items as read-only All day entries (US2)', async ({ page }) => {
+  test('marks the grid by type and lists the items as All day entries (US2)', async ({ page }) => {
     await setupCalendar(page, { special: { '2026-11-29': december } })
     await page.goto('/#calendar')
     await expect(day(page, '20 December 2026, 1 birthday$')).toBeVisible()
@@ -28,7 +28,7 @@ test.describe('birthdays and holidays', () => {
     await expect(items).toHaveCount(1)
     await expect(items.first()).toContainText("Ana's birthday (turns 8)")
     await expect(items.first()).toContainText('All day')
-    await expect(items.first().getByRole('button')).toHaveCount(0)
+    await expect(items.first().getByRole('button', { name: /^Edit note/ })).toBeVisible()
 
     await closeDay(page)
     await openDay(page, '16 December 2026')

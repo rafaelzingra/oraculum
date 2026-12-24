@@ -1,31 +1,43 @@
+import type { SaveNoteResult } from '../services/calendar'
 import type { BillReminder, SpecialDate } from '../types/calendar'
+import type { AgendaKind } from './eventEmoji'
 import { useI18n } from '../i18n/I18nContext'
 import { eventEmoji } from './eventEmoji'
+import { CalendarBillItem } from './CalendarBillItem'
+import { CalendarSpecialItem } from './CalendarSpecialItem'
 
-type Props = { special: SpecialDate[]; bills: BillReminder[] }
+/** Item que a janela abre e leva à vista: o tipo e o `ref` (id do compromisso, da conta ou do feriado ou membro). */
+export type FocusItem = { kind: AgendaKind; ref: string }
+
+type Props = {
+  special: SpecialDate[]
+  bills: BillReminder[]
+  focus?: FocusItem
+  onSaveNote: (item: SpecialDate, note: string) => Promise<SaveNoteResult>
+  /** Sem os dois, as contas aparecem sem ações (janela sem o Google). */
+  onEditBill?: (bill: BillReminder) => void
+  onBillDeleted?: (id: string) => void
+}
+
+const isFocus = (focus: FocusItem | undefined, kind: AgendaKind, ref: string) => focus?.kind === kind && focus.ref === ref
 
 /** Itens da janela do dia que não vêm do Google: aniversários, feriados e contas. */
-export function CalendarDayItems({ special, bills }: Props) {
+export function CalendarDayItems({ special, bills, focus, onSaveNote, onEditBill, onBillDeleted }: Props) {
   const { t } = useI18n()
   const birthdays = special.filter((item) => item.kind === 'BIRTHDAY')
   const holidays = special.filter((item) => item.kind === 'HOLIDAY')
   return (
     <>
-      {birthdays.map((item, index) => (
-        <li key={`birthday-${index}-${item.title}`} className="calendar-event calendar-birthday calendar-event--plain">
-          <span aria-hidden="true">{eventEmoji('birthday')}</span>
-          <strong>{item.title}</strong>
-          <span>{t('calendar.all_day')}</span>
-        </li>
+      {birthdays.map((item) => (
+        <CalendarSpecialItem key={`birthday-${item.ref}`} item={item} focused={isFocus(focus, 'birthday', item.ref)} onSaveNote={onSaveNote} />
       ))}
-      {holidays.map((item, index) => (
-        <li key={`holiday-${index}-${item.title}`} className="calendar-event calendar-holiday calendar-event--plain">
-          <span aria-hidden="true">{eventEmoji('holiday', item.emoji)}</span>
-          <strong>{item.title}</strong>
-          <span>{t('calendar.all_day')}</span>
-        </li>
+      {holidays.map((item) => (
+        <CalendarSpecialItem key={`holiday-${item.ref}`} item={item} focused={isFocus(focus, 'holiday', item.ref)} onSaveNote={onSaveNote} />
       ))}
-      {bills.map((bill) => (
+      {bills.map((bill) => onEditBill && onBillDeleted ? (
+        <CalendarBillItem key={`bill-${bill.id}`} bill={bill} focused={isFocus(focus, 'bill', bill.id)}
+          onEdit={onEditBill} onDeleted={onBillDeleted} />
+      ) : (
         <li key={`bill-${bill.id}`} className="calendar-event calendar-bill calendar-event--plain">
           <span aria-hidden="true">{eventEmoji('bill')}</span>
           <strong>{bill.name}</strong>

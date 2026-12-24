@@ -3,7 +3,7 @@ import { expect, type Page, type Route } from '@playwright/test'
 export type MockEvent = {
   id: string; title: string; allDay: boolean; start: string; end: string; description?: string; done?: boolean; emoji?: string
 }
-export type MockSpecial = { date: string; kind: 'BIRTHDAY' | 'HOLIDAY'; title: string; emoji?: string }
+export type MockSpecial = { date: string; kind: 'BIRTHDAY' | 'HOLIDAY'; title: string; emoji?: string; ref?: string; note?: string }
 export type MockBill = { id: string; name: string; dueDay: number }
 export type MockStatus = {
   connected: boolean; reconnectRequired: boolean; calendarName?: string; connectedByEmail?: string; notShared: string[]
@@ -32,6 +32,8 @@ export type CalendarMock = {
   billPosts: Record<string, unknown>[]
   billPuts: { id: string; body: Record<string, unknown> }[]
   billDeletes: string[]
+  /** PUTs da anotação de feriado e aniversário (Feature 066). */
+  notePuts: { date: string; kind: string; ref: string; note: string }[]
 }
 
 type Options = {
@@ -53,6 +55,8 @@ type Options = {
   onEventDone?: (route: Route, id: string, done: boolean) => Promise<void> | void
   /** Substitui a resposta do DELETE de evento; recebe o id. */
   onEventDelete?: (route: Route, id: string) => Promise<void> | void
+  /** Substitui a resposta do PUT da anotação. */
+  onNote?: (route: Route, body: { date: string; kind: string; ref: string; note: string }) => Promise<void> | void
 }
 
 /** Hoje fixo: domingo, 13/12/2026. A grade de dezembro de 2026 começa em 2026-11-29. */
@@ -61,8 +65,9 @@ export const TODAY = new Date('2026-12-13T12:00:00')
 export async function setupCalendar(page: Page, options: Options = {}): Promise<CalendarMock> {
   const mock: CalendarMock = {
     eventRequests: [], specialRequests: [], connectRequests: 0, deletes: 0, eventDeletes: [], posts: [], puts: [], dones: [], status: options.status ?? connected,
-    billListRequests: 0, billPosts: [], billPuts: [], billDeletes: [],
+    billListRequests: 0, billPosts: [], billPuts: [], billDeletes: [], notePuts: [],
   }
+  const notes = new Map<string, string>()
   await page.clock.setFixedTime(TODAY)
   await page.setViewportSize({ width: 360, height: 740 })
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
@@ -116,7 +121,18 @@ export async function setupCalendar(page: Page, options: Options = {}): Promise<
     const from = url.searchParams.get('from') ?? ''
     mock.specialRequests.push({ from, to: url.searchParams.get('to') ?? '' })
     if (options.onSpecialDates) return options.onSpecialDates(r, mock.specialRequests.length)
-    return r.fulfill({ json: (options.special?.[from] ?? []).map((item) => ({ emoji: '', ...item })) })
+    return r.fulfill({ json: (options.special?.[from] ?? []).map((item) => {
+      const full = { emoji: '', ref: `${item.kind}-${item.title}`, note: '', ...item }
+      return { ...full, note: notes.get(`${full.date}|${full.kind}|${full.ref}`) ?? full.note }
+    }) })
+  })
+  await page.route('**/families/me/calendar/special-dates/note', (r) => {
+    const body = r.request().postDataJSON() as { date: string; kind: string; ref: string; note: string }
+    mock.notePuts.push(body)
+    if (options.onNote) return options.onNote(r, body)
+    const note = body.note.trim()
+    notes.set(`${body.date}|${body.kind}|${body.ref}`, note)
+    return r.fulfill({ json: { ...body, note } })
   })
   await page.route('**/families/me/calendar/events**', (r) => {
     const method = r.request().method()

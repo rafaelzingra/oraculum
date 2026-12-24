@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listBillReminders } from '../services/billReminders'
-import { listCalendarEvents, listSpecialDates } from '../services/calendar'
+import { listCalendarEvents, listSpecialDates, saveSpecialDateNote } from '../services/calendar'
 import {
   addDays, billsByDay, dayEventEmoji, dayKey, dayLabel, eventDays, groupByDay, gridStart, monthKey, monthName, specialByDay,
   type CalendarDestination,
@@ -9,9 +9,9 @@ import type { BillReminder, CalendarEvent, SpecialDate } from '../types/calendar
 import { buildUpcoming } from '../services/agenda'
 import { dayLabelFor } from '../services/dashboard'
 import { AgendaItem } from './AgendaItem'
-import { eventEmoji } from './eventEmoji'
+import { eventEmoji, type AgendaItemData } from './eventEmoji'
 import { dayItems, DAY_ITEMS_SHOWN } from '../services/calendarDayItems'
-import { CalendarDayItems } from './CalendarDayItems'
+import { CalendarDayItems, type FocusItem } from './CalendarDayItems'
 import { CalendarDayDialog } from './CalendarDayDialog'
 import { BillReminderForm } from './BillReminderForm'
 import { BillReminderList } from './BillReminderList'
@@ -51,7 +51,12 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [form, setForm] = useState<FormState>(null)
   const [dayOpen, setDayOpen] = useState(Boolean(destination))
-  const [focusId, setFocusId] = useState(destination?.eventId)
+  const [focusItem, setFocusItem] = useState<FocusItem | undefined>(
+    destination?.eventId ? { kind: 'event', ref: destination.eventId } : undefined)
+  const upcomingTitle = useRef<HTMLHeadingElement>(null)
+  const upcomingSection = useRef<HTMLElement>(null)
+  // Linha de "Vem aí" que abriu a janela: se a troca de mês refez a lista, o foco volta à linha equivalente.
+  const upcomingOpened = useRef<string | null>(null)
   const month = useRef<HTMLElement>(null)
   // Aberta por um aviso, a janela não tem de onde devolver o foco: ele vai para o dia.
   const focusDay = useRef(false)
@@ -91,7 +96,7 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
       if (result.ok) setByMonth((current) => ({ ...current, [month]: keep(result.events) }))
       else if (result.reconnectRequired) onReconnect()
       else {
-        setFocusId(undefined)
+        setFocusItem(undefined)
         setErrors((current) => ({ ...current, [month]: translate('calendar.events_failed') }))
       }
     })
@@ -108,9 +113,10 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
     setSelected(destination.day)
     setForm(null)
     setConfirmingId(null)
-    setFocusId(destination.eventId)
+    setFocusItem(destination.eventId ? { kind: 'event', ref: destination.eventId } : undefined)
     setDayOpen(true)
     focusDay.current = true
+    upcomingOpened.current = null
     // Com o calendário já aberto, o que está guardado pode ser antigo: relê o mês, as datas especiais e as contas.
     const month = gridStart(viewOf(destination.day).year, viewOf(destination.day).month)
     rereadEvents(month)
@@ -251,8 +257,39 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
   }
 
   function openDay(day: string) {
+    upcomingOpened.current = null
     setSelected(day)
     setDayOpen(true)
+  }
+
+  /** "Vem aí": abre a janela do dia do item, com ele aberto e à vista, trocando de mês se preciso. */
+  function openUpcoming(item: AgendaItemData) {
+    setView(viewOf(item.day))
+    setSelected(item.day)
+    setForm(null)
+    setConfirmingId(null)
+    setFocusItem(item.ref ? { kind: item.kind, ref: item.ref } : undefined)
+    upcomingOpened.current = item.id
+    setDayOpen(true)
+  }
+
+  /** Aberta por uma linha de "Vem aí": o foco volta à linha equivalente da lista atual ou, se ela saiu, ao título da seção. */
+  function returnFocus() {
+    const id = upcomingOpened.current
+    if (id === null) return null
+    const line = Array.from(upcomingSection.current?.querySelectorAll<HTMLElement>('[data-agenda-id]') ?? [])
+      .find((element) => element.dataset.agendaId === id)
+    return line ?? upcomingTitle.current
+  }
+
+  /** Grava a anotação e, em sucesso, atualiza a data especial já carregada (todas as grades guardadas). */
+  async function saveNote(item: SpecialDate, note: string) {
+    const result = await saveSpecialDateNote(item, note)
+    if (result.ok) {
+      setSpecialByMonth((current) => Object.fromEntries(Object.entries(current).map(([key, list]) => [key, list.map((entry) =>
+        entry.date === item.date && entry.kind === item.kind && entry.ref === item.ref ? { ...entry, note: result.note } : entry)])))
+    }
+    return result
   }
 
   function closeDay() {
@@ -260,7 +297,7 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
     setDayOpen(false)
     setForm(null)
     setConfirmingId(null)
-    setFocusId(undefined)
+    setFocusItem(undefined)
     onDestinationClosed?.()
   }
 
@@ -351,17 +388,17 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
         )}
       </section>
       {!loading && (
-        <section className="panel calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
-          <h3>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
+        <section ref={upcomingSection} className="panel calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
+          <h3 ref={upcomingTitle} tabIndex={-1}>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
           {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
             <ul className="calendar-upcoming-list">
-              {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />)}
+              {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} onSelect={openUpcoming} />)}
             </ul>
           )}
         </section>
       )}
       {dayOpen && (
-        <CalendarDayDialog title={dayLabel(selected)} onClose={closeDay} expanded={form !== null}>
+        <CalendarDayDialog title={dayLabel(selected)} onClose={closeDay} expanded={form !== null} returnFocus={returnFocus}>
           {form === null && (
             <>
               {goneNotice && <Message tone="error">{t('calendar.event_not_found')}</Message>}
@@ -372,12 +409,13 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
               {error && <Message tone="error">{error}</Message>}
               {(dayEvents.length > 0 || dayBills.length > 0 || daySpecial.length > 0) && (
                 <ul className="calendar-events calendar-day-list">
-                  <CalendarDayItems special={daySpecial} bills={dayBills} />
+                  <CalendarDayItems special={daySpecial} bills={dayBills} focus={focusItem} onSaveNote={saveNote}
+                    onEditBill={(bill) => setForm({ kind: 'bill', bill })} onBillDeleted={billGone} />
                   {dayEvents.map((event) => (
                     <CalendarEventItem key={event.id} event={event} confirming={confirmingId === event.id}
-                      focused={!rereading && event.id === focusId && !event.done}
+                      focused={!rereading && focusItem?.kind === 'event' && focusItem.ref === event.id && !event.done}
                       onAskConfirm={setConfirmingId} onDeleted={eventGone} onReconnect={onReconnect}
-                      onChanged={putEvent} onGone={toggledGone} onEdit={(item) => { setFocusId(undefined); setForm({ kind: 'event', event: item }) }} />
+                      onChanged={putEvent} onGone={toggledGone} onEdit={(item) => { setFocusItem(undefined); setForm({ kind: 'event', event: item }) }} />
                   ))}
                 </ul>
               )}
@@ -398,7 +436,7 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
         </CalendarDayDialog>
       )}
       <BillReminderList bills={bills} error={billsError} onRetry={retryBills}
-        onEdit={(bill) => { setForm({ kind: 'bill', bill }); setDayOpen(true) }} onDeleted={billGone} />
+        onEdit={(bill) => { upcomingOpened.current = null; setForm({ kind: 'bill', bill }); setDayOpen(true) }} onDeleted={billGone} />
     </div>
   )
 }
