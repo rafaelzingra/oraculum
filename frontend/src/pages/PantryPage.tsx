@@ -144,6 +144,8 @@ export function PantryPage() {
       if (result.ok) {
         setItems((current) => current.map((entry) => (entry.productId === result.item.productId ? result.item : entry)))
         setOpenId((cur) => (cur?.id === item.productId ? null : cur))
+        // Com filtro de status, o cartão pode sair da lista: o foco vai ao título (072).
+        if (filter !== 'all' && result.item.status !== filter) window.requestAnimationFrame(() => pagination.headingRef.current?.focus())
       } else {
         if (openRef.current === item.productId) setAdjustError({ id: item.productId, text: result.message })
       }

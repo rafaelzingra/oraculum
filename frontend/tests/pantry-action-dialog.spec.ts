@@ -180,3 +180,13 @@ test.describe('pantry action dialog', () => {
     await expect(dialog(page).getByRole('button', { name: 'Acabou' })).toBeVisible()
   })
 })
+
+test('with a status filter, an adjustment that removes the card moves focus to the page title', async ({ page }) => {
+  await setup(page)
+  await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: /^Running low/ }).click()
+  await page.getByRole('button', { name: /^Beans, / }).click()
+  await dialog(page).getByRole('button', { name: 'Still have Beans' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Beans, / })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Pantry', level: 1 })).toBeFocused()
+})
