@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openPantry, openProductCard, openShopping } from './helpers'
+import { openProducts, openPantry, openProductCard, openShopping } from './helpers'
 
 // Feature 068: cartões compactos em linha na Despensa e em Produtos, com os números nos botões de filtro.
 
@@ -125,7 +125,7 @@ test.describe('compact pantry', () => {
 
   test('shows Products in the same format, without status and with the same actions', async ({ page }) => {
     await setup(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(cards(page)).toHaveCount(20)
     await expect(cards(page).nth(1).locator('.product-card-text > *')).toHaveCount(1)
     expect((await cards(page).nth(1).boundingBox())!.height).toBeLessThan(80)

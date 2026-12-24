@@ -59,7 +59,7 @@ const screens: { name: string; hash: string; options?: Options }[] = [
   { name: 'Compras, menu', hash: '#shopping-list' },
   { name: 'Compras, lista', hash: '#shopping-list/list' },
   { name: 'Compras, ler cupom', hash: '#shopping-list/receipt' },
-  { name: 'Compras, produtos', hash: '#shopping-list/products' },
+  { name: 'Configurações, Produtos', hash: '#settings/products' },
   { name: 'Compras, compra manual', hash: '#shopping-list/manual' },
   { name: 'Compras, histórico', hash: '#shopping-list/history' },
   { name: 'Despensa', hash: '#pantry' },

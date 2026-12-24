@@ -18,7 +18,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T003 **Testes e gates**: Playwright novos e ajuste dos existentes (`shopping-menu`, `interface-review`, `language-selection`), paridade pt/en e `no-literal-text`, contraste, `tsc`, lint e prints do PR (lista na Spec, seção Interface), nos dois temas ([Solutions, Testes](solutions.md#testes)).
+- [x] T003 **Testes e gates**: Playwright novos e ajuste dos existentes (`shopping-menu`, `interface-review`, `language-selection`), paridade pt/en e `no-literal-text`, contraste, `tsc`, lint e prints do PR (lista na Spec, seção Interface), nos dois temas ([Solutions, Testes](solutions.md#testes)).
 
 ## Dependências
 
