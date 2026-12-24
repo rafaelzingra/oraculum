@@ -98,6 +98,18 @@ export function ShoppingList({ products }: ShoppingListProps) {
     })
   }
 
+  async function keepAllSuggestions() {
+    await runMutation(async () => {
+      let failure: string | null = null
+      for (const suggestion of suggestions) {
+        const result = await addShoppingListItem(suggestion.productId)
+        if (result.outcome !== 'success' && failure === null) failure = result.message
+      }
+      if (failure !== null) setNotice({ text: failure, tone: 'error' })
+      await Promise.all([recoverList(), refreshSuggestions()])
+    })
+  }
+
   async function removeSuggestion(suggestion: ShoppingSuggestion) {
     await runMutation(async () => {
       const result = await dismissSuggestion(suggestion.productId)
@@ -224,7 +236,13 @@ export function ShoppingList({ products }: ShoppingListProps) {
     if (suggestions.length === 0) return null
     return (
       <section aria-label={t('shopping.suggested_label')} className="suggestions">
-        <h3>{t('shopping.suggested')}</h3>
+        <div className="suggestions-header">
+          <h3>{t('shopping.suggested')}</h3>
+          {suggestions.length >= 2 && (
+            <Button type="button" variant="secondary" disabled={busy} aria-label={t('shopping.keep_all_aria')}
+              onClick={() => void keepAllSuggestions()}>{t('shopping.keep_all')}</Button>
+          )}
+        </div>
         <p className="subtitle">{t('shopping.suggested_hint')}</p>
         <ul className="shopping-rows">
           {suggestions.map((suggestion) => (

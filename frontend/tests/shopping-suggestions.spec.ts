@@ -62,7 +62,7 @@ const noHorizontalScroll = (page: Page) =>
 test('shows suggested items as rows with the note and only the name', async ({ page }) => {
   await setup(page, [rice, beans])
   await expect(section(page).getByRole('heading', { name: 'Suggested' })).toBeVisible()
-  await expect(section(page).getByText('Suggested from your pantry. It can be wrong.')).toBeVisible()
+  await expect(section(page).getByText('Suggested from your purchases and pantry. It can be wrong.')).toBeVisible()
   const items = section(page).getByRole('listitem')
   await expect(items).toHaveCount(2)
   await expect(items.nth(0)).toHaveText(/^Rice\s*Keep\s*Remove$/)
@@ -83,4 +83,43 @@ test('Keep adds the item to the list and reloads list and suggestions', async ({
   expect(state.posts).toEqual([{ productId: id(1) }])
   expect(state.reads).toBeGreaterThanOrEqual(2)
   expect(await noHorizontalScroll(page)).toBe(true)
+})
+
+test('shows the recurring suggestion and "Keep all" only with two or more suggestions', async ({ page }) => {
+  await setup(page, [rice, suggestion(3, 'Milk', 'recurring')])
+  await expect(section(page).getByText('Suggested from your purchases and pantry. It can be wrong.')).toBeVisible()
+  const keepAll = page.getByRole('button', { name: 'Keep all suggested items on the list' })
+  expect((await keepAll.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect(await noHorizontalScroll(page)).toBe(true)
+  await page.getByRole('button', { name: 'Remove Rice from suggestions' }).click()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(keepAll).toHaveCount(0)
+})
+
+test('"Keep all" adds every suggestion in sequence and the section disappears', async ({ page }) => {
+  const state = await setup(page, [rice, beans, suggestion(3, 'Milk', 'recurring')])
+  await page.getByRole('button', { name: 'Keep all suggested items on the list' }).click()
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByText('Milk')).toBeVisible()
+  await expect(section(page)).toHaveCount(0)
+  expect(state.posts).toEqual([{ productId: id(1) }, { productId: id(2) }, { productId: id(3) }])
+})
+
+test('"Keep all" shows the error when one add fails and still reloads the rest', async ({ page }) => {
+  const state = await setup(page, [rice, beans, suggestion(3, 'Milk', 'recurring')], {
+    post: (route, current) => {
+      const productId = (route.request().postDataJSON() as { productId: string }).productId
+      if (productId === id(2)) return route.fulfill({ status: 500, json: { code: 'INTERNAL_ERROR' } })
+      current.suggestions = current.suggestions.filter((s) => s.productId !== productId)
+      const item = { id: `10000000-0000-4000-8000-0000000002${productId.slice(-2)}`, productId,
+        name: productId === id(1) ? 'Rice' : 'Milk', category: 'pantry_staples', unit: 'quilograma', status: 'necessary', fixed: false }
+      current.listItems = [...current.listItems, item]
+      return route.fulfill({ status: 201, json: item })
+    },
+  })
+  await page.getByRole('button', { name: 'Keep all suggested items on the list' }).click()
+  await expect(page.getByRole('alert').or(page.locator('[role="status"]')).first()).toBeVisible()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(section(page)).toContainText('Beans')
+  expect(state.posts).toHaveLength(3)
 })

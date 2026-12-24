@@ -298,6 +298,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
 | 061 | Calendar on Web and Mobile Menu | ✅ Concluída | PR #226. |
 | 063 | Remove Price Trends | ✅ Concluída | PR #228. |
+| 064 | Recurring Product Suggestions | ✅ Concluída | PR #229. |
 | 068 | Compact Pantry | ✅ Concluída | PR #231. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.

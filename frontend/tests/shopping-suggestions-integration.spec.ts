@@ -59,3 +59,30 @@ test('removes a suggestion and keeps it hidden after reloading', async ({ page }
   await expect(section).not.toContainText('Beans')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+test('suggests a regular product from three purchases and brings it back after finishing the list', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const email = `recurring-${crypto.randomUUID()}@example.test`
+  expect((await page.request.post('/auth/register', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.post('/auth/login', { data: { email, password: 'Valid123!' } })).ok()).toBe(true)
+  expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
+  expect((await page.request.post('/families', { data: { name: 'Recurring family' } })).ok()).toBe(true)
+  const milk = await created(page, '/families/me/products', { name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' })
+  const market = await created(page, '/families/me/stores', { name: 'Market' })
+  for (const days of [50, 25, 2]) {
+    await created(page, '/families/me/purchases', {
+      date: daysAgo(days), storeId: market, items: [{ productId: milk, quantity: '1', unitPrice: '5.00' }],
+    })
+  }
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  const section = page.getByRole('region', { name: 'Suggested items' })
+  await expect(section.getByRole('listitem').filter({ hasText: 'Milk' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Remove Milk from suggestions' }).click()
+  await expect(section).toHaveCount(0)
+  expect((await page.request.post('/families/me/shopping-list/finish')).status()).toBe(200)
+  await page.reload()
+  await openShopping(page, 'Shopping list')
+  await expect(section.getByRole('listitem').filter({ hasText: 'Milk' })).toBeVisible()
+})
