@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useI18n } from '../i18n/I18nContext'
-import { buildIndex, searchProducts, type SearchOption } from '../utils/productSearch'
+import { indexFor, searchProducts, type SearchOption } from '../utils/productSearch'
 
 type ProductSearchBoxProps = {
   label: string
@@ -26,13 +26,12 @@ export function ProductSearchBox({
   const [typed, setTyped] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const index = useMemo(() => buildIndex(options), [options])
   const selectedName = options.find((option) => option.value === value)?.name ?? ''
   const text = typed ?? selectedName
   const showing = open && typed !== null && typed.trim() !== ''
   const { results, hasMore } = useMemo(
-    () => showing ? searchProducts(index, typed ?? '') : { results: [], hasMore: false },
-    [showing, index, typed],
+    () => showing ? searchProducts(indexFor(options), typed ?? '') : { results: [], hasMore: false },
+    [showing, options, typed],
   )
   const safeActive = Math.min(active, Math.max(results.length - 1, 0))
   const optionId = (position: number) => `${id}-option-${position}`
@@ -88,7 +87,7 @@ export function ProductSearchBox({
       </label>
       <span className="visually-hidden" role="status">{status}</span>
       {showing && results.length > 0 && (
-        <ul className="product-search__list" role="listbox" id={listId} aria-label={label}>
+        <ul className="product-search__list" role="listbox" id={listId}>
           {results.map((option, position) => (
             <li key={option.value} id={optionId(position)} role="option" aria-selected={position === safeActive}
               className={`product-search__option${position === safeActive ? ' is-active' : ''}`}
@@ -105,7 +104,7 @@ export function ProductSearchBox({
       )}
       {showing && results.length === 0 && (
         <div className="product-search__none" onMouseDown={(event) => event.preventDefault()}>
-          <span>{t('product_search.none')}</span>
+          <span aria-hidden="true">{t('product_search.none')}</span>
           {noResultAction}
         </div>
       )}

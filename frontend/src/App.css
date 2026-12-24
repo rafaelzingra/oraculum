@@ -693,3 +693,4 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .product-search__more { padding: .3rem .8rem; color: var(--color-muted); font-size: .8125rem; }
 .product-search__none { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; min-height: 44px; padding: .5rem .8rem; border: 1px dashed var(--color-border); border-radius: 14px; color: var(--color-muted); }
 .product-search__none a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary-ink); font-weight: 600; }
+.receipt-product-search { display: grid; gap: .5rem; min-width: 0; }

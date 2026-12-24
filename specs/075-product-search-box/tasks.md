@@ -16,7 +16,7 @@
 
 - [x] T002 [US2] **Lista de compras**: caixa no lugar do menu, adicionar ao tocar, "já na lista", item comprado volta para "Falta comprar", erro mantém o texto, sai "Adicionar à lista" e "Cancelar", atalho sem resultado via `noResultAction` ([Solutions, Telas](solutions.md#telas)).
 - [x] T003 [US3] **Registro e edição de compra**: caixa no item, `onClear` ao digitar, `noResultAction` em `PurchaseFormFields` (nova aba, rascunho preservado, listener `visibilitychange` em `PurchaseRegistration` chamando `onCatalogChanged`, com cleanup; teste: produto cadastrado na outra aba aparece ao voltar) ([Solutions, Telas](solutions.md#telas)).
-- [ ] T004 [US3] **Ler cupom**: caixa na linha, produtos novos nos resultados, cadastrar produto sempre disponível ([Solutions, Telas](solutions.md#telas)).
+- [x] T004 [US3] **Ler cupom**: caixa na linha, produtos novos nos resultados, cadastrar produto sempre disponível ([Solutions, Telas](solutions.md#telas)).
 
 ## Phase 3: Fechamento
 

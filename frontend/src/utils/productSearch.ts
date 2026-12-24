@@ -20,6 +20,18 @@ export function buildIndex(options: SearchOption[]): IndexedOption[] {
   })
 }
 
+const indexes = new WeakMap<SearchOption[], IndexedOption[]>()
+
+/** Índice por lista de opções, criado só na primeira busca (o cupom tem uma caixa por linha e uma única lista). */
+export function indexFor(options: SearchOption[]): IndexedOption[] {
+  let index = indexes.get(options)
+  if (!index) {
+    index = buildIndex(options)
+    indexes.set(options, index)
+  }
+  return index
+}
+
 export function searchProducts(index: IndexedOption[], query: string, limit = 8): { results: SearchOption[]; hasMore: boolean } {
   const text = normalize(query)
   if (text === '') return { results: [], hasMore: false }
