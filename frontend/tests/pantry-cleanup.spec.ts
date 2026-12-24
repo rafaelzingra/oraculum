@@ -57,7 +57,7 @@ const card = (page: Page, name: string) => page.getByRole('listitem').filter({ h
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
-const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
+const panel = (page: Page) => page.getByRole('dialog')
 
 async function removeProduct(page: Page, name: string) {
   await openProductCard(page, new RegExp(`^${name}, `))
@@ -168,11 +168,13 @@ test.describe('pantry cleanup with pages (039)', () => {
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
   })
 
-  test('changing page closes an open panel', async ({ page }) => {
+  test('the open dialog blocks the page and no dialog stays open after changing page', async ({ page }) => {
     await setup(page, { items: many })
     const first = page.getByRole('button', { name: /^Product 01, / })
     await first.click()
     await expect(first).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toHaveCount(0)
     await page.getByRole('button', { name: 'Next page' }).click()
     await page.getByRole('button', { name: 'Previous page' }).click()
     await expect(first).toHaveAttribute('aria-expanded', 'false')

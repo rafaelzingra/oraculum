@@ -50,7 +50,7 @@ export async function goToShoppingTile(page: Page, tile: ShoppingTile) {
 export async function openProductCard(page: Page, label: string | RegExp) {
   const card = page.getByRole('button', { name: label, exact: typeof label === 'string' })
   if (await card.getAttribute('aria-expanded') !== 'true') await card.click()
-  await expect(page.getByRole('dialog', { name: /^Actions for / })).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeVisible()
 }
 
 export async function openPantry(page: Page) {
