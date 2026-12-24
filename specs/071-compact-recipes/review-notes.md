@@ -27,3 +27,9 @@ Resposta à rodada 1 do Revisor: todos os 4 achados corrigidos.
 4. `returnFocus` passado ao `CalendarDayDialog`, apontando o cartão por `data-recipe-id`; o `solutions.md` já descreve isso, sem mudança.
 
 Gates: `tsc`/lint/build e `recipe-suggestions.spec.ts` (19 testes) verdes.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: rodada 2
+
+Os 4 achados da rodada 1 resolvidos (teste dos filtros, testes em pt, prints com ids reais, `returnFocus`). `recipe-suggestions.spec.ts`: 19 de 19 passam.
