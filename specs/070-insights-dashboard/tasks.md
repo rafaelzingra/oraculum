@@ -13,7 +13,7 @@
 - [ ] T001 [US1] **Antes**: prints de Análises em 360, 768 e 1440 px, nos dois temas (mês em andamento, mês fechado, primeiro mês de uso e mês sem compras).
 - [ ] T002 [US1] **Janela e resumo**: comparação pelos mesmos dias, compras, por compra e média por mês, com testes de borda ([Solutions, Regras dos números](solutions.md#regras-dos-números)).
 - [ ] T003 [US2, US3] **Seis meses, categorias, mercados e produtos**: cálculos e testes (`topProduct` e `topMarket` seguem no tipo até a T005).
-- [ ] T004 [US1] **Painel**: `summarizeSpent` usa a mesma comparação (SC-003), com `partial` e `cutoffDay`, e o texto da variação ajustado em pt e en: só adiciona as chaves novas e mantém `dashboard.vs_previous` (o `InsightsPage.tsx` ainda a usa até a T005, para o `tsc` não quebrar) ([Solutions, Painel](solutions.md#regras-dos-números)).
+- [ ] T004 [US1] **Painel**: `summarizeSpent` usa a mesma comparação (SC-003), com `partial` e `cutoffDay`, e o texto da variação ajustado em pt e en: adiciona as chaves novas, migra o `variationNote` de `DashboardPage.tsx` (linha 75) para elas e mantém `dashboard.vs_previous` só porque o `InsightsPage.tsx` (linha 87) ainda a usa até a T005 (para o `tsc` não quebrar) ([Solutions, Painel](solutions.md#regras-dos-números)).
 
 ## Phase 2: Tela (US1, US2, US3)
 
@@ -27,4 +27,4 @@
 
 ## Dependências
 
-T001 antes de T002; T002 antes de T003 e T004; T003 antes de T006 e T007; T005 depois de T002; T008 por último.
+T001 antes de T002; T002 antes de T003 e T004; T003 antes de T006 e T007; T005 depois de T003 e T004; T008 por último.

@@ -33,3 +33,15 @@ Achados 1 a 4 da rodada 1 conferidos e coerentes.
 Status: corrigido · etapa: solutions-plan-tasks
 
 1. Opção (a): a T004 só adiciona as chaves novas e mantém `dashboard.vs_previous`; a T005 remove a chave antiga (e `insights.top_*`) no mesmo commit em que reescreve o cartão de gasto. Registrado em tasks.md e solutions.md.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 6c2a975
+
+1. [trabalho] tasks.md (T004, T005, Dependências) e solutions.md (regra "Painel"): a opção (a) deixou duas lacunas. (i) `DashboardPage.tsx` (linha 75, `variationNote`) também usa `dashboard.vs_previous`; escrever que a T004 migra o `variationNote` para as chaves novas e que só o `InsightsPage.tsx` mantém a chave antiga até a T005 removê-la. (ii) A T005 usa `partial`/`cutoffDay` da T004; Dependências devem dizer "T005 depois de T003 e T004".
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Status: corrigido · etapa: solutions-plan-tasks
+
+1. (i) T004 migra o `variationNote` de `DashboardPage.tsx` para as chaves novas; só `InsightsPage.tsx:87` mantém `dashboard.vs_previous` até a T005 removê-la. (ii) Dependências: "T005 depois de T003 e T004". Usos conferidos por Grep (i18n pt/en, DashboardPage, InsightsPage).
