@@ -318,15 +318,26 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 }
 
 /* Feature 033: sugestões de receitas */
-.recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
-.recipe-card { display: grid; align-content: start; gap: .45rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.recipe-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .recipe-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .recipe-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.recipe-list > li { min-width: 0; }
+.recipe-card { display: grid; align-content: space-between; gap: .3rem; width: 100%; height: 100%; min-width: 0; min-height: 76px; margin: 0; padding: .55rem .6rem; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.recipe-card:hover { background: var(--color-primary-soft); }
+.recipe-card-top { display: flex; align-items: flex-start; gap: .4rem; min-width: 0; }
+.recipe-emoji { flex: 0 0 auto; font-size: 1.1rem; line-height: 1.2; }
+.recipe-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; overflow: hidden; overflow-wrap: break-word; word-break: normal; hyphens: manual; font-size: .9rem; line-height: 1.2; }
+.recipe-card-meta { display: grid; gap: .1rem; min-width: 0; font-size: .75rem; line-height: 1.25; }
+.recipe-card-meta .recipe-badge { font-size: .75rem; }
 .recipe-badge { font-size: .85rem; font-weight: 700; }
 .recipe-badge--ready { color: var(--color-success-ink); }
 .recipe-badge--missing { color: var(--color-warning-ink); }
-.recipe-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
-.recipe-tabs .button, .recipe-card .button { min-height: 44px; }
+.recipe-tabs { display: flex; flex-wrap: nowrap; gap: .5rem; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.recipe-tabs::-webkit-scrollbar { display: none; }
+.recipe-tabs .button { flex: 0 0 auto; min-height: 44px; white-space: nowrap; scroll-snap-align: center; }
+.recipe-note, .recipe-note p, .recipe-showing { margin: 0 0 .35rem; font-size: .8rem; }
 .recipe-detail { display: grid; gap: .4rem; min-width: 0; }
-.recipe-detail h2 { margin: .4rem 0 0; font-size: 1rem; }
+.recipe-detail h3 { margin: .4rem 0 0; font-size: 1rem; }
 .recipe-detail ul, .recipe-detail ol { margin: 0; padding-left: 1.2rem; }
 /* Feature 027: sugestões de compra derivadas da despensa (em linhas desde a 058). */
 .suggestions { display: grid; gap: .25rem; }

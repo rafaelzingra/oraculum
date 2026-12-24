@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { listPantry } from '../services/pantry'
-import { listRecipeSuggestions } from '../services/recipes'
+import { listRecipeSuggestions, RecipeEmoji } from '../services/recipes'
 import type { RecipeSuggestion } from '../types/recipes'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
+import { CalendarDayDialog } from '../components/CalendarDayDialog'
 import { Pagination } from '../components/Pagination'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
@@ -76,6 +77,8 @@ export function RecipesPage() {
   const visible = recipes.filter((recipe) => tabs.find((entry) => entry.value === tab)!.matches(recipe)
     && (needle === '' || normalize(recipe.name).includes(needle)))
 
+  const selected = open === null ? null : recipes.find((recipe) => recipe.id === open) ?? null
+
   const pagination = usePagination<RecipeSuggestion, HTMLHeadingElement>(visible, `${tab}|${query}`)
 
   return (
@@ -85,7 +88,7 @@ export function RecipesPage() {
           <h1 tabIndex={-1} ref={pagination.headingRef}><span className="page-emoji" aria-hidden="true">🍳</span>{t('recipes.title')}</h1>
         </div>
       </div>
-      <Message>{t('recipes.estimated')}</Message>
+      <div className="recipe-note"><Message>{t('recipes.estimated')}</Message></div>
       {loading && <Message>{t('recipes.loading')}</Message>}
       {!loading && error && <Message tone="error">{error}</Message>}
       {!loading && !error && recipes.length === 0 && (
@@ -99,50 +102,67 @@ export function RecipesPage() {
           <div className="recipe-tabs" role="group" aria-label={t('recipes.filter')}>
             {tabs.map((option) => (
               <Button key={option.value} type="button" variant={tab === option.value ? 'primary' : 'secondary'}
-                aria-pressed={tab === option.value} onClick={() => setTab(option.value)}>
+                aria-pressed={tab === option.value} onClick={(event) => {
+                  setTab(option.value)
+                  event.currentTarget.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+                }}>
                 {t(option.label)} ({recipes.filter(option.matches).length})
               </Button>
             ))}
           </div>
-          <p className="pantry-showing" role="status">{t('recipes.showing', { shown: visible.length, total: recipes.length })}</p>
+          <p className="pantry-showing recipe-showing" role="status">{t('recipes.showing', { shown: visible.length, total: recipes.length })}</p>
           {visible.length === 0 ? <EmptyState>{t('recipes.no_match')}</EmptyState> : (
             <ul className="recipe-list">
               {pagination.pageItems.map((recipe) => {
-                const expanded = open === recipe.id
+                const missing = recipe.missingCount === 0 ? t('recipes.have_everything')
+                  : recipe.missingCount === 1 ? t('recipes.missing_one') : t('recipes.missing_count', { count: recipe.missingCount })
+                const level = t(`recipes.difficulty_${recipe.difficulty}` as const)
                 return (
-                  <li key={recipe.id} className="panel recipe-card">
-                    <strong>{recipe.name}</strong>
-                    <span>{t('recipes.minutes', { minutes: recipe.prepMinutes, difficulty: t(`recipes.difficulty_${recipe.difficulty}` as const) })}</span>
-                    <span className={`recipe-badge recipe-badge--${recipe.missingCount === 0 ? 'ready' : 'missing'}`}>
-                      {recipe.missingCount === 0 ? t('recipes.have_everything') : t('recipes.missing_count', { count: recipe.missingCount })}
-                    </span>
-                    <Button type="button" variant="secondary" aria-expanded={expanded} aria-controls={`recipe-${recipe.id}`}
-                      aria-label={t(expanded ? 'recipes.hide_aria' : 'recipes.show_aria', { name: recipe.name })}
-                      onClick={() => setOpen(expanded ? null : recipe.id)}>
-                      {t(expanded ? 'recipes.hide' : 'recipes.show')}
-                    </Button>
-                    {expanded && (
-                      <div className="recipe-detail" id={`recipe-${recipe.id}`}>
-                        <p>{t('recipes.serves', { count: recipe.servings })}</p>
-                        <h2>{t('recipes.ingredients')}</h2>
-                        <ul>
-                          {recipe.ingredients.map((ingredient) => (
-                            <li key={ingredient.name}>
-                              {ingredient.name} — {ingredient.quantity}{' '}
-                              <span className={`recipe-badge recipe-badge--${ingredient.available ? 'ready' : 'missing'}`}>
-                                {ingredient.basic ? t('recipes.basic') : ingredient.available ? t('recipes.have') : t('recipes.lacking')}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                        <h2>{t('recipes.steps')}</h2>
-                        <ol>{recipe.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
-                      </div>
-                    )}
+                  <li key={recipe.id}>
+                    <button type="button" className="recipe-card" aria-haspopup="dialog"
+                      aria-label={t('recipes.card_aria', { name: recipe.name, minutes: recipe.prepMinutes, difficulty: level, missing })}
+                      onClick={() => setOpen(recipe.id)}>
+                      <span className="recipe-card-top">
+                        <span className="recipe-emoji" aria-hidden="true">{RecipeEmoji(recipe.id)}</span>
+                        <strong className="recipe-name">{recipe.name}</strong>
+                      </span>
+                      <span className="recipe-card-meta">
+                        <span>{t('recipes.minutes', { minutes: recipe.prepMinutes, difficulty: level })}</span>
+                        <span className={`recipe-badge recipe-badge--${recipe.missingCount === 0 ? 'ready' : 'missing'}`}>{missing}</span>
+                      </span>
+                    </button>
                   </li>
                 )
               })}
             </ul>
+          )}
+          {selected && (
+            <CalendarDayDialog title={selected.name} onClose={() => setOpen(null)}>
+              <p>
+                {t('recipes.minutes', { minutes: selected.prepMinutes, difficulty: t(`recipes.difficulty_${selected.difficulty}` as const) })}
+                {' '}
+                <span className={`recipe-badge recipe-badge--${selected.missingCount === 0 ? 'ready' : 'missing'}`}>
+                  {selected.missingCount === 0 ? t('recipes.have_everything')
+                    : selected.missingCount === 1 ? t('recipes.missing_one') : t('recipes.missing_count', { count: selected.missingCount })}
+                </span>
+              </p>
+              <div className="recipe-detail">
+                <p>{t('recipes.serves', { count: selected.servings })}</p>
+                <h3>{t('recipes.ingredients')}</h3>
+                <ul>
+                  {selected.ingredients.map((ingredient) => (
+                    <li key={ingredient.name}>
+                      {ingredient.name} — {ingredient.quantity}{' '}
+                      <span className={`recipe-badge recipe-badge--${ingredient.available ? 'ready' : 'missing'}`}>
+                        {ingredient.basic ? t('recipes.basic') : ingredient.available ? t('recipes.have') : t('recipes.lacking')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <h3>{t('recipes.steps')}</h3>
+                <ol>{selected.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+              </div>
+            </CalendarDayDialog>
           )}
           <Pagination pagination={pagination} showTotal={tab !== 'all' || needle !== ''} />
         </>

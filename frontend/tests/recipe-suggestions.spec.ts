@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { openRecipes } from './helpers'
+import { RecipeEmoji } from '../src/services/recipes'
 
 type Ingredient = { name: string; quantity: string; basic: boolean; available: boolean }
 type Recipe = {
@@ -136,25 +137,64 @@ test.describe('recipe filters, search and detail', () => {
     await expect(page.getByText('No recipes match.')).toBeVisible()
   })
 
-  test('expands and collapses the detail with ingredients and steps', async ({ page }) => {
+  test('opens the recipe in a dialog and closes it by X, outside and Esc', async ({ page }) => {
     await setup(page, [quickMissing])
-    const toggle = page.getByRole('button', { name: 'Show details of Omelete' })
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await toggle.click()
-    const hide = page.getByRole('button', { name: 'Hide details of Omelete' })
-    await expect(hide).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByText('Serves 4')).toBeVisible()
-    await expect(page.getByText('Eggs — 3')).toContainText('Have')
-    await expect(page.getByText('Cheese — 2 slices')).toContainText('Missing')
-    await expect(page.getByText('Cook the rice.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Show details/ })).toHaveCount(0)
+    const card = page.getByRole('button', { name: 'Omelete, 10 min, easy, 1 missing' })
+    await expect(card).toHaveAttribute('aria-haspopup', 'dialog')
+    await card.click()
+    const dialog = page.getByRole('dialog', { name: 'Omelete' })
+    await expect(dialog.getByText('Serves 4')).toBeVisible()
+    await expect(dialog.getByText('Eggs — 3')).toContainText('Have')
+    await expect(dialog.getByText('Cheese — 2 slices')).toContainText('Missing')
+    await expect(dialog.getByText('Cook the rice.')).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
-    await hide.click()
-    await expect(page.getByText('Cook the rice.')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(card).toBeFocused()
+    await card.click()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(card).toBeFocused()
+    await card.focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeVisible()
+    await page.mouse.click(5, 5)
+    await expect(dialog).toHaveCount(0)
+    await card.focus()
+    await page.keyboard.press('Space')
+    await expect(dialog).toBeVisible()
+  })
+
+  test('shows singular and plural missing texts', async ({ page }) => {
+    await setup(page, all)
+    await expect(page.getByRole('listitem').filter({ hasText: 'Omelete' })).toContainText('1 missing')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Feijoada' })).toContainText('3 missing')
+  })
+
+  test('a long name takes at most two lines and the dialog shows it whole', async ({ page }) => {
+    const name = 'Macarrão cremoso ao molho de queijo com frango desfiado e legumes assados no forno'
+    await setup(page, [recipe('macarrao-longo', name)])
+    const title = page.getByRole('listitem').locator('strong')
+    const lines = await title.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+    expect(lines).toBeLessThanOrEqual(2)
+    expect(await noHorizontalScroll(page)).toBe(true)
+    await page.getByRole('listitem').getByRole('button').click()
+    await expect(page.getByRole('dialog', { name })).toBeVisible()
+  })
+
+  test('the filters stay on one scrollable row', async ({ page }) => {
+    await setup(page, all)
+    const heights = await page.locator('.recipe-tabs .button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    expect(new Set(heights).size).toBe(1)
+    expect(await noHorizontalScroll(page)).toBe(true)
+    await page.getByRole('button', { name: 'Quick (2)' }).click()
+    await expect(page.getByRole('button', { name: 'Quick (2)' })).toBeInViewport()
   })
 
   test('sends no write request', async ({ page }) => {
     const state = await setup(page, all)
-    await page.getByRole('button', { name: 'Show details of Omelete' }).click()
+    await page.getByRole('button', { name: /^Omelete, / }).click()
     await page.getByRole('searchbox', { name: 'Search recipes' }).fill('a')
     expect(state.writes).toEqual([])
   })
@@ -163,11 +203,38 @@ test.describe('recipe filters, search and detail', () => {
 test.describe('recipes on mobile', () => {
   test('has no horizontal scroll and 44 px targets at 360 px', async ({ page }) => {
     await setup(page, [ready, quickMissing, slowMissing])
-    await page.getByRole('button', { name: 'Show details of Omelete' }).click()
     expect(await noHorizontalScroll(page)).toBe(true)
     const controls = page.locator('main').getByRole('button').or(page.getByRole('searchbox', { name: 'Search recipes' }))
     const boxes = await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))
     expect(boxes.length).toBeGreaterThan(5)
     for (const height of boxes) expect(height).toBeGreaterThanOrEqual(44)
   })
+})
+
+test.describe('recipe grid', () => {
+  const many = Array.from({ length: 8 }, (_, i) => recipe(`r${i}`, `Receita ${i}`))
+
+  test('360 px shows four whole cards in two columns', async ({ page }) => {
+    await setup(page, many)
+    const boxes = await page.getByRole('listitem').evaluateAll((els) => els.slice(0, 4).map((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), bottom: r.bottom } }))
+    for (const box of boxes) expect(box.bottom).toBeLessThanOrEqual(740)
+    expect(new Set(boxes.map((box) => box.left)).size).toBe(2)
+  })
+
+  for (const [width, columns] of [[768, 3], [1440, 4]] as const) {
+    test(`${width} px uses ${columns} columns`, async ({ page }) => {
+      await setup(page, many)
+      await page.setViewportSize({ width, height: 900 })
+      const lefts = await page.getByRole('listitem').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)))
+      expect(new Set(lefts.slice(0, 8)).size).toBe(columns)
+    })
+  }
+})
+
+test('RecipeEmoji maps ids and falls back', () => {
+  expect(RecipeEmoji('frango-assado')).toBe('🍗')
+  expect(RecipeEmoji('arroz-doce')).toBe('🍮')
+  expect(RecipeEmoji('arroz-com-feijao')).toBe('🍚')
+  expect(RecipeEmoji('omelete-de-queijo')).toBe('🍳')
+  expect(RecipeEmoji('xyz')).toBe('🍽️')
 })
