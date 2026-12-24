@@ -39,3 +39,15 @@ export async function listRecipeSuggestions(): Promise<RecipesResult> {
     return { ok: false, message: translate('recipes.svc_load') }
   }
 }
+
+const EMOJI_RULES: [string[], string][] = [
+  [['frango'], '🍗'], [['carne'], '🥩'], [['macarrao'], '🍝'], [['arroz-doce'], '🍮'], [['bolo'], '🍰'],
+  [['arroz', 'feijao', 'cuscuz'], '🍚'], [['ovo', 'omelete', 'panqueca'], '🍳'], [['sopa', 'creme', 'feijoada'], '🍲'],
+  [['salada'], '🥗'], [['pizza'], '🍕'], [['pao', 'misto'], '🥪'], [['batata', 'pure'], '🥔'],
+  [['vitamina'], '🥤'], [['quibe', 'torta'], '🥧'],
+]
+
+/** Emoji do cartão pelo id da receita: a primeira regra cujo trecho aparece no id; senão o prato genérico. */
+export function RecipeEmoji(id: string): string {
+  return EMOJI_RULES.find(([parts]) => parts.some((part) => id.includes(part)))?.[1] ?? '🍽️'
+}
