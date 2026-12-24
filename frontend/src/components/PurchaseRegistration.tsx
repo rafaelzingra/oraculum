@@ -58,11 +58,12 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
 
   // Feature 075, Q8: o atalho "Cadastrar em Produtos" abre outra aba; ao voltar, recarrega o catálogo (o rascunho fica).
   useEffect(() => {
-    if (!onCatalogChanged) return undefined
+    // No cupom uma recarga que falhe desmontaria as linhas em revisão (catalogState.error); só registro e edição escutam.
+    if (!onCatalogChanged || section === 'receipt') return undefined
     const onVisible = () => { if (document.visibilityState === 'visible') onCatalogChanged() }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [onCatalogChanged])
+  }, [onCatalogChanged, section])
 
   // Troca de idioma: avisos em estado voltam no idioma antigo; limpa e relê só o que falhou.
   useLanguageChange(() => {
