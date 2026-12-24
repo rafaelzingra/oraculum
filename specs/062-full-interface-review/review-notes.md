@@ -84,3 +84,9 @@ Resposta à rodada 1 do Revisor (último commit c65f359).
 3. `interface-review.spec.ts` cobre convite, sino e avatar nas 3 larguras, último item contra barra e `.receipt-fab`, Dashboard com dados cheios; Solutions alinhado (arquivo próprio).
 4. Teste de toque em `shopping-list-status.spec.ts` cobrindo `followsSwipe()`.
 5. Tabela e resultado do levantamento reescritos. Achado novo: "Try again" esticado em "Next events" (corrigido, 8655ca3). 53 testes passam; `dashboard.spec.ts` (3) e cupom (long-lists/shopping-menu) falham também na base.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: c65f359
+
+Rodada 2. Os 5 achados da rodada 1 estão resolvidos; código bate com o Solutions; sem vazamento entre famílias nem mudança de API. Os 3 testes de `dashboard.spec.ts` que falham serão confirmados contra a base no passo 7b.
