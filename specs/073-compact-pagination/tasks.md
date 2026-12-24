@@ -10,7 +10,7 @@
 
 ## Phase 1: Controle compacto (US1)
 
-- [ ] T001 [US1] **Controle compacto**: marcação do `Pagination`, chave `pagination.page_short` (pt e en) e CSS até 720 px, preservando o computador ([Solutions, Controle](solutions.md#controle)).
+- [x] T001 [US1] **Controle compacto**: marcação do `Pagination`, chave `pagination.page_short` (pt e en) e CSS até 720 px, preservando o computador ([Solutions, Controle](solutions.md#controle)).
 
 ## Phase 2: Fechamento
 
