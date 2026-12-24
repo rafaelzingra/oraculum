@@ -193,7 +193,7 @@ export function PantryPage() {
             {filters.map((option) => (
               <Button key={option.value} type="button" variant={filter === option.value ? 'primary' : 'secondary'}
                 aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
-                {t(option.label)} {option.value === 'all' ? items.length : option.value === 'running_low' ? lowCount : outCount}
+                {`${t(option.label)} ${option.value === 'all' ? items.length : option.value === 'running_low' ? lowCount : outCount}`}
               </Button>
             ))}
           </div>

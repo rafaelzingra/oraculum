@@ -55,8 +55,11 @@ test.describe('compact pantry', () => {
     await setup(page)
     await openPantry(page)
     await expect(cards(page)).toHaveCount(20)
-    const inside = await cards(page).evaluateAll((nodes) =>
-      nodes.filter((node) => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight }).length)
+    // O limite de baixo é o topo da barra de navegação fixa (.sidebar), que cobre o que passa dele; o 1º cartão tem nome longo.
+    const inside = await cards(page).evaluateAll((nodes) => {
+      const limit = document.querySelector('.sidebar')!.getBoundingClientRect().top
+      return nodes.filter((node) => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= limit }).length
+    })
     expect(inside).toBeGreaterThanOrEqual(8)
   })
 

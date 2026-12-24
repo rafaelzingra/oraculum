@@ -256,7 +256,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 }
 
 .pantry-filters { display: flex; flex-wrap: wrap; gap: .5rem; }
-.pantry-filters .button { min-height: 44px; }
+.pantry-filters .button { min-height: 44px; padding-inline: .6rem; }
 .pantry-showing { margin: 0; color: var(--color-muted); font-size: .875rem; }
 .pantry-status { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 700; }
 .pantry-status::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: currentcolor; }

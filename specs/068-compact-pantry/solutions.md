@@ -14,7 +14,7 @@ Só frontend: CSS e marcação. Sem endpoint, banco, dependência ou serviço no
 
 - Linha horizontal: `ProductThumb` pequeno à esquerda (Q4); à direita um bloco com `.product-card-name` (até duas linhas, `line-clamp: 2`, `overflow-wrap: anywhere`) e, abaixo, o `badge` (status da despensa) em uma linha.
 - `.product-card`: `display: flex`, `align-items: center`, `gap`, texto alinhado à esquerda, `min-height: 44px`, sem `aspect-ratio`; borda, fundo, foco e estado aberto (`aria-expanded`) como hoje. Remover `.product-card .product-thumb--large` e o tamanho `large` se ficar sem uso.
-- Altura: ícone de 40 px mais padding vertical de .4rem em cada lado dá cerca de 56 px (acima dos 44 px); nome de duas linhas mais status cabe nisso. Com gap de .5rem, 4 linhas somam cerca de 240 px, o que sustenta 8 cartões em 360 × 740 junto do topo reduzido (a T001 mede o real).
+- Altura (medida em 360 × 740, T005): ícone de 40 px mais padding de .4rem dá cartões de 55 px (acima dos 44 px); o 1º, com nome longo em duas linhas, tem 68 px. Com gap de .5rem, 4 linhas somam 257 px. O limite de baixo é o topo da barra inferior fixa (`.sidebar`, 674 px), não a viewport. Para os 8 cartões caberem (terminam em 632 px), os botões de filtro usam `padding-inline: .6rem` e ficam numa linha só (com o padding padrão o terceiro quebrava e empurrava a grade 52 px). Em Produtos, a grade começa mais abaixo (título, "Add product", busca): 6 cartões inteiros ficam acima do botão flutuante "Read receipt"; a meta de 8 vale para a Despensa (FR-003).
 - `.product-grid`: duas colunas (`repeat(2, minmax(0, 1fr))`) e, de 640 px para cima, `repeat(auto-fill, minmax(200px, 1fr))` (Q3); `gap` menor que o atual (.5rem).
 
 ## Topo da Despensa
