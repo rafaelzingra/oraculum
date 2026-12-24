@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { adjustPantry, listPantry, removeFromPantry, undoPantryRemoval } from '../services/pantry'
-import { categoryLabel } from '../types/product'
 import type { PantryItem, PantryStatus } from '../types/pantry'
 import { Button, EmptyState, Field, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
-import { ProductActions } from '../components/ProductActions'
+import { CalendarDayDialog } from '../components/CalendarDayDialog'
 import { ProductCard } from '../components/ProductCard'
 import { matchesQuery, usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
-import { formatDate } from '../i18n/format'
 import type { TranslationKey } from '../i18n/translate'
 
 type Filter = 'all' | 'running_low' | 'out_of_stock'
@@ -41,6 +39,8 @@ export function PantryPage() {
   const [removalError, setRemovalError] = useState<{ id: string | null; text: string } | null>(null)
   const active = useRef(false)
   const pending = useRef(false)
+  // Item da janela aberta agora: lido depois dos `await` para descartar erro de janela já fechada (072).
+  const openRef = useRef<string | null>(null)
   // Sobe ao começar e ao terminar cada remover, desfazer ou ajustar: uma recarga de fotos enviada antes ou durante não sobrescreve a lista (041 com 040).
   const version = useRef(0)
   const initial = useRef<ReturnType<typeof listPantry> | null>(null)
@@ -91,12 +91,12 @@ export function PantryPage() {
       if (!active.current) return
       if (result.ok) {
         setItems((current) => current.filter((entry) => entry.productId !== item.productId))
-        setOpenId(null)
+        setOpenId((cur) => (cur?.id === item.productId ? null : cur))
         setRemoved({ id: item.productId, name: item.name })
         // O cartão saiu: o foco vai ao título da lista (042, FR-005).
         window.requestAnimationFrame(() => pagination.headingRef.current?.focus())
       } else {
-        setRemovalError({ id: item.productId, text: result.message })
+        if (openRef.current === item.productId) setRemovalError({ id: item.productId, text: result.message })
       }
     } finally {
       pending.current = false
@@ -143,8 +143,9 @@ export function PantryPage() {
       if (!active.current) return
       if (result.ok) {
         setItems((current) => current.map((entry) => (entry.productId === result.item.productId ? result.item : entry)))
+        setOpenId((cur) => (cur?.id === item.productId ? null : cur))
       } else {
-        setAdjustError({ id: item.productId, text: result.message })
+        if (openRef.current === item.productId) setAdjustError({ id: item.productId, text: result.message })
       }
     } finally {
       pending.current = false
@@ -163,10 +164,18 @@ export function PantryPage() {
   // Mesmo padrão do usePagination: acerta o estado durante o render, sem efeito.
   if (openId && !openItem) setOpenId(null)
 
+  openRef.current = openItem?.productId ?? null
+
   function closePanel() {
-    const id = openId?.id
     setOpenId(null)
-    if (id) document.getElementById(`pantry-card-${id}`)?.focus()
+    setAdjustError(null)
+    setRemovalError((current) => (current?.id === null ? current : null))
+  }
+
+  function openPanel(item: PantryItem) {
+    setAdjustError(null)
+    setRemovalError((current) => (current?.id === null ? current : null))
+    setOpenId({ id: item.productId, key: panelKey })
   }
 
   return (
@@ -205,28 +214,26 @@ export function PantryPage() {
                 {pagination.pageItems.map((item) => (
                   <li key={item.productId}>
                     <ProductCard id={`pantry-card-${item.productId}`} name={item.name} category={item.category}
-                      label={`${item.name}, ${t(statusLabel[item.status])}`} expanded={openItem?.productId === item.productId} controls="pantry-actions"
+                      label={`${item.name}, ${t(statusLabel[item.status])}`} expanded={openItem?.productId === item.productId}
                       badge={<span className={`pantry-status pantry-status--${item.status}`}>{t(statusLabel[item.status])}</span>}
-                      onSelect={() => openItem?.productId === item.productId ? closePanel() : setOpenId({ id: item.productId, key: panelKey })} />
+                      onSelect={() => openItem?.productId === item.productId ? closePanel() : openPanel(item)} />
                   </li>
                 ))}
               </ul>
               {openItem && (
-                <ProductActions key={openItem.productId} id="pantry-actions" name={openItem.name} onClose={closePanel}>
-                  <span>{categoryLabel(openItem.category)} — {openItem.unit}</span>
-                  <span>{t('pantry.last_purchase', { date: formatDate(openItem.lastPurchaseDate) })}</span>
-                  {openItem.adjusted && <span className="receipt-badge">{t('pantry.adjusted')}</span>}
+                <CalendarDayDialog key={openItem.productId} compact title={openItem.name} onClose={closePanel}
+                  returnFocus={() => document.getElementById(`pantry-card-${openItem.productId}`)}>
                   {adjustError?.id === openItem.productId && <Message tone="error">{adjustError.text}</Message>}
                   {removalError?.id === openItem.productId && <Message tone="error">{removalError.text}</Message>}
                   <div className="pantry-actions">
-                    <Button type="button" variant="secondary" disabled={adjusting !== null}
+                    <Button type="button" variant="primary" disabled={adjusting !== null}
                       aria-label={t('pantry.ran_out_aria', { name: openItem.name })} onClick={() => void adjust(openItem, 'ran_out')}>{t('pantry.ran_out')}</Button>
-                    <Button type="button" variant="secondary" disabled={adjusting !== null}
+                    <Button type="button" variant="primary" disabled={adjusting !== null}
                       aria-label={t('pantry.still_have_aria', { name: openItem.name })} onClick={() => void adjust(openItem, 'still_have')}>{t('pantry.still_have')}</Button>
                     <Button type="button" variant="secondary" disabled={adjusting !== null}
                       aria-label={t('pantry.remove_aria', { name: openItem.name })} onClick={() => void remove(openItem)}>{t('pantry.remove')}</Button>
                   </div>
-                </ProductActions>
+                </CalendarDayDialog>
               )}
             </>
           )}

@@ -14,8 +14,6 @@ export const pantryPt = {
   'pantry.showing': 'Mostrando {shown} de {total} produtos',
   'pantry.no_match': 'Nenhum item encontrado.',
   'pantry.no_status': 'Nenhum produto neste status.',
-  'pantry.last_purchase': 'Última compra {date}',
-  'pantry.adjusted': 'Ajustado manualmente',
   'pantry.ran_out_aria': 'Acabou {name}',
   'pantry.ran_out': 'Acabou',
   'pantry.still_have_aria': 'Ainda tenho {name}',
