@@ -23,14 +23,19 @@ O objetivo é construir um produto utilizável seguindo processos profissionais 
 
 O objetivo do Oraculum é centralizar as informações mais importantes do cotidiano familiar em um único lugar.
 
-A plataforma evolui gradualmente para apoiar:
+O que o app já faz:
 
-- 📅 Calendário da família no Google Calendar, com aniversários, feriados e lembretes de contas
-- 🛒 Lista de compras que se monta a partir do histórico
-- 🧾 Registro de compras pela leitura do QR Code do cupom (NFC-e)
-- 🏠 Despensa estimada a partir das compras
-- 📈 Dashboard e insights de gastos
-- 🍳 Sugestão de receitas com a despensa
+- 📊 **Painel** com os próximos compromissos, a lista de compras, os produtos acabando e o gasto do mês
+- 📅 **Calendário da família** no Google Calendar: criar, editar e excluir compromissos, com aniversários, feriados e lembretes de contas
+- 🛒 **Lista de compras** única da família, com itens fixos e sugestões a partir do que ela costuma comprar
+- 🧾 **Registro de compras** à mão ou pelo QR Code do cupom fiscal (NFC-e de SP), com cadastro automático dos produtos
+- 🏠 **Despensa** estimada a partir das compras
+- 📈 **Análises** de gastos por mês, categoria e mercado
+- 🍳 **Receitas** com o que há na despensa, com busca por nome ou ingrediente
+- 🔔 **Avisos** no app sobre compromissos, contas, lista e estoque baixo
+- 👨‍👩‍👧 **Família** com membros e convite para outro usuário
+
+A interface é pensada primeiro para o celular, em português ou inglês, com tema claro e escuro.
 
 ---
 
@@ -66,9 +71,11 @@ Esse processo reduz ambiguidades, melhora a rastreabilidade das decisões e ajud
 
 # 🚧 Status Atual
 
-O projeto encontra-se em desenvolvimento ativo.
+O app está em produção na AWS, em uso pela família, e segue evoluindo.
 
-O status de cada feature é mantido somente no [Product Vision](docs/product-vision.md#product-roadmap).
+O uso é pessoal: só os e-mails de uma lista de acesso conseguem se cadastrar ou entrar. Para experimentar, rode o projeto [localmente](#-desenvolvimento-local).
+
+O roadmap e o status de cada feature ficam somente no [Product Vision](docs/product-vision.md#product-roadmap).
 
 ---
 
@@ -79,32 +86,51 @@ O status de cada feature é mantido somente no [Product Vision](docs/product-vis
 - React
 - TypeScript
 - Vite
+- Playwright nos testes de tela
 
 ## Backend
 
 - Java 21
-- Spring Boot
+- Spring Boot 4
 - Spring Security
 - Spring JDBC
 
 ## Banco de Dados
 
-- PostgreSQL
+- PostgreSQL 17 no ambiente local e Neon em produção
+- Migrations com Flyway
 
 ## Autenticação
 
 - JWT
 - Cookie HttpOnly
 - Google Login
+- Logout que invalida a sessão no servidor
 
 ## Infraestrutura
 
-- AWS
+- AWS serverless: S3 e CloudFront para o frontend, Lambda com SnapStart para o backend
 - Terraform
+- Teto de custo de R$ 5 por mês
+
+Decisões em [ADR-002](docs/adr/ADR-002-serverless-low-cost-hosting.md) e operação em [`docs/aws-infrastructure.md`](docs/aws-infrastructure.md).
 
 ## CI/CD
 
-- GitHub Actions
+- GitHub Actions, com os gates escolhidos pela área alterada
+- Deploy automático das áreas alteradas no merge para a `main`, que só recebe PR da `develop`
+- Backup semanal do banco
+
+## Estrutura do repositório
+
+| Pasta | Conteúdo |
+|---|---|
+| `frontend/` | Aplicação React e testes Playwright |
+| `backend/` | API Spring Boot e migrations |
+| `infra/` | Terraform da AWS |
+| `specs/` | Documentos de cada feature |
+| `docs/` | Governança, arquitetura e guias |
+| `scripts/` | Testes locais, CI, deploy e modo autônomo |
 
 ---
 
@@ -122,29 +148,15 @@ Nenhum agente aprova o próprio trabalho.
 
 O projeto possui documentação formal para manter consistência entre produto, arquitetura e implementação.
 
-Principais documentos:
+O ponto de entrada é o [AI Handbook](docs/ai-handbook.md), que define as regras operacionais. Os demais:
 
-```text
-docs/product-vision.md
-docs/project-constitution.md
-docs/workflow.md
-docs/architecture-vision.md
-docs/adr/
-docs/context-policy.md
-docs/agents/
-```
-
-As regras operacionais são definidas pelo:
-
-```text
-docs/ai-handbook.md
-```
-
----
-
-# 🗺️ Roadmap
-
-O roadmap oficial, com prioridades e status das features, está no [Product Vision](docs/product-vision.md#product-roadmap).
+- [Product Vision](docs/product-vision.md)
+- [Project Constitution](docs/project-constitution.md)
+- [Workflow](docs/workflow.md)
+- [Architecture Vision](docs/architecture-vision.md) e [ADRs](docs/adr/)
+- [Context Policy](docs/context-policy.md)
+- [UI Guidelines](docs/ui-guidelines.md)
+- [Agentes](docs/agents/README.md)
 
 ---
 
@@ -198,10 +210,18 @@ Toda complexidade deve ser sustentada por um requisito real.
 
 # 🚀 Desenvolvimento Local
 
-Consulte:
+Com o Docker Desktop aberto, na raiz do repositório:
 
-```text
-docs/local-development.md
+```powershell
+docker compose up --build
 ```
 
-para preparar o ambiente Windows, iniciar os serviços com Docker Compose e validar a instalação.
+O comando sobe o PostgreSQL, aplica as migrations e inicia o backend e o frontend, que fica em http://localhost:5173.
+
+Para rodar os testes (pede também Java 21 e Node):
+
+```powershell
+node scripts/dev/test.mjs
+```
+
+Pré-requisitos, configuração e solução de problemas em [`docs/local-development.md`](docs/local-development.md).
