@@ -285,6 +285,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 @media (min-width: 720px) {
   .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .insight-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-sections--single { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Feature 033: sugestões de receitas */
