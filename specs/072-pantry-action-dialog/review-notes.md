@@ -31,3 +31,9 @@ Rodada 1 resolvida. Novo achado:
 ## 2026-12-24 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2: aceito. Solutions e T002 usam `setOpenId((cur) => (cur?.id === item.productId ? null : cur))` após o `await` e gravam o erro só se a janela do item ainda estiver aberta; teste "falha depois de fechar, sem mensagem ao reabrir" na T003.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: ea628c3
+
+Rodada 3: achados das rodadas 1 e 2 resolvidos; sem achado novo.
