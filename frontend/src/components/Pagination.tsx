@@ -16,10 +16,21 @@ export function Pagination({ pagination, showTotal = false }: Props) {
   if (pageCount <= 1) return showTotal ? <p className="pagination-total">{totalText}</p> : null
   return (
     <nav className="pagination" aria-label={t('pagination.label')}>
-      <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('pagination.previous')}</Button>
-      <span role="status">{t('pagination.page', { page, count: pageCount })}</span>
-      <Button type="button" variant="secondary" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>{t('pagination.next')}</Button>
-      <span className="pagination-total">{totalText}</span>
+      <Button type="button" variant="secondary" disabled={page <= 1} aria-label={t('pagination.previous')} onClick={() => setPage(page - 1)}>
+        <span aria-hidden="true" className="pagination-arrow">‹</span>
+        <span className="pagination-text">{t('pagination.previous')}</span>
+      </Button>
+      <div className="pagination-center">
+        <span role="status">
+          <span className="pagination-page-long">{t('pagination.page', { page, count: pageCount })}</span>
+          <span aria-hidden="true" className="pagination-page-short">{t('pagination.page_short', { page, count: pageCount })}</span>
+        </span>
+        <span className="pagination-total">{totalText}</span>
+      </div>
+      <Button type="button" variant="secondary" disabled={page >= pageCount} aria-label={t('pagination.next')} onClick={() => setPage(page + 1)}>
+        <span aria-hidden="true" className="pagination-arrow">›</span>
+        <span className="pagination-text">{t('pagination.next')}</span>
+      </Button>
     </nav>
   )
 }

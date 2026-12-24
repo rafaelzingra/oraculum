@@ -16,8 +16,6 @@ export const pantryEn: Record<keyof typeof pantryPt, string> = {
   'pantry.showing': 'Showing {shown} of {total} products',
   'pantry.no_match': 'No items match.',
   'pantry.no_status': 'No products in this status.',
-  'pantry.last_purchase': 'Last purchase {date}',
-  'pantry.adjusted': 'Adjusted manually',
   'pantry.ran_out_aria': 'Ran out of {name}',
   'pantry.ran_out': 'Ran out',
   'pantry.still_have_aria': 'Still have {name}',

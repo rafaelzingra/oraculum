@@ -98,6 +98,74 @@ test.describe('US1 — receipt with 200 items', () => {
     await expectNoHorizontalScroll(page)
   })
 
+  for (const width of [360, 390]) {
+    test(`compact pagination control on a ${width}px phone`, async ({ page }) => {
+      await openReceipt(page, bigReceipt())
+      await page.setViewportSize({ width, height: 740 })
+      const nav = page.getByRole('navigation', { name: 'Pagination' })
+      const previous = page.getByRole('button', { name: 'Previous page' })
+      const next = page.getByRole('button', { name: 'Next page' })
+      await nav.scrollIntoViewIfNeeded()
+      await expect(previous).toBeDisabled()
+      await expect(nav.locator('.pagination-page-short')).toHaveText('1 of 10')
+      await expect(nav.locator('.pagination-total')).toHaveText('200 items')
+      const box = async (locator: typeof nav) => (await locator.boundingBox())!
+      expect((await box(nav)).height).toBeLessThanOrEqual(48)
+      expect((await box(previous)).width).toBe(44)
+      expect((await box(next)).width).toBe(44)
+      expect((await box(previous)).y).toBeCloseTo((await box(next)).y, 0)
+      expect(await previous.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+      const nextX = (await box(next)).x
+      for (let step = 0; step < 8; step++) await next.click()
+      await expect(page.getByRole('status')).toHaveText(/Page 9 of 10/)
+      expect((await box(next)).x).toBeCloseTo(nextX, 0)
+      await next.click()
+      await expect(page.getByRole('status')).toHaveText(/Page 10 of 10/)
+      await expect(next).toBeDisabled()
+      await expect(nav.locator('.pagination-page-short')).toHaveText('10 of 10')
+      await expect(nav.locator('.pagination-total')).toHaveText('200 items')
+      expect((await box(next)).x).toBeCloseTo(nextX, 0)
+      expect((await box(nav)).height).toBeLessThanOrEqual(48)
+      await expectNoHorizontalScroll(page)
+    })
+  }
+
+  test('keeps text buttons on one line on a desktop screen', async ({ page }) => {
+    await openReceipt(page, bigReceipt())
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const previous = page.getByRole('button', { name: 'Previous page' })
+    const next = page.getByRole('button', { name: 'Next page' })
+    await previous.scrollIntoViewIfNeeded()
+    await expect(previous).toContainText('Previous page')
+    await expect(next).toContainText('Next page')
+    await expect(previous.locator('.pagination-arrow')).toBeHidden()
+    expect((await previous.boundingBox())!.y).toBeCloseTo((await next.boundingBox())!.y, 0)
+    const total = (await page.getByRole('navigation', { name: 'Pagination' }).locator('.pagination-total').boundingBox())!
+    const nextBox = (await next.boundingBox())!
+    expect(total.x).toBeGreaterThanOrEqual(nextBox.x + nextBox.width)
+  })
+
+  test('focuses the list title after the next button on a phone', async ({ page }) => {
+    await openReceipt(page, bigReceipt())
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Page 2 of 10' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Import receipt' })).toBeFocused()
+  })
+
+  test('the last page control stays clear of the bottom bar and the Read receipt button', async ({ page }) => {
+    await openReceipt(page, bigReceipt())
+    const nav = page.getByRole('navigation', { name: 'Pagination' })
+    await nav.scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const bar = page.locator('.sidebar')
+    await expect(bar).toBeVisible()
+    const navBox = (await nav.boundingBox())!
+    const barBox = (await bar.boundingBox())!
+    expect(navBox.y + navBox.height).toBeLessThanOrEqual(barBox.y)
+    // Na conferência do cupom o botão "Read receipt" some; nada mais flutua sobre o controle.
+    await expect(page.locator('.receipt-fab')).toBeHidden()
+  })
+
   test('search combined with Other filter and global bulk selection', async ({ page }) => {
     await openReceipt(page, bigReceipt())
     await page.getByRole('button', { name: 'Next page' }).click()
@@ -275,6 +343,24 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
     await list.getByRole('button', { name: 'Next page' }).first().click()
     await expect(list.getByText('Item 21 —')).toBeVisible()
     await expectNoHorizontalScroll(page)
+  })
+
+  test('purchase history control stays above the bottom bar and the Read receipt button', async ({ page }) => {
+    const store = { id: uuid(3, 1), name: 'Market' }
+    const purchases = Array.from({ length: 45 }, (_, index) => withSummary({
+      id: uuid(4, index + 1), date: `2026-01-${String(index % 28 + 1).padStart(2, '0')}`, store, items: [lineItem(1)],
+    }))
+    await mockApp(page, { purchases, stores: [store] })
+    await openShopping(page, 'Purchase history')
+    const nav = page.locator('#purchases').getByRole('navigation', { name: 'Pagination' }).last()
+    await nav.scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const fab = page.locator('.receipt-fab')
+    await expect(fab).toBeVisible()
+    const navBox = (await nav.boundingBox())!
+    const bottom = navBox.y + navBox.height
+    expect(bottom).toBeLessThanOrEqual((await fab.boundingBox())!.y)
+    expect(bottom).toBeLessThanOrEqual((await page.locator('.sidebar').boundingBox())!.y)
   })
 
   test('markets paginate stores and the history of each store', async ({ page }) => {
