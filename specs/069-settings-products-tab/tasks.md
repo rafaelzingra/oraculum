@@ -14,7 +14,7 @@
 
 ## Phase 2: Abas roláveis (US2)
 
-- [ ] T002 [US2] **Faixa rolável**: CSS de `.settings-tabs` e `.settings-tab` e aba atual à vista em `SettingsPage` ([Solutions, Abas roláveis](solutions.md#abas-roláveis)).
+- [x] T002 [US2] **Faixa rolável**: CSS de `.settings-tabs` e `.settings-tab` e aba atual à vista em `SettingsPage` ([Solutions, Abas roláveis](solutions.md#abas-roláveis)).
 
 ## Phase 3: Fechamento
 

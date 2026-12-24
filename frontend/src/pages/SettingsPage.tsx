@@ -47,8 +47,14 @@ export function SettingsPage({ isAdmin, products, onProductsChange, ...familyPro
     infrastructure: t('settings.tab_infrastructure'),
   }
 
+  // Aba atual à vista na faixa rolável (069): ao abrir e a cada troca.
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    tabRefs.current[tab]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+  }, [tab])
+
   function focusTab(next: SettingsTab) {
-    window.requestAnimationFrame(() => tabRefs.current[next]?.focus())
+    window.requestAnimationFrame(() => tabRefs.current[next]?.focus({ preventScroll: true }))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
