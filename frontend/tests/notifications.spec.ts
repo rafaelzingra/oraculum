@@ -11,7 +11,7 @@ applyLanguage('en')
 
 const now = new Date('2026-12-13T15:00:00-03:00')
 const none = new Set<string>()
-const allDay = (id: string, start: string, end: string): CalendarEvent => ({ id, title: id, allDay: true, start, end })
+const allDay = (id: string, start: string, end: string): CalendarEvent => ({ id, title: id, allDay: true, start, end, description: '', done: false })
 const pantryItem = (productId: string, status: PantryItem['status']): PantryItem =>
   ({ productId, name: productId, category: 'x', unit: 'litro', status, adjusted: false, lastPurchaseDate: '2026-12-01' })
 const listItem = (id: string, extra: Partial<ShoppingListItem>) =>
@@ -21,7 +21,7 @@ test('the window is today through today + 7, inclusive', () => {
   const dates = ['2026-12-12', '2026-12-13', '2026-12-20', '2026-12-21'].map((date) => ({ date, kind: 'HOLIDAY' as const, title: date }))
   const result = buildNotifications({ specialDates: dates }, none, now)
   expect(result.map((notice) => notice.key)).toEqual(['special:2026-12-13:HOLIDAY:2026-12-13', 'special:2026-12-20:HOLIDAY:2026-12-20'])
-  expect(result[0].target).toBe('#calendar')
+  expect(result[0].target).toBe('#calendar?day=2026-12-13')
 })
 
 test('a bill due on day 31 falls on the last day of a short month and across the year boundary', () => {
@@ -75,6 +75,31 @@ test('facts carry today, tomorrow and in N days', () => {
   const result = buildNotifications({ specialDates: dates }, none, now)
   expect(result.map((notice) => notice.when)).toEqual(['today', 'tomorrow', 'in 3 days'])
   expect(result.map((notice) => notice.title)).toEqual(dates.map((item) => item.title))
+})
+
+test('facts carry a short date, with the start time only on the day a timed event begins', () => {
+  const timed = (id: string, start: string, end: string): CalendarEvent => ({ ...allDay(id, start, end), allDay: false })
+  const result = buildNotifications({
+    events: [
+      timed('market', '2026-12-19T10:00:00-03:00', '2026-12-19T11:00:00-03:00'),
+      timed('trip', '2026-12-12T08:00:00-03:00', '2026-12-14T18:00:00-03:00'),
+      allDay('party', '2026-12-20', '2026-12-21'),
+    ],
+    bills: [{ id: 'b', name: 'Rent', dueDay: 18 }],
+    pantry: [pantryItem('rice', 'out_of_stock')],
+  }, none, now)
+  expect(Object.fromEntries(result.map((notice) => [notice.title, notice.dateLabel]))).toEqual({
+    trip: 'Sun, 12/13', market: 'Sat, 12/19 at 10:00', party: 'Sun, 12/20', 'Bill Rent: due': 'Fri, 12/18',
+    'rice ran out': undefined,
+  })
+  expect(result.find((notice) => notice.title === 'market')!.eventId).toBe('market')
+  // Vários dias que começam dentro da janela: o primeiro dia é o do início, com o horário.
+  const camp = buildNotifications({ events: [timed('camp', '2026-12-15T08:00:00-03:00', '2026-12-17T18:00:00-03:00')] }, none, now)
+  expect(camp[0].dateLabel).toBe('Tue, 12/15 at 08:00')
+  applyLanguage('pt')
+  const pt = buildNotifications({ events: [timed('mercado', '2026-12-19T10:00:00-03:00', '2026-12-19T11:00:00-03:00')] }, none, now)
+  applyLanguage('en')
+  expect(pt[0].dateLabel).toBe('sáb, 19/12 às 10:00')
 })
 
 test('list notices skip own, old and unknown-author items', () => {
@@ -147,4 +172,15 @@ test('a list notice carries the relative date it was added: today, yesterday, N 
   ]
   const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.when]))
   expect(ago).toEqual({ a: 'today', b: 'yesterday', c: '3 days ago' })
+})
+
+test('a done event produces no notification', () => {
+  const open = allDay('open', '2026-12-14', '2026-12-15')
+  const done = { ...allDay('done', '2026-12-14', '2026-12-15'), done: true }
+  expect(buildNotifications({ events: [open, done] }, none, now).map((notice) => notice.key.includes('done'))).toEqual([false])
+})
+
+test('a recurring suggestion creates no bell notice', () => {
+  const suggestion = { productId: 'milk', name: 'milk', category: 'x', unit: 'litro' as const, reason: 'recurring' as const }
+  expect(buildNotifications({ suggestions: [suggestion] }, none, now)).toEqual([])
 })

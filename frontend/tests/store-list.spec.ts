@@ -11,8 +11,9 @@ test('shows identical names told apart without IDs and distinguishes empty from 
     { id: 'b4044342-d9f1-4291-b839-5aa9a476d103', name: 'Market' },
   ] } : mode === 1 ? { json: [] } : { status: 500 }))
   await page.goto('/')
-  await page.getByRole('link', { name: 'Markets', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toBeInViewport()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('tab', { name: 'Markets' }).click()
+  await expect(page.getByRole('heading', { name: 'Markets', level: 2 })).toBeInViewport()
   await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(2)
   await expect(page.getByText('Market (1 of 2)', { exact: true })).toBeVisible()
   await expect(page.getByText('Market (2 of 2)', { exact: true })).toBeVisible()

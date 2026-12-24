@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url'
 
 // Scopes, from smallest to largest validation set:
 //   docs     -> documentation validation only
-//   frontend -> frontend build (ESLint, audit) + Playwright
-//   backend  -> backend build (Checkstyle, Spotless) + unit + integration + Playwright
+//   frontend -> frontend build (ESLint, audit) + Playwright (só no PR para a main)
+//   backend  -> backend build (Checkstyle, Spotless) + unit + integration + Playwright (só no PR para a main)
 //   full     -> every gate (CI, infrastructure, mixed frontend/backend or unrecognized changes)
 const sha = /^[a-f0-9]{40}$/i
 

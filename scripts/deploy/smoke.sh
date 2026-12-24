@@ -39,6 +39,15 @@ unauthenticated_api() {
   [ "$status" = "401" ] && ! grep -qi '<html' "$work/body"
 }
 
+# POST na raiz de um prefixo (ex.: POST /families) precisa chegar à Lambda: sem cookie, o Spring responde
+# 401/403 sem HTML; se cair no behavior do S3, quem responde é o próprio CloudFront, com HTML. O header
+# X-Cache não ajuda: o CloudFront marca "Error from cloudfront" também nos 4xx que vêm da Lambda.
+api_post_reaches_lambda() { # <path>
+  local status
+  status=$(fetch -X POST -H "Origin: $site" -H 'Content-Type: application/json' -d '{}' "$site$1")
+  [[ "$status" =~ ^40[13]$ ]] && ! grep -qi '^content-type:.*text/html' "$work/headers"
+}
+
 forbidden() { # <url>
   [ "$(fetch "$1")" = "403" ]
 }
@@ -66,6 +75,7 @@ run_check "GET / responde 200 com HTML" html_page /
 run_check "GET /login responde 200 com HTML" html_page /login
 run_check "GET /actuator/health responde UP" health_up
 run_check "API sem cookie responde 401 sem HTML" unauthenticated_api
+run_check "POST /families chega à Lambda" api_post_reaches_lambda /families
 run_check "Function URL direta sem o header responde 403" forbidden "$function_url/actuator/health"
 run_check "URL direta do bucket S3 responde 403" forbidden "$bucket_url"
 

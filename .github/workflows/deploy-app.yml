@@ -1,0 +1,264 @@
+name: Deploy app
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      called:
+        type: boolean
+        default: false
+      zip_ready:
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+# Chamado pelo Deploy, o grupo é próprio do run: repetir o grupo do chamador dá deadlock.
+concurrency:
+  group: ${{ inputs.called && format('deploy-called-{0}', github.run_id) || 'deploy-production' }}
+  cancel-in-progress: false
+
+jobs:
+  config:
+    name: Checar configuração
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check ref and configuration
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          NEON_DIRECT_JDBC_URL: ${{ vars.NEON_DIRECT_JDBC_URL }}
+          NEON_USER: ${{ secrets.NEON_USER }}
+          NEON_PASSWORD: ${{ secrets.NEON_PASSWORD }}
+        run: bash scripts/deploy/check-config.sh app
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = success ]; then result="completa"; else result=falhou; fi
+          echo "- Configuração: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  zip:
+    name: Gerar zip da Lambda
+    needs: config
+    if: ${{ !cancelled() && needs.config.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        if: ${{ !inputs.zip_ready }}
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Lambda zip
+        if: ${{ !inputs.zip_ready }}
+        working-directory: backend
+        run: ./mvnw -B -Plambda -DskipTests package
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.zip_ready }}
+        with:
+          name: lambda-zip
+          path: backend/target/oraculum-lambda.zip
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          DONE: ${{ inputs.zip_ready && 'reaproveitado' || 'gerado' }}
+        run: |
+          if [ "$STATUS" = success ]; then result="$DONE"; else result=falhou; fi
+          echo "- Zip: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  infra:
+    name: Ler a infra
+    needs: zip
+    if: ${{ !cancelled() && needs.zip.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      cloudfront_domain: ${{ steps.tf.outputs.cloudfront_domain }}
+      distribution_id: ${{ steps.tf.outputs.distribution_id }}
+      frontend_bucket: ${{ steps.tf.outputs.frontend_bucket }}
+      function_name: ${{ steps.tf.outputs.function_name }}
+      function_url: ${{ steps.tf.outputs.function_url }}
+      sefaz_function: ${{ steps.tf.outputs.sefaz_function }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.10.x'
+          terraform_wrapper: false
+      - name: Read Terraform outputs
+        id: tf
+        run: bash scripts/deploy/read-outputs.sh
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = success ]; then result="lida"; else result=falhou; fi
+          echo "- Infra: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  migrations:
+    name: Migrations no Neon
+    needs: infra
+    if: ${{ !cancelled() && needs.infra.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run migrations
+        working-directory: backend
+        shell: bash
+        env:
+          FLYWAY_URL: ${{ vars.NEON_DIRECT_JDBC_URL }}
+          FLYWAY_USER: ${{ secrets.NEON_USER }}
+          FLYWAY_PASSWORD: ${{ secrets.NEON_PASSWORD }}
+        run: ./mvnw -B flyway:migrate | tee "$RUNNER_TEMP/flyway.log"
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" != success ]; then
+            result=falhou
+          else
+            result=$(grep -o 'Successfully applied [0-9]* migration' "$RUNNER_TEMP/flyway.log" | grep -o '[0-9]*' || true)
+            if [ -n "$result" ]; then result="$result aplicada(s)"; else result="nenhuma pendente"; fi
+          fi
+          echo "- Migrations: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  lambda:
+    name: Publicar Lambda
+    needs: [infra, migrations]
+    if: ${{ !cancelled() && needs.infra.result == 'success' && needs.migrations.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lambda-zip
+          path: backend/target
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Publish Lambda version and move alias
+        id: publish
+        env:
+          FUNCTION_NAME: ${{ needs.infra.outputs.function_name }}
+        run: |
+          version=$(bash scripts/deploy/publish-lambda.sh "$FUNCTION_NAME" backend/target/oraculum-lambda.zip)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          VERSION: ${{ steps.publish.outputs.version }}
+        run: |
+          if [ "$STATUS" = success ]; then result="versão $VERSION publicada"; else result=falhou; fi
+          echo "- Lambda: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  frontend:
+    name: Publicar frontend
+    needs: [infra, lambda]
+    if: ${{ !cancelled() && needs.infra.result == 'success' && needs.lambda.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Build and publish frontend
+        working-directory: frontend
+        shell: bash
+        env:
+          FRONTEND_BUCKET: ${{ needs.infra.outputs.frontend_bucket }}
+          DISTRIBUTION_ID: ${{ needs.infra.outputs.distribution_id }}
+        run: |
+          npm ci
+          npm run build
+          aws s3 sync dist "s3://$FRONTEND_BUCKET" --delete --no-progress | tee "$RUNNER_TEMP/sync.log"
+          invalidation=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$invalidation"
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = success ]; then
+            result="$(grep -c '^upload: ' "$RUNNER_TEMP/sync.log" || true) arquivo(s) enviado(s)"
+          else
+            result=falhou
+          fi
+          echo "- Frontend: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Verificações finais
+    needs: [infra, lambda, frontend]
+    if: ${{ !cancelled() && needs.infra.result == 'success' && needs.lambda.result == 'success' && needs.frontend.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Smoke checks
+        env:
+          CLOUDFRONT_DOMAIN: ${{ needs.infra.outputs.cloudfront_domain }}
+          FUNCTION_URL: ${{ needs.infra.outputs.function_url }}
+          FRONTEND_BUCKET: ${{ needs.infra.outputs.frontend_bucket }}
+        run: bash scripts/deploy/smoke.sh "https://$CLOUDFRONT_DOMAIN" "$FUNCTION_URL" "https://$FRONTEND_BUCKET.s3.amazonaws.com/"
+      - name: Check SEFAZ access from São Paulo
+        env:
+          SEFAZ_FUNCTION: ${{ needs.infra.outputs.sefaz_function }}
+        run: bash scripts/deploy/check-sefaz.sh "$SEFAZ_FUNCTION"
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = success ]; then result="passaram"; else result=falhou; fi
+          echo "- Verificações: $result" >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy summary
+        env:
+          CLOUDFRONT_DOMAIN: ${{ needs.infra.outputs.cloudfront_domain }}
+          VERSION: ${{ needs.lambda.outputs.version }}
+        run: |
+          {
+            echo
+            echo "## Deploy concluído"
+            echo
+            echo "- URL: https://$CLOUDFRONT_DOMAIN"
+            echo "- Versão da Lambda publicada: $VERSION"
+            echo "- Redirect de login no Google: https://$CLOUDFRONT_DOMAIN/auth/federated/google/callback"
+            echo "- Redirect do Google Agenda: https://$CLOUDFRONT_DOMAIN/families/me/calendar/callback"
+          } >> "$GITHUB_STEP_SUMMARY"

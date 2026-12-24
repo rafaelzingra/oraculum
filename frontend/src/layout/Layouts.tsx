@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../components/Visual'
 import { navigateHash, shoppingRoute } from '../shoppingRoute'
+import { isSettingsHash } from '../services/settingsRoute'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { OraculumLogo } from '../components/OraculumLogo'
@@ -23,7 +24,7 @@ function Icon({ name }: { name: IconName }) {
 }
 
 const navEmojis = {
-  dashboard: '🏠', family: '👨‍👩‍👧‍👦', shopping: '🛒', pantry: '🥫', market: '🏪', insights: '📊', calendar: '📅', recipes: '🍳',
+  dashboard: '🏠', shopping: '🛒', pantry: '🥫', insights: '📊', calendar: '📅', recipes: '🍳', settings: '⚙️',
 } as const
 
 /** Emoji decorativo do destino: o texto ao lado continua sendo o nome acessível. */
@@ -43,15 +44,15 @@ function Brand({ href, onNavigate }: { href?: string; onNavigate?: () => void })
   )
 }
 
-export type ViewName = 'dashboard' | 'family' | 'shopping' | 'pantry' | 'markets' | 'insights' | 'recipes' | 'calendar'
+export type ViewName = 'dashboard' | 'settings' | 'shopping' | 'pantry' | 'insights' | 'recipes' | 'calendar'
 
 /** Hash vazio ou desconhecido abre o dashboard; `#shopping-list` e suas seções (038) abrem Shopping; sem família a tela renderizada cai em "Family". */
 export function viewFromHash(hash: string): ViewName {
   if (shoppingRoute(hash)) return 'shopping'
-  switch (hash) {
-    case '#family': return 'family'
+  if (isSettingsHash(hash)) return 'settings'
+  // Feature 060: o que vem depois de "?" é o destino dentro da tela (`#calendar?day=...`).
+  switch (hash.split('?')[0]) {
     case '#pantry': return 'pantry'
-    case '#markets': return 'markets'
     case '#insights': return 'insights'
     case '#recipes': return 'recipes'
     case '#calendar': return 'calendar'
@@ -77,6 +78,8 @@ type ApplicationLayoutProps = {
   children: ReactNode
   email: string
   hasFamily: boolean
+  /** Feature 052: mostra o menu da administração (a autorização real é do backend). */
+  isAdmin?: boolean
   onNavigate: (view: ViewName) => void
   onExpire: () => void
 }
@@ -123,11 +126,11 @@ function ProfileMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
   )
 }
 
-export function ApplicationLayout({ children, email, hasFamily, onNavigate, onExpire }: ApplicationLayoutProps) {
+export function ApplicationLayout({ children, email, hasFamily, isAdmin = false, onNavigate, onExpire }: ApplicationLayoutProps) {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<ViewName>(() => viewFromHash(window.location.hash))
-  const currentSection = activeSection === 'dashboard' && !hasFamily ? 'family' : activeSection
+  const currentSection = activeSection === 'dashboard' && !hasFamily ? 'settings' : activeSection
 
   useEffect(() => {
     function updateActiveSection() {
@@ -138,6 +141,32 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     return () => window.removeEventListener('hashchange', updateActiveSection)
   }, [])
 
+  const navigation = useRef<HTMLElement>(null)
+
+  // Feature 061: a barra do celular rola; as bordas com mais itens esmaecem e o destino atual fica à vista.
+  useEffect(() => {
+    const nav = navigation.current
+    if (!nav) return
+    function update() {
+      if (!nav) return
+      nav.classList.toggle('nav--more-start', nav.scrollLeft > 1)
+      nav.classList.toggle('nav--more-end', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1)
+    }
+    update()
+    nav.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      nav.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [hasFamily, isAdmin])
+
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 720px)').matches) return
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    navigation.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior })
+  }, [currentSection, hasFamily, isAdmin])
+
   function navigateToView(view: ViewName, hash: string) {
     navigateHash(hash)
     window.scrollTo(0, 0)
@@ -146,8 +175,8 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     setMenuOpen(false)
   }
 
-  const homeView: ViewName = hasFamily ? 'dashboard' : 'family'
-  const homeHash = `#${homeView}`
+  const homeView: ViewName = hasFamily ? 'dashboard' : 'settings'
+  const homeHash = hasFamily ? '#dashboard' : '#settings/family'
   function goHome() {
     navigateToView(homeView, homeHash)
   }
@@ -163,15 +192,11 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
     <div className="application-layout" onKeyDown={closeOnEscape}>
       <aside className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} id="application-navigation">
         <Brand href={homeHash} onNavigate={goHome} />
-        <nav aria-label={t('nav.main')}>
+        <nav ref={navigation} aria-label={t('nav.main')}>
           {hasFamily ? <a href="#dashboard" aria-current={currentSection === 'dashboard' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('dashboard', '#dashboard')
           }}><NavEmoji name="dashboard" />{t('nav.dashboard')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="dashboard" />{t('nav.dashboard')}</span>}
-          <a href="#family" aria-current={currentSection === 'family' ? 'page' : undefined} onClick={(event) => {
-            event.preventDefault()
-            navigateToView('family', '#family')
-          }}><NavEmoji name="family" />{t('nav.family')}</a>
           {hasFamily && <a href="#shopping-list" aria-current={currentSection === 'shopping' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('shopping', '#shopping-list')
@@ -180,22 +205,22 @@ export function ApplicationLayout({ children, email, hasFamily, onNavigate, onEx
             event.preventDefault()
             navigateToView('pantry', '#pantry')
           }}><NavEmoji name="pantry" />{t('nav.pantry')}</a>}
-          {hasFamily && <a href="#markets" aria-current={currentSection === 'markets' ? 'page' : undefined} onClick={(event) => {
-            event.preventDefault()
-            navigateToView('markets', '#markets')
-          }}><NavEmoji name="market" />{t('nav.markets')}</a>}
-          {hasFamily ? <a href="#insights" aria-current={currentSection === 'insights' ? 'page' : undefined} onClick={(event) => {
-            event.preventDefault()
-            navigateToView('insights', '#insights')
-          }}><NavEmoji name="insights" />{t('nav.insights')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="insights" />{t('nav.insights')}</span>}
           {hasFamily ? <a href="#calendar" aria-current={currentSection === 'calendar' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('calendar', '#calendar')
           }}><NavEmoji name="calendar" />{t('nav.calendar')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="calendar" />{t('nav.calendar')}</span>}
+          {hasFamily ? <a href="#insights" aria-current={currentSection === 'insights' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('insights', '#insights')
+          }}><NavEmoji name="insights" />{t('nav.insights')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="insights" />{t('nav.insights')}</span>}
           {hasFamily ? <a href="#recipes" aria-current={currentSection === 'recipes' ? 'page' : undefined} onClick={(event) => {
             event.preventDefault()
             navigateToView('recipes', '#recipes')
           }}><NavEmoji name="recipes" />{t('nav.recipes')}</a> : <span className="navigation-unavailable" aria-disabled="true"><NavEmoji name="recipes" />{t('nav.recipes')}</span>}
+          <a href="#settings/family" aria-current={currentSection === 'settings' ? 'page' : undefined} onClick={(event) => {
+            event.preventDefault()
+            navigateToView('settings', '#settings/family')
+          }}><NavEmoji name="settings" />{t('nav.settings')}</a>
         </nav>
       </aside>
       <div className="application-body">

@@ -9,6 +9,12 @@ ROLE="oraculum-github-deploy"
 export AWS_REGION=us-east-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 PROVIDER_ARN="arn:aws:iam::${ACCOUNT}:oidc-provider/token.actions.githubusercontent.com"
+# Repositórios com "immutable subject" mandam o sub com IDs (repo:owner@id/repo@id); a trust aceita os dois formatos.
+IMMUTABLE_PREFIX=${GITHUB_SUB_PREFIX:-$(gh api "repos/${REPO}/actions/oidc/customization/sub" --jq .sub_claim_prefix 2>/dev/null || true)}
+SUBJECTS="\"repo:${REPO}:ref:refs/heads/main\""
+if [ -n "$IMMUTABLE_PREFIX" ] && [ "$IMMUTABLE_PREFIX" != "repo:${REPO}" ]; then
+  SUBJECTS="$SUBJECTS, \"${IMMUTABLE_PREFIX}:ref:refs/heads/main\""
+fi
 
 if aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$PROVIDER_ARN" >/dev/null 2>&1; then
   echo "Provider OIDC já existe: $PROVIDER_ARN"
@@ -30,7 +36,7 @@ TRUST=$(cat <<EOF
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:${REPO}:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:sub": [${SUBJECTS}]
       }
     }
   }]
@@ -48,10 +54,12 @@ POLICY=$(cat <<EOF
       "Resource": ["arn:aws:s3:::oraculum-*", "arn:aws:s3:::oraculum-*/*"] },
     { "Sid": "CloudFront", "Effect": "Allow", "Action": "cloudfront:*", "Resource": "*" },
     { "Sid": "Lambda", "Effect": "Allow", "Action": "lambda:*",
-      "Resource": ["arn:aws:lambda:us-east-1:${ACCOUNT}:function:oraculum-*"] },
+      "Resource": ["arn:aws:lambda:us-east-1:${ACCOUNT}:function:oraculum-*",
+        "arn:aws:lambda:sa-east-1:${ACCOUNT}:function:oraculum-*"] },
     { "Sid": "LambdaRead", "Effect": "Allow", "Action": ["lambda:GetAccountSettings", "lambda:ListFunctions"], "Resource": "*" },
     { "Sid": "Logs", "Effect": "Allow", "Action": "logs:*",
-      "Resource": ["arn:aws:logs:us-east-1:${ACCOUNT}:log-group:/aws/lambda/oraculum-*"] },
+      "Resource": ["arn:aws:logs:us-east-1:${ACCOUNT}:log-group:/aws/lambda/oraculum-*",
+        "arn:aws:logs:sa-east-1:${ACCOUNT}:log-group:/aws/lambda/oraculum-*"] },
     { "Sid": "LogsRead", "Effect": "Allow", "Action": "logs:DescribeLogGroups", "Resource": "*" },
     { "Sid": "Parameters", "Effect": "Allow", "Action": "ssm:*",
       "Resource": ["arn:aws:ssm:us-east-1:${ACCOUNT}:parameter/oraculum/*"] },

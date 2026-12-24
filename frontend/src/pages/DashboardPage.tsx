@@ -4,15 +4,17 @@ import { Avatar } from '../components/Avatar'
 import type { PastelTone } from '../components/avatars'
 import { greetingFor } from '../components/greeting'
 import { StatCard } from '../components/StatCard'
-import { Button, EmptyState, Panel } from '../components/Visual'
+import { PagedList } from '../components/PagedList'
+import { Button, EmptyState, Message, Panel } from '../components/Visual'
 import { formatLongDate } from '../i18n/format'
 import { useI18n } from '../i18n/I18nContext'
 import { translate } from '../i18n/translate'
+import { calendarHash } from '../services/agenda'
+import { dayKey } from '../services/calendarDates'
 import {
-  dayLabelFor, loadEvents, loadList, loadMembers, loadPantry, loadSpent, loadToday, todayKey,
-  type Block, type EventsSummary, type NextEvent, type PantrySummary, type SpentSummary,
+  dayLabelFor, loadAgenda, loadEvents, loadList, loadMembers, loadPantry, loadSpent,
+  type AgendaView, type Block, type EventsSummary, type PantrySummary, type SpentSummary,
 } from '../services/dashboard'
-import type { AgendaItemData } from '../components/eventEmoji'
 import type { FamilyMember } from '../types/member'
 
 type Loader<T> = () => Promise<Block<T>>
@@ -73,35 +75,40 @@ function variationNote(percent: number | null) {
   return percent === 0 ? translate('dashboard.same_month') : translate('dashboard.vs_previous', { percent: `${percent > 0 ? '+' : ''}${percent}` })
 }
 
-function NextEvents({ block, onRetry }: { block: Block<EventsSummary> | null; onRetry: () => void }) {
+type Period = 'soon' | 'later'
+
+function NextEvents({ block, onRetry }: { block: Block<AgendaView> | null; onRetry: () => void }) {
   const { t } = useI18n()
-  let body: ReactNode
+  const [period, setPeriod] = useState<Period>('soon')
+  const today = dayKey(new Date())
+  const retryButton = <Button type="button" variant="secondary" onClick={onRetry}>{t('dashboard.try_again')}</Button>
+  let body: ReactNode = null
   if (block === null) body = <p className="insight-note" role="status">{t('dashboard.loading')}</p>
-  else if (block.state === 'error') {
+  else if (block.state === 'error') body = <><Message tone="error">{block.message}</Message>{retryButton}</>
+  else if (block.state === 'ok') {
+    const { calendar, calendarError } = block.value
+    const items = block.value[period]
     body = (
       <>
-        <p className="insight-note" role="alert">{block.message}</p>
-        <Button type="button" variant="secondary" onClick={onRetry}>{t('dashboard.try_again')}</Button>
+        {calendar === 'notConnected' && <Message>{t('dashboard.cal_not_connected')}</Message>}
+        {calendar === 'reconnect' && <Message tone="warning">{t('dashboard.cal_reconnect')}</Message>}
+        {calendarError && <><Message tone="error">{calendarError}</Message>{retryButton}</>}
+        {items.length > 0 ? (
+          <PagedList items={items} resetKey={period} className="calendar-upcoming-list"
+            render={(item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} href={calendarHash(item)} onOpen={navigate} />} />
+        ) : !calendarError && <EmptyState>{t(period === 'soon' ? 'dashboard.empty_soon' : 'dashboard.empty_later')}</EmptyState>}
       </>
-    )
-  } else if (block.state === 'notConnected') body = <EmptyState>{t('dashboard.cal_not_connected')}</EmptyState>
-  else if (block.state === 'reconnect') body = <EmptyState>{t('dashboard.cal_reconnect')}</EmptyState>
-  else if (block.value.next.length === 0) body = <EmptyState>{t('dashboard.no_events')}</EmptyState>
-  else {
-    body = (
-      <ul className="list">
-        {block.value.next.map((event: NextEvent) => (
-          <li key={event.id} className="dashboard-event">
-            <strong>{event.title}</strong>
-            <span className="insight-note">{event.dayLabel}, {event.timeLabel}</span>
-          </li>
-        ))}
-      </ul>
     )
   }
   return (
     <Panel className="dashboard-events">
       <div className="panel-heading"><h2>{t('dashboard.next_events')}</h2></div>
+      <div className="period-chips" role="group" aria-label={t('dashboard.period_label')}>
+        {(['soon', 'later'] as const).map((option) => (
+          <Button key={option} type="button" variant={period === option ? 'primary' : 'secondary'} aria-pressed={period === option}
+            onClick={() => setPeriod(option)}>{t(option === 'soon' ? 'dashboard.period_soon' : 'dashboard.period_later')}</Button>
+        ))}
+      </div>
       {body}
       <a className="button button--secondary dashboard-calendar-link" href="#calendar" onClick={(event) => navigate(event, '#calendar')}>{t('dashboard.view_calendar')}</a>
     </Panel>
@@ -124,36 +131,21 @@ function FamilyRow({ block, onRetry }: { block: Block<FamilyMember[]> | null; on
   if (block.state !== 'ok' || block.value.length === 0) return null
   return (
     <ul className="avatar-row" aria-label={t('dashboard.members_label')}>
-      {block.value.map((member) => <li key={member.id}><Avatar id={member.id} name={member.name} /></li>)}
+      {block.value.map((member) => <li key={member.id}><Avatar id={member.id} name={member.name} gender={member.gender} /></li>)}
     </ul>
   )
 }
 
-function TodayInFamily({ block, onRetry }: { block: Block<AgendaItemData[]> | null; onRetry: () => void }) {
+/** Só o que é de hoje; sem itens, a seção não aparece (carregando e erro ficam em "Próximos eventos"). */
+function Today({ block }: { block: Block<AgendaView> | null }) {
   const { t } = useI18n()
-  const today = todayKey()
-  let body: ReactNode
-  if (block === null) body = <p className="insight-note" role="status">{t('dashboard.loading')}</p>
-  else if (block.state === 'error') {
-    body = (
-      <>
-        <p className="insight-note" role="alert">{block.message}</p>
-        <Button type="button" variant="secondary" onClick={onRetry}>{t('dashboard.try_again')}</Button>
-      </>
-    )
-  } else if (block.state !== 'ok' || block.value.length === 0) {
-    body = <EmptyState>{t('dashboard.today_empty')} <span aria-hidden="true">🌿</span></EmptyState>
-  } else {
-    body = (
-      <ul className="today-list">
-        {block.value.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />)}
-      </ul>
-    )
-  }
+  if (block?.state !== 'ok' || block.value.today.length === 0) return null
   return (
     <Panel className="dashboard-today">
       <div className="panel-heading"><h2>{t('dashboard.today_title')} <span aria-hidden="true">🏡</span></h2></div>
-      {body}
+      <ul className="calendar-upcoming-list">
+        {block.value.today.map((item) => <AgendaItem key={item.id} item={item} href={calendarHash(item)} onOpen={navigate} />)}
+      </ul>
     </Panel>
   )
 }
@@ -166,7 +158,7 @@ export function DashboardPage() {
   const pantry = useBlock(loadPantry)
   const spent = useBlock(loadSpent)
   const members = useBlock(loadMembers)
-  const today = useBlock(loadToday)
+  const agenda = useBlock(loadAgenda)
   const greeting = greetingFor()
 
   return (
@@ -186,8 +178,8 @@ export function DashboardPage() {
         <Card<SpentSummary> emoji="💰" tone="mint" title={t('dashboard.spent')} hash="#insights" block={spent.block} onRetry={spent.retry}
           render={(value) => ({ value: value.total, note: variationNote(value.variationPercent) })} />
       </div>
-      <TodayInFamily block={today.block} onRetry={today.retry} />
-      <NextEvents block={eventsBlock.block} onRetry={eventsBlock.retry} />
+      <Today block={agenda.block} />
+      <NextEvents block={agenda.block} onRetry={agenda.retry} />
     </>
   )
 }

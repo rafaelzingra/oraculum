@@ -8,7 +8,8 @@ async function createFamily(page: Page) {
   expect((await page.request.put('/auth/me/language', { data: { language: 'en' } })).status()).toBe(204)
   expect((await page.request.post('/families', { data: { name: 'Store family' } })).ok()).toBe(true)
   await page.goto('/')
-  await page.getByRole('link', { name: 'Markets', exact: true }).click()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('tab', { name: 'Markets' }).click()
 }
 
 test('persists duplicate stores independently and isolates families', async ({ page, browser, baseURL }) => {

@@ -210,7 +210,8 @@ jobs:
   playwright:
     name: Playwright
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
+    # Só no PR para a main (vindo da develop): o Playwright é o job mais lento e fica fora dos PRs e pushes da develop.
+    if: always() && needs.classify.result == 'success' && github.event_name == 'pull_request' && github.base_ref == 'main' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -328,7 +329,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: '1.10.x'
       - run: terraform fmt -check -recursive
@@ -339,7 +340,7 @@ jobs:
         working-directory: infra
 
   deploy_scripts:
-    name: Deploy scripts and workflow
+    name: Deploy scripts and workflows
     needs: [classify]
     if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
@@ -353,9 +354,9 @@ jobs:
       - name: ShellCheck
         run: shellcheck scripts/deploy/*.sh
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml .github/workflows/deploy-infra.yml .github/workflows/deploy-app.yml
       - name: Script tests
-        run: node --test scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/smoke.test.mjs
+        run: node --test scripts/deploy/tests/changed-areas.test.mjs scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/ensure-state-bucket.test.mjs scripts/deploy/tests/publish-config.test.mjs scripts/deploy/tests/read-outputs.test.mjs scripts/deploy/tests/smoke.test.mjs infra/sefaz-fetch/tests/index.test.mjs
 
   results:
     name: CI results
@@ -365,6 +366,7 @@ jobs:
     env:
       CI_EVENT_NAME: ${{ github.event_name }}
       CI_SCOPE: ${{ needs.classify.outputs.scope }}
+      CI_BASE_REF: ${{ github.base_ref }}
       CI_JOB_RESULTS: ${{ toJSON(needs) }}
       CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
       CI_TESTED_SHA: ${{ github.sha }}

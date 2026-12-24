@@ -20,7 +20,7 @@ export async function mutate<T>(
     if (!response.ok) {
       if (response.status === 400 || response.status === 409) {
         const body: unknown = await response.json()
-        if (typeof body === 'object' && body !== null && 'code' in body && (body.code === 'MUTATION_REJECTED' || body.code === 'INVALID_BIRTH_DATE')
+        if (typeof body === 'object' && body !== null && 'code' in body && (body.code === 'MUTATION_REJECTED' || body.code === 'INVALID_BIRTH_DATE' || body.code === 'INVALID_GENDER')
           && 'error' in body && typeof body.error === 'string') {
           return { outcome: 'rejected', message: body.error }
         }

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 
 test('selects, replaces and removes a primary while retaining other responsibles', async ({ page }) => {
   let members = [
-    { id: 'one', name: 'Alex', responsible: true, primary: false },
-    { id: 'two', name: 'Alex', responsible: true, primary: false },
+    { id: 'one', name: 'Alex', responsible: true, primary: false, gender: 'UNSPECIFIED' },
+    { id: 'two', name: 'Alex', responsible: true, primary: false, gender: 'UNSPECIFIED' },
   ]
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (route) => route.fulfill({ json: { id: 'user-1', email: 'person@example.com' } }))
@@ -15,7 +15,7 @@ test('selects, replaces and removes a primary while retaining other responsibles
     return route.fulfill({ json: members })
   })
   await page.route('**/families/me/primary-responsible', (route) => {
-    members = members.map((member) => ({ ...member, primary: false }))
+    members = members.map((member) => ({ ...member, primary: false, gender: 'UNSPECIFIED' }))
     return route.fulfill({ json: members })
   })
   await page.goto('/#family')
@@ -60,7 +60,7 @@ test('persists family and primary member management through the real backend', a
   await page.getByRole('button', { name: /^Save member / }).click()
   await expect(page.getByText('Primary responsible: First renamed')).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Updated family', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Updated family', level: 2 })).toBeVisible()
   await expect(page.getByText('Primary responsible: First renamed')).toBeVisible()
   await page.getByRole('button', { name: 'Make Second primary' }).click()
   await expect(page.getByText('Primary responsible: Second')).toBeVisible()

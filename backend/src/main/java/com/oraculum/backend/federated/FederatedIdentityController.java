@@ -14,9 +14,11 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.oraculum.backend.auth.JwtService;
+import com.oraculum.backend.auth.LoginEvents;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -48,9 +50,18 @@ public class FederatedIdentityController {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
+    private final LoginEvents loginEvents;
+
     public FederatedIdentityController(FederatedIdentityService identityService, JwtService jwtService) {
+        this(identityService, jwtService, null);
+    }
+
+    @Autowired
+    public FederatedIdentityController(FederatedIdentityService identityService, JwtService jwtService,
+                                       LoginEvents loginEvents) {
         this.identityService = identityService;
         this.jwtService = jwtService;
+        this.loginEvents = loginEvents;
     }
 
     @GetMapping("/{provider}/start")
@@ -81,6 +92,7 @@ public class FederatedIdentityController {
                 .queryParam("redirect_uri", redirectUri)
                 .queryParam("state", state)
                 .queryParam("nonce", nonce)
+                .queryParam("prompt", "select_account")
                 .build().encode().toUriString();
         return new RedirectView(authorizationUrl);
     }
@@ -124,6 +136,9 @@ public class FederatedIdentityController {
             Claims claims = validateIdToken(provider, clientId, loginState.nonce(),
                     tokenResponse.get("id_token").toString());
             UUID accountId = identityService.resolve(provider, claims.subject(), claims.email(), claims.emailVerified());
+            if (loginEvents != null) {
+                loginEvents.record(accountId);
+            }
             String token = jwtService.generateToken(accountId);
             ResponseCookie cookie = ResponseCookie.from("jwt", token)
                     .httpOnly(true)
@@ -136,13 +151,16 @@ public class FederatedIdentityController {
                     .header(HttpHeaders.LOCATION, frontendUrl + "/?federatedSuccess=true")
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
+        } catch (com.oraculum.backend.auth.AccessNotAllowedException exception) {
+            log.warn("Google OIDC login refused: e-mail fora da lista de acesso");
+            return redirectFailure("Acesso restrito.");
         } catch (Exception exception) {
             log.warn("Google OIDC callback failed", exception);
             return redirectFailure("Falha ao autenticar pelo provedor.");
         }
     }
 
-    private Claims validateIdToken(String provider, String clientId, String nonce, String idToken) throws Exception {
+    Claims validateIdToken(String provider, String clientId, String nonce, String idToken) throws Exception {
         SignedJWT signedJwt = SignedJWT.parse(idToken);
         String keyId = signedJwt.getHeader().getKeyID();
         String jwksUri = "https://www.googleapis.com/oauth2/v3/certs";
@@ -210,6 +228,6 @@ public class FederatedIdentityController {
                 .build();
     }
 
-    private record Claims(String subject, String email, boolean emailVerified) {
+    record Claims(String subject, String email, boolean emailVerified) {
     }
 }

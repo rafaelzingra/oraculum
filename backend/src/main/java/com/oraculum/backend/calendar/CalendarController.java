@@ -18,8 +18,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,12 +38,15 @@ public class CalendarController {
 
     private final CalendarService calendar;
     private final SpecialDatesService specialDates;
+    private final CalendarNoteService noteService;
     private final String frontendUrl;
 
     public CalendarController(CalendarService calendar, SpecialDatesService specialDates,
+                              CalendarNoteService noteService,
                               @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.calendar = calendar;
         this.specialDates = specialDates;
+        this.noteService = noteService;
         this.frontendUrl = frontendUrl;
     }
 
@@ -90,6 +95,17 @@ public class CalendarController {
         return ResponseEntity.ok(specialDates.between(user, start, end));
     }
 
+    @PutMapping("/special-dates/note")
+    public ResponseEntity<?> saveNote(Authentication authentication,
+                                      @RequestBody(required = false) CalendarDtos.NoteRequest request) {
+        UUID user = userId(authentication);
+        if (request == null) {
+            throw CalendarException.invalid("calendar.note_invalid");
+        }
+        return ResponseEntity.ok(noteService.save(user, parseDate(request.date()), request.kind(), request.ref(),
+                request.note()));
+    }
+
     @PostMapping("/events")
     public ResponseEntity<?> createEvent(Authentication authentication,
                                          @RequestBody(required = false) CreateEventRequest request) {
@@ -98,12 +114,36 @@ public class CalendarController {
         return ResponseEntity.status(HttpStatus.CREATED).body(calendar.createEvent(user, event));
     }
 
-    @DeleteMapping("/events/{eventId}")
-    public ResponseEntity<Void> deleteEvent(Authentication authentication, @PathVariable String eventId) {
+    @PutMapping("/events/{eventId}")
+    public ResponseEntity<?> updateEvent(Authentication authentication, @PathVariable String eventId,
+                                         @RequestBody(required = false) CreateEventRequest request) {
         UUID user = userId(authentication);
+        checkEventId(eventId);
+        GoogleCalendarClient.NewEvent event = validate(request);
+        return ResponseEntity.ok(calendar.updateEvent(user, eventId, event));
+    }
+
+    @PatchMapping("/events/{eventId}/done")
+    public ResponseEntity<?> setDone(Authentication authentication, @PathVariable String eventId,
+                                     @RequestBody(required = false) DoneRequest request) {
+        UUID user = userId(authentication);
+        checkEventId(eventId);
+        if (request == null || request.done() == null) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
+        return ResponseEntity.ok(calendar.setDone(user, eventId, request.done()));
+    }
+
+    private static void checkEventId(String eventId) {
         if (!EVENT_ID.matcher(eventId).matches()) {
             throw CalendarException.invalid("calendar.invalid_event_id");
         }
+    }
+
+    @DeleteMapping("/events/{eventId}")
+    public ResponseEntity<Void> deleteEvent(Authentication authentication, @PathVariable String eventId) {
+        UUID user = userId(authentication);
+        checkEventId(eventId);
         calendar.deleteEvent(user, eventId);
         return ResponseEntity.noContent().build();
     }
@@ -114,7 +154,10 @@ public class CalendarController {
     }
 
     record CreateEventRequest(String title, String date, Boolean allDay, String startTime, String endTime,
-                              String description) {
+                              String description, String emoji) {
+    }
+
+    record DoneRequest(Boolean done) {
     }
 
     private static GoogleCalendarClient.NewEvent validate(CreateEventRequest request) {
@@ -125,19 +168,23 @@ public class CalendarController {
         LocalDate date = parseDate(request.date());
         String description = request.description();
         boolean allDay = Boolean.TRUE.equals(request.allDay());
+        String emoji = request.emoji() == null ? "" : request.emoji();
+        if (!emoji.isEmpty() && !CalendarEmojis.valid(emoji)) {
+            throw CalendarException.invalid(INVALID_EVENT);
+        }
         if (title.isEmpty() || title.length() > 200 || date == null
                 || (description != null && description.length() > 2000)) {
             throw CalendarException.invalid(INVALID_EVENT);
         }
         if (allDay) {
-            return new GoogleCalendarClient.NewEvent(title, description, date, true, null, null);
+            return new GoogleCalendarClient.NewEvent(title, description, date, true, null, null, emoji);
         }
         LocalTime start = parseTime(request.startTime());
         LocalTime end = parseTime(request.endTime());
         if (start == null || end == null || !end.isAfter(start)) {
             throw CalendarException.invalid(INVALID_EVENT);
         }
-        return new GoogleCalendarClient.NewEvent(title, description, date, false, start, end);
+        return new GoogleCalendarClient.NewEvent(title, description, date, false, start, end, emoji);
     }
 
     private static LocalTime parseTime(String value) {

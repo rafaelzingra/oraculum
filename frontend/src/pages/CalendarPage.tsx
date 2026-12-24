@@ -3,6 +3,8 @@ import { disconnectCalendar, getCalendarStatus, getConnectUrl } from '../service
 import type { CalendarStatus } from '../types/calendar'
 import { Button, Message, Panel, type MessageTone } from '../components/Visual'
 import { FamilyCalendar } from '../components/FamilyCalendar'
+import { DayWithoutGoogle } from '../components/DayWithoutGoogle'
+import { calendarDestination, type CalendarDestination } from '../services/calendarDates'
 import { useI18n } from '../i18n/I18nContext'
 import { translate } from '../i18n/translate'
 
@@ -30,6 +32,22 @@ export function CalendarPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [destination, setDestination] = useState<CalendarDestination | null>(null)
+
+  // Feature 060: o aviso do sino chega pelo endereço, que é limpo para recarregar ou voltar não reabrir a janela.
+  useEffect(() => {
+    function takeDestination() {
+      const { hash, pathname, search } = window.location
+      if (!hash.startsWith('#calendar?')) return
+      window.history.replaceState(window.history.state, '', `${pathname}${search}#calendar`)
+      setDestination(calendarDestination(hash))
+    }
+    takeDestination()
+    window.addEventListener('hashchange', takeDestination)
+    return () => window.removeEventListener('hashchange', takeDestination)
+  }, [])
+
+  const closeDestination = useCallback(() => setDestination(null), [])
 
   useEffect(() => {
     const returned = takeCallbackNotice()
@@ -106,23 +124,30 @@ export function CalendarPage() {
           <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
         </Panel>
       )}
-      {status?.connected && !status.reconnectRequired && <FamilyCalendar onReconnect={markReconnect} />}
+      {status?.connected && !status.reconnectRequired && (
+        <FamilyCalendar onReconnect={markReconnect} destination={destination} onDestinationClosed={closeDestination} />
+      )}
+      {destination && status && (!status.connected || status.reconnectRequired) && (
+        <DayWithoutGoogle day={destination.day} onClose={closeDestination}
+          hint={t(status.connected ? 'calendar.reconnect_notice' : 'calendar.connect_hint')} />
+      )}
+      {status?.connected && status.notShared.length > 0 && (
+        <Message tone="warning">{t('calendar.not_shared', { names: status.notShared.join(', ') })}</Message>
+      )}
+      {status?.connected && !status.reconnectRequired && status.sharePermissionMissing && (
+        <div className="calendar-error">
+          <Message tone="warning">{t('calendar.share_denied')}</Message>
+          <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
+        </div>
+      )}
       {status?.connected && (
-        <Panel className="calendar-connection">
-          <h2>{t('calendar.connection')}</h2>
-          {status.calendarName && <p>{t('calendar.calendar_name')} <strong>{status.calendarName}</strong></p>}
-          {status.connectedByEmail && <p>{t('calendar.connected_by', { email: status.connectedByEmail })}</p>}
-          {status.notShared.length > 0 && (
-            <Message tone="warning">{t('calendar.not_shared', { names: status.notShared.join(', ') })}</Message>
-          )}
-          {!status.reconnectRequired && status.sharePermissionMissing && (
-            <div className="calendar-error">
-              <Message tone="warning">{t('calendar.share_denied')}</Message>
-              <Button type="button" disabled={busy} onClick={() => void connect()}>{t('calendar.reconnect')}</Button>
-            </div>
-          )}
-          <Button type="button" variant="danger" disabled={busy} onClick={() => void disconnect()}>{t('calendar.disconnect')}</Button>
-        </Panel>
+        <footer className="calendar-footer">
+          <p>
+            {status.connectedByEmail ? t('calendar.footer', { email: status.connectedByEmail }) : t('calendar.footer_plain')}
+            {' · '}
+            <button type="button" className="link-button" disabled={busy} onClick={() => void disconnect()}>{t('calendar.disconnect')}</button>
+          </p>
+        </footer>
       )}
     </>
   )

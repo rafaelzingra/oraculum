@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-12). Revista em 2026-12-15: conta AWS nova, região `us-east-1` e conta de custo só com as cotas grátis sem prazo. Substitui a hospedagem de backend e banco da ADR-001.
+Accepted (2026-12-12). Revista em 2026-12-15: conta AWS nova, região `us-east-1` e conta de custo só com as cotas grátis sem prazo. Revista em 2026-12-21: uma Lambda auxiliar em `sa-east-1` para a consulta à SEFAZ-SP. Substitui a hospedagem de backend e banco da ADR-001.
 
 ## Context
 
@@ -27,8 +27,11 @@ Backend:
 - Adaptador `aws-serverless-java-container` (linha 2.x para Spring Boot 3; a linha 3.x é para Spring Boot 4).
 - Exposto por Lambda Function URL, que só recebe tráfego vindo do CloudFront.
 
+Exceção de região (aprovada pelo Rafael em 2026-12-21):
+- A SEFAZ-SP recusa conexões de fora do Brasil. A Lambda `oraculum-sefaz-fetch` (Node.js, 128 MB, sem URL pública) roda em `sa-east-1` e só faz o GET da página do cupom; o backend em `us-east-1` a invoca. Custo estimado: R$ 0, dentro da mesma cota grátis da Lambda. Nada mais vai para essa região.
+
 Roteamento:
-- Uma única distribuição CloudFront, com origem S3 como padrão e a Function URL como origem para os caminhos da API (hoje `/auth/*`, `/families/*`, `/users/*`, `/actuator/*`).
+- Uma única distribuição CloudFront, com origem S3 como padrão e a Function URL como origem para os caminhos da API (hoje `/auth/*`, `/families*`, `/users/*`, `/actuator/*`).
 - Frontend e API ficam na mesma origem: o `fetch` relativo e o cookie `jwt` `SameSite=Strict` continuam funcionando sem CORS.
 
 Banco:

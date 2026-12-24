@@ -34,6 +34,18 @@ export function gridStart(year: number, month: number) {
   return addDays(monthKey(year, month), -weekday)
 }
 
+/** Dia (e compromisso) que um aviso pede para abrir no calendário (Feature 060). */
+export type CalendarDestination = { day: string; eventId?: string }
+
+/** Lê `#calendar?day=YYYY-MM-DD&event=<id>`; `null` sem um dia que exista. */
+export function calendarDestination(hash: string): CalendarDestination | null {
+  if (!hash.startsWith('#calendar?')) return null
+  const params = new URLSearchParams(hash.slice('#calendar?'.length))
+  const day = params.get('day')
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)) || addDays(day, 0) !== day) return null
+  return { day, eventId: params.get('event') ?? undefined }
+}
+
 /** Cada dia (YYYY-MM-DD) que o evento ocupa; fim exclusivo nos de dia inteiro. */
 export function eventDays(event: CalendarEvent): string[] {
   const first = event.start.slice(0, 10)
@@ -43,6 +55,12 @@ export function eventDays(event: CalendarEvent): string[] {
   const days: string[] = []
   for (let day = first; day <= last && days.length < MAX_DAYS; day = addDays(day, 1)) days.push(day)
   return days
+}
+
+/** O lápis só cabe em evento de um dia e com fim depois do início (o fim às 00:00 o `PUT` do backend recusaria). */
+export function canEditEvent(event: CalendarEvent): boolean {
+  if (eventDays(event).length > 1) return false
+  return event.allDay || event.end.slice(11, 16) > event.start.slice(11, 16)
 }
 
 export function groupByDay(events: CalendarEvent[]) {
@@ -61,6 +79,11 @@ export function specialByDay(dates: SpecialDate[]) {
   const byDay = new Map<string, SpecialDate[]>()
   for (const item of dates) byDay.set(item.date, [...(byDay.get(item.date) ?? []), item])
   return byDay
+}
+
+/** Emoji da marca do dia: do primeiro compromisso não feito (dia inteiro antes, depois por horário) ou, com todos feitos, do primeiro. */
+export function dayEventEmoji(events: CalendarEvent[]): string | undefined {
+  return (events.find((event) => !event.done) ?? events[0])?.emoji || undefined
 }
 
 export function timeLabel(event: CalendarEvent) {

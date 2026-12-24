@@ -14,7 +14,7 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 
 - O backend roda em Lambda com SnapStart, atrás da Function URL e do CloudFront, na mesma origem do frontend. A requisição da Lambda tem limite de 6 MB, por isso a imagem não sai do navegador: só o texto do QR é enviado ao backend (FR-011 atendido por construção).
 - Os endpoints novos ficam sob `/families/me/*`. Esse prefixo já tem comportamento no CloudFront, então não é preciso um comportamento novo (o limite do plano Free é 5).
-- A consulta à SEFAZ sai da Lambda pela internet, sem VPC (ADR-002). O tempo total da consulta, incluindo redirecionamentos, fica abaixo dos timeouts da Lambda e da origem do CloudFront definidos nas Features 023 e 024, somado ao cold start e ao despertar do Neon.
+- A consulta à SEFAZ sai de uma Lambda própria em São Paulo (ver "Consulta à SEFAZ"), sem VPC (ADR-002). O tempo total da consulta, incluindo redirecionamentos, fica abaixo dos timeouts da Lambda e da origem do CloudFront definidos nas Features 023 e 024, somado ao cold start e ao despertar do Neon.
 - SnapStart: o cliente HTTP pode ser criado na inicialização, mas nenhuma conexão é aberta antes do snapshot e nenhum valor aleatório é gerado nesse momento.
 
 ### Leitura do QR no navegador
@@ -31,9 +31,12 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 ### Consulta à SEFAZ (K1, K3)
 
 - `java.net.http.HttpClient` com redirecionamento automático desligado. Os redirecionamentos são seguidos manualmente, até 3, e cada `Location` é validado contra a mesma regra (`https` e host da allowlist). Um destino fora da regra resulta em "cupom não suportado" (FR-002, SC-004).
-- Antes de cada conexão, o host é resolvido e são rejeitados endereços de loopback, link-local e privados. A Runtime API da Lambda escuta em localhost.
-- Timeouts: 3 s para conectar e 10 s de orçamento total por importação. A resposta precisa ser `200` com `text/html`, e a leitura é interrompida acima de 2 MB. O charset vem do cabeçalho.
-- Timeout, erro de rede, status diferente de 200, corpo grande demais ou HTML que não possa ser interpretado resultam em "falha de consulta" (US2-3). Não há nova tentativa automática: quem decide tentar de novo é a pessoa.
+- Antes de cada conexão, o host é resolvido e são rejeitados endereços de loopback, link-local e privados. A Runtime API da Lambda escuta em localhost. Em produção a conexão é aberta pela função de São Paulo, então essa checagem é só complementar: lá, a proteção é a allowlist fixa dos dois hosts da SEFAZ, só `https` na porta 443 e com certificado válido para o host, o que um endereço interno não tem.
+- **Origem no Brasil (2026-12-21):** a SEFAZ-SP derruba no TLS as conexões de fora do Brasil. Medido com 16 sondas em 4 países (todas falharam) e com a AWS em São Paulo (funcionou); por isso toda importação falhava em produção, em `us-east-1`, com qualquer timeout. O GET passa por `SefazTransport`: em produção, `LambdaSefazTransport` chama `oraculum-sefaz-fetch` em `sa-east-1` (`infra/sefaz-fetch`); sem `SEFAZ_FETCH_FUNCTION_ARN`, `DirectSefazTransport` acessa direto (desenvolvimento e testes).
+- A função faz um GET por chamada, só nos hosts da allowlist, sem seguir redirecionamento, e devolve `{ status, location, contentType, body }` (corpo em base64) ou `{ error }` (`NETWORK`, `TIMEOUT`, `NOT_ALLOWED`). Não tem URL pública: só a role do backend a invoca. Não registra URL nem corpo (K5). Allowlist, redirecionamentos, limites e repetição continuam no `SefazClient`.
+- **Repetição:** mesmo do Brasil, a SEFAZ derruba boa parte das conexões (de 30% a 70% nas medições de 2026-12-21), em milissegundos, em rajadas e mais quando chegam seguidas. Erro de rede é repetido com espera de 250 ms que dobra até 2 s, enquanto couber no orçamento. Falha passageira ao chamar a função (rede, 429 ou 5xx) é repetida do mesmo jeito; timeout, permissão negada e função quebrada, não.
+- Orçamento total de 14 s por importação; somado aos 8 s da IA (037), cabe nos 30 s da Lambda e do CloudFront. A resposta precisa ser `200` com `text/html`, e a leitura é interrompida acima de 2 MB. O charset vem do cabeçalho.
+- Timeout, erro de rede, status diferente de 200, corpo grande demais ou HTML que não possa ser interpretado resultam em "falha de consulta" (US2-3). Esgotadas as repetições acima, quem decide tentar de novo é a pessoa.
 - Logs registram só o resultado (sucesso, não suportado, falha e motivo técnico) e o host. Nunca registram query string, chave, HTML ou dados do consumidor (K5).
 
 ### Interpretação da página (K2)
@@ -94,6 +97,8 @@ Definir como ler o QR, consultar a SEFAZ-SP, montar o rascunho e confirmar a com
 - **Persistir o rascunho ou a página** foi rejeitado por contrariar a FR-011.
 - **Ter chave de acesso única ou bloquear duplicidade** foi rejeitado porque a Q3 decidiu avisar sem bloquear.
 - **Usar token assinado do rascunho para provar a chave** foi rejeitado: o único efeito da chave é o aviso da própria família.
+- **Expor a SEFAZ por um comportamento do CloudFront** foi rejeitado: a saída pelo Brasil não é garantida, e o backend teria que confiar na página enviada pelo navegador.
+- **Mover todo o backend para São Paulo** foi rejeitado: afastaria a Lambda do Neon, que fica em `us-east-1`.
 
 ## Riscos Técnicos
 

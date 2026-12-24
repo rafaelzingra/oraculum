@@ -26,7 +26,7 @@ async function openMarkets(page: Page, purchases: ReturnType<typeof purchase>[],
   await page.route('**/families/me/stores', (route) => route.fulfill({ json: storesData }))
   await page.route('**/families/me/purchases', (route) => route.fulfill({ json: purchases }))
   await page.goto('/#markets')
-  await expect(page.getByRole('heading', { name: 'Markets', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Markets', level: 2 })).toBeVisible()
 }
 
 test('shows every store tied for the most recent recorded purchase date', async ({ page }) => {

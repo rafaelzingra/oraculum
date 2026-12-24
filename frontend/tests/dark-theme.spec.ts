@@ -102,6 +102,7 @@ test.describe('theme choice', () => {
   test('toggling keeps the scroll position', async ({ page }) => {
     await setup(page)
     await page.goto('/#family')
+    await expect(toggle(page)).toBeVisible()
     await page.evaluate(() => {
       const spacer = document.createElement('div')
       spacer.style.height = '3000px'

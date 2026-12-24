@@ -83,14 +83,13 @@ test.describe('manual adjustment', () => {
 
 test.describe('counters and filters', () => {
   const filterButton = (page: Page, name: string) =>
-    page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name, exact: true })
-  const counters = (page: Page) => page.getByLabel('Pantry summary')
+    page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: new RegExp(`^${name} \\d+$`) })
 
-  test('shows the counters and filters by status with the showing line', async ({ page }) => {
+  test('shows the counts on the filters and filters by status with the showing line', async ({ page }) => {
     await setup(page, [rice, beans, coffee, item(4, 'Salt', 'out_of_stock')])
-    await expect(counters(page)).toContainText('4Products')
-    await expect(counters(page)).toContainText('1Running low')
-    await expect(counters(page)).toContainText('2Out of stock')
+    await expect(filterButton(page, 'All')).toHaveText('All 4')
+    await expect(filterButton(page, 'Running low')).toHaveText('Running low 1')
+    await expect(filterButton(page, 'Out of stock')).toHaveText('Out of stock 2')
     await expect(page.getByText('Showing 4 of 4 products')).toBeVisible()
 
     await filterButton(page, 'Out of stock').click()

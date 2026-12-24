@@ -20,7 +20,7 @@ const pantryItem = (n: number, status: string) => ({
   productId: `00000000-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`,
   name: `Product ${n}`, category: 'bakery', unit: 'unidade', status, adjusted: false, lastPurchaseDate: '2026-12-01',
 })
-const event = (id: string, title: string, start: string, end: string, allDay = false) => ({ id, title, allDay, start, end })
+const event = (id: string, title: string, start: string, end: string, allDay = false) => ({ id, title, allDay, start, end, description: '', done: false })
 
 /** Hoje: 13/12/2026, 12:00 em America/Sao_Paulo. */
 const NOW = new Date('2026-12-13T15:00:00Z')
@@ -92,19 +92,18 @@ test('opens on the dashboard with the four values and the next events', async ({
   await expect(card(page, 'Spent this month')).toContainText('R$ 175.50')
   await expect(card(page, 'Spent this month')).toContainText('+76% vs previous month')
 
-  const next = page.locator('.dashboard-event')
-  await expect(next).toHaveCount(5)
-  await expect(next.nth(0)).toContainText('Ongoing')
-  await expect(next.nth(0)).toContainText('Today, All day')
-  await expect(next.nth(1)).toContainText('Dentist')
-  await expect(next.nth(1)).toContainText('Today, 14:00')
-  await expect(next.nth(2)).toContainText('School trip')
-  await expect(next.nth(2)).toContainText('Tomorrow, All day')
-  await expect(next.nth(3)).toContainText('Class')
-  await expect(next.nth(3)).toContainText('15 Dec, 09:00')
+  const today = page.locator('.dashboard-today').getByRole('listitem')
+  await expect(today).toHaveCount(2)
+  await expect(today.nth(0)).toContainText('Ongoing')
+  await expect(today.nth(1)).toContainText('Dentist14:00')
+  const next = page.locator('.dashboard-events').getByRole('listitem')
+  await expect(next).toHaveCount(3)
+  await expect(next.nth(0)).toContainText('School tripTomorrow')
+  await expect(next.nth(1)).toContainText('Class15 Dec, 09:00')
+  await expect(next.nth(2)).toContainText('Meeting16 Dec, 09:00')
 
-  // Os próximos eventos (7 dias) e o "Hoje na família" (hoje e amanhã) leem o Calendar cada um.
-  expect([...eventQueries].sort()).toEqual(['?from=2026-12-13&to=2026-12-15', '?from=2026-12-13&to=2026-12-20'])
+  // O cartão (7 dias) e a agenda (hoje mais 30) leem o Calendar cada um.
+  expect([...eventQueries].sort()).toEqual(['?from=2026-12-13&to=2026-12-20', '?from=2026-12-13&to=2027-01-13'])
   expect(requests.filter((name) => name === 'shopping-list')).toHaveLength(1)
   expect(requests.filter((name) => name === 'pantry')).toHaveLength(1)
   expect(requests.filter((name) => name === 'purchases')).toHaveLength(1)
@@ -132,7 +131,8 @@ test('shows zeros and no variation without data', async ({ page }) => {
   await expect(card(page, 'Running low')).not.toContainText('out of stock')
   await expect(card(page, 'Spent this month')).toContainText('R$ 0.00')
   await expect(card(page, 'Spent this month')).not.toContainText('vs previous month')
-  await expect(page.getByText('No events in the next 7 days.')).toBeVisible()
+  await expect(page.getByText('Nothing in the next 3 days.')).toBeVisible()
+  await expect(page.locator('.dashboard-today')).toHaveCount(0)
 })
 
 test('a calendar that is not connected or needs reconnecting is not an error', async ({ page }) => {
@@ -209,7 +209,7 @@ test('the Dashboard menu item returns to the dashboard', async ({ page }) => {
 test('a user without a family opens Family with the Dashboard disabled', async ({ page }) => {
   const { requests } = await setup(page, { family: false })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Family', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toHaveCount(0)
   await expect(page.locator('.navigation-unavailable', { hasText: 'Dashboard' })).toHaveAttribute('aria-disabled', 'true')
   expect(requests).toEqual([])
@@ -222,9 +222,10 @@ test('fits 360 px with 44 px touch targets', async ({ page }) => {
   })
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
-  await expect(page.locator('.dashboard-event')).toHaveCount(5)
+  await expect(page.locator('.dashboard-events').getByRole('listitem')).toHaveCount(3)
   expect(await noHorizontalScroll(page)).toBe(true)
   for (const target of [...await page.locator('.dashboard-link').all(), page.getByRole('button', { name: 'Try again' }),
+    ...await page.getByRole('group', { name: 'Period' }).getByRole('button').all(),
     page.getByRole('link', { name: 'View calendar' })]) {
     const box = await target.boundingBox()
     expect(box!.height).toBeGreaterThanOrEqual(44)

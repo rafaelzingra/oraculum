@@ -31,5 +31,13 @@ test('avatar is stable per id and always valid', () => {
 
 test('each agenda kind has its own emoji', () => {
   const kinds: AgendaKind[] = ['event', 'bill', 'birthday', 'holiday']
-  expect(kinds.map(eventEmoji)).toEqual(['📌', '💡', '🎂', '🎄'])
+  expect(kinds.map((kind) => eventEmoji(kind))).toEqual(['📌', '💡', '🎂', '🎉'])
+})
+
+test('the emoji of the data wins over the default of the kind, and empty falls back', () => {
+  expect(eventEmoji('event', '💉')).toBe('💉')
+  expect(eventEmoji('event', '')).toBe('📌')
+  expect(eventEmoji('holiday', '🎄')).toBe('🎄')
+  expect(eventEmoji('holiday', undefined)).toBe('🎉')
+  expect(eventEmoji('birthday', '')).toBe('🎂')
 })

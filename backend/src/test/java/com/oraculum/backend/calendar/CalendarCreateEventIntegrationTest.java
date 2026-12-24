@@ -135,4 +135,18 @@ class CalendarCreateEventIntegrationTest extends CalendarIntegrationSupport {
                 .andExpect(status().isCreated());
         assertEquals(theirs, google.lastCalendarId);
     }
+
+    @Test
+    void storesTheEmojiFromTheListAndRejectsOthersWithoutCallingGoogle() throws Exception {
+        connectAs(user, family);
+        mockMvc.perform(as(user, create("{\"title\":\"Vacina\",\"date\":\"2026-12-25\",\"allDay\":true,\"emoji\":\"💉\"}")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.emoji").value("💉"));
+        assertEquals("💉", google.insertedEvents.get(0).emoji());
+        mockMvc.perform(as(user, create("{\"title\":\"A\",\"date\":\"2026-12-25\",\"allDay\":true}")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.emoji").value(""));
+        google.calls.clear();
+        mockMvc.perform(as(user, create("{\"title\":\"A\",\"date\":\"2026-12-25\",\"allDay\":true,\"emoji\":\"📌\"}")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        assertEquals(0, google.count("events.insert"));
+    }
 }
