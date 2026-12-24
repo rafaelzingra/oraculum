@@ -11,8 +11,6 @@ export const pantryEn: Record<keyof typeof pantryPt, string> = {
   'pantry.removed': 'Removed {name}',
   'pantry.undo': 'Undo',
   'pantry.empty': 'No products yet. Register a purchase to see your pantry.',
-  'pantry.summary': 'Pantry summary',
-  'pantry.products': 'Products',
   'pantry.filter': 'Filter by status',
   'pantry.search': 'Search pantry',
   'pantry.showing': 'Showing {shown} of {total} products',

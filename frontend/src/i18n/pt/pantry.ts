@@ -9,8 +9,6 @@ export const pantryPt = {
   'pantry.removed': '{name} removido',
   'pantry.undo': 'Desfazer',
   'pantry.empty': 'Nenhum produto ainda. Registre uma compra para ver sua despensa.',
-  'pantry.summary': 'Resumo da despensa',
-  'pantry.products': 'Produtos',
   'pantry.filter': 'Filtrar por status',
   'pantry.search': 'Buscar na despensa',
   'pantry.showing': 'Mostrando {shown} de {total} produtos',
