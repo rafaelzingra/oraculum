@@ -313,6 +313,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 071 | Compact Recipes | ✅ Concluída | PR #247. |
 | 072 | Pantry Action Dialog | ✅ Concluída | PR #245. |
 | 073 | Compact Pagination | ✅ Concluída | PR #250. |
+| 074 | Recipe Search by Ingredient | ✅ Concluída | PR #252. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
