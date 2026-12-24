@@ -14,7 +14,7 @@
 
 ## Phase 2: Despensa (US1)
 
-- [ ] T002 [US1] **Despensa com a janela**: trocar `ProductActions` por `CalendarDayDialog compact` na `PantryPage`, só com os três botões, fechando no sucesso e mantendo aberta com erro; limpar erro ao fechar; remover o `controls` do cartão; `returnFocus` para o cartão e fechar só se o item ainda for o aberto, com `setOpenId` funcional após o `await` e erro gravado só com a janela do item aberta; foco e rolagem conforme a Spec; remover as chaves `pantry.last_purchase` e `pantry.adjusted` e imports órfãos ([Solutions, Janela e Comportamento](solutions.md#comportamento)).
+- [x] T002 [US1] **Despensa com a janela**: trocar `ProductActions` por `CalendarDayDialog compact` na `PantryPage`, só com os três botões, fechando no sucesso e mantendo aberta com erro; limpar erro ao fechar; remover o `controls` do cartão; `returnFocus` para o cartão e fechar só se o item ainda for o aberto, com `setOpenId` funcional após o `await` e erro gravado só com a janela do item aberta; foco e rolagem conforme a Spec; remover as chaves `pantry.last_purchase` e `pantry.adjusted` e imports órfãos ([Solutions, Janela e Comportamento](solutions.md#comportamento)).
 
 ## Phase 3: Fechamento
 
