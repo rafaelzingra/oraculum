@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ProductCatalog } from '../components/ProductCatalog'
 import { ShoppingList } from '../components/ShoppingList'
 import { ShoppingMenu } from '../components/ShoppingMenu'
 import { PurchaseRegistration } from '../components/PurchaseRegistration'
@@ -101,13 +100,6 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
       </div>
       {section === 'menu' && <ShoppingMenu />}
       {section === 'list' && <SectionShell section={section}><ShoppingList key={`shopping-list-${familyId}`} products={products} /></SectionShell>}
-      {section === 'products' && (
-        <SectionShell section={section}>
-          <ProductCatalog key={`products-${familyId}`} products={products} loading={catalogState.loading} loadError={catalogState.error}
-            onProductsChange={onProductsChange}
-            onLoadStateChange={(state) => setCatalogState({ loading: state.loading, error: state.error })} />
-        </SectionShell>
-      )}
       {(section === 'receipt' || section === 'manual' || section === 'history') && (
         <SectionShell section={section}>
           <PurchaseRegistration key={`purchases-${familyId}-${section}`} section={section} catalogProducts={products} catalogState={catalogState}

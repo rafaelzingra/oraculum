@@ -42,12 +42,14 @@ const hash = (page: Page) => new URL(page.url()).hash
 
 test.describe('addresses', () => {
   test('viewFromHash and settingsTabFromHash resolve the new and the old addresses', () => {
-    for (const value of ['#settings', '#settings/family', '#settings/markets', '#settings/infrastructure', '#settings/x', '#family', '#markets', '#administracao']) {
+    for (const value of ['#settings', '#settings/family', '#settings/products', '#shopping-list/products', '#settings/markets', '#settings/infrastructure', '#settings/x', '#family', '#markets', '#administracao']) {
       expect(viewFromHash(value), value).toBe('settings')
     }
     expect(viewFromHash('#dashboard')).toBe('dashboard')
     expect(settingsTabFromHash('#settings')).toBe('family')
     expect(settingsTabFromHash('#family')).toBe('family')
+    expect(settingsTabFromHash('#settings/products')).toBe('products')
+    expect(settingsTabFromHash('#shopping-list/products')).toBe('products')
     expect(settingsTabFromHash('#markets')).toBe('markets')
     expect(settingsTabFromHash('#settings/markets')).toBe('markets')
     expect(settingsTabFromHash('#administracao')).toBe('infrastructure')
@@ -61,6 +63,11 @@ test.describe('addresses', () => {
     expect(resolveSettingsTab({ ...base, hash: '#settings/markets', hasFamily: false })).toEqual({ tab: 'family', rewrite: true })
     expect(resolveSettingsTab({ ...base, hash: '#settings/markets', hasFamily: false, familyLoading: true })).toEqual({ tab: 'family', rewrite: false })
     expect(resolveSettingsTab({ ...base, hash: '#settings/markets', hasFamily: false, familyLoadError: true })).toEqual({ tab: 'family', rewrite: false })
+    expect(resolveSettingsTab({ ...base, hash: '#settings/products' })).toEqual({ tab: 'products', rewrite: true })
+    expect(resolveSettingsTab({ ...base, hash: '#shopping-list/products' })).toEqual({ tab: 'products', rewrite: true })
+    expect(resolveSettingsTab({ ...base, hash: '#settings/products', hasFamily: false })).toEqual({ tab: 'family', rewrite: true })
+    expect(resolveSettingsTab({ ...base, hash: '#settings/products', hasFamily: false, familyLoading: true })).toEqual({ tab: 'family', rewrite: false })
+    expect(resolveSettingsTab({ ...base, hash: '#settings/products', hasFamily: false, familyLoadError: true })).toEqual({ tab: 'family', rewrite: false })
     expect(resolveSettingsTab({ ...base, hash: '#settings/infrastructure' })).toEqual({ tab: 'family', rewrite: true })
     expect(resolveSettingsTab({ ...base, hash: '#settings/infrastructure', isAdmin: true, hasFamily: false, familyLoading: true })).toEqual({ tab: 'infrastructure', rewrite: true })
     expect(resolveSettingsTab({ ...base, hash: '#dashboard', hasFamily: false })).toEqual({ tab: 'family', rewrite: false })
@@ -168,6 +175,9 @@ test('arrows replace the history, a click pushes, and Home and End work', async 
   const before = await page.evaluate(() => window.history.length)
   await tab(page, 'Family').focus()
   await page.keyboard.press('ArrowRight')
+  await expect(tab(page, 'Products')).toBeFocused()
+  expect(hash(page)).toBe('#settings/products')
+  await page.keyboard.press('ArrowRight')
   await expect(tab(page, 'Markets')).toBeFocused()
   await expect(tab(page, 'Markets')).toHaveAttribute('aria-selected', 'true')
   expect(hash(page)).toBe('#settings/markets')
@@ -198,11 +208,11 @@ test('the tabs are accessible', async ({ page }) => {
 })
 
 for (const language of ['pt', 'en']) {
-  for (const tabName of ['family', 'markets', 'infrastructure']) {
+  for (const tabName of ['family', 'products', 'markets', 'infrastructure']) {
     test(`no horizontal scroll at 360 px on ${tabName} in ${language}`, async ({ page }) => {
       await page.addInitScript((value) => localStorage.setItem('oraculum.language', value), language)
       await open(page, { admin: true, width: 360, hash: `/#settings/${tabName}` })
-      await expect(page.getByRole('tab')).toHaveCount(3)
+      await expect(page.getByRole('tab')).toHaveCount(4)
       await expect(page.getByRole('tab', { selected: true })).toBeVisible()
       for (const item of await page.getByRole('tab').all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

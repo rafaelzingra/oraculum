@@ -7,12 +7,13 @@ applyLanguage('en')
 
 test('shoppingRoute maps the Shopping addresses to sections', () => {
   expect(shoppingRoute('#shopping-list')).toBe('menu')
-  for (const section of ['list', 'receipt', 'products', 'manual', 'history']) {
+  for (const section of ['list', 'receipt', 'manual', 'history']) {
     expect(shoppingRoute(`#shopping-list/${section}`)).toBe(section)
   }
 })
 
 test('shoppingRoute shows the menu for unknown sections and null outside Shopping', () => {
+  expect(shoppingRoute('#shopping-list/products')).toBe('menu')
   expect(shoppingRoute('#shopping-list/unknown')).toBe('menu')
   expect(shoppingRoute('#shopping-list/')).toBe('menu')
   expect(shoppingRoute('#shopping-list/constructor')).toBe('menu')

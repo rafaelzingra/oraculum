@@ -10,7 +10,7 @@
 
 ## Phase 1: Produtos em Configurações (US1)
 
-- [ ] T001 [US1] **Rotas e aba**: `products` em `SettingsTab`, alias `#shopping-list/products`, `resolveSettingsTab` e `viewFromHash`, `ProductsTab` e repasse de `products` pelo `App.tsx`, saída de Produtos de `ShoppingMenu`, `ShoppingPage` e `shoppingRoute`, textos pt e en; testes unitários ([Solutions, Endereços](solutions.md#endereços), [Aba Produtos](solutions.md#aba-produtos), [Compras](solutions.md#compras) e [Textos](solutions.md#textos)).
+- [x] T001 [US1] **Rotas e aba**: `products` em `SettingsTab`, alias `#shopping-list/products`, `resolveSettingsTab` e `viewFromHash`, `ProductsTab` e repasse de `products` pelo `App.tsx`, saída de Produtos de `ShoppingMenu`, `ShoppingPage` e `shoppingRoute`, textos pt e en; testes unitários ([Solutions, Endereços](solutions.md#endereços), [Aba Produtos](solutions.md#aba-produtos), [Compras](solutions.md#compras) e [Textos](solutions.md#textos)).
 
 ## Phase 2: Abas roláveis (US2)
 

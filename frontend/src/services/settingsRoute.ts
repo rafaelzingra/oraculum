@@ -1,6 +1,6 @@
-export type SettingsTab = 'family' | 'markets' | 'infrastructure'
+export type SettingsTab = 'family' | 'products' | 'markets' | 'infrastructure'
 
-export const settingsTabs: readonly SettingsTab[] = ['family', 'markets', 'infrastructure']
+export const settingsTabs: readonly SettingsTab[] = ['family', 'products', 'markets', 'infrastructure']
 
 /** Endereço canônico de cada aba (067). */
 export function settingsHash(tab: SettingsTab): string {
@@ -11,6 +11,7 @@ export function settingsHash(tab: SettingsTab): string {
 export function isSettingsHash(hash: string): boolean {
   const path = hash.split('?')[0]
   return path === '#settings' || path.startsWith('#settings/')
+    || path === '#shopping-list/products'
     || path === '#family' || path === '#markets' || path === '#administracao'
 }
 
@@ -19,6 +20,8 @@ export function settingsTabFromHash(hash: string): SettingsTab {
   const path = hash.split('?')[0]
   switch (path) {
     case '#markets': return 'markets'
+    case '#shopping-list/products': return 'products'
+    case '#settings/products': return 'products'
     case '#administracao': return 'infrastructure'
     case '#settings/markets': return 'markets'
     case '#settings/infrastructure': return 'infrastructure'
@@ -33,7 +36,7 @@ export type SettingsResolution = {
 }
 
 /**
- * Resolve a aba exibida. Mercados exige família, mas enquanto a família carrega (ou falha ao carregar)
+ * Resolve a aba exibida. Mercados e Produtos exigem família, mas enquanto a família carrega (ou falha ao carregar)
  * o endereço é mantido e a aba Família mostra o carregamento ou o erro. Infraestrutura depende só de admin.
  * Fora de Configurações a aba é Família e o endereço não é trocado.
  */
@@ -47,9 +50,9 @@ export function resolveSettingsTab(input: {
   if (!isSettingsHash(input.hash)) return { tab: 'family', rewrite: false }
   const requested = settingsTabFromHash(input.hash)
   if (requested === 'infrastructure') return { tab: input.isAdmin ? 'infrastructure' : 'family', rewrite: true }
-  if (requested === 'markets') {
+  if (requested === 'markets' || requested === 'products') {
     if (input.familyLoading || input.familyLoadError) return { tab: 'family', rewrite: false }
-    return { tab: input.hasFamily ? 'markets' : 'family', rewrite: true }
+    return { tab: input.hasFamily ? requested : 'family', rewrite: true }
   }
   return { tab: 'family', rewrite: true }
 }

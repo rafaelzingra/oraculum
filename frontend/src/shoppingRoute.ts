@@ -1,9 +1,8 @@
-export type ShoppingSection = 'menu' | 'list' | 'receipt' | 'products' | 'manual' | 'history'
+export type ShoppingSection = 'menu' | 'list' | 'receipt' | 'manual' | 'history'
 
 const sections: Record<string, ShoppingSection> = {
   list: 'list',
   receipt: 'receipt',
-  products: 'products',
   manual: 'manual',
   history: 'history',
 }
