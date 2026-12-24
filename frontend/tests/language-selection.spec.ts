@@ -89,7 +89,7 @@ const screens = [
   { hash: '#recipes', pt: 'Receitas', en: 'Recipes' },
   { hash: '#markets', pt: 'Mercados', en: 'Markets' },
   { hash: '#shopping-list/list', pt: 'Lista de compras', en: 'Shopping list' },
-  { hash: '#shopping-list/products', pt: 'Produtos', en: 'Products' },
+  { hash: '#settings/products', pt: 'Produtos', en: 'Products' },
   { hash: '#shopping-list/receipt', pt: 'Importar cupom', en: 'Import receipt' },
   { hash: '#insights', pt: 'Análises', en: 'Insights' },
 ]

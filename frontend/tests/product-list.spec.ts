@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { openProducts, openShopping } from './helpers'
 
 async function authenticatedFamily(page: Page) {
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
@@ -16,7 +16,7 @@ test('shows every product and retains identical entries', async ({ page }) => {
     { id: 'c4044342-d9f1-4291-b839-5aa9a476d103', name: 'Rice', category: 'pantry_staples', unit: 'quilograma' },
   ] }))
   await page.goto('/')
-  await openShopping(page, 'Products')
+  await openProducts(page)
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Tea, Beverages, litro', exact: true })).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Rice, Pantry Staples, quilograma', exact: true })).toHaveCount(1)

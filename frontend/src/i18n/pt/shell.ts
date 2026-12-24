@@ -38,6 +38,7 @@ export const shellPt = {
   'nav.settings': 'Configurações',
   'settings.title': 'Configurações',
   'settings.tabs_label': 'Seções das configurações',
+  'settings.tab_products': 'Produtos',
   'settings.tab_infrastructure': 'Infraestrutura',
   'nav.menu_label': 'Menu de navegação',
   'nav.menu': 'Menu',

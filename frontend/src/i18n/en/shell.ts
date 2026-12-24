@@ -40,6 +40,7 @@ export const shellEn: Record<keyof typeof shellPt, string> = {
   'nav.settings': 'Settings',
   'settings.title': 'Settings',
   'settings.tabs_label': 'Settings sections',
+  'settings.tab_products': 'Products',
   'settings.tab_infrastructure': 'Infrastructure',
   'nav.menu_label': 'Navigation menu',
   'nav.menu': 'Menu',

@@ -17,9 +17,16 @@ async function openSection(page: Page, name: string) {
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 }
 
-export type ShoppingTile = 'Shopping list' | 'Read receipt' | 'Products' | 'Manual purchase' | 'Purchase history'
+export type ShoppingTile = 'Shopping list' | 'Read receipt' | 'Manual purchase' | 'Purchase history'
 
 /** Abre Shopping (menu em grade, Feature 038) e, se pedido, a seção escolhida pelo quadradinho. */
+/** Feature 069: o catálogo de produtos é a aba Produtos de Configurações. */
+export async function openProducts(page: Page) {
+  await openSection(page, 'Settings')
+  await page.getByRole('tab', { name: 'Products', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Products', level: 2 })).toBeVisible()
+}
+
 export async function openShopping(page: Page, tile?: ShoppingTile) {
   await openSection(page, 'Shopping')
   if (tile) await goToShoppingTile(page, tile)

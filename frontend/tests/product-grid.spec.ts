@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { openPantry, openProductCard, openShopping } from './helpers'
+import { openProducts, openPantry, openProductCard, openShopping } from './helpers'
 
 // Feature 042: grade de cartões no catálogo e na despensa, com painel de ações aberto pelo toque.
 
@@ -51,7 +51,7 @@ async function columns(cards: Locator) {
 test.describe('catalog grid', () => {
   test('shows two columns with 44 px cards and no horizontal scroll at 360 px, more columns at 1024 px', async ({ page }) => {
     await setup(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     const cards = grid(page).getByRole('button')
     await expect(cards).toHaveCount(20)
     expect(await columns(cards)).toBe(2)
@@ -65,7 +65,7 @@ test.describe('catalog grid', () => {
 
   test('opens, switches and closes the panel with Close and Escape, returning focus to the card', async ({ page }) => {
     await setup(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     const first = page.getByRole('button', { name: 'Item 01, Pantry Staples, unidade', exact: true })
     await first.click()
     await expect(first).toHaveAttribute('aria-expanded', 'true')
@@ -95,7 +95,7 @@ test.describe('catalog grid', () => {
 
   test('closes the panel when the search or the page changes and keeps search and pagination working', async ({ page }) => {
     await setup(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
     await openProductCard(page, 'Item 01, Pantry Staples, unidade')
     await page.getByLabel('Search products').fill('item 0')
@@ -112,7 +112,7 @@ test.describe('catalog grid', () => {
 
   test('deleting with success closes the panel', async ({ page }) => {
     await setup(page)
-    await openShopping(page, 'Products')
+    await openProducts(page)
     await openProductCard(page, 'Item 03, Pantry Staples, unidade')
     await page.getByRole('button', { name: 'Delete Item 03, Pantry Staples, unidade' }).click()
     await page.getByRole('button', { name: 'Confirm delete Item 03, Pantry Staples, unidade' }).click()

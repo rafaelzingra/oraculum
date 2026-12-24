@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openProductForm, openShopping } from './helpers'
+import { openProducts, openProductForm, openShopping } from './helpers'
 
 const productId = 'c4044342-d9f1-4291-b839-5aa9a476d103'
 
@@ -29,7 +29,7 @@ test('creates a normalized product with any available unit and can cancel', asyn
     return route.fulfill({ status: 201, json: { id: productId, ...body } })
   })
   await page.goto('/')
-  await openShopping(page, 'Products')
+  await openProducts(page)
   const units = ['unidade', 'grama', 'quilograma', 'mililitro', 'litro']
   await openProductForm(page)
   await expect(page.getByLabel('Product unit').locator('option[value]')).toHaveCount(6)
