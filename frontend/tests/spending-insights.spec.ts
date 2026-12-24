@@ -55,3 +55,16 @@ test('lists categories, markets and cards with proportions', async ({ page }) =>
   await expect(page.locator('.insight-card').filter({ hasText: 'Most bought product' })).toContainText('Bread')
   await expect(page.locator('.insight-card').filter({ hasText: 'Most used market' })).toContainText('2 purchases')
 })
+
+test('does not show price trends and gives the above-usual panel the full width', async ({ page }) => {
+  await open(page, [purchase('2026-02-10', '1.000', '100.00'), purchase('2026-03-10', '1.000', '150.00')])
+  await expect(page.getByText('Price trends')).toHaveCount(0)
+  await expect(page.getByText('Tendências de preço')).toHaveCount(0)
+  const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Bought above usual' }) })
+  await expect(panel).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const section = await page.locator('.insight-sections--single').boundingBox()
+  const box = await panel.boundingBox()
+  expect(Math.round(box!.width)).toBe(Math.round(section!.width))
+})
