@@ -394,14 +394,16 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
       availableCount: 1, missingCount: 0, ingredients: [], steps: [],
     }))
     await mockApp(page)
-    await page.route('**/families/me/recipes/suggestions', (r) => r.fulfill({ json: recipes }))
-    await page.route('**/families/me/recipes**', (r) => r.fulfill({ json: recipes }))
+    await page.route('**/families/me/recipes/suggestions**', (r) => {
+      const q = new URL(r.request().url()).searchParams.get('q')?.toLowerCase()
+      return r.fulfill({ json: q ? recipes.filter((recipe) => recipe.name.toLowerCase().includes(q)) : recipes })
+    })
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Recipes', exact: true }).click()
     await expect(page.getByText('Page 1 of 3')).toBeVisible()
     await page.getByRole('button', { name: 'Next page' }).click()
-    await page.getByLabel('Search recipes').fill('receita 1')
+    await page.getByLabel('Search recipe or ingredient').fill('receita 1')
     await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
-    await expect(page.getByText('Showing 10 of 45 recipes')).toBeVisible()
+    await expect(page.getByText('Showing 10 of 10 recipes')).toBeVisible()
     await expect(page.getByText('10 items', { exact: true })).toBeVisible()
   })
 
@@ -513,7 +515,7 @@ test.describe('US5 — no technical IDs on screen', () => {
     await expect(page.locator('#purchases').getByRole('form')).toHaveAccessibleName('Edit purchase 01/05/2026 — Market — R$ 6.00')
     await expectNoIds(page)
     await expect(page.getByRole('combobox', { name: 'Edit purchase store' }).locator('option')).toContainText(['Select a store', 'Market (1 of 2)', 'Market (2 of 2)', 'Corner'])
-    await expect(page.getByRole('combobox', { name: 'Edit purchase product 1' }).locator('option').nth(1)).toHaveText('Milk — Dairy, Eggs & Deli — litro')
+    await expect(page.getByRole('combobox', { name: 'Edit purchase product 1' })).toHaveValue('Milk')
   })
 
   test('catalog, pantry, manual purchase and receipt review show no IDs', async ({ page }) => {

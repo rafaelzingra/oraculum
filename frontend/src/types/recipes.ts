@@ -10,4 +10,5 @@ export type RecipeSuggestion = {
   missingCount: number
   ingredients: RecipeIngredient[]
   steps: string[]
+  matchedIngredient?: string | null
 }

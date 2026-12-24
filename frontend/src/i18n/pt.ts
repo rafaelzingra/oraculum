@@ -5,6 +5,7 @@ import { familyPt } from './pt/family'
 import { insightsPt } from './pt/insights'
 import { invitationPt } from './pt/invitation'
 import { pantryPt } from './pt/pantry'
+import { productSearchPt } from './pt/productSearch'
 import { purchasePt } from './pt/purchase'
 import { receiptPt } from './pt/receipt'
 import { recipesPt } from './pt/recipes'
@@ -19,6 +20,7 @@ export const pt = {
   ...insightsPt,
   ...invitationPt,
   ...pantryPt,
+  ...productSearchPt,
   ...purchasePt,
   ...receiptPt,
   ...recipesPt,

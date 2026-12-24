@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { chooseProduct, openShopping, withSummary } from './helpers'
 
 // Feature 020: total e contagem na lista, edição e exclusão de compras (mocks, celular de 360 px).
 const milk = { id: '00000000-0000-4000-8000-000000000001', name: 'Milk', category: 'dairy_eggs_deli', unit: 'litro' }
@@ -103,7 +103,7 @@ test.describe('US2 — edit a purchase', () => {
     await form.getByRole('button', { name: 'Remove edited item 1' }).click()
     await form.getByLabel('Edit unit price 1', { exact: true }).fill('3,10')
     await form.getByRole('button', { name: 'Add edited item' }).click()
-    await form.getByRole('combobox', { name: 'Edit purchase product 2', exact: true }).selectOption(rice.id)
+    await chooseProduct(form.getByRole('combobox', { name: 'Edit purchase product 2', exact: true }), 'Rice')
     await form.getByLabel('Edit quantity 2', { exact: true }).fill('1,5')
     await form.getByLabel('Edit unit price 2', { exact: true }).fill('10')
     await expectNoHorizontalScroll(page)

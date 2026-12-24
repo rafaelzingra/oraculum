@@ -169,5 +169,6 @@ test('a receipt that creates a product lists it in Products and Manual purchase'
   await openProducts(page)
   await expect(page.getByRole('listitem').filter({ hasText: 'BANANA PRATA KG' })).toHaveCount(1)
   await openShopping(page, 'Manual purchase')
-  await expect(page.getByLabel('Purchase product 1').locator('option', { hasText: 'BANANA PRATA KG' })).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Purchase product 1' }).fill('BANANA PRATA')
+  await expect(page.getByRole('option').filter({ hasText: 'BANANA PRATA KG' })).toHaveCount(1)
 })

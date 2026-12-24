@@ -16,13 +16,14 @@ function isSuggestion(value: unknown): value is RecipeSuggestion {
     && count(value.servings) && count(value.availableCount) && count(value.missingCount)
     && Array.isArray(value.ingredients) && value.ingredients.every(isIngredient)
     && Array.isArray(value.steps) && value.steps.every((step) => typeof step === 'string')
+    && (value.matchedIngredient === undefined || value.matchedIngredient === null || typeof value.matchedIngredient === 'string')
 }
 
 export type RecipesResult = { ok: true; recipes: RecipeSuggestion[] } | { ok: false; message: string; authExpired?: boolean }
 
-export async function listRecipeSuggestions(): Promise<RecipesResult> {
+export async function listRecipeSuggestions(q?: string): Promise<RecipesResult> {
   try {
-    const response = await fetch('/families/me/recipes/suggestions')
+    const response = await fetch(q ? `/families/me/recipes/suggestions?q=${encodeURIComponent(q)}` : '/families/me/recipes/suggestions')
     if (response.status === 401) return { ok: false, message: translate('recipes.svc_signin'), authExpired: true }
     if (response.status === 403) {
       const session = await sessionStatus()

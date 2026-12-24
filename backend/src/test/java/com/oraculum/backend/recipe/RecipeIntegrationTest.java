@@ -106,7 +106,12 @@ class RecipeIntegrationTest {
     @Test
     void rejectsAnonymousNoFamilyAndParameters() throws Exception {
         mockMvc.perform(get(URL)).andExpect(status().isForbidden());
-        mockMvc.perform(as(user, get(URL).param("q", "x"))).andExpect(status().isBadRequest());
+        mockMvc.perform(as(user, get(URL).param("x", "y"))).andExpect(status().isBadRequest());
+        mockMvc.perform(as(user, get(URL).param("q", "a", "b"))).andExpect(status().isBadRequest());
+        mockMvc.perform(as(user, get(URL).param("q", "a".repeat(81)))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        mockMvc.perform(as(user, get(URL).param("q", " ".repeat(40) + "a" + " ".repeat(40))))
+                .andExpect(status().isBadRequest());
         UUID loner = UUID.randomUUID();
         jdbc.update("INSERT INTO app_user (id, email) VALUES (?, ?)", loner, loner + "@example.test");
         try {
@@ -114,6 +119,20 @@ class RecipeIntegrationTest {
         } finally {
             jdbc.update("DELETE FROM app_user WHERE id = ?", loner);
         }
+    }
+
+    @Test
+    void searchesWholeCatalogWithEmptyPantryAndKeepsBlankQueryAsToday() throws Exception {
+        mockMvc.perform(as(user, get(URL).param("q", "LEITÊ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(10))
+                .andExpect(jsonPath("$[?(@.matchedIngredient)]").isNotEmpty());
+        mockMvc.perform(as(user, get(URL).param("q", " ")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        buy(family, store, "Ovos");
+        mockMvc.perform(as(user, get(URL))).andExpect(jsonPath("$[0].matchedIngredient").doesNotExist());
+        mockMvc.perform(as(otherUser, get(URL).param("q", "ovo")))
+                .andExpect(jsonPath("$[?(@.availableCount > 0)]").isEmpty());
     }
 
     private MockHttpServletRequestBuilder as(UUID who, MockHttpServletRequestBuilder request) {

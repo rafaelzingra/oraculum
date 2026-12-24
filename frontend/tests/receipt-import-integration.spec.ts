@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { goToShoppingTile, openShopping } from './helpers'
+import { chooseProduct, goToShoppingTile, openShopping } from './helpers'
 
 const accessKey = '35261212345678000195650010000001231123456784'
 
@@ -41,8 +41,8 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await page.getByRole('button', { name: 'Create store' }).click()
   // Feature 034: os itens vêm marcados para cadastro automático; aqui a associação é manual, como na 017.
   for (const index of [0, 1]) await page.getByTestId('receipt-line').nth(index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
-  await page.getByLabel('Receipt item 1 product').selectOption(`p:${productId}`)
-  await page.getByLabel('Receipt item 2 product').selectOption('__create')
+  await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
+  await page.getByTestId('receipt-line').nth(1).getByRole('button', { name: 'Create new product...' }).click()
   await page.getByLabel('New product name').fill('Banana')
   await page.getByLabel('New product category').selectOption('produce')
   await page.getByRole('button', { name: 'Create product' }).click()
@@ -88,7 +88,7 @@ test('creates one product per repeated description and reuses a similar product'
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
   const lines = page.getByTestId('receipt-line')
   await lines.nth(0).getByRole('button', { name: /^Use Leite Integral/ }).click()
-  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${milkId}`)
+  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Leite Integral')
   await expect(page.getByLabel('Receipt item 2 category for new product')).toHaveValue('produce')
   await expect(lines.nth(2).getByText('Same new product as item 2')).toBeVisible()
   await page.getByLabel('Receipt item 2 name for new product').fill('Banana prata')
@@ -164,7 +164,7 @@ test('confirms a draft already matched by barcode without a new product and reje
     { description: 'ARROZ BRANCO TIO JOAO', quantity: '1', unit: 'UN', unitPrice: '22.90', suggestedProduct: first[0], gtin, matchSource: 'gtin' },
   ] }
   await importReceipt()
-  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${first[0].id}`)
+  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(first[0].name)
   await expect(page.getByText('Matched by barcode')).toBeVisible()
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()

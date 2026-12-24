@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { disambiguate, productLabel } from '../labels'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { disambiguate } from '../labels'
 import { matchesQuery, PAGE_SIZE, usePagination } from '../pagination'
 import { createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import {
@@ -13,6 +13,8 @@ import {
   categoryLabel, isProductCategory, isProductUnit, productUnits, type Product, type ProductCategory, type ProductUnit,
 } from '../types/product'
 import { CategorySelect } from './CategorySelect'
+import { ProductSearchBox } from './ProductSearchBox'
+import type { SearchOption } from '../utils/productSearch'
 import { Pagination } from './Pagination'
 import type { ImportedPurchaseInput, NewProductInput, Purchase } from '../types/purchase'
 import type { AiSuggestion, MatchSource, ReceiptDraft } from '../types/receipt'
@@ -153,6 +155,16 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     return [...autoProducts, ...localProducts].some((product) => product.key !== ownKey && usedKeys.has(product.key)
       && nameKey(product.name) === key)
   }
+
+  /** Feature 075: produtos da família e produtos novos do cupom; uma lista só para todas as linhas. */
+  const searchOptions = useMemo<SearchOption[]>(() => [
+    ...products.map((product) => ({
+      value: `p:${product.id}`, name: product.name, category: categoryLabel(product.category), unit: product.unit,
+    })),
+    ...[...localProducts, ...autoProducts].map((product) => ({
+      value: `n:${product.key}`, name: product.name, category: categoryLabel(product.category), unit: product.unit, tag: 'new' as const,
+    })),
+  ], [products, localProducts, autoProducts])
 
   function existingCandidates(): SimilarCandidate[] {
     return products.map((product) => ({
@@ -717,22 +729,17 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     )}
                   </div>
                 )}
-                {!auto && <label className="field"><span>{t('receipt.product', { n: itemNumber })}</span>
-                  <select value={line.productRef} aria-invalid={attempted && unitOf(line.productRef) === null}
-                    onChange={(event) => selectProduct(line, event.target.value)}>
-                    <option value="">{t('receipt.select_product')}</option>
-                    {products.map((product) => <option key={product.id} value={`p:${product.id}`}>
-                      {productLabel(product)}
-                    </option>)}
-                    {localProducts.map((product) => <option key={product.key} value={`n:${product.key}`}>
-                      {t('receipt.new_product_option', { name: product.name, category: categoryLabel(product.category), unit: product.unit })}
-                    </option>)}
-                    {autoProducts.map((product) => <option key={product.key} value={`n:${product.key}`}>
-                      {t('receipt.auto_option', { description: describe(product.name, product.category, product.unit) })}
-                    </option>)}
-                    <option value={CREATE}>{t('receipt.create_product_option')}</option>
-                  </select>
-                </label>}
+                {!auto && (
+                  <div className="receipt-product-search">
+                    <ProductSearchBox label={t('receipt.product', { n: itemNumber })} options={searchOptions} value={line.productRef}
+                      invalid={attempted && unitOf(line.productRef) === null}
+                      onSelect={(option) => selectProduct(line, option.value)}
+                      onClear={() => selectProduct(line, '')}
+                      extraAction={<Button type="button" variant="secondary" disabled={busy} onClick={() => selectProduct(line, CREATE)}>
+                        {t('receipt.create_product_option')}
+                      </Button>} />
+                  </div>
+                )}
                 {productForm?.line === line.id && (
                   <div className="receipt-inline-form">
                     <Field label={t('receipt.new_product_name')} value={productForm.name}
