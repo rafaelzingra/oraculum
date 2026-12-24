@@ -25,7 +25,7 @@ export const purchasePt = {
   'purchase.not_deleted': 'A compra não foi excluída. {message}',
   'purchase.import_title': 'Importar cupom',
   'purchase.loading_short': 'Carregando...',
-  'purchase.selection_unavailable': 'A seleção de produtos da compra está indisponível. Veja Produtos para detalhes.',
+  'purchase.selection_unavailable': 'A seleção de produtos da compra está indisponível. Veja Produtos em Configurações para detalhes.',
   'purchase.register_title': 'Registrar compra',
   'purchase.need_product': 'Adicione um produto antes de registrar uma compra.',
   'purchase.need_store': 'Adicione um mercado antes de registrar uma compra.',

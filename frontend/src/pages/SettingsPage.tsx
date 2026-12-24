@@ -5,12 +5,16 @@ import { resolveSettingsTab, settingsHash, type SettingsTab } from '../services/
 import { AdminPage } from './AdminPage'
 import { FamilyPage, type FamilyPageProps } from './FamilyPage'
 import { StorePage } from './StorePage'
+import { ProductsTab } from '../components/ProductsTab'
+import type { Product } from '../types/product'
 
 type SettingsPageProps = Omit<FamilyPageProps, 'headingLevel'> & {
   isAdmin: boolean
+  products: Product[]
+  onProductsChange: (products: Product[]) => void
 }
 
-export function SettingsPage({ isAdmin, ...familyProps }: SettingsPageProps) {
+export function SettingsPage({ isAdmin, products, onProductsChange, ...familyProps }: SettingsPageProps) {
   const { t } = useI18n()
   const { family, familyLoading, familyLoadError } = familyProps
   const hasFamily = Boolean(family)
@@ -35,15 +39,22 @@ export function SettingsPage({ isAdmin, ...familyProps }: SettingsPageProps) {
     }
   }, [rewrite, tab])
 
-  const available: SettingsTab[] = ['family', ...(hasFamily ? ['markets' as const] : []), ...(isAdmin ? ['infrastructure' as const] : [])]
+  const available: SettingsTab[] = ['family', ...(hasFamily ? ['products' as const, 'markets' as const] : []), ...(isAdmin ? ['infrastructure' as const] : [])]
   const labels: Record<SettingsTab, string> = {
     family: t('nav.family'),
+    products: t('settings.tab_products'),
     markets: t('nav.markets'),
     infrastructure: t('settings.tab_infrastructure'),
   }
 
+  // Aba atual à vista na faixa rolável (069): ao abrir e a cada troca.
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    tabRefs.current[tab]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+  }, [tab])
+
   function focusTab(next: SettingsTab) {
-    window.requestAnimationFrame(() => tabRefs.current[next]?.focus())
+    window.requestAnimationFrame(() => tabRefs.current[next]?.focus({ preventScroll: true }))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -90,7 +101,9 @@ export function SettingsPage({ isAdmin, ...familyProps }: SettingsPageProps) {
         ))}
       </div>
       <div className="settings-panel" role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`}>
-        {tab === 'markets' && family ? (
+        {tab === 'products' && family ? (
+          <ProductsTab key={family.id} products={products} onProductsChange={onProductsChange} />
+        ) : tab === 'markets' && family ? (
           <StorePage key={family.id} headingLevel={2} />
         ) : tab === 'infrastructure' && isAdmin ? (
           <AdminPage headingLevel={2} />

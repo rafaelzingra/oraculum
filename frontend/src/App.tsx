@@ -422,6 +422,8 @@ function App() {
         <CalendarPage key={family.id} />
       ) : (
         <SettingsPage
+          products={products}
+          onProductsChange={updateProducts}
           isAdmin={user.admin === true}
           family={family}
           familyName={familyName}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openPantry, openProductCard, openShopping } from './helpers'
+import { openProducts, openPantry, openProductCard, openShopping } from './helpers'
 
 // Feature 050: sem fotos de produto; toda tela mostra só o ícone da categoria, sem botão "Photo" nem crédito.
 
@@ -38,7 +38,7 @@ async function expectNoPhotoUi(page: Page) {
 
 test('catalog grid shows the category icon and no Photo button or credit', async ({ page }) => {
   await setup(page)
-  await openShopping(page, 'Products')
+  await openProducts(page)
   await expectNoPhotoUi(page)
   await openProductCard(page, 'Rice, Pantry Staples, unidade')
   await expect(page.getByRole('button', { name: /^Edit Rice/ })).toBeVisible()
