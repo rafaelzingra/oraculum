@@ -90,7 +90,7 @@ test('opens on the dashboard with the four values and the next events', async ({
   await expect(card(page, 'Running low')).toContainText('2 products')
   await expect(card(page, 'Running low')).toContainText('1 out of stock')
   await expect(card(page, 'Spent this month')).toContainText('R$ 175.50')
-  await expect(card(page, 'Spent this month')).toContainText('+76% vs previous month')
+  await expect(card(page, 'Spent this month')).toContainText('+76% vs 1 to 13 November')
 
   const today = page.locator('.dashboard-today').getByRole('listitem')
   await expect(today).toHaveCount(2)
@@ -119,7 +119,7 @@ test('the month total equals the one on Insights', async ({ page }) => {
   const total = (await card(page, 'Spent this month').locator('.stat-value').textContent())?.trim()
   expect(total).toBe('R$ 175.50')
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Insights', exact: true }).click()
-  await expect(page.locator('.insight-card', { hasText: 'Total spent' }).locator('.insight-value')).toHaveText(total!)
+  await expect(page.locator('.insight-card', { hasText: 'Spent in the month' }).locator('.insight-value')).toHaveText(total!)
 })
 
 test('shows zeros and no variation without data', async ({ page }) => {
@@ -130,7 +130,7 @@ test('shows zeros and no variation without data', async ({ page }) => {
   await expect(card(page, 'Running low')).toContainText('0 products')
   await expect(card(page, 'Running low')).not.toContainText('out of stock')
   await expect(card(page, 'Spent this month')).toContainText('R$ 0.00')
-  await expect(card(page, 'Spent this month')).not.toContainText('vs previous month')
+  await expect(card(page, 'Spent this month')).not.toContainText('vs ')
   await expect(page.getByText('Nothing in the next 3 days.')).toBeVisible()
   await expect(page.locator('.dashboard-today')).toHaveCount(0)
 })

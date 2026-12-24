@@ -1,27 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, EmptyState, Message, Panel } from '../components/Visual'
-import { buildInsights, type Share, currentMonth, formatCents, monthLabel, monthOf, shiftMonth } from '../services/insights'
+import type { PastelTone } from '../components/avatars'
+import { AboveUsual, Categories, Markets, MonthChart, Products } from '../components/InsightsBlocks'
+import { Button, EmptyState, Message } from '../components/Visual'
+import { monthName } from '../services/calendarDates'
+import { buildInsights, currentMonth, formatCents, monthLabel, monthOf, sameText, shiftMonth, variationText } from '../services/insights'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 
-function ShareList({ title, shares }: { title: string; shares: Share[] }) {
-  const { t } = useI18n()
+function SummaryCard({ tone, emoji, label, value, note }: { tone: PastelTone; emoji: string; label: string; value: string; note?: string }) {
   return (
-    <Panel>
-      <div className="panel-heading"><h2>{title}</h2></div>
-      {shares.length === 0 ? <EmptyState>{t('insights.nothing')}</EmptyState> : (
-        <ul className="list">
-          {shares.map((share) => (
-            <li key={share.key} className="insight-row">
-              <div className="insight-row-head"><span>{share.label}</span><strong>{formatCents(share.cents)} ({share.percent}%)</strong></div>
-              <div className="insight-bar" aria-hidden="true"><span style={{ width: `${share.percent}%` }} /></div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
+    <section className={`stat-card insight-card pastel pastel--${tone}`}>
+      <span className="stat-head"><span className="stat-emoji" aria-hidden="true">{emoji}</span><span className="stat-title insight-label">{label}</span></span>
+      <strong className="stat-value insight-value">{value}</strong>
+      {note && <span className="stat-note insight-note">{note}</span>}
+    </section>
   )
 }
 
@@ -59,7 +53,11 @@ export function InsightsPage() {
   const insights = useMemo(() => buildInsights(purchases, month), [purchases, month, language]) // eslint-disable-line react-hooks/exhaustive-deps
   const lastMonth = useMemo(() => purchases.reduce((max, purchase) => monthOf(purchase.date) > max ? monthOf(purchase.date) : max,
     currentMonth()), [purchases])
-  const variation = insights.variationPercent
+  const previousName = monthName(Number(insights.previousMonth.slice(5, 7)) - 1)
+  const signed = (delta: number) => `${delta > 0 ? '+' : ''}${delta}`
+  const countNote = insights.purchaseCountDelta === null ? t('insights.no_previous')
+    : insights.purchaseCountDelta === 0 ? sameText(insights.partial, insights.cutoffDay, insights.previousMonth)
+      : t(insights.partial ? 'insights.delta_window' : 'insights.delta_closed', { delta: signed(insights.purchaseCountDelta), day: insights.cutoffDay, month: previousName })
 
   return (
     <>
@@ -73,55 +71,31 @@ export function InsightsPage() {
       ) : (
         <>
           <div className="month-selector" role="group" aria-label={t('insights.month')}>
-            <Button type="button" variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))}>{t('insights.previous_month')}</Button>
+            <Button type="button" variant="secondary" aria-label={t('insights.previous_month')} onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button>
             <strong aria-live="polite">{monthLabel(month)}</strong>
-            <Button type="button" variant="secondary" disabled={month >= lastMonth} onClick={() => setMonth(shiftMonth(month, 1))}>{t('insights.next_month')}</Button>
+            <Button type="button" variant="secondary" aria-label={t('insights.next_month')} disabled={month >= lastMonth} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button>
           </div>
           <div className="insight-cards">
-            <Panel className="insight-card">
-              <span className="insight-label">{t('insights.total')}</span>
-              <strong className="insight-value">{formatCents(insights.totalCents)}</strong>
-              <span className="insight-note">
-                {variation === null ? t('insights.no_previous')
-                  : variation === 0 ? t('dashboard.same_month')
-                    : t('dashboard.vs_previous', { percent: `${variation > 0 ? '+' : ''}${variation}` })}
-              </span>
-            </Panel>
-            <Panel className="insight-card">
-              <span className="insight-label">{t('insights.top_category')}</span>
-              <strong className="insight-value">{insights.categories[0]?.label ?? '-'}</strong>
-            </Panel>
-            <Panel className="insight-card">
-              <span className="insight-label">{t('insights.top_product')}</span>
-              <strong className="insight-value">{insights.topProduct?.name ?? '-'}</strong>
-              {insights.topProduct && <span className="insight-note">{t(insights.topProduct.purchases === 1 ? 'insights.purchase_one' : 'insights.purchase_other', { count: insights.topProduct.purchases })}</span>}
-            </Panel>
-            <Panel className="insight-card">
-              <span className="insight-label">{t('insights.top_market')}</span>
-              <strong className="insight-value">{insights.topMarket?.name ?? '-'}</strong>
-              {insights.topMarket && <span className="insight-note">{t(insights.topMarket.purchases === 1 ? 'insights.purchase_one' : 'insights.purchase_other', { count: insights.topMarket.purchases })}</span>}
-            </Panel>
+            <SummaryCard tone="lilac" emoji="💰" label={t('insights.spent')} value={formatCents(insights.totalCents)}
+              note={variationText(insights.variationPercent, insights.partial, insights.cutoffDay, insights.previousMonth)
+                ?? t('insights.no_previous')} />
+            <SummaryCard tone="mint" emoji="🧾" label={t('insights.purchases')} value={String(insights.purchaseCount)} note={countNote} />
+            <SummaryCard tone="peach" emoji="🛒" label={t('insights.per_purchase')} value={formatCents(insights.perPurchaseCents ?? 0)} note={t('insights.per_purchase_note')} />
+            <SummaryCard tone="yellow" emoji="📅" label={t('insights.monthly_average')}
+              value={insights.monthlyAverageCents === null ? '-' : formatCents(insights.monthlyAverageCents)}
+              note={insights.monthlyAverageCents === null ? t('insights.no_history') : t('insights.monthly_average_note')} />
           </div>
-          {!insights.hasPurchases && <EmptyState>{t('insights.no_month')}</EmptyState>}
-          <div className="insight-sections">
-            <ShareList title={t('insights.by_category')} shares={insights.categories} />
-            <ShareList title={t('insights.by_market')} shares={insights.markets} />
-          </div>
-          <div className="insight-sections insight-sections--single">
-            <Panel>
-              <div className="panel-heading"><h2>{t('insights.above_usual')}</h2></div>
-              {insights.aboveUsual.length === 0 ? <EmptyState>{t('insights.none_above')}</EmptyState> : (
-                <ul className="list">
-                  {insights.aboveUsual.map((entry) => (
-                    <li key={entry.id} className="insight-row">
-                      <div className="insight-row-head"><span>{entry.name}</span><strong>{entry.quantity} {entry.unit}</strong></div>
-                      <span className="insight-note">{t('insights.usual', { average: entry.average, unit: entry.unit })}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          </div>
+          <MonthChart insights={insights} onOpen={setMonth} />
+          {!insights.hasPurchases ? <EmptyState>{t('insights.no_month')}</EmptyState> : (
+            <>
+              <Categories insights={insights} />
+              <div className="insight-sections">
+                <Markets markets={insights.markets} />
+                <Products products={insights.products} />
+              </div>
+              <AboveUsual insights={insights} />
+            </>
+          )}
         </>
       )}
     </>

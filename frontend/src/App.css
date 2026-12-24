@@ -273,24 +273,49 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .pantry-removed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow-wrap: anywhere; }
 .pantry-removed .button { min-height: 44px; min-width: 44px; }
 
-/* Feature 032: insights de gastos */
-.month-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
-.month-selector .button { min-height: 44px; }
-.month-selector strong { flex: 1 1 8rem; text-align: center; }
-.insight-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.insight-card { gap: .35rem; overflow-wrap: anywhere; }
-.insight-label { color: var(--color-muted); font-size: .85rem; font-weight: 600; }
-.insight-value { font-size: 1.5rem; }
+/* Feature 032 e 070: Análises como painel visual */
+.month-selector { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.month-selector .button { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0 0 .15rem; border-width: 2px; border-color: var(--color-primary); color: var(--color-primary-ink); font-size: 2.1rem; font-weight: 800; line-height: 1; }
+.month-selector .button:disabled { opacity: 1; border-color: var(--color-border); color: var(--color-muted); background: transparent; }
+.month-selector strong { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.insight-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.insight-cards .insight-card { gap: .2rem; padding: .6rem .7rem; overflow-wrap: break-word; }
+.insight-cards .stat-note { font-size: .75rem; }
 .insight-note { color: var(--color-muted); font-size: .85rem; }
+.insight-cards .insight-note { color: inherit; }
+.month-selector strong::first-letter { text-transform: uppercase; }
+.insight-sections .panel { align-content: start; }
 .insight-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .insight-row { display: grid; gap: .3rem; min-width: 0; padding: .6rem 0; overflow-wrap: anywhere; }
 .insight-row-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
+.insight-row--line { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; border-top: 1px solid var(--color-border); }
+.insight-row--line:first-child { border-top: 0; }
+.insight-row-name { min-width: 0; font-weight: 600; }
+.insight-row--line .insight-note { flex: none; text-align: right; }
 .insight-bar { height: .6rem; border-radius: 999px; background: var(--color-border); overflow: hidden; }
 .insight-bar > span { display: block; height: 100%; background: var(--color-primary); }
-@media (min-width: 720px) {
-  .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.insight-more { min-height: 44px; border: 0; background: none; color: var(--color-primary-ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.insight-more:hover { text-decoration: underline; }
+.insight-toggle { display: flex; flex-wrap: wrap; gap: .5rem; }
+.insight-toggle button { min-height: 44px; padding: .4rem 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-primary-ink); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.insight-toggle button[aria-pressed="true"] { border: 2px solid var(--color-primary-dark); background: var(--color-primary-dark); color: var(--color-on-primary); font-weight: 800; }
+.month-chart { --track: 7rem; --label: 1.8rem; position: relative; }
+.month-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.month-bar { display: grid; grid-template-rows: 1.3rem var(--track) var(--label); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-muted); font: inherit; cursor: pointer; }
+.month-bar-value { align-self: end; font-size: .75rem; font-weight: 800; text-align: center; color: var(--color-primary-ink); white-space: nowrap; }
+.month-bar-track { display: flex; align-items: flex-end; }
+.month-bar-fill { display: block; width: 100%; min-height: .3rem; border-radius: 8px 8px 3px 3px; background: var(--color-primary); opacity: .45; }
+.month-bar--open .month-bar-fill { opacity: 1; background: var(--color-primary-dark); }
+.month-bar-month::first-letter { text-transform: uppercase; }
+.month-bar-month { align-self: center; font-size: .8rem; font-weight: 600; text-align: center; }
+.month-bar--open .month-bar-month { color: var(--color-primary-ink); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.month-bar:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 2px; }
+.month-average-line { position: absolute; left: 0; right: 0; bottom: calc(var(--label) + var(--track) * var(--ratio)); border-top: 2px dashed var(--color-muted); pointer-events: none; }
+@media (min-width: 1024px) {
+  .insight-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .insight-cards .insight-card { padding: .75rem .9rem; }
   .insight-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .insight-sections--single { grid-template-columns: minmax(0, 1fr); }
+  .month-chart { --track: 9rem; }
 }
 
 /* Feature 033: sugestões de receitas */
@@ -603,8 +628,10 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .calendar-upcoming h3:focus { outline: none; }
 
 /* Feature 067: abas de Configurações (Família, Mercados, Infraestrutura). */
-.settings-tabs { display: flex; gap: .25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
-.settings-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: .5rem .15rem; border: 0; border-bottom: 3px solid transparent; border-radius: 12px 12px 0 0; background: transparent; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.settings-tabs { display: flex; gap: .25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.settings-tabs::-webkit-scrollbar { display: none; }
+.settings-tab { flex: 0 0 auto; min-height: 44px; padding: .5rem .85rem; white-space: nowrap; scroll-snap-align: center; border: 0; border-bottom: 3px solid transparent; border-radius: 12px 12px 0 0; background: transparent; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; }
+.settings-tab:focus-visible { outline-offset: -3px; }
 .settings-tab:hover, .settings-tab:focus-visible { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 .settings-tab[aria-selected="true"] { border-bottom-color: var(--color-primary-dark); color: var(--color-primary-ink); }
 .settings-panel { display: grid; gap: 1rem; min-width: 0; }

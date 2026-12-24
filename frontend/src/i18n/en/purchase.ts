@@ -27,7 +27,7 @@ export const purchaseEn: Record<keyof typeof purchasePt, string> = {
   'purchase.not_deleted': 'Purchase was not deleted. {message}',
   'purchase.import_title': 'Import receipt',
   'purchase.loading_short': 'Loading...',
-  'purchase.selection_unavailable': 'Purchase product selection unavailable. See Products for details.',
+  'purchase.selection_unavailable': 'Purchase product selection unavailable. See Products in Settings for details.',
   'purchase.register_title': 'Register purchase',
   'purchase.need_product': 'Add a product before registering a purchase.',
   'purchase.need_store': 'Add a store before registering a purchase.',

@@ -47,7 +47,6 @@ export const shoppingPt = {
   'menu.sections': 'Seções de compras',
   'menu.list': 'Lista de compras',
   'menu.receipt': 'Ler cupom',
-  'menu.products': 'Produtos',
   'menu.manual': 'Compra manual',
   'menu.history': 'Histórico de compras',
   'shopping_page.back': 'Voltar para Compras',

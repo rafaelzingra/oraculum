@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { goToShoppingTile, openShopping, withSummary } from './helpers'
+import { openProducts, goToShoppingTile, openShopping, withSummary } from './helpers'
 
 const accessKey = '35261212345678000195650010000001231123456784'
 const store = { id: '00000000-0000-4000-8000-000000000001', name: 'Market' }
 const rice = { id: '00000000-0000-4000-8000-000000000011', name: 'Rice', category: 'pantry_staples', unit: 'unidade' }
-const tiles = ['Shopping list', 'Read receipt', 'Products', 'Manual purchase', 'Purchase history']
+const tiles = ['Shopping list', 'Read receipt', 'Manual purchase', 'Purchase history']
 const blankPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64')
 
 async function setup(page: Page) {
@@ -38,7 +38,7 @@ async function setup(page: Page) {
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Shopping sections' })
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
-test('shows the menu with five tiles and no section', async ({ page }) => {
+test('shows the menu with four tiles and no section', async ({ page }) => {
   await setup(page)
   await openShopping(page)
   await expect(menu(page).getByRole('link')).toHaveText(tiles)
@@ -58,7 +58,7 @@ test('each tile opens its section, changes the address and the browser back retu
   await setup(page)
   await openShopping(page)
   const sections: [string, string, string][] = [
-    ['Shopping list', 'list', '#shopping-list'], ['Read receipt', 'receipt', '#receipt-import'], ['Products', 'products', '#products'],
+    ['Shopping list', 'list', '#shopping-list'], ['Read receipt', 'receipt', '#receipt-import'],
     ['Manual purchase', 'manual', '#register-purchase'], ['Purchase history', 'history', '#purchases'],
   ]
   for (const [tile, hash, panel] of sections) {
@@ -75,21 +75,30 @@ test('each tile opens its section, changes the address and the browser back retu
 
 test('opens a section directly and shows the menu for an unknown address', async ({ page }) => {
   await setup(page)
-  await page.goto('/#shopping-list/products')
-  await expect(page.locator('#products')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Products', level: 2 })).toBeFocused()
+  await page.goto('/#shopping-list/list')
+  await expect(page.locator('#shopping-list')).toBeVisible()
   await page.goto('/#shopping-list/nowhere')
   await page.reload()
   await expect(menu(page)).toBeVisible()
 })
 
+test('the old Products address opens the Settings tab and swaps the hash without stacking history', async ({ page }) => {
+  await setup(page)
+  await page.goto('/#dashboard')
+  const before = await page.evaluate(() => window.history.length)
+  await page.goto('/#shopping-list/products')
+  await expect(page.getByRole('tab', { name: 'Products', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#products')).toBeVisible()
+  await expect(page).toHaveURL(/#settings\/products$/)
+  expect(await page.evaluate(() => window.history.length)).toBeLessThanOrEqual(before + 1)
+})
+
 test('Shopping in the main navigation returns to the menu from a section', async ({ page }) => {
   await setup(page)
-  await openShopping(page, 'Products')
-  await expect(page.locator('#products')).toBeVisible()
+  await openShopping(page, 'Shopping list')
+  await expect(page.locator('#shopping-list')).toBeVisible()
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Shopping', exact: true }).click()
   await expect(menu(page)).toBeVisible()
-  await expect(page.locator('#products')).toHaveCount(0)
 })
 
 test('Back to Shopping returns to the menu and the section title receives focus', async ({ page }) => {
@@ -115,7 +124,7 @@ test('the Read receipt title keeps the focus when the catalog loads late', async
 
 test('Add product opens and closes the form', async ({ page }) => {
   await setup(page)
-  await openShopping(page, 'Products')
+  await openProducts(page)
   const toggle = page.getByRole('button', { name: 'Add product' })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByLabel('Product name')).toHaveCount(0)
@@ -131,8 +140,8 @@ test('the Read receipt button is on the menu and the sections, except Read recei
   await openShopping(page)
   const fab = page.locator('.receipt-fab')
   await expect(fab).toBeVisible()
-  for (const tile of ['Shopping list', 'Products', 'Manual purchase', 'Purchase history']) {
-    await goToShoppingTile(page, tile as 'Products')
+  for (const tile of ['Shopping list', 'Manual purchase', 'Purchase history']) {
+    await goToShoppingTile(page, tile as 'Manual purchase')
     await expect(fab).toBeVisible()
   }
   await fab.click()
@@ -157,8 +166,8 @@ test('a receipt that creates a product lists it in Products and Manual purchase'
   await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
-  await goToShoppingTile(page, 'Products')
+  await openProducts(page)
   await expect(page.getByRole('listitem').filter({ hasText: 'BANANA PRATA KG' })).toHaveCount(1)
-  await goToShoppingTile(page, 'Manual purchase')
+  await openShopping(page, 'Manual purchase')
   await expect(page.getByLabel('Purchase product 1').locator('option', { hasText: 'BANANA PRATA KG' })).toHaveCount(1)
 })
