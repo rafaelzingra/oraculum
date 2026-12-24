@@ -19,3 +19,17 @@ Status: corrigido · etapa: solutions-plan-tasks
 2. T003 não remove mais `topProduct`/`topMarket`; a T005 remove tipo, usos e chaves `insights.top_*` no mesmo commit.
 3. SC-001: troca de mês + grade de quatro cartões ≤ 296 px (40% de 740), medido com `boundingBox`; mesmo valor no Solutions.
 4. Nova regra "Data de referência": `now: Date` (padrão `new Date()`) na comparação, `buildInsights` e `summarizeSpent`; Playwright fixa a data com `page.clock.setFixedTime`.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 9336725
+
+Achados 1 a 4 da rodada 1 conferidos e coerentes.
+
+1. [trabalho] tasks.md (T004, T005, Dependências) e solutions.md (regra "Painel"): a T004 troca `dashboard.vs_previous` por duas chaves novas, mas `InsightsPage.tsx` (linha 87) ainda usa a chave antiga até a T005; as chaves são tipadas e o `tsc` quebra entre commits. Opção (a): a T004 só adiciona as chaves novas e mantém a antiga, e a T005 remove a antiga no mesmo commit em que reescreve o cartão. Opção (b): T005 depende da T004, e a T004 migra o `InsightsPage.tsx`. Escrever a escolha em tasks.md e solutions.md.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Status: corrigido · etapa: solutions-plan-tasks
+
+1. Opção (a): a T004 só adiciona as chaves novas e mantém `dashboard.vs_previous`; a T005 remove a chave antiga (e `insights.top_*`) no mesmo commit em que reescreve o cartão de gasto. Registrado em tasks.md e solutions.md.
