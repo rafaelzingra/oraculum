@@ -15,10 +15,10 @@ test('signing out and in as another person shows none of the previous data', asy
     : r.fulfill({ status: 404, json: {} }))
   await page.route('**/families/me/members', (r) => r.fulfill({
     json: current === 'first'
-      ? [{ id: 'm1', name: 'Alice Previous', responsible: true, primary: false, birthDate: null }]
+      ? [{ id: 'm1', name: 'Alice Previous', responsible: true, primary: false, birthDate: null, gender: 'UNSPECIFIED' }]
       : [],
   }))
-  await page.goto('/')
+  await page.goto('/#settings/family')
   await expect(page.getByText('Alpha Family').first()).toBeVisible()
   await expect(page.getByText('Alice Previous').first()).toBeVisible()
 
@@ -31,7 +31,11 @@ test('signing out and in as another person shows none of the previous data', asy
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.locator('[data-layout="application"]')).toBeVisible()
 
+  // Volta à tela da família sem recarregar: um reload esconderia estado que ficou na memória.
+  await page.evaluate(() => { window.location.hash = '#settings/family' })
+  await expect(page.locator('main.application-content h1').first()).toBeVisible()
   const body = page.locator('body')
+  await expect(body).toContainText('second@example.com')
   await expect(body).not.toContainText('Alpha Family')
   await expect(body).not.toContainText('Alice Previous')
   await expect(body).not.toContainText('first@example.com')
