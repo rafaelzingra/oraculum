@@ -12,7 +12,8 @@ import { formatDate } from '../i18n/format'
 
 export type Notice = { text: string; tone: MessageTone }
 
-type FamilyPageProps = {
+export type FamilyPageProps = {
+  headingLevel?: 1 | 2
   family: Family | null
   familyName: string
   familyLoading: boolean
@@ -92,14 +93,16 @@ export function FamilyPage({
   onResponsibleChange,
   onSetPrimary,
   onRemoveMember,
+  headingLevel = 1,
 }: FamilyPageProps) {
   const { t } = useI18n()
+  const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1><span className="page-emoji" aria-hidden="true">🏡</span>{family?.name || t('family.title')}</h1>
+          <Heading><span className="page-emoji" aria-hidden="true">🏡</span>{family?.name || t('family.title')}</Heading>
         </div>
         <span className="session-state">{t('family.session_state')}</span>
       </div>

@@ -42,8 +42,9 @@ function MarketPurchase({ purchase }: { purchase: Purchase }) {
   )
 }
 
-export function StorePage() {
+export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   const { t } = useI18n()
+  const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [name, setName] = useState('')
@@ -225,7 +226,7 @@ export function StorePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1><span className="page-emoji" aria-hidden="true">🏪</span>{t('store.title')}</h1>
+          <Heading><span className="page-emoji" aria-hidden="true">🏪</span>{t('store.title')}</Heading>
         </div>
       </div>
       <Panel>

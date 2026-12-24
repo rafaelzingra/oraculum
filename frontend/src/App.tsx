@@ -2,15 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { InvitationScreen } from './components/InvitationScreen'
 import { Button, Field, Message, Panel } from './components/Visual'
 import { ApplicationLayout, PublicLayout, viewFromHash, type ViewName } from './layout/Layouts'
-import { FamilyPage, type Notice } from './pages/FamilyPage'
+import type { Notice } from './pages/FamilyPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { PantryPage } from './pages/PantryPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
-import { AdminPage } from './pages/AdminPage'
 import { InsightsPage } from './pages/InsightsPage'
-import { StorePage } from './pages/StorePage'
 import { navigateHash } from './shoppingRoute'
 import { signOut, getCurrentUser, login, register } from './services/auth'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
@@ -112,11 +111,6 @@ function App() {
 
   useEffect(() => setSessionActive(user !== null), [user, setSessionActive])
 
-  // Feature 052: quem não é admin e abre #administracao volta ao início (o backend também responde 404).
-  useEffect(() => {
-    if (user && !checkingSession && activeView === 'admin' && user.admin !== true) navigateHash('#dashboard')
-  }, [user, checkingSession, activeView])
-
   // Troca de idioma: avisos e erros em estado voltam no idioma antigo; limpa e relê só o que falhou ou ficou vazio (Q5, Q6).
   const lastLanguage = useRef(language)
   useEffect(() => {
@@ -168,14 +162,15 @@ function App() {
   function dismissInvite() {
     clearPendingInvite()
     setPendingInvite(null)
-    setActiveView('family')
+    setActiveView('settings')
   }
 
   function handleJoined(joined: Family) {
     clearPendingInvite()
     setPendingInvite(null)
     setFamily(joined)
-    setActiveView('family')
+    setActiveView('settings')
+    navigateHash('#settings/family')
     setMessage({ text: translate('app.joined', { name: joined.name }), tone: 'success' })
     void loadFamily()
   }
@@ -186,7 +181,7 @@ function App() {
     if (result.ok) {
       setUser(null)
       setFamily(null)
-      setActiveView('family')
+      setActiveView('settings')
       setFamilyName('')
       setFamilyMessage(null)
       setFamilyLoadError(null)
@@ -202,7 +197,8 @@ function App() {
     setFamilyMessage({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
     if (result.outcome === 'success') {
       setFamily(result.value)
-      setActiveView('family')
+      setActiveView('settings')
+      navigateHash('#settings/family')
       setFamilyName('')
       setMembers([])
       setMembersLoadError(null)
@@ -399,16 +395,12 @@ function App() {
   return (
     <ApplicationLayout email={user.email} hasFamily={Boolean(family)} isAdmin={user.admin === true} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
       {message && <Message tone={message.tone}>{message.text}</Message>}
-      {activeView === 'admin' && user.admin === true ? (
-        <AdminPage />
-      ) : activeView === 'dashboard' && family ? (
+      {activeView === 'dashboard' && family ? (
         <DashboardPage key={family.id} />
       ) : activeView === 'shopping' && family ? (
         <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} />
       ) : activeView === 'pantry' && family ? (
         <PantryPage key={family.id} />
-      ) : activeView === 'markets' && family ? (
-        <StorePage key={family.id} />
       ) : activeView === 'insights' && family ? (
         <InsightsPage key={family.id} />
       ) : activeView === 'recipes' && family ? (
@@ -416,7 +408,8 @@ function App() {
       ) : activeView === 'calendar' && family ? (
         <CalendarPage key={family.id} />
       ) : (
-        <FamilyPage
+        <SettingsPage
+          isAdmin={user.admin === true}
           family={family}
           familyName={familyName}
           familyLoading={familyLoading}

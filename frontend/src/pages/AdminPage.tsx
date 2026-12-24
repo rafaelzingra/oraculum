@@ -71,8 +71,9 @@ function Blocks({ overview }: { overview: AdminOverview }) {
 }
 
 /** Feature 052: painel só de leitura. O backend responde 404 a quem não é admin. */
-export function AdminPage() {
+export function AdminPage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   const { t } = useI18n()
+  const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -93,7 +94,7 @@ export function AdminPage() {
   return (
     <>
       <div className="page-heading">
-        <div><h1><span className="page-emoji" aria-hidden="true">🛠️</span>{t('admin.title')}</h1></div>
+        <div><Heading><span className="page-emoji" aria-hidden="true">🛠️</span>{t('admin.title')}</Heading></div>
       </div>
       {loading ? <Message>{t('admin.loading')}</Message> : error ? (
         <>
