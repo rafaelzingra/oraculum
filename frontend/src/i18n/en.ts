@@ -6,6 +6,7 @@ import { familyEn } from './en/family'
 import { insightsEn } from './en/insights'
 import { invitationEn } from './en/invitation'
 import { pantryEn } from './en/pantry'
+import { productSearchEn } from './en/productSearch'
 import { purchaseEn } from './en/purchase'
 import { receiptEn } from './en/receipt'
 import { recipesEn } from './en/recipes'
@@ -20,6 +21,7 @@ export const en: Record<keyof typeof pt, string> = {
   ...insightsEn,
   ...invitationEn,
   ...pantryEn,
+  ...productSearchEn,
   ...purchaseEn,
   ...receiptEn,
   ...recipesEn,

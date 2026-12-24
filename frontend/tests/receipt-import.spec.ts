@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { chooseProduct, openShopping, withSummary } from './helpers'
 
 const qrImage = 'tests/fixtures/receipt-qr.png'
 const thermalQrImage = 'tests/fixtures/receipt-qr-thermal.png'
@@ -108,24 +108,24 @@ test.describe('US1 — import a receipt by its QR code', () => {
     await unmark(page, 0, 1, 2)
 
     // Unidade equivalente: valores do cupom preenchidos.
-    await page.getByLabel('Receipt item 1 product').selectOption(`p:${rice.id}`)
+    await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
     await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
     await expect(page.getByLabel('Receipt item 1 unit price')).toHaveValue('24,90')
 
     // Casas decimais além do limite: valor exato exibido e marcado inválido, sem arredondar.
-    await page.getByLabel('Receipt item 2 product').selectOption(`p:${banana.id}`)
+    await chooseProduct(page.getByLabel('Receipt item 2 product'), 'Banana')
     await expect(page.getByLabel('Receipt item 2 quantity')).toHaveValue('1,2345')
     await expect(page.getByLabel('Receipt item 2 quantity')).toHaveAttribute('aria-invalid', 'true')
 
     // Unidade não equivalente: campos vazios e o cupom como referência.
-    await page.getByLabel('Receipt item 3 product').selectOption(`p:${coffee.id}`)
+    await chooseProduct(page.getByLabel('Receipt item 3 product'), 'Coffee')
     await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('')
     await expect(page.getByLabel('Receipt item 3 unit price')).toHaveValue('')
     await expect(line(page, 2).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
     await expect(line(page, 2).getByText('Receipt: 2 PCT × R$ 18.4567')).toBeVisible()
 
     // Linha repetida continua como item separado; a confirmação não sai com campos inválidos.
-    await page.getByLabel('Receipt item 4 product').selectOption(`p:${rice.id}`)
+    await chooseProduct(page.getByLabel('Receipt item 4 product'), 'Rice')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
     expect(writes).toHaveLength(0)

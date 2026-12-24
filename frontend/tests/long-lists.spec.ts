@@ -515,7 +515,7 @@ test.describe('US5 — no technical IDs on screen', () => {
     await expect(page.locator('#purchases').getByRole('form')).toHaveAccessibleName('Edit purchase 01/05/2026 — Market — R$ 6.00')
     await expectNoIds(page)
     await expect(page.getByRole('combobox', { name: 'Edit purchase store' }).locator('option')).toContainText(['Select a store', 'Market (1 of 2)', 'Market (2 of 2)', 'Corner'])
-    await expect(page.getByRole('combobox', { name: 'Edit purchase product 1' }).locator('option').nth(1)).toHaveText('Milk — Dairy, Eggs & Deli — litro')
+    await expect(page.getByRole('combobox', { name: 'Edit purchase product 1' })).toHaveValue('Milk')
   })
 
   test('catalog, pantry, manual purchase and receipt review show no IDs', async ({ page }) => {

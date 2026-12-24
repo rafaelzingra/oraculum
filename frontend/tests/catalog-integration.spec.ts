@@ -63,7 +63,9 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await page.getByRole('button', { name: 'Delete Unused, Cleaning, unidade' }).click()
   await page.getByRole('button', { name: `Confirm delete Unused, Cleaning, unidade` }).click()
   await expect(page.getByText('Product deleted.')).toBeVisible()
-  await expect(page.getByLabel('Product', { exact: true }).locator('option', { hasText: 'Unused' })).toHaveCount(0)
+  await openShopping(page, 'Shopping list')
+  await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Unused')
+  await expect(page.getByRole('option').filter({ hasText: 'Unused' })).toHaveCount(0)
   const products = await (await page.request.get('/families/me/products')).json() as { id: string }[]
   expect(products.map((item) => item.id)).toEqual([product.id])
 })

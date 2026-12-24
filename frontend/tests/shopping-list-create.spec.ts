@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping } from './helpers'
+import { chooseProduct, openShopping } from './helpers'
 
 const productId = 'a4044342-d9f1-4291-b839-5aa9a476d103'
 const itemId = 'b4044342-d9f1-4291-b839-5aa9a476d103'
@@ -33,17 +33,22 @@ test('adds a catalog product and avoids a duplicate list entry', async ({ page }
 
   await page.goto('/')
   await openShopping(page, 'Shopping list')
-  await page.getByLabel('Product', { exact: true }).selectOption(productId)
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  const box = page.getByRole('combobox', { name: 'Product', exact: true })
+  await box.fill('zzz')
+  await expect(page.locator('.product-search__none')).toContainText('No product found')
+  await expect(page.getByRole('link', { name: 'Add in Products' })).toHaveAttribute('href', '#settings/products')
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
 
-  await page.getByLabel('Product', { exact: true }).selectOption(productId)
-  await page.getByRole('button', { name: 'Add to list' }).click()
+  await box.fill('')
+  await chooseProduct(box, 'milk')
   const needed = page.getByRole('region', { name: 'Needed items' })
   await expect(needed.getByRole('listitem')).toHaveCount(1)
   await expect(needed).toContainText('Milk')
+  await expect(box).toHaveValue('')
+  await expect(box).toBeFocused()
 
-  await page.getByLabel('Product', { exact: true }).selectOption(productId)
-  await page.getByRole('button', { name: 'Add to list' }).click()
+  await box.fill('milk')
+  await expect(page.getByRole('option', { name: /already on the list/ })).toBeVisible()
+  await page.getByRole('option').first().click()
   await expect(needed.getByRole('listitem')).toHaveCount(1)
 })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { chooseProduct, openShopping, withSummary } from './helpers'
 
 // Feature 036: ligação automática de itens do cupom a produtos, com mocks e viewport de celular.
 
@@ -94,21 +94,21 @@ const matched = [
 test.describe('US1 a US3 — linked items and their origin', () => {
   test('shows the origin of each link, lets the person swap it and sends the receipt gtin', async ({ page }) => {
     const { writes } = await setup(page, matched)
-    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${rice.id}`)
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Rice')
     await expect(line(page, 0).getByText('Product from a previous import')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue(`p:${banana.id}`)
+    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue('Banana')
     await expect(line(page, 1).getByText('Matched by barcode')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 3 product')).toHaveValue(`p:${coffee.id}`)
+    await expect(page.getByLabel('Receipt item 3 product')).toHaveValue('Coffee')
     await expect(line(page, 2).getByText('Matched by similar name')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 4 product')).toHaveValue(`p:${brownRice.id}`)
+    await expect(page.getByLabel('Receipt item 4 product')).toHaveValue('Brown rice')
     await expect(line(page, 3).getByText('Same name as existing product')).toBeVisible()
     await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('1')
     await expectNoHorizontalScroll(page)
 
     // Trocar o produto apaga o selo e vale a escolha; "Create new product..." também.
-    await page.getByLabel('Receipt item 3 product').selectOption(`p:${rice.id}`)
+    await chooseProduct(page.getByLabel('Receipt item 3 product'), 'Rice')
     await expect(line(page, 2).getByText('Matched by similar name')).toHaveCount(0)
-    await page.getByLabel('Receipt item 4 product').selectOption('__create')
+    await line(page, 3).getByRole('button', { name: 'Create new product...' }).click()
     await expect(page.getByLabel('New product name')).toHaveValue('Brown rice')
     await page.getByLabel('New product name').fill('Brown rice special')
     await page.getByLabel('New product category').selectOption('pantry_staples')
@@ -144,7 +144,7 @@ test.describe('US4 — unique product names', () => {
   test('two groups with the same suggested name share one new product', async ({ page }) => {
     const { writes } = await setup(page, [item(`${prefix} 1L`), item(`${prefix} 2L`)])
     await expect(page.getByLabel(/^Select item \d+$/)).toHaveCount(1)
-    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue(/^n:/)
+    await expect(page.getByLabel('Receipt item 2 product')).not.toHaveValue('')
     await expect(page.getByText('1 new product will be created.')).toBeVisible()
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     await page.getByRole('button', { name: 'Confirm purchase' }).click()

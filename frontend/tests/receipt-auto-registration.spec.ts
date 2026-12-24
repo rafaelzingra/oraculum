@@ -147,7 +147,7 @@ test.describe('US2 — use a similar product instead of creating one', () => {
 
     await line(page, 0).getByRole('button', { name: 'Use Leite Integral — Pantry Staples — unidade' }).click()
     await expect(line(page, 0).getByRole('checkbox', { name: 'Create new product' })).not.toBeChecked()
-    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${milk.id}`)
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Leite Integral')
     await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
     await expect(page.getByLabel('Receipt item 1 unit price')).toHaveValue('4,99')
     await expect(page.getByText('1 new product will be created.')).toBeVisible()

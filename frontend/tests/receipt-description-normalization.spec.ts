@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { chooseProduct, openShopping, withSummary } from './helpers'
 
 // Feature 037: nome genérico e categoria da IA na revisão do cupom, com mocks e viewport de celular.
 
@@ -102,10 +102,10 @@ test.describe('AI name and category in the review', () => {
 
   test('shows the badge on an item linked to an existing product and drops it when the product is swapped', async ({ page }) => {
     await setup(page, [item('BANANA PRATA KG', null, fruit)])
-    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(`p:${fruit.id}`)
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Fruit')
     await expect(line(page, 0).getByText('Suggested by AI')).toBeVisible()
     await expectNoHorizontalScroll(page)
-    await page.getByLabel('Receipt item 1 product').selectOption(`p:${rice.id}`)
+    await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
     await expect(line(page, 0).getByText('Suggested by AI')).toHaveCount(0)
   })
 
@@ -116,7 +116,7 @@ test.describe('AI name and category in the review', () => {
     ])
     await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Banana')
     await expect(page.getByLabel('Receipt item 2 name for new product')).toHaveCount(0)
-    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue(/^n:auto-/)
+    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue('Banana')
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     for (const index of [1, 2]) {
       await page.getByLabel(`Receipt item ${index} quantity`).fill('1')

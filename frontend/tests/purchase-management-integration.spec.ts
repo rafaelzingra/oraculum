@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { goToShoppingTile, openShopping } from './helpers'
+import { chooseProduct, goToShoppingTile, openShopping } from './helpers'
 
 // Feature 020 com backend real (T007). Os screenshots vão para a pasta do teste em test-results.
 const accessKey = '35261212345678000195650010000001231123456784'
@@ -33,11 +33,11 @@ test('registers, edits with the total corrected and deletes a purchase', async (
   await openShopping(page, 'Manual purchase')
   await page.getByLabel('Purchase date').fill('2026-12-01')
   await page.getByLabel('Purchase store').selectOption(corner)
-  await page.getByLabel('Purchase product 1').selectOption(milk)
+  await chooseProduct(page.getByLabel('Purchase product 1'), 'Milk')
   await page.getByLabel('Quantity 1').fill('2')
   await page.getByLabel('Unit price 1').fill('3,40')
   await page.getByRole('button', { name: 'Add item', exact: true }).click()
-  await page.getByLabel('Purchase product 2').selectOption(rice)
+  await chooseProduct(page.getByLabel('Purchase product 2'), 'Rice')
   await page.getByLabel('Quantity 2').fill('0,333')
   await page.getByLabel('Unit price 2').fill('1,01')
   await page.getByRole('button', { name: 'Register purchase' }).click()
@@ -109,7 +109,7 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
     await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
     await page.getByLabel('Receipt store').selectOption(`s:${store}`)
     await page.getByTestId('receipt-line').first().getByRole('checkbox', { name: 'Create new product' }).uncheck()
-    await page.getByLabel('Receipt item 1 product').selectOption(`p:${rice}`)
+    await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
   }

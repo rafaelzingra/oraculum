@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { goToShoppingTile, openShopping } from './helpers'
+import { chooseProduct, goToShoppingTile, openShopping } from './helpers'
 
 async function createFamily(page: Page) {
   const email = `purchase-${crypto.randomUUID()}@example.test`
@@ -35,15 +35,15 @@ test('registers exact values and isolates another family', async ({ page, browse
   await page.getByLabel('Purchase date').fill('2026-01-01')
   await expect(page.getByLabel('Purchase store').locator(`option[value="${storeId}"]`)).toHaveCount(1)
   await page.getByLabel('Purchase store').selectOption(otherStoreId)
-  await page.getByLabel('Purchase product 1').selectOption(productId)
+  await chooseProduct(page.getByLabel('Purchase product 1'), 'Milk')
   await page.getByLabel('Quantity 1').fill('1,5')
   await page.getByLabel('Unit price 1').fill('2,50')
   await page.getByRole('button', { name: 'Add item', exact: true }).click()
-  await page.getByLabel('Purchase product 2').selectOption(otherProductId)
+  await chooseProduct(page.getByLabel('Purchase product 2'), 'Milk', undefined, 1)
   await page.getByLabel('Quantity 2').fill('999999,999')
   await page.getByLabel('Unit price 2').fill('999999,99')
   await page.getByRole('button', { name: 'Add item', exact: true }).click()
-  await page.getByLabel('Purchase product 3').selectOption(productId)
+  await chooseProduct(page.getByLabel('Purchase product 3'), 'Milk')
   await page.getByLabel('Quantity 3').fill('1')
   await page.getByLabel('Unit price 3').fill('0')
   await page.getByRole('button', { name: 'Register purchase' }).click()

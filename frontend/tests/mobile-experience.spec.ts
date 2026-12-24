@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { goToShoppingTile, withSummary } from './helpers'
+import { chooseProduct, goToShoppingTile, withSummary } from './helpers'
 
 // Feature 021: experiência mobile a 360 px (Spec, US1 a US3, SC-001 a SC-004).
 test.use({ viewport: { width: 360, height: 740 } })
@@ -218,11 +218,11 @@ test.describe('US3: purchase registration on the phone', () => {
     await goToShoppingTile(page, 'Manual purchase')
     await page.getByLabel('Purchase date').fill('2026-12-10')
     await page.getByLabel('Purchase store').selectOption(store.id)
-    await page.getByLabel('Purchase product 1').selectOption(milk.id)
+    await chooseProduct(page.getByLabel('Purchase product 1'), 'Leite integral')
     await page.getByLabel('Quantity 1').fill('2')
     await page.getByLabel('Unit price 1').fill('5,49')
     await page.getByRole('button', { name: 'Add item' }).click()
-    await page.getByLabel('Purchase product 2').selectOption(rice.id)
+    await chooseProduct(page.getByLabel('Purchase product 2'), 'Rice')
     await page.getByLabel('Quantity 2').fill('1')
 
     const cards = page.locator('#register-purchase .purchase-item-card')
