@@ -108,3 +108,91 @@ test('sums quantities inside a month and sorts by ratio', () => {
   ]
   expect(buildInsights(all, '2026-03').aboveUsual.map((entry) => [entry.name, entry.ratio])).toEqual([['Bread', 3], ['Milk', 2]])
 })
+
+// Feature 070: janela de comparação, resumo e listas.
+const at = (year: number, month: number, day: number) => new Date(year, month - 1, day)
+const on = (date: string, unitPrice: string, extra: Partial<Purchase> = {}) => priced(date, unitPrice, extra)
+
+test('compares the same days while the month is open', () => {
+  const all = [on('2026-11-05', '100.00'), on('2026-11-25', '500.00'), on('2026-12-10', '150.00'), on('2026-12-28', '50.00')]
+  const result = buildInsights(all, '2026-12', at(2026, 12, 24))
+  expect(result).toMatchObject({ partial: true, cutoffDay: 24, totalCents: 20000, previousTotalCents: 10000, variationPercent: 50, purchaseCount: 1, purchaseCountDelta: 0 })
+})
+
+test('compares whole months when the month is closed', () => {
+  const all = [on('2026-11-05', '100.00'), on('2026-11-25', '100.00'), on('2026-12-10', '300.00')]
+  const result = buildInsights(all, '2026-12', at(2027, 1, 3))
+  expect(result).toMatchObject({ partial: false, previousTotalCents: 20000, variationPercent: 50, purchaseCount: 1, purchaseCountDelta: -1 })
+})
+
+test('on December 31 the cutoff is the length of November', () => {
+  const all = [on('2026-11-30', '100.00'), on('2026-12-31', '300.00'), on('2026-12-30', '100.00')]
+  const result = buildInsights(all, '2026-12', at(2026, 12, 31))
+  expect(result).toMatchObject({ partial: true, cutoffDay: 30, previousTotalCents: 10000, variationPercent: 0, totalCents: 40000, purchaseCount: 1 })
+})
+
+test('has no variation or count difference without purchases in the previous window', () => {
+  const all = [on('2026-11-28', '100.00'), on('2026-12-10', '300.00')]
+  const result = buildInsights(all, '2026-12', at(2026, 12, 24))
+  expect(result).toMatchObject({ variationPercent: null, purchaseCountDelta: null, previousTotalCents: 0 })
+  expect(buildInsights(all, '2026-12', at(2027, 1, 2)).variationPercent).toBe(200)
+})
+
+test('computes the price per purchase and the monthly average of up to three closed months', () => {
+  const now = at(2026, 12, 24)
+  const first = [on('2026-12-02', '100.00'), on('2026-12-05', '50.00')]
+  expect(buildInsights(first, '2026-12', now)).toMatchObject({ perPurchaseCents: 7500, monthlyAverageCents: null })
+  expect(buildInsights([], '2026-12', now).perPurchaseCents).toBeNull()
+  const one = [...first, on('2026-11-02', '200.00')]
+  expect(buildInsights(one, '2026-12', now).monthlyAverageCents).toBe(20000)
+  const many = [...first, on('2026-08-02', '999.00'), on('2026-09-02', '100.00'), on('2026-10-02', '200.00'), on('2026-11-02', '300.00'), on('2026-11-03', '30.00')]
+  expect(buildInsights(many, '2026-12', now).monthlyAverageCents).toBe(Math.round((10000 + 20000 + 33000) / 3))
+  // Meses vazios no meio não entram; o mês atual aberto nunca entra, nem ao olhar um mês futuro.
+  const gap = [on('2026-06-02', '100.00'), on('2026-09-02', '300.00'), ...first]
+  expect(buildInsights(gap, '2026-12', now).monthlyAverageCents).toBe(20000)
+  expect(buildInsights(gap, '2027-01', now).monthlyAverageCents).toBe(Math.round((10000 + 30000) / 2))
+})
+
+test('builds the last six months only with purchases in at least two of them', () => {
+  const now = at(2026, 12, 24)
+  const one = [on('2026-12-02', '10.00')]
+  expect(buildInsights(one, '2026-12', now).sixMonths).toBeNull()
+  const two = [...one, on('2026-08-02', '20.00')]
+  const bars = buildInsights(two, '2026-12', now).sixMonths!
+  expect(bars.map((bar) => bar.month)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])
+  expect(bars.map((bar) => bar.cents)).toEqual([0, 2000, 0, 0, 0, 1000])
+  expect(bars.map((bar) => bar.partial)).toEqual([false, false, false, false, false, true])
+  expect(buildInsights([...two, on('2026-07-02', '5.00')], '2026-08', now).sixMonths!.at(-1)).toMatchObject({ month: '2026-08', partial: false })
+})
+
+test('shows category differences against the previous window', () => {
+  const now = at(2026, 12, 24)
+  const all = [
+    purchase('2026-11-05', [{ quantity: '1.000', unitPrice: '30.00' }, { quantity: '1.000', unitPrice: '10.00', product: bread }]),
+    purchase('2026-11-27', [{ quantity: '1.000', unitPrice: '500.00' }]),
+    purchase('2026-12-05', [{ quantity: '1.000', unitPrice: '50.00' }, { quantity: '1.000', unitPrice: '10.00', product: bread }]),
+  ]
+  const result = buildInsights(all, '2026-12', now)
+  expect(result.categories.map((c) => [c.key, c.deltaCents])).toEqual([['dairy_eggs_deli', 2000], ['bakery', 0]])
+  expect(buildInsights([all[2]], '2026-12', now).categories.map((c) => c.deltaCents)).toEqual([null, null])
+})
+
+test('markets carry the purchase count and the average per purchase', () => {
+  const all = [on('2026-03-02', '10.00'), on('2026-03-03', '15.00'), on('2026-03-04', '7.00', { store: other })]
+  const markets = buildInsights(all, '2026-03', at(2026, 12, 24)).markets
+  expect(markets.map((m) => [m.key, m.cents, m.purchases, m.averageCents])).toEqual([[store.id, 2500, 2, 1250], [other.id, 700, 1, 700]])
+})
+
+test('ranks products by purchases and by spend, with ties by name', () => {
+  const cheese = { id: '00000000-0000-4000-8000-000000000012', name: 'Cheese', category: 'dairy_eggs_deli', unit: 'kg' }
+  const all = [
+    purchase('2026-03-02', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '50.00', product: bread }, { quantity: '1.000', unitPrice: '2.00', product: cheese }]),
+    purchase('2026-03-03', [{ quantity: '1.000', unitPrice: '1.00' }, { quantity: '1.000', unitPrice: '2.00', product: cheese }]),
+  ]
+  const { products } = buildInsights(all, '2026-03', at(2026, 12, 24))
+  expect(products.byCount.map((p) => [p.name, p.purchases])).toEqual([['Cheese', 2], ['Milk', 2], ['Bread', 1]])
+  expect(products.bySpend.map((p) => [p.name, p.cents])).toEqual([['Bread', 5000], ['Cheese', 400], ['Milk', 300]])
+  const many = Array.from({ length: 7 }, (_, i) => ({ ...product, id: `00000000-0000-4000-8000-00000000002${i}`, name: `P${i}` }))
+  const seven = purchase('2026-03-02', many.map((p) => ({ quantity: '1.000', unitPrice: '1.00', product: p })))
+  expect(buildInsights([seven], '2026-03', at(2026, 12, 24)).products.byCount.map((p) => p.name)).toEqual(['P0', 'P1', 'P2', 'P3', 'P4'])
+})

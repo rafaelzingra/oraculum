@@ -42,6 +42,8 @@ test('counts running low and out of stock products', () => {
 
 test('spent this month matches the insights total', () => {
   const all = [purchase('2026-11-10', [{ quantity: '1.000', unitPrice: '100.00' }]), purchase('2026-12-10', [{ quantity: '2.000', unitPrice: '75.50' }])]
-  expect(summarizeSpent(all, '2026-12')).toEqual({ total: 'R$ 151.00', variationPercent: 51 })
-  expect(summarizeSpent([], '2026-12')).toEqual({ total: 'R$ 0.00', variationPercent: null })
+  const now = new Date(2026, 11, 24)
+  expect(summarizeSpent(all, '2026-12', now)).toEqual({ total: 'R$ 151.00', variationPercent: 51, partial: true, cutoffDay: 24 })
+  expect(summarizeSpent([], '2026-12', now)).toEqual({ total: 'R$ 0.00', variationPercent: null, partial: true, cutoffDay: 24 })
+  expect(summarizeSpent(all, '2026-12', new Date(2027, 0, 5))).toMatchObject({ variationPercent: 51, partial: false, cutoffDay: 30 })
 })

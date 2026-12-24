@@ -12,6 +12,8 @@ export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'dashboard.try_again': 'Try again',
   'dashboard.same_month': 'Same as the previous month.',
   'dashboard.vs_previous': '{percent}% vs previous month',
+  'dashboard.vs_window': '{percent}% vs 1 to {day} {month}',
+  'dashboard.vs_closed': '{percent}% vs previous month',
   'dashboard.cal_not_connected': 'Google Calendar is not connected.',
   'dashboard.cal_reconnect': 'Reconnect Google Calendar to see events.',
   'dashboard.next_events': 'Next events',
