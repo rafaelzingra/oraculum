@@ -161,9 +161,10 @@ Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábit
 ### Planned Features
 
 - Dashboard inicial: próximos compromissos, itens na lista, produtos acabando, gasto do mês
-- Gasto total do mês e comparação com o mês anterior
+- Gasto total do mês e comparação com o mesmo período do mês anterior
+- Evolução dos gastos nos últimos 6 meses, média por mês e valor médio por compra
 - Gastos por categoria e por mercado
-- Produto mais comprado e mercado mais usado do mês
+- Produtos mais comprados e de maior gasto no mês
 - Produtos comprados em excesso em relação ao histórico
 - Metas de gasto mensais (opcional)
 
@@ -308,7 +309,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-23.
+Atualizado em 2026-12-24.
 
 ## Guardrails das features
 
@@ -467,6 +468,55 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064, 065, 066, 067, 068.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
 - **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
+
+### Feature 069 - Settings Products Tab
+
+- **Problema:** o cadastro de produtos é uma das cinco opções do menu de Compras, mas a família quase não mexe nele: os produtos entram sozinhos pelo cupom (034 e 035). Ele disputa espaço com o que se usa no mercado (lista, cupom, compra manual e histórico). Nas Configurações (067), as abas dividem a largura da tela por igual; em 360 px, três já ficam justas, com 108 px cada, e uma quarta não cabe (medido em 2026-12-24).
+- **Resultado esperado:**
+  - **Produtos em Configurações:** a tela Produtos sai do menu de Compras e vira uma aba de Configurações, nesta ordem: Família, Produtos, Mercados e Infraestrutura (só admin). Ela faz tudo o que faz hoje: buscar, cadastrar, editar e excluir. O endereço antigo (`#shopping-list/products`) abre a aba nova. O menu de Compras fica com quatro opções, em grade de 2 por 2 no celular.
+  - **Abas roláveis:** cada aba tem a largura do próprio nome, numa linha só, sem espremer nem quebrar palavra. Quando não cabem, a faixa de abas rola para os lados com o dedo, e a aba cortada na borda mostra que há mais. Ao abrir, trocar de aba ou andar pelo teclado, a aba atual fica à vista. A página em si continua sem rolagem horizontal.
+- **Fora de escopo:** mudar o cadastro de produtos, o cartão do produto ou as regras do catálogo; mudar as outras abas; mudar as outras opções de Compras; mudar o menu principal.
+- **Depende de:** 019, 038, 042, 061, 067.
+- **Decisões tomadas:** pedido do Rafael (2026-12-24): produtos em Configurações e abas roláveis. Revoga, só para Produtos, o menu em grade da 038. Como Mercados, a aba Produtos só aparece para quem tem família. Cadastrar produto durante a compra manual, a lista ou o cupom continua onde está. Textos que mandam a pessoa a "Produtos" dentro de Compras passam a apontar para a aba. A rolagem usa o mesmo comportamento da barra do rodapé (061). As abas mantêm o padrão acessível da 067 e alvo de pelo menos 44 px.
+- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: as abas no começo e no fim da rolagem, com admin; a aba Produtos; e o menu de Compras com quatro opções.
+
+### Feature 070 - Insights Dashboard
+
+- **Problema:** a tela Análises (032) informa pouco e ocupa muito. No celular, a troca de mês quebra em duas linhas, com "Próximo mês" sozinho embaixo, e os quatro resumos são cartões altos, um embaixo do outro (medido em 360 px, 2026-12-24). Três deles só repetem o primeiro item das listas de baixo. O mês em andamento é comparado com o mês anterior inteiro, então parece sempre que a família gastou menos. Não dá para ver a evolução dos gastos.
+- **Resultado esperado:** Análises vira um painel visual, no estilo do Painel (053 e 065), com esta ordem no celular:
+  - **Troca de mês:** uma linha só, com seta, nome do mês e seta, em qualquer largura a partir de 360 px e nos dois idiomas. As setas têm nome acessível ("Mês anterior", "Próximo mês").
+  - **Resumo:** quatro cartões compactos, 2 por 2 no celular e em linha no computador: **Gasto no mês**, com a variação; **Compras**, quantas foram e a diferença para o mês anterior; **Por compra**, o valor médio; e **Média por mês**, dos três meses fechados anteriores.
+  - **Últimos 6 meses:** gráfico de barras com o gasto de cada mês, o mês aberto em destaque com o valor e uma linha tracejada na média por mês. Tocar numa barra abre aquele mês.
+  - **Para onde foi o dinheiro:** as cinco categorias com maior gasto, com emoji, valor, barra, porcentagem e a diferença em reais para o mês anterior; as demais aparecem ao tocar em "Ver as outras".
+  - **Mercados:** gasto, barra, número de compras e valor médio por compra em cada mercado.
+  - **Produtos do mês:** cinco produtos, com dois botões: "Mais comprados" (em quantas compras o produto apareceu) e "Maior gasto" (quanto custou no mês).
+  - **Acima do costume:** o "Comprado acima do usual" de hoje, com a mesma regra, em linhas.
+- **Regras dos números:**
+  - No mês em andamento, toda comparação com o mês anterior usa os mesmos dias: em 24 de dezembro, compara com 1 a 24 de novembro. Em mês fechado, compara os meses inteiros. O texto diz qual comparação é. O cartão "Gasto neste mês" do Painel passa a usar a mesma conta, para as duas telas não discordarem.
+  - A média por mês usa os meses fechados anteriores que têm compras, até três. Sem nenhum, o cartão diz que ainda não há histórico e a linha do gráfico não aparece.
+  - Sem compras no mês anterior, não há porcentagem nem diferença, e o texto diz isso. O gráfico só aparece quando há compras em pelo menos dois meses.
+- **Fora de escopo:** tendência ou comparação de preço por produto (tirada na 063); metas de gasto; previsão de gasto; análise por pessoa ou por dia da semana; exportar; filtros além do mês; mudar a regra do "acima do usual"; tabelas de agregação no banco.
+- **Depende de:** 031, 032, 053, 062, 063, 065.
+- **Decisões tomadas:** pedido do Rafael (2026-12-24): design de painel, mostradores pertinentes e troca de mês que caiba no celular. Os mostradores acima são a sugestão do Claude, aceita com o merge deste texto. Saem os cartões de categoria principal, produto mais comprado e mercado mais usado, porque o primeiro item de cada lista já responde. Tudo é calculado das compras que a tela já recebe, sem mudança de banco nem de API. O gráfico usa uma cor só, com o mês aberto mais forte, não depende só da cor e tem o valor de cada mês em texto para leitor de tela. São definidos no Grill: se tocar numa categoria mostra os produtos dela (sugestão: não, fica para depois) e se uma biblioteca de gráficos é necessária (sugestão: não, as barras saem com HTML e CSS).
+- **Interface:** `analises-celular.png` e `analises-computador.png`, que substituem o `insights.png`. O PR traz prints em 360, 768 e 1440 px, nos dois temas: mês em andamento, mês fechado, primeiro mês de uso (sem histórico) e mês sem compras.
+
+### Feature 071 - Compact Recipes
+
+- **Problema:** em Receitas (033), cada receita é um cartão da largura da tela, com 166 px de altura e um botão "Mostrar detalhes" que ocupa uma linha inteira. Num celular de 360 × 740, a primeira receita começa a 444 px do topo, depois do aviso, da busca e de duas linhas de filtros, e só ela aparece inteira antes de rolar (medido em 2026-12-24).
+- **Resultado esperado:** as receitas seguem os cartões compactos do Painel (065): duas colunas no celular e mais colunas no computador, cada cartão com o emoji pequeno ao lado do nome e, embaixo, o tempo com a dificuldade ("10 min · fácil") e o que falta ("Você tem tudo", "Falta 1"). O botão "Mostrar detalhes" some: o cartão inteiro é tocável e abre a receita (porções, ingredientes e passos). Os filtros ficam numa linha só, que rola para os lados quando não cabe. Num celular de 360 × 740, pelo menos 4 receitas aparecem inteiras sem rolar.
+- **Fora de escopo:** receitas novas, fotos, favoritos; mudar a sugestão, os filtros, a busca, a ordem ou a paginação; mudar o conteúdo da receita.
+- **Depende de:** 033, 039, 053, 065, 069.
+- **Decisões tomadas:** pedido do Rafael (2026-12-24): Receitas com a mesma diretriz do Painel, em quadrados menores. O que falta continua em texto, não só em cor. Nome longo ocupa até duas linhas no cartão, sem quebrar palavra, e aparece completo ao abrir. Os filtros reaproveitam a rolagem das abas da 069. São definidos no Grill: onde a receita abre (sugestão: numa janela, como a do dia no calendário, para a grade não se mexer) e qual emoji cada receita usa (sugestão: um por tipo de prato, sem mudar o banco).
+- **Interface:** sem mock; seguir os cartões do Painel e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com nomes longos e uma receita aberta.
+
+### Feature 072 - Pantry Action Dialog
+
+- **Problema:** na Despensa, tocar num produto abre um quadro grande no fim da lista, longe do produto tocado, com 276 px de altura em 360 px (medido em 2026-12-24). Ele repete categoria, unidade e data da última compra, quando a pessoa só quer dizer se o produto acabou ou se ainda tem.
+- **Resultado esperado:** tocar no produto abre uma janela pequena por cima da tela, com o nome do produto no título e só os botões: "Acabou", "Ainda tenho" e "Remover", este com menos destaque. Escolher uma ação aplica, fecha a janela e atualiza o produto na lista, sem a página sair do lugar. Tocar fora, no "✕" ou apertar Esc fecha sem mudar nada. Se a ação falhar, a janela continua aberta com o erro.
+- **Fora de escopo:** mudar o que cada ação faz (026 e 040), o "Desfazer" depois de remover, os status, os filtros ou o cartão da 068; ações direto no cartão, sem janela; mudar o quadro da tela Produtos, que tem formulário.
+- **Depende de:** 026, 040, 057, 068.
+- **Decisões tomadas:** pedido do Rafael (2026-12-24): uma janela só com os botões, sem informação extra. Revoga, na Despensa, o quadro abaixo da grade da 042. Categoria, unidade, última compra e o selo de ajustado deixam de aparecer na Despensa; a data continua no histórico de compras. "Remover" fica porque é o único caminho para tirar um produto da despensa à mão. O foco entra na janela e volta ao produto ao fechar; se ele saiu da lista, vai para o título da página. Os botões têm pelo menos 44 px.
+- **Interface:** sem mock; seguir a janela do dia (057) no comportamento, em tamanho pequeno. O PR traz prints em 360 px e 1440 px, nos dois temas: a janela aberta e a janela com erro.
 
 ---
 
