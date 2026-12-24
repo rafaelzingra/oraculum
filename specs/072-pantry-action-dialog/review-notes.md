@@ -11,3 +11,12 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: feaf066
 3. [trabalho] spec.md (SC-001) e solutions.md (Testes): "cerca de 200 px" não é testável. Fixar "≤ 200 px com título de uma linha e sem erro", medido por `boundingBox().height`.
 4. [trabalho] tasks.md (T003) e solutions.md (Testes): faltam testes para fechar durante a ação (Q4), erro limpo ao reabrir (Q6), botões desabilitados sem segunda requisição (Q3), troca de idioma com a janela aberta, "voltar" do celular.
 5. [trabalho] solutions.md/tasks.md: `PantryPage` ainda passa `controls="pantry-actions"` e `product-grid.spec.ts:166-167` afirma `aria-controls`/`id=pantry-actions`. Remover o `controls` e ajustar o spec (T003); o equivalente do catálogo segue em `product-actions`.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (todos aceitos, plan.md não mudou):
+1. Solutions usa `returnFocus` por id do cartão; `adjust`/`remove` só fecham se `openId.id` for o do item que agiu. T002 ajustada.
+2. Solutions define `day-dialog-backdrop--compact` e `day-dialog--compact`, lista o que sobrescreve nos dois pontos de corte. T001 ajustada.
+3. SC-001: "no máximo 200 px, título de uma linha, sem erro", por `boundingBox().height`.
+4. Testes de Q3, Q4, Q6, troca de idioma e "voltar" entraram no Solutions e na T003.
+5. `controls="pantry-actions"` removido da Despensa; T003 ajusta `product-grid.spec.ts:166-167`.

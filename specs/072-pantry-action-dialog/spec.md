@@ -61,5 +61,5 @@ Como pessoa da família, quero tocar num produto e dizer se acabou ou se ainda t
 
 ## Success Criteria
 
-- **SC-001**: a janela tem no máximo cerca de 200 px de altura em 360 px (hoje, 276 px do quadro) e não desloca a rolagem da página.
+- **SC-001**: a janela tem no máximo 200 px de altura em 360 px, com título de uma linha e sem erro (hoje, 276 px do quadro), medida por `boundingBox().height`, e não desloca a rolagem da página.
 - **SC-002**: nenhuma rolagem horizontal em 360 px e 1440 px, nos dois temas.
