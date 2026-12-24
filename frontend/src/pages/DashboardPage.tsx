@@ -9,6 +9,7 @@ import { Button, EmptyState, Message, Panel } from '../components/Visual'
 import { formatLongDate } from '../i18n/format'
 import { useI18n } from '../i18n/I18nContext'
 import { translate } from '../i18n/translate'
+import { calendarHash } from '../services/agenda'
 import { dayKey } from '../services/calendarDates'
 import {
   dayLabelFor, loadAgenda, loadEvents, loadList, loadMembers, loadPantry, loadSpent,
@@ -94,7 +95,7 @@ function NextEvents({ block, onRetry }: { block: Block<AgendaView> | null; onRet
         {calendarError && <><Message tone="error">{calendarError}</Message>{retryButton}</>}
         {items.length > 0 ? (
           <PagedList items={items} resetKey={period} className="calendar-upcoming-list"
-            render={(item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} />} />
+            render={(item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} href={calendarHash(item)} onOpen={navigate} />} />
         ) : !calendarError && <EmptyState>{t(period === 'soon' ? 'dashboard.empty_soon' : 'dashboard.empty_later')}</EmptyState>}
       </>
     )
@@ -143,7 +144,7 @@ function Today({ block }: { block: Block<AgendaView> | null }) {
     <Panel className="dashboard-today">
       <div className="panel-heading"><h2>{t('dashboard.today_title')} <span aria-hidden="true">🏡</span></h2></div>
       <ul className="calendar-upcoming-list">
-        {block.value.today.map((item) => <AgendaItem key={item.id} item={item} />)}
+        {block.value.today.map((item) => <AgendaItem key={item.id} item={item} href={calendarHash(item)} onOpen={navigate} />)}
       </ul>
     </Panel>
   )
