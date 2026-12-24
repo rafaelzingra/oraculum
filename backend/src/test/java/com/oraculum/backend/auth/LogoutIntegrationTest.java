@@ -70,7 +70,7 @@ class LogoutIntegrationTest {
                 .andExpect(cookie().maxAge("jwt", 0))
                 .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("HttpOnly")));
 
-        mockMvc.perform(get("/auth/me").cookie(jwt(first))).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/auth/me").cookie(jwt(first))).andExpect(status().isForbidden());
         mockMvc.perform(get("/auth/me").cookie(jwt(second))).andExpect(status().isOk());
     }
 
@@ -92,7 +92,7 @@ class LogoutIntegrationTest {
     void tokenWithoutJtiIsRefused() throws Exception {
         String forged = sign(Jwts.builder().subject(user.toString())
                 .expiration(Date.from(Instant.now().plusSeconds(600))));
-        mockMvc.perform(get("/auth/me").cookie(jwt(forged))).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/auth/me").cookie(jwt(forged))).andExpect(status().isForbidden());
     }
 
     @Test
