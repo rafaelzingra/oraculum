@@ -27,3 +27,17 @@ Rodada 2: os 5 achados da rodada 1 estão resolvidos nos docs, sem achados novos
 Status: CONCERNS · etapa: implementacao · commit: 78a6cf7
 
 1. [trabalho] recipe-suggestions.spec.ts (~286-300): o cartão "Leva ..." só é medido (sem rolagem horizontal, nome em até 2 linhas) em 360 px, tema claro, inglês. Acrescentar a asserção ao teste em português e rodar o caso também em 1440 px e tema escuro (parametrizado).
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: o cartão "Leva/Has" agora roda parametrizado em 360 e 1440 px, tema claro e escuro, pt e en (commit 5319c02).
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 5319c02
+
+1. [trabalho] recipe-suggestions.spec.ts (~296-298): a asserção "nome em até 2 linhas" não pode falhar (`.recipe-name` usa `line-clamp: 2` com overflow hidden) e `noHorizontalScroll` só vê a página. Trocar por asserções que falhem: `scrollWidth <= clientWidth` em `button.recipe-card` e em `span.recipe-found`; `span.recipe-found` e `.recipe-badge` dentro do retângulo do cartão (`getBoundingClientRect`).
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 do Revisor: troquei a asserção de linhas por medidas que podem falhar (`scrollWidth <= clientWidth` no cartão e no `span.recipe-found`; `span.recipe-found` e `.recipe-badge` dentro do retângulo do cartão), nos 8 casos parametrizados (commit 6b93856).
