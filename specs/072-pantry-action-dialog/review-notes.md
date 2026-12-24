@@ -27,3 +27,7 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: c15f710
 
 Rodada 1 resolvida. Novo achado:
 1. [trabalho] solutions.md/T002: `adjust`/`remove` são async e guardam o `openId` velho após o `await`. Fechar no sucesso com `setOpenId((cur) => (cur?.id === item.productId ? null : cur))` (ou ref); gravar o erro só se a janela do item ainda estiver aberta (ou limpar ao abrir). Teste na T003: ação falha depois de fechar a janela, ao reabrir não há mensagem.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2: aceito. Solutions e T002 usam `setOpenId((cur) => (cur?.id === item.productId ? null : cur))` após o `await` e gravam o erro só se a janela do item ainda estiver aberta; teste "falha depois de fechar, sem mensagem ao reabrir" na T003.
