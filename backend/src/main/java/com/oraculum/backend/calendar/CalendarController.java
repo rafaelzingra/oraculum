@@ -38,12 +38,15 @@ public class CalendarController {
 
     private final CalendarService calendar;
     private final SpecialDatesService specialDates;
+    private final CalendarNoteService noteService;
     private final String frontendUrl;
 
     public CalendarController(CalendarService calendar, SpecialDatesService specialDates,
+                              CalendarNoteService noteService,
                               @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.calendar = calendar;
         this.specialDates = specialDates;
+        this.noteService = noteService;
         this.frontendUrl = frontendUrl;
     }
 
@@ -90,6 +93,17 @@ public class CalendarController {
             throw CalendarException.invalid("calendar.invalid_range");
         }
         return ResponseEntity.ok(specialDates.between(user, start, end));
+    }
+
+    @PutMapping("/special-dates/note")
+    public ResponseEntity<?> saveNote(Authentication authentication,
+                                      @RequestBody(required = false) CalendarDtos.NoteRequest request) {
+        UUID user = userId(authentication);
+        if (request == null) {
+            throw CalendarException.invalid("calendar.note_invalid");
+        }
+        return ResponseEntity.ok(noteService.save(user, parseDate(request.date()), request.kind(), request.ref(),
+                request.note()));
     }
 
     @PostMapping("/events")

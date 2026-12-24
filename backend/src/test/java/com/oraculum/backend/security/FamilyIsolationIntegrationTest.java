@@ -101,7 +101,7 @@ class FamilyIsolationIntegrationTest {
                 "GET /auth/me", "PUT /auth/me/language", "GET /users/me/notification-reads",
                 "PUT /users/me/notification-reads", "GET /families/me/calendar", "DELETE /families/me/calendar",
                 "GET /families/me/calendar/connect", "GET /families/me/calendar/events",
-                "GET /families/me/calendar/special-dates", "POST /families/me/calendar/events", "GET /admin/overview")) {
+                "GET /families/me/calendar/special-dates", "PUT /families/me/calendar/special-dates/note", "POST /families/me/calendar/events", "GET /admin/overview")) {
             EXCLUDED.put(key, SESSION_ONLY);
         }
         EXCLUDED.put("POST /families/invitations/accept", "o id é o código do convite, do próprio usuário; ver FamilyInvitationIntegrationTest");

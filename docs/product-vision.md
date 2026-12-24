@@ -300,6 +300,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 063 | Remove Price Trends | ✅ Concluída | PR #228. |
 | 064 | Recurring Product Suggestions | ✅ Concluída | PR #229. |
 | 065 | Compact Dashboard Cards and Event Links | ✅ Concluída | PR #230. |
+| 066 | Clickable Calendar Items | ✅ Concluída | PR #233. |
 | 067 | Settings Menu | ✅ Concluída | PR #234. |
 | 068 | Compact Pantry | ✅ Concluída | PR #231. |
 

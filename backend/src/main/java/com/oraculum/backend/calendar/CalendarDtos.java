@@ -21,7 +21,14 @@ public final class CalendarDtos {
                                 String description, boolean done, String emoji) {
     }
 
-    public record SpecialDateResponse(String date, String kind, String title, String emoji) {
+    public record SpecialDateResponse(String date, String kind, String title, String emoji, String ref,
+                                      String note) {
+    }
+
+    public record NoteRequest(String date, String kind, String ref, String note) {
+    }
+
+    public record NoteResponse(String date, String kind, String ref, String note) {
     }
 
     public record ErrorResponse(String error, String code) {
