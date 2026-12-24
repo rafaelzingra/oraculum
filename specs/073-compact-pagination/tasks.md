@@ -14,7 +14,7 @@
 
 ## Phase 2: Fechamento
 
-- [ ] T002 **Testes e gates**: Playwright e ajuste dos specs do Solutions (altura de até 48 px, uma linha, setas de 44 px e fixas, desabilitada visível, "10 de 10 · 200 itens" em pt e en, `role="status"`, foco, computador sem mudança, sem sobreposição com a barra inferior e o "Ler cupom"); paridade pt/en e `no-literal-text`; prints de antes e depois em 360 px nos dois temas (Despensa, histórico com compra aberta, cupom com 200 itens) e em 1440 px; `tsc`, lint e suítes verdes.
+- [x] T002 **Testes e gates**: Playwright e ajuste dos specs do Solutions (altura de até 48 px, uma linha, setas de 44 px e fixas, desabilitada visível, "10 de 10 · 200 itens" em pt e en, `role="status"`, foco, computador sem mudança, sem sobreposição com a barra inferior e o "Ler cupom"); paridade pt/en e `no-literal-text`; prints de antes e depois em 360 px nos dois temas (Despensa, histórico com compra aberta, cupom com 200 itens) e em 1440 px; `tsc`, lint e suítes verdes.
 
 ## Dependências
 
