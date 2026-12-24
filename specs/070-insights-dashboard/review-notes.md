@@ -60,3 +60,12 @@ Status: CONCERNS · etapa: implementacao · commit: 2bbd97e
 2. [trabalho] solutions.md: atualizar com as decisões do código: (a) `cutoffDay` em mês fechado = dias do mês anterior; (b) total do cartão de gasto usa o mês inteiro, variação/contagem/delta usam a janela; (c) nota da "Média por mês" é texto fixo; (d) legenda do gráfico "Linha tracejada: média por mês, R$ ...".
 3. [trabalho] `InsightsBlocks.tsx:56` e `InsightsPage.tsx:59`: `dashboard.same_month` ("Igual ao mês anterior.") aparece no mês em andamento, onde a janela é 1 a N. Criar texto de "igual" que cite a janela quando `partial` (pt e en) e ajustar o teste `insights-dashboard.spec.ts:85`.
 4. [trabalho] `App.css:276-277` e `InsightsPage.tsx:74,76`: setas ‹ › pequenas e fracas frente ao mock `analises-celular.png`; aumentar o glifo ou usar o ícone do mock e conferir o contraste do estado desabilitado nos dois temas.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Status: corrigido · etapa: implementacao · commit: 184619a
+
+1. Prints `depois-*` refeitos com a barra inferior escondida nos de 360 px; gráfico e legenda inteiros.
+2. solutions.md atualizado (cutoffDay de mês fechado, bases do cartão de gasto, nota fixa da Média, legenda do gráfico, texto de "igual").
+3. Chave `insights.same_window` (pt/en) e helper `sameText`; usado no Painel, no cartão de gasto, em Compras e nas categorias; teste ajustado.
+4. Setas 48 px, glifo 2,1 rem, peso 800, borda de 2 px; desabilitado com borda/texto cinza legíveis nos dois temas.
