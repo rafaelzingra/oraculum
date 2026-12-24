@@ -56,3 +56,7 @@ Achado da rodada 1 resolvido. Novos:
 1. [trabalho] `pantry-action-dialog.spec.ts:100-116`: teste de `scrollY` não prova nada (mock com 2 itens, página não rola). Usar ~30 itens, rolar até um produto do meio, conferir `scrollY > 0` e o mesmo valor após abrir, agir e fechar (fora, "✕", Esc).
 2. [trabalho] `CalendarDayDialog.tsx:97`: `preventDefault` no `onMouseDown` do fundo não está no Solutions. Registrar motivo e efeito no Calendário no Solutions (ou remover se desnecessário).
 3. [trabalho] `pantry-action-dialog.spec.ts:68-75`: rolagem horizontal só no tema padrão; repetir no escuro em 360 e 1440 px.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 do Revisor (commit a890fda), todos aceitos: (1) teste de `scrollY` com 30 produtos, rolando até o 15º, antes/depois de fechar e agir; (2) motivo do `preventDefault` registrado no Solutions (Janela); (3) rolagem horizontal em 360/1440 nos dois temas.
