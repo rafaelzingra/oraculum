@@ -610,6 +610,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
    Fica de fora a regra global `.form-actions > *` (usada por outras telas) e `.completed-toggle`, a linha toda é o alvo de toque. */
 @media (min-width: 721px) {
   .dashboard-events > .dashboard-calendar-link,
+  .dashboard-events > .button,
   .calendar-error > .button,
   .panel-heading > .button,
   #register-purchase .form > .button,
