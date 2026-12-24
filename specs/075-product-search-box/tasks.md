@@ -20,7 +20,7 @@
 
 ## Phase 3: Fechamento
 
-- [ ] T005 **Testes e gates**: Playwright (inclui atalho sem resultado no registro, caixa na viewport em 360 px, um `listbox` no cupom de 200 itens), unitário de desempenho e ajuste dos testes que usavam `selectOption` de produto ([Solutions, Testes](solutions.md#testes)); paridade pt/en e `no-literal-text`; prints em 360 e 1440 px nos dois temas (resultados com 1000 produtos, já na lista, sem resultado, item de compra, item de cupom); `tsc`, lint e suítes verdes.
+- [x] T005 **Testes e gates**: Playwright (inclui atalho sem resultado no registro, caixa na viewport em 360 px, um `listbox` no cupom de 200 itens), unitário de desempenho e ajuste dos testes que usavam `selectOption` de produto ([Solutions, Testes](solutions.md#testes)); paridade pt/en e `no-literal-text`; prints em 360 e 1440 px nos dois temas (resultados com 1000 produtos, já na lista, sem resultado, item de compra, item de cupom); `tsc`, lint e suítes verdes.
 
 ## Dependências
 

@@ -32,17 +32,18 @@ searchProducts(index, query, limit = 8): { results: SearchOption[]; hasMore: boo
   label={string}                 // rótulo visível da caixa
   options={SearchOption[]}       // produtos da tela (no cupom, inclui os novos)
   value={string}                 // value da opção escolhida, '' se nenhuma
-  onSelect={(option: SearchOption) => void}
+  onSelect={(option: SearchOption) => void | boolean | Promise<void | boolean>}  // false mantém o texto (falha ao adicionar)
   onClear?={() => void}          // texto digitado apaga a escolha (registro e cupom)
   clearOnSelect?={boolean}       // lista de compras: limpa e mantém o foco
   disabled?={boolean}
   invalid?={boolean}             // aria-invalid
+  extraAction?={ReactNode}       // ação fixa entre a caixa e os resultados (cupom: cadastrar produto)
   noResultAction?={ReactNode}    // atalho "Cadastrar em Produtos" (lista, registro e edição) ou nada
 />
 ```
 
 - Estado interno: texto, índice ativo, abertura. O índice vem de `useMemo(buildIndex, [options])`; os resultados só são calculados enquanto a caixa está aberta e em foco.
-- Marcação: `input role="combobox"` com `aria-expanded`, `aria-controls`, `aria-activedescendant`; abaixo, `ul role="listbox"` com `li role="option"` (mín. 44 px) no fluxo da página; `role="status"` oculto visualmente com "N resultados" ou "Nenhum produto encontrado". Setas, Enter e Esc conforme a spec; perder o foco fecha; focar chama `scrollIntoView({ block: 'nearest' })`.
+- Marcação: `input role="combobox"` com `aria-expanded`, `aria-controls`, `aria-activedescendant`; abaixo, `ul role="listbox"` (sem nome próprio, ligado por `aria-controls`) com `li role="option"` (mín. 44 px) no fluxo da página; `role="status"` oculto visualmente com "N resultados" ou "Nenhum produto encontrado". Setas, Enter e Esc conforme a spec; perder o foco fecha; focar chama `scrollIntoView({ block: 'nearest' })`.
 - Com `value` preenchido o texto da caixa é o nome da opção; ao digitar, chama `onClear` e passa a mostrar resultados.
 - Item de aviso "digite mais para ver os outros" quando `hasMore`; com zero resultados mostra "Nenhum produto encontrado" e `noResultAction`.
 - Estilos em `App.css` seguindo a lista da 058 e `docs/ui-guidelines.md`; tokens de cor dos dois temas.
@@ -52,7 +53,7 @@ searchProducts(index, query, limit = 8): { results: SearchOption[]; hasMore: boo
 
 - **Lista de compras** (`ShoppingList`): troca o `<select>` e remove "Adicionar à lista" e "Cancelar" e `selectedProductId`. `options` = produtos, com `tag` conforme o item da lista (`necessary` -> `in_list`, `completed` -> `in_list_done`). `onSelect`: `in_list` fecha e limpa sem chamada; `in_list_done` chama `changeStatus(item, 'necessary')`; sem tag chama `addShoppingListItem` (mesma `runMutation`), `clearOnSelect` e foco volta à caixa; em falha o texto fica e a mensagem de erro aparece. Atalho sem resultado: link para Produtos na mesma aba (`noResultAction`).
 - **Registro e edição de compra** (`PurchaseFormFields`): troca o `<select>` do item; `value` = `entry.productId`; `onSelect` faz `changeItem(index, { productId, unitChangedTo: undefined })`; `onClear` zera o `productId`. Opções com categoria e unidade. `PurchaseFormFields` passa `noResultAction` com link para Produtos em nova aba (`target="_blank"`, `rel="noopener"`), para não perder o `draft`; ao voltar o foco para a aba, `PurchaseRegistration` (dona do `draft` e dos produtos) escuta `visibilitychange` num `useEffect` com cleanup e, com `document.visibilityState === 'visible'`, chama `onCatalogChanged` para recarregar os produtos (Q8). Destino do link: `settingsRoute` com `#settings/products`. A validação de `draftToInput` não muda.
-- **Cupom** (`ReceiptImport`): troca só o `<select>` de produto da linha (linhas não automáticas). `options` = produtos (`p:<id>`), produtos locais e automáticos (`n:<key>`, `tag: 'new'`); `onSelect` chama `selectProduct(line, value)`; `onClear` limpa o `productRef`. O botão de cadastrar produto passa a ficar ao lado da caixa e abre o mesmo formulário (`CREATE` de hoje); some a `<option>` `CREATE`. `invalid` mantém o `aria-invalid` de hoje.
+- **Cupom** (`ReceiptImport`): troca só o `<select>` de produto da linha (linhas não automáticas). `options` = produtos (`p:<id>`), produtos locais e automáticos (`n:<key>`, `tag: 'new'`); `onSelect` chama `selectProduct(line, value)`; `onClear` limpa o `productRef`. O botão de cadastrar produto passa a ficar logo abaixo da caixa (`extraAction`, antes dos resultados, para não mudar de lugar quando a lista abre ou fecha) e abre o mesmo formulário (`CREATE` de hoje); some a `<option>` `CREATE`. `invalid` mantém o `aria-invalid` de hoje.
 
 ## Testes
 

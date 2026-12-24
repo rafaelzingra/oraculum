@@ -13,11 +13,13 @@ type ProductSearchBoxProps = {
   disabled?: boolean
   invalid?: boolean
   noResultAction?: ReactNode
+  /** Ação fixa logo abaixo da caixa, antes dos resultados (cupom: cadastrar produto); fica no lugar quando a lista abre ou fecha. */
+  extraAction?: ReactNode
 }
 
 /** Caixa de busca de produto (Feature 075): substitui os menus de produto; busca local no navegador. */
 export function ProductSearchBox({
-  label, options, value, onSelect, onClear, clearOnSelect = false, disabled = false, invalid = false, noResultAction,
+  label, options, value, onSelect, onClear, clearOnSelect = false, disabled = false, invalid = false, noResultAction, extraAction,
 }: ProductSearchBoxProps) {
   const { t } = useI18n()
   const id = useId()
@@ -85,6 +87,11 @@ export function ProductSearchBox({
           }}
           onKeyDown={onKeyDown} />
       </label>
+      {extraAction && (
+        <div className="product-search__extra" onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(false)}>
+          {extraAction}
+        </div>
+      )}
       <span className="visually-hidden" role="status">{status}</span>
       {showing && results.length > 0 && (
         <ul className="product-search__list" role="listbox" id={listId}>

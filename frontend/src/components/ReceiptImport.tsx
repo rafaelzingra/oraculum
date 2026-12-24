@@ -734,10 +734,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     <ProductSearchBox label={t('receipt.product', { n: itemNumber })} options={searchOptions} value={line.productRef}
                       invalid={attempted && unitOf(line.productRef) === null}
                       onSelect={(option) => selectProduct(line, option.value)}
-                      onClear={() => selectProduct(line, '')} />
-                    <Button type="button" variant="secondary" disabled={busy} onClick={() => selectProduct(line, CREATE)}>
-                      {t('receipt.create_product_option')}
-                    </Button>
+                      onClear={() => selectProduct(line, '')}
+                      extraAction={<Button type="button" variant="secondary" disabled={busy} onClick={() => selectProduct(line, CREATE)}>
+                        {t('receipt.create_product_option')}
+                      </Button>} />
                   </div>
                 )}
                 {productForm?.line === line.id && (
