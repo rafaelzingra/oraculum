@@ -65,9 +65,10 @@ test.describe('pantry action dialog', () => {
     expect((await dialog(page).boundingBox())!.height).toBeLessThanOrEqual(200)
   })
 
-  for (const width of [360, 1440]) {
-    test(`has no horizontal scroll and stays compact at ${width}px`, async ({ page }) => {
+  for (const [width, theme] of [[360, 'light'], [1440, 'light'], [360, 'dark'], [1440, 'dark']] as const) {
+    test(`has no horizontal scroll and stays compact at ${width}px, ${theme} theme`, async ({ page }) => {
       await setup(page, { width })
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme)
       await riceCard(page).click()
       expect(await noHorizontalScroll(page)).toBe(true)
       expect((await dialog(page).boundingBox())!.width).toBeLessThanOrEqual(320)
@@ -98,21 +99,38 @@ test.describe('pantry action dialog', () => {
   })
 
   test('closing by backdrop, the X button and Esc sends no request and keeps scroll', async ({ page }) => {
-    const state = await setup(page)
+    const many = Array.from({ length: 30 }, (_, index) => item(index + 10, `Product ${String(index + 1).padStart(2, '0')}`, 'in_stock'))
+    const state = await setup(page, { items: many })
+    const target = page.getByRole('button', { name: /^Product 15, / })
+    await target.scrollIntoViewIfNeeded()
+    const scrolled = await page.evaluate(() => window.scrollY)
+    expect(scrolled).toBeGreaterThan(0)
     for (const close of [
       () => page.mouse.click(5, 5),
       () => dialog(page).getByRole('button', { name: 'Close' }).click(),
       () => page.keyboard.press('Escape'),
     ]) {
-      const before = await page.evaluate(() => window.scrollY)
-      await riceCard(page).click()
+      await target.click()
       await expect(dialog(page)).toBeVisible()
       await close()
       await expect(dialog(page)).toHaveCount(0)
-      expect(await page.evaluate(() => window.scrollY)).toBe(before)
-      await expect(riceCard(page)).toBeFocused()
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+      await expect(target).toBeFocused()
     }
     expect(state.requests).toEqual([])
+  })
+
+  test('an action keeps the page scroll position', async ({ page }) => {
+    const many = Array.from({ length: 30 }, (_, index) => item(index + 10, `Product ${String(index + 1).padStart(2, '0')}`, 'in_stock'))
+    await setup(page, { items: many })
+    const target = page.getByRole('button', { name: /^Product 15, / })
+    await target.scrollIntoViewIfNeeded()
+    const scrolled = await page.evaluate(() => window.scrollY)
+    expect(scrolled).toBeGreaterThan(0)
+    await target.click()
+    await dialog(page).getByRole('button', { name: 'Ran out of Product 15' }).click()
+    await expect(dialog(page)).toHaveCount(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
   })
 
   test('the phone back button closes the dialog without changing data', async ({ page }) => {
