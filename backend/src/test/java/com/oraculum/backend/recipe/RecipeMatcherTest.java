@@ -71,6 +71,33 @@ class RecipeMatcherTest {
         assertTrue(match(List.of(r)).isEmpty());
     }
 
+    private static List<RecipeDtos.SuggestionResponse> search(String q, Recipe... recipes) {
+        return RecipeMatcher.search(List.of(recipes), List.of(), q);
+    }
+
+    @Test
+    void searchPutsNameGroupFirstWithoutDuplicatesAndMarksMatchedIngredient() {
+        Recipe byIngredient = recipe("a", "Aaa", ing("Creme de leite", "creme de leite"), ing("Leite", "leite"));
+        Recipe byName = recipe("b", "Arroz doce de leite", ing("Arroz", "arroz"), ing("Leite", "leite"));
+        var result = search("LEITÊ", byIngredient, byName);
+        assertEquals(List.of("Arroz doce de leite", "Aaa"),
+                result.stream().map(RecipeDtos.SuggestionResponse::name).toList());
+        assertEquals(null, result.get(0).matchedIngredient());
+        assertEquals("Creme de leite", result.get(1).matchedIngredient());
+        assertEquals(0, result.get(1).availableCount());
+    }
+
+    @Test
+    void searchMatchesWordStartsAndEveryWordAndBasicIngredients() {
+        Recipe r = recipe("a", "Bolo", ing("Arroz"), ing("Leite"),
+                new Ingredient("Sal", "a gosto", List.of(), true));
+        assertEquals(1, search("lei", r).size());
+        assertEquals(1, search("arroz leite", r).size());
+        assertEquals(1, search("sal", r).size());
+        assertTrue(search("arroz feijao", r).isEmpty());
+        assertTrue(search("ovo", recipe("n", "Novo", ing("Novidade"))).isEmpty());
+    }
+
     @Test
     void ordersByMissingThenRatioThenName() {
         Recipe complete = recipe("c", "Zeta", ing("Arroz", "arroz"));
