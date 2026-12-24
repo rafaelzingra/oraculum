@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -12,14 +13,14 @@ import org.junit.jupiter.api.Test;
 @Tag("unit")
 class BirthdaysTest {
     private static Birthdays.Person person(String name, String birth) {
-        return new Birthdays.Person(name, birth == null ? null : LocalDate.parse(birth));
+        return new Birthdays.Person(UUID.randomUUID(), name, birth == null ? null : LocalDate.parse(birth));
     }
 
     @Test
     void turnsIsYearMinusBirthYear() {
-        var result = Birthdays.between(List.of(person("Ana", "2018-03-05")),
-                LocalDate.of(2026, 3, 1), LocalDate.of(2026, 4, 1));
-        assertEquals(List.of(new Birthdays.Birthday(LocalDate.of(2026, 3, 5), "Ana", 8)), result);
+        var ana = person("Ana", "2018-03-05");
+        var result = Birthdays.between(List.of(ana), LocalDate.of(2026, 3, 1), LocalDate.of(2026, 4, 1));
+        assertEquals(List.of(new Birthdays.Birthday(ana.memberId(), LocalDate.of(2026, 3, 5), "Ana", 8)), result);
     }
 
     @Test

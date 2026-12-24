@@ -176,12 +176,13 @@ test('with Google disconnected the window still opens with holidays', async ({ p
   await expect(page.getByRole('dialog')).toContainText('Family day')
 })
 
-test('"Coming up" in the calendar stays without link or chevron (FR-005)', async ({ page }) => {
+test('"Coming up" in the calendar has no link: its rows are buttons that open the day (FR-005, 066)', async ({ page }) => {
   await setup(page)
   await page.goto('/#calendar')
   const upcoming = page.locator('.calendar-upcoming')
   await expect(upcoming.locator('.agenda-item').first()).toBeVisible()
-  await expect(upcoming.locator('a, .agenda-chevron')).toHaveCount(0)
+  await expect(upcoming.locator('a')).toHaveCount(0)
+  await expect(upcoming.locator('.agenda-button').first()).toBeVisible()
 })
 
 test('with Google to reconnect the day window still opens with holidays, birthdays and bills', async ({ page }) => {

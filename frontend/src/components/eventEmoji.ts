@@ -4,6 +4,8 @@ export type AgendaKind = 'event' | 'bill' | 'birthday' | 'holiday'
 export type AgendaItemData = {
   kind: AgendaKind
   id: string
+  /** Id do compromisso ou da conta, chave do feriado ou id do membro: identifica o item na janela do dia (066). */
+  ref?: string
   title: string
   /** YYYY-MM-DD */
   day: string

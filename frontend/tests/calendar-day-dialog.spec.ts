@@ -95,7 +95,8 @@ test('add buttons are small and sit below the day list, and stay reachable when 
   const row = dayDialog(page).getByRole('listitem').filter({ hasText: 'Ana' })
   const name = (await row.locator('strong').boundingBox())!
   const allDay = (await row.getByText('All day').boundingBox())!
-  expect(allDay.x - (name.x + name.width)).toBeGreaterThanOrEqual(6)
+  // O "All day" fica acima do nome, como o horário do compromisso (066).
+  expect(allDay.y + allDay.height).toBeLessThanOrEqual(name.y + 2)
   const last = (await dayDialog(page).getByRole('listitem').last().boundingBox())!
   for (const label of ['+ Event', '+ Bill']) {
     const button = (await dayDialog(page).getByRole('button', { name: label }).boundingBox())!
