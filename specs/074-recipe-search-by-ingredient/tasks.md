@@ -11,7 +11,7 @@
 ## Phase 1: Busca (US1)
 
 - [x] T001 [US1] **API**: `q` em `RecipeController`, `RecipeService`, `RecipeMatcher.search` e `matchedIngredient` no DTO, com testes de backend ([Solutions, API](solutions.md#api)).
-- [ ] T002 [US1] **Página**: serviço, tipo, `RecipesPage` (busca com espera e respostas antigas descartadas, caixa sempre visível, contagens sobre o resultado), cartão "Leva ..." e textos pt e en ([Solutions, Frontend](solutions.md#frontend) e [Textos](solutions.md#textos)).
+- [x] T002 [US1] **Página**: serviço, tipo, `RecipesPage` (busca com espera e respostas antigas descartadas, caixa sempre visível, contagens sobre o resultado), cartão "Leva ..." e textos pt e en ([Solutions, Frontend](solutions.md#frontend) e [Textos](solutions.md#textos)).
 
 ## Phase 2: Fechamento
 
