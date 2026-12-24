@@ -81,6 +81,8 @@ const shortButtons = [
 async function openScreen(page: Page, screen: (typeof screens)[number], width: number) {
   await page.setViewportSize({ width, height: width === 360 ? 740 : 900 })
   await setup(page, screen.options)
+  // Trocar só o hash não recarrega a página, e o networkidle abaixo não esperaria os dados da tela nova.
+  await page.goto('about:blank')
   await page.goto(screen.hash)
   await expect(page.locator('main.application-content h1').first()).toBeVisible()
   await page.waitForLoadState('networkidle')
