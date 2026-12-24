@@ -6,6 +6,7 @@ import { Button, Message } from './Visual'
 import { IconButton } from './IconButton'
 import { eventEmoji } from './eventEmoji'
 import { useI18n } from '../i18n/I18nContext'
+import { usePointerFine } from '../hooks/usePointerFine'
 
 type Props = {
   event: CalendarEvent
@@ -27,6 +28,7 @@ const SWIPE_PX = 56
 /** Compromisso do dia: caixinha de feito, horário e nome; tocar abre descrição e ações (lápis e lixeira). */
 export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, onReconnect, onChanged, onEdit, onGone, focused = false }: Props) {
   const { t } = useI18n()
+  const pointerFine = usePointerFine()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(focused)
@@ -92,9 +94,21 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
     setExpanded((current) => !current)
   }
 
+  const actions = (
+    <div className="calendar-event-actions">
+      {canEditEvent(event) ? (
+        <IconButton icon="edit" label={t('calendar.edit', { title: event.title })} onClick={() => onEdit(event)} />
+      ) : (
+        <span className="calendar-event-note">{t('calendar.multi_day_note')}</span>
+      )}
+      <IconButton icon="trash" variant="danger" label={t('event.delete_aria', { title: event.title })}
+        onClick={() => { setNotice(null); onAskConfirm(event.id) }} />
+    </div>
+  )
+
   return (
     <li ref={row} className={`calendar-event calendar-event-item${done ? ' calendar-event-item--done' : ''}`}>
-      <div className="calendar-event-row" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+      <div className={`calendar-event-row${pointerFine ? ' calendar-event-row--actions' : ''}`} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
         <label className="calendar-event-check">
           <input type="checkbox" checked={done} disabled={pending !== null}
             aria-label={t('calendar.mark_done', { title: event.title })} onChange={() => void toggleDone()} />
@@ -104,9 +118,10 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
           <span className="calendar-event-time">{timeLabel(event)}</span>
           <strong className="calendar-event-title"><span className="calendar-event-emoji" aria-hidden="true">{eventEmoji('event', event.emoji)}</span> {event.title}</strong>
         </button>
+        {pointerFine && !confirming && actions}
       </div>
       {notice && <Message tone="error">{notice}</Message>}
-      {open && (
+      {open && (!pointerFine || event.description || confirming) && (
         <div className="calendar-event-details" id={detailsId}>
           {event.description && <p className="calendar-event-description">{event.description}</p>}
           {confirming ? (
@@ -115,17 +130,7 @@ export function CalendarEventItem({ event, confirming, onAskConfirm, onDeleted, 
                 onClick={() => void remove()}>{t('event.delete')}</Button>
               <Button type="button" variant="secondary" disabled={busy} onClick={() => onAskConfirm(null)}>{t('event.keep')}</Button>
             </div>
-          ) : (
-            <div className="calendar-event-actions">
-              {canEditEvent(event) ? (
-                <IconButton icon="edit" label={t('calendar.edit', { title: event.title })} onClick={() => onEdit(event)} />
-              ) : (
-                <span className="calendar-event-note">{t('calendar.multi_day_note')}</span>
-              )}
-              <IconButton icon="trash" variant="danger" label={t('event.delete_aria', { title: event.title })}
-                onClick={() => { setNotice(null); onAskConfirm(event.id) }} />
-            </div>
-          )}
+          ) : !pointerFine && actions}
         </div>
       )}
     </li>

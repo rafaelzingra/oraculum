@@ -148,36 +148,67 @@ test.describe('US1: bottom navigation', () => {
   })
 })
 
-// Feature 060: nenhum rótulo da barra inferior é cortado nem encosta no vizinho.
+// Features 060 e 061: a barra inferior rola; cada destino mede 72 px, com fonte de 11 px, sem cortar o rótulo.
 for (const language of ['pt', 'en']) {
   for (const admin of [false, true]) {
-    test(`the bottom bar labels fit in ${language}${admin ? ' with the admin item' : ''}`, async ({ page }) => {
+    test(`the bottom bar scrolls and its labels fit in ${language}${admin ? ' with the admin item' : ''}`, async ({ page }) => {
       await page.addInitScript((value) => localStorage.setItem('oraculum.language', value), language)
       await setup(page)
       if (admin) {
         await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
         await page.reload()
       }
-      const links = page.locator('.sidebar nav a')
+      const nav = page.locator('.sidebar nav')
+      const links = nav.locator('a')
       await expect(links).toHaveCount(admin ? 9 : 8)
       await page.evaluate(() => document.fonts.ready)
-      const boxes = await links.evaluateAll((items) => items.map((item) => {
-        const range = document.createRange()
-        range.selectNodeContents(item.lastChild!)
-        const link = item.getBoundingClientRect()
-        const label = range.getBoundingClientRect()
-        return { left: label.left, right: label.right, linkLeft: link.left, linkRight: link.right, width: link.width }
-      }))
-      boxes.forEach((box, index) => {
-        expect(box.left).toBeGreaterThanOrEqual(box.linkLeft)
-        expect(box.right).toBeLessThanOrEqual(box.linkRight)
-        if (!admin) expect(box.width).toBeGreaterThanOrEqual(44)
-        if (index > 0) expect(box.left - boxes[index - 1].right).toBeGreaterThanOrEqual(2)
-      })
-      expect(boxes[boxes.length - 1].linkRight).toBeLessThanOrEqual(360)
+      const sizes = await links.evaluateAll((items) => items.map((item) => ({
+        width: item.getBoundingClientRect().width, font: getComputedStyle(item).fontSize, fits: item.scrollWidth <= item.clientWidth,
+      })))
+      for (const size of sizes) {
+        expect(size.width).toBe(72)
+        expect(size.font).toBe('11px')
+        expect(size.fits).toBe(true)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await nav.evaluate((element) => { element.scrollLeft = 0 })
+      await expect(nav).toHaveClass(/nav--more-end/)
+      await expect(nav).not.toHaveClass(/nav--more-start/)
+      await nav.evaluate((element) => { element.scrollLeft = element.scrollWidth })
+      await expect(nav).toHaveClass(/nav--more-start/)
+      await expect(nav).not.toHaveClass(/nav--more-end/)
+      const last = await links.last().boundingBox()
+      expect(last!.x + last!.width).toBeLessThanOrEqual(360)
+      expect(last!.x).toBeGreaterThanOrEqual(0)
     })
   }
 }
+
+test('with reduced motion the current destination is in view at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setup(page)
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+  await page.reload()
+  await page.evaluate(() => { window.location.hash = '#administracao' })
+  const current = page.locator('.sidebar nav a[aria-current="page"]')
+  await expect(current).toHaveAttribute('href', '#administracao')
+  await expect.poll(async () => (await current.boundingBox())!.x + 72, { timeout: 500, intervals: [50] }).toBeLessThanOrEqual(360)
+})
+
+test('the bottom bar shows the current destination', async ({ page }) => {
+  await setup(page)
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+  await page.reload()
+  const current = page.locator('.sidebar nav a[aria-current="page"]')
+  for (const hash of ['#calendar', '#administracao']) {
+    await page.evaluate((value) => { window.location.hash = value }, hash)
+    await expect(current).toHaveAttribute('href', hash)
+    await expect.poll(async () => {
+      const box = await current.boundingBox()
+      return box !== null && box.x >= 0 && box.x + box.width <= 360
+    }).toBe(true)
+  }
+})
 
 test.describe('US3: purchase registration on the phone', () => {
   test('registers a two-item purchase with item cards and a numeric keyboard', async ({ page }) => {

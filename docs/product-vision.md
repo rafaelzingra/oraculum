@@ -296,6 +296,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 058 | Fewer Boxes | ✅ Concluída | PR #218. |
 | 059 | Event Icons | ✅ Concluída | PR #214. |
 | 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
+| 061 | Calendar on Web and Mobile Menu | ✅ Concluída | PR #226. |
 | 063 | Remove Price Trends | ✅ Concluída | PR #228. |
 | 068 | Compact Pantry | ✅ Concluída | PR #231. |
 
