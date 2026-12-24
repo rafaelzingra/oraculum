@@ -29,3 +29,17 @@ Rodada 2. Os 4 achados da rodada 1 foram resolvidos e conferidos contra o códig
 Status: PASS · etapa: implementacao · commit: d439ebe
 
 Rodada 1, sem achados. Backend, Google e frontend conferem com o Solutions; sem vazamento entre famílias; sem referência restante a /auth/expire-cookie. Ressalva de processo: o revisor não rodou testes e o dev não conseguiu (Docker não sobe); a T007 (gates de testes) segue desmarcada.
+
+## 2026-12-24 · Dev (Claude, a pedido do Rafael)
+
+Branch atualizada com a `develop` (062 incluída) e T007 concluída. Mudanças em relação ao que foi revisado em d439ebe:
+
+1. Migration virou V24 e ficou idempotente (`IF NOT EXISTS`), porque os testes de schema reaplicam todas as migrations.
+2. `/auth/me` sem sessão responde 403 (`SecurityConfig`), não 401: testes, Spec e Solutions corrigidos.
+3. "Sair" zera também `memberGender` e `editedGender` (055) e volta a `activeView` para `settings` (067).
+4. Testes da 056 passam a usar `/auth/logout`, e os tokens forjados ganham `jti`, para continuarem recusados pelo motivo que cada teste verifica. F-09 da revisão de segurança anotado como resolvido no logout.
+5. `logout-state.spec.ts` abre a aba Família (067) e o mock de membro inclui o gênero.
+
+Testes: 184 unitários verdes; 296 de integração, com 10 falhas da migration não idempotente corrigidas e repetidas verdes; Playwright 696, com `logout-state` corrigido e verde. `interface-review.spec.ts:150` (062) falha de forma intermitente também na `develop` sem a 051 (mede a tela antes de a lista carregar).
+
+O merge foi autorizado pelo Rafael em 2026-12-24 ("Pode dar merge de tudo"), sem nova rodada de revisor independente sobre os itens acima.
