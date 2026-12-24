@@ -60,3 +60,9 @@ Achado da rodada 1 resolvido. Novos:
 ## 2026-12-24 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2 do Revisor (commit a890fda), todos aceitos: (1) teste de `scrollY` com 30 produtos, rolando até o 15º, antes/depois de fechar e agir; (2) motivo do `preventDefault` registrado no Solutions (Janela); (3) rolagem horizontal em 360/1440 nos dois temas.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · rodada 3
+
+Achados anteriores resolvidos; 16/16 testes de `pantry-action-dialog.spec.ts` passam. Observações menores (não bloqueiam): erro tardio pode aparecer se a janela do mesmo item for fechada e reaberta antes da resposta; erro do "Remover" sem teste dedicado.
