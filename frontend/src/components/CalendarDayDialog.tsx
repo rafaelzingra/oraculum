@@ -8,6 +8,8 @@ type Props = {
   onClose: () => void
   /** Com um formulário dentro, a janela cresce (tela cheia no celular). */
   expanded?: boolean
+  /** Janela pequena e centralizada, para poucas ações (Feature 072). */
+  compact?: boolean
   /** Para onde o foco volta ao fechar, quando o elemento ativo na abertura não é o certo (a lista mudou de mês). Nulo: usa esse elemento. */
   returnFocus?: () => HTMLElement | null
   children: ReactNode
@@ -25,7 +27,7 @@ let pendingBack: ReturnType<typeof setTimeout> | undefined
  * Janela do dia: foco preso e devolvido, Esc, toque no fundo, X e "voltar" do celular (uma entrada de histórico, sem
  * mudar a URL). Em celular é uma folha ancorada embaixo; em tela larga, centralizada.
  */
-export function CalendarDayDialog({ title, onClose, expanded = false, returnFocus, children }: Props) {
+export function CalendarDayDialog({ title, onClose, expanded = false, compact = false, returnFocus, children }: Props) {
   const { t } = useI18n()
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
@@ -92,8 +94,8 @@ export function CalendarDayDialog({ title, onClose, expanded = false, returnFocu
   }, [])
 
   return (
-    <div className="day-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <div ref={dialog} className={`day-dialog${expanded ? ' day-dialog--expanded' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className={`day-dialog-backdrop${compact ? ' day-dialog-backdrop--compact' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div ref={dialog} className={`day-dialog${expanded ? ' day-dialog--expanded' : ''}${compact ? ' day-dialog--compact' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="day-dialog-header">
           <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
           <IconButton icon="close" label={t('calendar.close')} onClick={onClose} />

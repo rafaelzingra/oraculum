@@ -10,7 +10,7 @@
 
 ## Phase 1: Janela compacta (US1)
 
-- [ ] T001 [US1] **Janela compacta**: propriedade `compact` no `CalendarDayDialog` e CSS `.day-dialog-backdrop--compact` e `.day-dialog--compact`, sobrescrevendo os dois pontos de corte ([Solutions, Janela](solutions.md#janela)).
+- [x] T001 [US1] **Janela compacta**: propriedade `compact` no `CalendarDayDialog` e CSS `.day-dialog-backdrop--compact` e `.day-dialog--compact`, sobrescrevendo os dois pontos de corte ([Solutions, Janela](solutions.md#janela)).
 
 ## Phase 2: Despensa (US1)
 
