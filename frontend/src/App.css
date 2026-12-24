@@ -434,7 +434,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .dashboard-cards .stat-card { gap: .35rem; padding: .7rem .75rem; }
   .dashboard-cards .stat-link { gap: .1rem; }
   .dashboard-cards .stat-title { font-size: .8rem; }
-  .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: anywhere; }
+  .dashboard-cards .stat-note, .dashboard-cards .message-text { font-size: .75rem; overflow-wrap: break-word; }
   .dashboard-cards .stat-card .button { padding: .4rem .5rem; }
 }
 
@@ -605,3 +605,16 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .settings-tab:hover, .settings-tab:focus-visible { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 .settings-tab[aria-selected="true"] { border-bottom-color: var(--color-primary-dark); color: var(--color-primary-ink); }
 .settings-panel { display: grid; gap: 1rem; min-width: 0; }
+
+/* Feature 062: no computador, botão de rótulo curto ocupa a largura do conteúdo, não a do contêiner (grade estica o filho).
+   Fica de fora a regra global `.form-actions > *` (usada por outras telas) e `.completed-toggle`, a linha toda é o alvo de toque. */
+@media (min-width: 721px) {
+  .dashboard-events > .dashboard-calendar-link,
+  .calendar-error > .button,
+  .panel-heading > .button,
+  #register-purchase .form > .button,
+  #members .form > .button { justify-self: start; }
+  #register-purchase .form-actions > .button,
+  .store-form .form-actions > .button,
+  .family-access .form-actions > .button { flex: 0 1 auto; }
+}
