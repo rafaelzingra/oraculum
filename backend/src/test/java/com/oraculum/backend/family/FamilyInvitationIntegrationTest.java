@@ -21,8 +21,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.oraculum.backend.auth.JwtService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -105,9 +105,9 @@ class FamilyInvitationIntegrationTest {
         UUID family = familyWith(owner);
         JsonNode invitation = generate(owner);
 
-        String token = invitation.get("token").asText();
+        String token = invitation.get("token").asString();
         assertTrue(token.matches("[A-Za-z0-9_-]{43}"), token);
-        Instant expiresAt = Instant.parse(invitation.get("expiresAt").asText());
+        Instant expiresAt = Instant.parse(invitation.get("expiresAt").asString());
         Duration validity = Duration.between(Instant.now(), expiresAt);
         assertTrue(validity.compareTo(Duration.ofDays(7).minusMinutes(1)) > 0 && validity.compareTo(Duration.ofDays(7)) <= 0, validity.toString());
 
@@ -117,15 +117,15 @@ class FamilyInvitationIntegrationTest {
 
         mockMvc.perform(as(owner, get("/families/me/invitations/active")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.invitation.expiresAt").value(invitation.get("expiresAt").asText()));
+                .andExpect(jsonPath("$.invitation.expiresAt").value(invitation.get("expiresAt").asString()));
     }
 
     @Test
     void aNewInvitationRevokesThePreviousOneAndTheDatabaseKeepsOneActivePerFamily() throws Exception {
         UUID owner = user("a@example.test");
         UUID family = familyWith(owner);
-        String first = generate(owner).get("token").asText();
-        String second = generate(owner).get("token").asText();
+        String first = generate(owner).get("token").asString();
+        String second = generate(owner).get("token").asString();
         assertFalse(first.equals(second));
 
         assertEquals("REVOKED", jdbc.queryForObject("SELECT status FROM family_invitation WHERE token_hash = ?", String.class, InvitationToken.hash(first)));
@@ -191,7 +191,7 @@ class FamilyInvitationIntegrationTest {
     }
 
     String tokenFor(UUID user) throws Exception {
-        return generate(user).get("token").asText();
+        return generate(user).get("token").asString();
     }
 
     String body(String token) {
@@ -215,10 +215,10 @@ class FamilyInvitationIntegrationTest {
         UUID owner = user("a@example.test");
         familyWith(owner);
         JsonNode invitation = generate(owner);
-        String response = lookup(invitation.get("token").asText())
+        String response = lookup(invitation.get("token").asString())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.familyName").value("Silva"))
-                .andExpect(jsonPath("$.expiresAt").value(invitation.get("expiresAt").asText()))
+                .andExpect(jsonPath("$.expiresAt").value(invitation.get("expiresAt").asString()))
                 .andReturn().getResponse().getContentAsString();
         assertEquals(2, json.readTree(response).size());
     }
@@ -246,7 +246,7 @@ class FamilyInvitationIntegrationTest {
             if (expected == null) expected = lookupBody;
             assertEquals(expected, lookupBody, token);
         }
-        assertEquals("INVITATION_INVALID", json.readTree(expected).get("code").asText());
+        assertEquals("INVITATION_INVALID", json.readTree(expected).get("code").asString());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM user_family WHERE user_id = ?", Integer.class, other));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM user_family WHERE family_id = ?", Integer.class, family));
     }
@@ -380,9 +380,9 @@ class FamilyInvitationIntegrationTest {
         JsonNode product = created(guest, "/families/me/products", "{\"name\":\"Milk\",\"category\":\"dairy_eggs_deli\",\"unit\":\"litro\"}");
         JsonNode store = created(guest, "/families/me/stores", "{\"name\":\"Market\"}");
         created(guest, "/families/me/members", "{\"name\":\"Helena\"}");
-        created(guest, "/families/me/shopping-list/items", "{\"productId\":\"" + product.get("id").asText() + "\"}");
-        created(guest, "/families/me/purchases", "{\"date\":\"2026-12-12\",\"storeId\":\"" + store.get("id").asText()
-                + "\",\"items\":[{\"productId\":\"" + product.get("id").asText() + "\",\"quantity\":\"1\",\"unitPrice\":\"5.00\"}]}");
+        created(guest, "/families/me/shopping-list/items", "{\"productId\":\"" + product.get("id").asString() + "\"}");
+        created(guest, "/families/me/purchases", "{\"date\":\"2026-12-12\",\"storeId\":\"" + store.get("id").asString()
+                + "\",\"items\":[{\"productId\":\"" + product.get("id").asString() + "\",\"quantity\":\"1\",\"unitPrice\":\"5.00\"}]}");
         mockMvc.perform(as(guest, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/families/me"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Silva Souza\"}"))
                 .andExpect(status().isOk());

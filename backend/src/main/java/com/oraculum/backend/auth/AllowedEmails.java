@@ -4,8 +4,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -48,7 +48,7 @@ public class AllowedEmails {
                 throw new IllegalStateException("ALLOWED_EMAILS não tem nenhum e-mail.");
             }
             return parsed;
-        } catch (com.fasterxml.jackson.core.JacksonException exception) {
+        } catch (tools.jackson.core.JacksonException exception) {
             throw new IllegalStateException("ALLOWED_EMAILS precisa ser um array JSON de e-mails.", exception);
         }
     }

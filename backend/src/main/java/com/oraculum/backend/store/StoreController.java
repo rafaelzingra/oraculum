@@ -2,7 +2,7 @@ package com.oraculum.backend.store;
 
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.product.CatalogException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,11 +35,11 @@ public class StoreController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
-                || request.size() != 1 || !request.has("name") || !request.get("name").isTextual()) {
+                || request.size() != 1 || !request.has("name") || !request.get("name").isString()) {
             return rejected(HttpStatus.BAD_REQUEST, "store.invalid");
         }
         try {
-            return ResponseEntity.status(HttpStatus.CREATED).body(response(stores.create(userId, request.get("name").textValue())));
+            return ResponseEntity.status(HttpStatus.CREATED).body(response(stores.create(userId, request.get("name").stringValue())));
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST, exception.getMessage());
         }
@@ -51,11 +51,11 @@ public class StoreController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
-                || request.size() != 1 || !request.has("name") || !request.get("name").isTextual()) {
+                || request.size() != 1 || !request.has("name") || !request.get("name").isString()) {
             return rejected(HttpStatus.BAD_REQUEST, "store.invalid");
         }
         try {
-            return ResponseEntity.ok(response(stores.update(userId, storeUuid(storeId), request.get("name").textValue())));
+            return ResponseEntity.ok(response(stores.update(userId, storeUuid(storeId), request.get("name").stringValue())));
         } catch (CatalogException exception) {
             return exception.response();
         } catch (FamilyOperationException exception) {

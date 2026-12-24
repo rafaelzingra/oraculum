@@ -24,7 +24,7 @@ Frontend:
 Backend:
 - Spring Boot em AWS Lambda, runtime gerenciado Java 21, pacote zip.
 - SnapStart ligado, invocado por alias que aponta para a versão publicada.
-- Adaptador `aws-serverless-java-container` (linha 2.x para Spring Boot 3; a linha 3.x é para Spring Boot 4).
+- Adaptador `aws-serverless-java-container` (linha 3.x, para Spring Boot 4).
 - Exposto por Lambda Function URL, que só recebe tráfego vindo do CloudFront.
 
 Exceção de região (aprovada pelo Rafael em 2026-12-21):

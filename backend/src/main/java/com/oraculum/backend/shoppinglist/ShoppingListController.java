@@ -2,7 +2,7 @@ package com.oraculum.backend.shoppinglist;
 
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -134,18 +134,18 @@ public class ShoppingListController {
 
     private UUID productId(HttpServletRequest request, JsonNode body) {
         if (!request.getParameterMap().isEmpty() || body == null || !body.isObject()
-                || body.size() != 1 || !body.has("productId") || !body.get("productId").isTextual()) {
+                || body.size() != 1 || !body.has("productId") || !body.get("productId").isString()) {
             return null;
         }
-        return parseUuid(body.get("productId").textValue());
+        return parseUuid(body.get("productId").stringValue());
     }
 
     private ShoppingListStatus statusFrom(HttpServletRequest request, JsonNode body) {
         if (!request.getParameterMap().isEmpty() || body == null || !body.isObject()
-                || body.size() != 1 || !body.has("status") || !body.get("status").isTextual()) {
+                || body.size() != 1 || !body.has("status") || !body.get("status").isString()) {
             return null;
         }
-        return ShoppingListStatus.fromValue(body.get("status").textValue()).orElse(null);
+        return ShoppingListStatus.fromValue(body.get("status").stringValue()).orElse(null);
     }
 
     private UUID parseUuid(String value) {

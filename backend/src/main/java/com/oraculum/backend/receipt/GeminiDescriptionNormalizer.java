@@ -20,10 +20,10 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.oraculum.backend.product.Product;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -142,7 +142,7 @@ public class GeminiDescriptionNormalizer implements DescriptionNormalizer {
         }
         JsonNode text = json.readTree(response.body()).path("candidates").path(0).path("content").path("parts")
                 .path(0).path("text");
-        return text.isTextual() ? text.asText() : null;
+        return text.isString() ? text.asString() : null;
     }
 
     private Map<String, Normalized> parse(String text, List<String> keys) throws Exception {
@@ -154,11 +154,11 @@ public class GeminiDescriptionNormalizer implements DescriptionNormalizer {
             if (!node.isObject() || !node.path("i").isInt()) continue;
             int index = node.get("i").asInt();
             if (index < 0 || index >= keys.size() || !seen.add(index)) continue;
-            if (!node.path("name").isTextual()) continue;
-            String name = node.get("name").asText().replaceAll("[\\s\\u00A0\\u2007\\u202F\\uFEFF]+", " ").strip();
+            if (!node.path("name").isString()) continue;
+            String name = node.get("name").asString().replaceAll("[\\s\\u00A0\\u2007\\u202F\\uFEFF]+", " ").strip();
             int length = name.codePointCount(0, name.length());
             if (length < MIN_NAME || length > MAX_NAME) continue;
-            String category = node.path("category").isTextual() ? node.get("category").asText() : null;
+            String category = node.path("category").isString() ? node.get("category").asString() : null;
             if (category == null || !CATEGORIES.contains(category)) category = null;
             result.put(keys.get(index), new Normalized(capitalized(name), category));
         }

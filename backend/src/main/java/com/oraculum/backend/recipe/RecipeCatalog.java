@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +29,7 @@ public class RecipeCatalog {
     public RecipeCatalog() {
         try (InputStream in = new ClassPathResource(RESOURCE).getInputStream()) {
             this.recipes = parse(in);
-        } catch (IOException exception) {
+        } catch (IOException | tools.jackson.core.JacksonException exception) {
             throw new IllegalStateException("Catálogo de receitas ilegível: " + exception.getMessage(), exception);
         }
     }

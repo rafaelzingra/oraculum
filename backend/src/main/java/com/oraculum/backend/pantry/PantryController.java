@@ -2,7 +2,7 @@ package com.oraculum.backend.pantry;
 
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -53,11 +53,11 @@ public class PantryController {
         }
         UUID product = parseId(productId);
         if (product == null || !httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject()
-                || request.size() != 1 || !request.hasNonNull("action") || !request.get("action").isTextual()) {
+                || request.size() != 1 || !request.hasNonNull("action") || !request.get("action").isString()) {
             return rejected(HttpStatus.BAD_REQUEST, INVALID, "MUTATION_REJECTED");
         }
         try {
-            return ResponseEntity.ok(pantry.adjust(user, product, request.get("action").textValue()));
+            return ResponseEntity.ok(pantry.adjust(user, product, request.get("action").stringValue()));
         } catch (PantryService.PantryNotFoundException exception) {
             return rejected(HttpStatus.NOT_FOUND, exception.getMessage(), "NOT_FOUND");
         } catch (FamilyOperationException exception) {
