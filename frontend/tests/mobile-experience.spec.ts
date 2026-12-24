@@ -200,6 +200,7 @@ test('the bottom bar shows the current destination', async ({ page }) => {
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
   await page.reload()
   const current = page.locator('.sidebar nav a[aria-current="page"]')
+  await expect(current).toBeVisible()
   for (const [hash, href] of [['#calendar', '#calendar'], ['#settings/infrastructure', '#settings/family']]) {
     await page.evaluate((value) => { window.location.hash = value }, hash)
     await expect(current).toHaveAttribute('href', href)
