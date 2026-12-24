@@ -69,7 +69,7 @@ test.describe('US1 — header', () => {
     await setup(page, { family: false })
     await page.goto('/#markets')
     await page.getByRole('link', { name: 'Go to home' }).filter({ visible: true }).first().click()
-    await expect(page).toHaveURL(/#family$/)
+    await expect(page).toHaveURL(/#settings\/family$/)
   })
 })
 

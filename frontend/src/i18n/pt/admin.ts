@@ -1,5 +1,4 @@
 export const adminPt = {
-  'nav.admin': 'Admin',
   'admin.title': 'Administração',
   'admin.loading': 'Carregando o painel...',
   'admin.load_failed': 'Não foi possível carregar o painel.',

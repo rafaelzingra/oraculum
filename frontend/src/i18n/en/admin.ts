@@ -1,7 +1,6 @@
 import type { adminPt } from '../pt/admin'
 
 export const adminEn: Record<keyof typeof adminPt, string> = {
-  'nav.admin': 'Admin',
   'admin.title': 'Administration',
   'admin.loading': 'Loading the panel...',
   'admin.load_failed': 'Could not load the panel.',

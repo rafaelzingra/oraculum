@@ -24,14 +24,16 @@ async function open(page: Page, options: { admin?: boolean; body?: unknown; stat
     requests.push(r.request().url())
     return r.fulfill({ status: options.status ?? 200, json: options.body ?? overview })
   })
-  await page.goto(options.hash ?? '/#administracao')
+  await page.goto(options.hash ?? '/#settings/infrastructure')
   return requests
 }
 
-test('shows the menu item and every block for an admin', async ({ page }) => {
+test('shows the Infrastructure tab and every block for an admin', async ({ page }) => {
   await open(page, { hash: '/#dashboard', width: 1280 })
-  await page.getByRole('link', { name: 'Admin', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Administration', level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('tab', { name: 'Infrastructure' }).click()
+  await expect(page).toHaveURL(/#settings\/infrastructure$/)
+  await expect(page.getByRole('heading', { name: 'Administration', level: 2 })).toBeVisible()
   await expect(page.locator('.admin-card').filter({ hasText: 'Region' })).toContainText('us-east-1')
   await expect(page.locator('.admin-card').filter({ hasText: 'Live version' })).toContainText('Version 42')
   const availability = page.locator('.admin-card').filter({ hasText: 'Availability' })
@@ -47,11 +49,13 @@ test('shows the menu item and every block for an admin', async ({ page }) => {
   await expect(page.locator('.admin-read-at')).toHaveCount(6)
 })
 
-test('hides the menu for a non admin and sends them back home', async ({ page }) => {
+test('hides the Infrastructure tab for a non admin and falls back to Family', async ({ page }) => {
   const requests = await open(page, { admin: false, hash: '/#dashboard', width: 1280 })
   await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
   await page.goto('/#administracao')
-  await expect(page).toHaveURL(/#dashboard$/)
+  await expect(page).toHaveURL(/#settings\/family$/)
+  await expect(page.getByRole('tab', { name: 'Infrastructure' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Family' })).toHaveAttribute('aria-selected', 'true')
   expect(requests).toEqual([])
 })
 

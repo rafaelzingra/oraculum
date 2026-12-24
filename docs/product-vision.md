@@ -301,6 +301,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 064 | Recurring Product Suggestions | ✅ Concluída | PR #229. |
 | 065 | Compact Dashboard Cards and Event Links | ✅ Concluída | PR #230. |
 | 066 | Clickable Calendar Items | ✅ Concluída | PR #233. |
+| 067 | Settings Menu | ✅ Concluída | PR #234. |
 | 068 | Compact Pantry | ✅ Concluída | PR #231. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
