@@ -297,6 +297,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 059 | Event Icons | ✅ Concluída | PR #214. |
 | 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
 | 063 | Remove Price Trends | ✅ Concluída | PR #228. |
+| 068 | Compact Pantry | ✅ Concluída | PR #231. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
