@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { created, noHorizontalScroll, setupCalendar } from './calendar-support'
+import { created, dayDialog, noHorizontalScroll, openDay, setupCalendar } from './calendar-support'
 
 test.describe('create event', () => {
   test('saves a timed event on the selected day without reloading the month', async ({ page }) => {
     const mock = await setupCalendar(page)
     await page.goto('/#calendar')
-    await page.getByRole('button', { name: /^15 December 2026/ }).click()
+    await openDay(page, '15 December 2026')
     await page.getByRole('button', { name: '+ Event' }).click()
     const form = page.getByRole('form', { name: 'New event' })
     await expect(form.getByLabel('Date')).toHaveValue('2026-12-15')
@@ -17,8 +17,8 @@ test.describe('create event', () => {
     await form.getByRole('button', { name: 'Save event' }).click()
 
     await expect(page.getByRole('form', { name: 'New event' })).toHaveCount(0)
-    await expect(page.getByRole('listitem')).toContainText('Dentist')
-    await expect(page.getByRole('listitem')).toContainText('10:00 - 11:00')
+    await expect(dayDialog(page).getByRole('listitem')).toContainText('Dentist')
+    await expect(dayDialog(page).getByRole('listitem')).toContainText('10:00 - 11:00')
     await expect(page.getByRole('button', { name: /^15 December 2026, 1 event/ })).toBeVisible()
     expect(mock.posts).toEqual([{ title: 'Dentist', date: '2026-12-15', allDay: false, startTime: '10:00',
       endTime: '11:00', description: 'Bring the card' }])
@@ -28,6 +28,7 @@ test.describe('create event', () => {
   test('All day hides the times and sends no times', async ({ page }) => {
     const mock = await setupCalendar(page)
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Event' }).click()
     const form = page.getByRole('form', { name: 'New event' })
     await expect(form.getByLabel('Start')).toBeVisible()
@@ -36,14 +37,15 @@ test.describe('create event', () => {
     await expect(form.getByLabel('End')).toHaveCount(0)
     await form.getByLabel('Title').fill('Holiday')
     await form.getByRole('button', { name: 'Save event' }).click()
-    await expect(page.getByRole('listitem')).toContainText('Holiday')
-    await expect(page.getByRole('listitem')).toContainText('All day')
+    await expect(dayDialog(page).getByRole('listitem')).toContainText('Holiday')
+    await expect(dayDialog(page).getByRole('listitem')).toContainText('All day')
     expect(mock.posts).toEqual([{ title: 'Holiday', date: '2026-12-13', allDay: true }])
   })
 
   test('invalid data shows the error and sends nothing', async ({ page }) => {
     const mock = await setupCalendar(page)
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Event' }).click()
     const form = page.getByRole('form', { name: 'New event' })
     await form.getByRole('button', { name: 'Save event' }).click()
@@ -69,6 +71,7 @@ test.describe('create event', () => {
       },
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Event' }).click()
     const form = page.getByRole('form', { name: 'New event' })
     await form.getByLabel('Title').fill('Dentist')
@@ -80,13 +83,14 @@ test.describe('create event', () => {
     await expect(form.getByLabel('Start')).toHaveValue('10:00')
     await form.getByRole('button', { name: 'Save event' }).click()
     await expect(page.getByRole('form', { name: 'New event' })).toHaveCount(0)
-    await expect(page.getByRole('listitem')).toContainText('Dentist')
+    await expect(dayDialog(page).getByRole('listitem')).toContainText('Dentist')
     expect(mock.posts).toHaveLength(2)
   })
 
   test('cancel closes the form without sending', async ({ page }) => {
     const mock = await setupCalendar(page)
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Event' }).click()
     await page.getByRole('button', { name: 'Cancel' }).click()
     await expect(page.getByRole('form', { name: 'New event' })).toHaveCount(0)
@@ -98,6 +102,7 @@ test.describe('create event', () => {
       onPost: (route) => route.fulfill({ status: 409, json: { error: 'x', code: 'CALENDAR_RECONNECT_REQUIRED' } }),
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
     await page.getByRole('button', { name: '+ Event' }).click()
     const form = page.getByRole('form', { name: 'New event' })
     await form.getByLabel('Title').fill('Holiday')

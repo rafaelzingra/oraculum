@@ -172,7 +172,6 @@ public class ShoppingListController {
     private ShoppingListDtos.ItemResponse response(ShoppingListItem item, UUID userId) {
         return new ShoppingListDtos.ItemResponse(item.id().toString(), item.productId().toString(),
                 item.name(), item.category(), item.unit(), item.status().value(), item.fixed(),
-                item.photo().photoUrl(), item.photo().photoPending(),
                 item.addedAt() == null ? null : item.addedAt().toString(),
                 item.addedBy() != null && item.addedBy().equals(userId), item.addedByEmail());
     }

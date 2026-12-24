@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
     private final AuthService authService;
+    private final AdminGuard adminGuard;
     private final JwtService jwtService;
     private final RevokedSessionRepository revokedSessions;
 
-    public AuthController(AuthService authService, JwtService jwtService, RevokedSessionRepository revokedSessions) {
+    public AuthController(AuthService authService, AdminGuard adminGuard, JwtService jwtService, RevokedSessionRepository revokedSessions) {
+        this.adminGuard = adminGuard;
         this.authService = authService;
         this.jwtService = jwtService;
         this.revokedSessions = revokedSessions;
@@ -34,6 +36,9 @@ public class AuthController {
             User user = authService.register(request.email(), request.password());
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language()));
+        } catch (AccessNotAllowedException exception) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new AuthDtos.ErrorResponse("auth.access_not_allowed"));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest()
                     .body(new AuthDtos.ErrorResponse("auth.invalid_registration"));
@@ -53,6 +58,9 @@ public class AuthController {
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
                     .build();
+        } catch (TooManyLoginAttemptsException exception) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(new AuthDtos.ErrorResponse("auth.too_many_attempts"));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new AuthDtos.ErrorResponse("auth.invalid_credentials"));
@@ -114,7 +122,8 @@ public class AuthController {
         try {
             java.util.UUID userId = java.util.UUID.fromString(authentication.getPrincipal().toString());
             User user = authService.findById(userId);
-            return ResponseEntity.ok(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language()));
+            return ResponseEntity.ok(new AuthDtos.AuthResponse(user.id().toString(), user.email(), user.language(),
+                    adminGuard.isAdmin(authentication)));
         } catch (RuntimeException exception) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

@@ -1,7 +1,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs'
 
 // ESLint and the npm audit run inside frontend_build; Checkstyle and Spotless inside backend_build.
-const fullJobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright']
+const fullJobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright', 'terraform_validate', 'deploy_scripts']
 const requiredByScope = {
   docs: ['documentation'],
   frontend: ['frontend_build', 'playwright'],
@@ -10,6 +10,8 @@ const requiredByScope = {
 }
 const event = process.env.CI_EVENT_NAME
 const scope = process.env.CI_SCOPE
+// Playwright só roda no PR para a main; nos PRs e pushes da develop ele fica de fora (e precisa ficar skipped).
+const playwrightRuns = event === 'pull_request' && process.env.CI_BASE_REF === 'main'
 
 if (event !== 'pull_request' && event !== 'push') {
   console.error(`Unsupported CI_EVENT_NAME: ${event}`)
@@ -45,7 +47,7 @@ for (const [label, sha] of [
 lines.push('')
 
 lines.push(`Classification: ${scope}`, '')
-const required = ['classify', ...requiredByScope[scope]]
+const required = ['classify', ...requiredByScope[scope].filter((job) => playwrightRuns || job !== 'playwright')]
 const optional = ['documentation', ...fullJobs].filter((job) => !required.includes(job))
 for (const job of [...required, ...optional]) {
   const rawResult = results[job]?.result

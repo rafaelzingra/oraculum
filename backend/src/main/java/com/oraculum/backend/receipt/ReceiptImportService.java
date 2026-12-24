@@ -11,7 +11,6 @@ import java.util.UUID;
 
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
-import com.oraculum.backend.product.PhotoView;
 import com.oraculum.backend.product.Product;
 import com.oraculum.backend.product.ProductRepository;
 import com.oraculum.backend.purchase.PurchaseRepository;
@@ -20,12 +19,7 @@ import org.springframework.stereotype.Service;
 /** Monta o rascunho de uma compra a partir do QR da NFC-e. Não grava nada (FR-004). */
 @Service
 public class ReceiptImportService {
-    public record ProductDraft(String id, String name, String category, String unit, String photoUrl,
-                               boolean photoPending) {
-        public ProductDraft(String id, String name, String category, String unit) {
-            this(id, name, category, unit, null, false);
-        }
-    }
+    public record ProductDraft(String id, String name, String category, String unit) {}
 
     /** Sugestão de nome genérico e categoria da IA para item sem produto (Feature 037). */
     public record AiSuggestion(String name, String category) {}
@@ -78,10 +72,7 @@ public class ReceiptImportService {
             gtin.ifPresent(gtinSet::add);
         }
         var byGtin = mappings.findSuggestionsByGtin(family, gtinSet);
-        var withPhotos = products.findWithPhotosByFamilyId(family);
-        List<Product> familyProducts = withPhotos.stream().map(ProductRepository.WithPhoto::product).toList();
-        Map<UUID, PhotoView> photos = new HashMap<>();
-        withPhotos.forEach(row -> photos.put(row.product().id(), row.photo()));
+        List<Product> familyProducts = products.findByFamilyId(family);
         List<ReceiptMappingRepository.SuggestedProduct> found = new ArrayList<>();
         List<String> sources = new ArrayList<>();
         Set<String> pending = new LinkedHashSet<>();
@@ -132,17 +123,16 @@ public class ReceiptImportService {
                 }
             }
             items.add(new ItemDraft(item.description(), item.quantity(), item.unit(), item.unitPrice(),
-                    suggestion == null ? null : draft(suggestion, photos), gtins.get(i).orElse(null), source,
+                    suggestion == null ? null : draft(suggestion), gtins.get(i).orElse(null), source,
                     aiSuggestion));
         }
         return new Draft(qr.accessKey(), receipt.issueDate().toString(), receipt.issuerName(),
                 purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items));
     }
 
-    private static ProductDraft draft(ReceiptMappingRepository.SuggestedProduct suggestion, Map<UUID, PhotoView> photos) {
-        PhotoView photo = photos.getOrDefault(suggestion.id(), PhotoView.NONE);
+    private static ProductDraft draft(ReceiptMappingRepository.SuggestedProduct suggestion) {
         return new ProductDraft(suggestion.id().toString(), suggestion.name(), suggestion.category(),
-                suggestion.unit(), photo.photoUrl(), photo.photoPending());
+                suggestion.unit());
     }
 
     /** A IA nunca derruba o rascunho: qualquer falha vira "sem sugestão". */

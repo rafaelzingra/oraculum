@@ -32,20 +32,21 @@ test('presents the reference shell while keeping future destinations unavailable
 
   await expect(page.getByRole('main')).toHaveAttribute('data-layout', 'application')
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await expect(navigation.getByRole('link')).toHaveCount(8)
-  const familyLink = navigation.getByRole('link', { name: 'Family', exact: true })
+  await expect(navigation.getByRole('link')).toHaveCount(7)
+  const familyLink = navigation.getByRole('link', { name: 'Settings', exact: true })
   await expect(familyLink).toBeVisible()
   await expect(familyLink).toHaveAttribute('aria-current', 'page')
   await expect(navigation.getByRole('link', { name: 'Family members' })).toHaveCount(0)
   const shoppingLink = navigation.getByRole('link', { name: 'Shopping', exact: true })
   await expect(shoppingLink).toHaveAttribute('href', '#shopping-list')
   await expect(navigation.getByRole('link', { name: 'Pantry', exact: true })).toHaveAttribute('href', '#pantry')
-  await expect(navigation.getByRole('link', { name: 'Markets', exact: true })).toHaveAttribute('href', '#markets')
+  await expect(navigation.getByRole('link', { name: 'Markets', exact: true })).toHaveCount(0)
+  await expect(familyLink).toHaveAttribute('href', '#settings/family')
   await expect(navigation.getByRole('link', { name: 'Insights', exact: true })).toHaveAttribute('href', '#insights')
   await expect(navigation.getByRole('link', { name: 'Recipes', exact: true })).toHaveAttribute('href', '#recipes')
   await expect(navigation.getByRole('link', { name: 'Calendar', exact: true })).toHaveAttribute('href', '#calendar')
   await expect(navigation.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '#dashboard')
-  await expect(page.getByText('Settings', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Markets' })).toBeVisible()
   await expect(page.locator('.profile-menu summary')).toHaveText('P')
   await expect(page.getByText('No family members yet.')).toBeVisible()
   await expect(page.locator('#products, #shopping-list')).toHaveCount(0)
@@ -87,4 +88,15 @@ test('presents the reference shell while keeping future destinations unavailable
   const brand = (await page.locator('a.brand').filter({ visible: true }).first().boundingBox())!
   expect(brand.height).toBeGreaterThanOrEqual(44)
   expect(brand.width).toBeGreaterThanOrEqual(44)
+})
+
+test('shows the too-many-attempts message when login answers 429', async ({ page }) => {
+  await page.route('**/auth/login', (route) =>
+    route.fulfill({ status: 429, json: { error: 'Too many login attempts. Try again in 15 minutes.' } }))
+  await page.goto('/')
+  await page.getByLabel('Email').fill('person@example.com')
+  await page.getByLabel('Password').fill('Wrong123!')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+  await expect(page.getByText('Too many login attempts. Try again in 15 minutes.')).toBeVisible()
 })

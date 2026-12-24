@@ -9,7 +9,8 @@
 //
 // No Claude Code, os comandos /autonomo-liga e /autonomo-desliga (ou "liga/desliga o modo autônomo") rodam este script.
 // Os agentes trabalham num worktree separado (../oraculum-autonomo), nunca na sua cópia do repo.
-// Regras do modo: docs/workflow.md, seção "Modo autônomo (opcional)".
+// Antes de cada feature nova, o modo tenta deixar mergeável um PR aberto dele que esteja em conflito ou com CI vermelho
+// (label "pausado" no GitHub faz o PR ser ignorado). Regras do modo: docs/workflow.md, seção "Modo autônomo (opcional)".
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, appendFileSync, openSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -35,10 +36,25 @@ const localStamp = (date = new Date()) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
+// O fetch às vezes falha sem mensagem logo depois de outro fetch (rede ou trava passageira do repositório):
+// tenta de novo até 3 vezes, com 5 s e 15 s de espera. O erro final traz código de saída, sinal e erro do spawn.
 function git(args, cwd = root) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
-  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr.trim()}`)
-  return result.stdout.trim()
+  const attempts = args[0] === 'fetch' ? 3 : 1
+  for (let attempt = 1; ; attempt += 1) {
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+    if (result.status === 0) return result.stdout.trim()
+    if (attempt < attempts) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt === 1 ? 5000 : 15000)
+      continue
+    }
+    const detail = [
+      `código ${result.status ?? '-'}`,
+      result.signal ? `sinal ${result.signal}` : '',
+      result.error ? `erro ${result.error.message}` : '',
+      attempts > 1 ? `${attempts} tentativas` : '',
+    ].filter(Boolean).join(', ')
+    throw new Error(`git ${args.join(' ')}: ${(result.stderr ?? '').trim() || 'sem mensagem'} (${detail})`)
+  }
 }
 
 // No Windows o "claude" pode ser um .cmd (instalação via npm), que só roda pelo shell. Com shell, o Node quer a linha
@@ -84,6 +100,49 @@ export function roadmap(text) {
   return features
 }
 
+// Branches com PR aberto no GitHub, pelo gh. null se o gh não estiver disponível ou falhar.
+function openPrBranches() {
+  const result = spawnSync('gh', ['pr', 'list', '--state', 'open', '--limit', '500', '--json', 'headRefName', '--jq', '.[].headRefName'], { cwd: worktree, encoding: 'utf8' })
+  if (result.error || result.status !== 0) return null
+  return new Set(result.stdout.split('\n').map((line) => line.trim()).filter(Boolean))
+}
+
+// ---------- manutenção dos PRs abertos do modo ----------
+
+const pauseLabel = 'pausado'
+// Commit mais novo que isto na branch: alguém (o Rafael ou o dev dele) pode estar trabalhando nela agora.
+const busyMs = 2 * 60 * 60 * 1000
+const failed = new Set(['FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE'])
+
+/**
+ * PRs abertos pelo modo autônomo (corpo com "## Modo autônomo", branch feat/* ou spec/*) que precisam de manutenção:
+ * conflito com a develop ou CI vermelho. Ignora o label "pausado", os já tentados neste liga e branch com commit recente.
+ * prs: saída de `gh pr list --json number,headRefName,labels,mergeable,body,statusCheckRollup`.
+ */
+export function maintenanceTargets(prs, { tried = [], lastCommitMs = () => 0, nowMs = Date.now() } = {}) {
+  const targets = []
+  for (const pr of prs) {
+    if (!/^(feat|spec)\//.test(pr.headRefName ?? '') || !(pr.body ?? '').includes('## Modo autônomo')) continue
+    if ((pr.labels ?? []).some((label) => label.name === pauseLabel) || tried.includes(pr.number)) continue
+    const conflict = pr.mergeable === 'CONFLICTING'
+    const red = (pr.statusCheckRollup ?? []).some((check) => failed.has(check.conclusion) || failed.has(check.state))
+    if (!conflict && !red) continue
+    if (nowMs - lastCommitMs(pr.headRefName) < busyMs) continue
+    targets.push({ number: pr.number, branch: pr.headRefName, motivo: [conflict && 'conflito com a develop', red && 'CI vermelho'].filter(Boolean).join(' e ') })
+  }
+  return targets
+}
+
+function nextMaintenance(tried) {
+  const result = spawnSync('gh', ['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,headRefName,labels,mergeable,body,statusCheckRollup'], { cwd: worktree, encoding: 'utf8' })
+  if (result.error || result.status !== 0) return null
+  const lastCommitMs = (branch) => {
+    const out = spawnSync('git', ['log', '-1', '--format=%ct', `origin/${branch}`], { cwd: worktree, encoding: 'utf8' })
+    return out.status === 0 ? Number(out.stdout.trim()) * 1000 : Date.now()
+  }
+  return maintenanceTargets(JSON.parse(result.stdout || '[]'), { tried, lastCommitMs })[0] ?? null
+}
+
 function nextFeature(attempted) {
   const text = readFileSync(join(worktree, 'docs', 'product-vision.md'), 'utf8')
   const features = roadmap(text)
@@ -91,6 +150,9 @@ function nextFeature(attempted) {
   // "<sha>\trefs/heads/<branch>" e "<sha>\trefs/pull/<n>/head", de uma vez só.
   const remote = new Map(git(['ls-remote', 'origin', 'refs/heads/*', 'refs/pull/*/head'], worktree).split('\n').filter(Boolean).map((line) => line.split('\t').reverse()))
   const prHeads = new Set([...remote].filter(([ref]) => ref.startsWith('refs/pull/')).map(([, sha]) => sha))
+  const openPrs = openPrBranches()
+  // Só PR aberto conta: um PR fechado pelo Rafael para retomar a feature não trava a branch. Sem o gh, compara pelo commit.
+  const hasPr = (branch) => (openPrs ? openPrs.has(branch) : prHeads.has(remote.get(`refs/heads/${branch}`)))
   const toResume = readJson(resumeFile, {})
   deleteMergedSpecBranches(features, remote)
   const skipped = []
@@ -104,7 +166,7 @@ function nextFeature(attempted) {
     // Branch no GitHub: ou é de uma execução que caiu ou foi interrompida (retoma), ou já tem PR/está com o Rafael (pula).
     const branches = ['feat', 'spec'].map((kind) => `${kind}/${feature.slug}`).filter((b) => remote.has(`refs/heads/${b}`))
     if (branches.length > 0) {
-      const withPr = branches.find((b) => prHeads.has(remote.get(`refs/heads/${b}`)))
+      const withPr = branches.find(hasPr)
       if (toResume[feature.id] && !withPr) return { feature: { ...feature, resume: branches[0] }, skipped }
       if (withPr) markResume(feature.id, false)
       skipped.push({ id: feature.id, motivo: withPr ? `a ${withPr} já tem PR` : `já existe a branch ${branches[0]} no GitHub, sem marca de retomada` })
@@ -248,6 +310,28 @@ function stopTestDatabase() {
   spawnSync('docker', ['compose', '--profile', 'test', 'rm', '--stop', '--force', 'postgresql-test'], { cwd: worktree, stdio: 'ignore', windowsHide: true })
 }
 
+// Docker fora derruba os testes do Dev e gerava PR draft (051). Tenta abrir o Docker Desktop e espera até 5 min.
+function ensureDocker() {
+  const up = () => spawnSync('docker', ['info'], { stdio: 'ignore', windowsHide: true }).status === 0
+  if (up()) return true
+  log('Docker fora do ar: tentando abrir e esperando até 5 min')
+  // Instalação para todos os usuários ou só para o usuário atual. Sem o executável, só espera.
+  const desktop = windows && [
+    join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Docker', 'Docker', 'Docker Desktop.exe'),
+    join(process.env.LOCALAPPDATA ?? '', 'Programs', 'DockerDesktop', 'Docker Desktop.exe'),
+  ].find((file) => existsSync(file))
+  if (desktop) {
+    const child = spawn(desktop, [], { detached: true, stdio: 'ignore' })
+    child.on('error', (error) => log(`não consegui abrir o Docker Desktop: ${error.message}`))
+    child.unref()
+  }
+  for (let i = 0; i < 10; i += 1) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000)
+    if (up()) return true
+  }
+  return false
+}
+
 function resetWorktree() {
   git(['fetch', '--quiet', 'origin'], worktree)
   git(['checkout', '--quiet', '--detach', 'origin/develop'], worktree)
@@ -259,7 +343,21 @@ function resetWorktree() {
 
 function runFeature(feature, state) {
   const today = new Date().toISOString().slice(0, 10)
-  const prompt = readFileSync(join(here, 'orquestrador.md'), 'utf8')
+  return runSession(featurePrompt(feature, today), `${today}-${feature.id}`, state)
+}
+
+function runMaintenance(target, state) {
+  const today = new Date().toISOString().slice(0, 10)
+  const prompt = readFileSync(join(here, 'manutencao.md'), 'utf8')
+    .replaceAll('{{PR}}', String(target.number))
+    .replaceAll('{{BRANCH}}', target.branch)
+    .replaceAll('{{MOTIVO}}', target.motivo)
+    .replaceAll('{{DATA}}', today)
+  return runSession(prompt, `${today}-pr-${target.number}`, state)
+}
+
+function featurePrompt(feature, today) {
+  return readFileSync(join(here, 'orquestrador.md'), 'utf8')
     .replaceAll('{{ID}}', feature.id)
     .replaceAll('{{NOME}}', feature.name)
     .replaceAll('{{SLUG}}', feature.slug)
@@ -268,9 +366,12 @@ function runFeature(feature, state) {
       ? `Retomada: uma execução anterior desta feature parou no meio. Você já está na branch \`${feature.resume}\`, com o que ela enviou. `
         + 'Antes do passo 1, veja o que já está pronto (`git log origin/develop..HEAD`, os arquivos em `specs/' + feature.slug + '/`, o `review-notes.md` e as tasks marcadas no `tasks.md`) e continue do primeiro passo que falta, sem refazer nem apagar o que já existe. Não crie de novo uma branch que já existe.'
       : 'Você está num worktree separado, em `origin/develop` limpo.')
+}
+
+function runSession(prompt, logName, state) {
   mkdirSync(join(work, 'logs'), { recursive: true })
   // stream-json grava cada passo enquanto a sessão roda (json só gravaria no fim).
-  const out = openSync(join(work, 'logs', `${today}-${feature.id}.jsonl`), 'a')
+  const out = openSync(join(work, 'logs', `${logName}.jsonl`), 'a')
   const args = ['-p', '--model', 'sonnet', '--permission-mode', 'auto', '--max-turns', '200', '--output-format', 'stream-json', '--verbose',
     '--settings', '.agents/settings.json', '--agents', '.agents/agentes.json']
   const env = {
@@ -343,7 +444,26 @@ async function loop() {
         state.fim = 'Parado para não apagar trabalho não enviado.'
         break
       }
+      if (!ensureDocker()) {
+        state.fim = 'Parado porque o Docker não subiu em 5 min (os testes do Dev dependem dele). Abra o Docker Desktop e ligue de novo.'
+        break
+      }
       resetWorktree()
+      state.mantidos ??= []
+      const target = nextMaintenance(state.mantidos.map((m) => m.pr))
+      if (target) {
+        state.mantidos.push({ pr: target.number, branch: target.branch, motivo: target.motivo })
+        state.atual = { id: `PR #${target.number}`, nome: `manutenção (${target.motivo})`, inicio: now(), retomada: null }
+        writeJson(stateFile, state)
+        log(`manutenção do PR #${target.number} (${target.branch}): ${target.motivo}`)
+        git(['checkout', '--quiet', '-B', target.branch, `origin/${target.branch}`], worktree)
+        const code = await runMaintenance(target, state)
+        stopTestDatabase()
+        log(`fim da manutenção do PR #${target.number} (saída ${code})`)
+        state.atual = null
+        writeJson(stateFile, state)
+        continue
+      }
       const { feature, skipped } = nextFeature(state.tentadas)
       if (feature?.resume) git(['checkout', '--quiet', '-B', feature.resume, `origin/${feature.resume}`], worktree)
       for (const item of skipped) {
@@ -405,6 +525,12 @@ function writeReport(state) {
   const results = (state.tentadas ?? [])
     .filter((id) => existsSync(join(dir, `${id}.md`)))
     .map((id) => ({ id, ...sections(readFileSync(join(dir, `${id}.md`), 'utf8')) }))
+  const maintenance = (state.mantidos ?? []).map((m) => {
+    const file = join(dir, `manutencao-${m.pr}.md`)
+    return { ...m, ...(existsSync(file) ? sections(readFileSync(file, 'utf8')) : { status: 'sem resultado (a sessão caiu ou foi interrompida)' }) }
+  })
+  const maintenanceNeeds = maintenance.filter((m) => m['precisa do rafael'] && !/^-?\s*nenhum[a]?\.?$/i.test(m['precisa do rafael']))
+    .map((m) => `### PR #${m.pr}\n\n${m['precisa do rafael']}`).join('\n\n')
   const pick = (key) => results.filter((r) => r[key] && !/^-?\s*nenhum[a]?\.?$/i.test(r[key])).map((r) => `### ${r.id}\n\n${r[key]}`).join('\n\n')
   const lines = [
     `# Relatório do modo autônomo`,
@@ -414,12 +540,16 @@ function writeReport(state) {
     '',
     '## Precisa de você',
     '',
-    [state.pendente ? `- ${state.pendente}` : '', pick('precisa do rafael')].filter(Boolean).join('\n\n')
+    [state.pendente ? `- ${state.pendente}` : '', pick('precisa do rafael'), maintenanceNeeds].filter(Boolean).join('\n\n')
       || 'Nada além de revisar e mergear os PRs abaixo.',
     '',
     '## Entregue',
     '',
     results.length ? results.map((r) => `- **${r.id}**: ${(r.status ?? '?').split('\n')[0].replace(/\.$/, '')}. ${(r.pr ?? 'sem PR').split('\n').join(' ')}`).join('\n') : 'Nenhuma feature terminou.',
+    '',
+    '## Manutenção de PRs',
+    '',
+    maintenance.length ? maintenance.map((m) => `- PR #${m.pr} (${m.motivo}): ${(m.status ?? '?').split('\n')[0]}`).join('\n') : 'Nenhum PR precisou.',
     '',
     '## Decisões tomadas pelos agentes',
     '',
@@ -462,7 +592,7 @@ function liga() {
   rmSync(join(work, 'resultados'), { recursive: true, force: true })
   mkdirSync(join(work, 'resultados'), { recursive: true })
   mkdirSync(stateDir, { recursive: true })
-  const fresh = { ativo: true, inicio: now(), worktree, tentadas: [], puladas: [], atual: null }
+  const fresh = { ativo: true, inicio: now(), worktree, tentadas: [], puladas: [], mantidos: [], atual: null }
   writeJson(stateFile, fresh)
   const out = openSync(join(stateDir, 'modo.log'), 'a')
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '_loop'], {
@@ -488,7 +618,7 @@ function desliga(immediately) {
       kill(state.claudePid)
       kill(state.pid)
       stopTestDatabase()
-      if (state.atual) markResume(state.atual.id, true)
+      if (/^\d{3}$/.test(state.atual?.id ?? '')) markResume(state.atual.id, true)
       state.ativo = false
       state.parado = new Date().toISOString()
       state.fim = 'Interrompido na hora pelo desliga --agora.'

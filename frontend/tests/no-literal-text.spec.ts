@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test'
 // Feature 044: todo texto visível sai de um dicionário (src/i18n). Este teste procura literais soltos.
 const src = join(process.cwd(), 'src')
 
-// Literais aceitos fora dos dicionários: marca, créditos de terceiros e valores que não são tradução.
-const allowed = new Set(['Oraculum', 'Open Food Facts', 'CC BY-SA', 'PT', 'EN', 'R$', '×', '—', '·', '/'])
+// Literais aceitos fora dos dicionários: marca e valores que não são tradução.
+const allowed = new Set(['Oraculum', 'PT', 'EN', 'R$', '×', '—', '·', '/'])
 
 function files(dir: string, filter: (name: string) => boolean): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

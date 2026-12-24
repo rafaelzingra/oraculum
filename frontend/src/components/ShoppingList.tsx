@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { PhotoCredit, ProductThumb } from './ProductThumb'
-import { usePhotoSync } from './usePhotoSync'
-import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { IconButton } from './IconButton'
+import { ProgressBar } from './ProgressBar'
+import { Button, EmptyState, Message, Panel, type MessageTone } from './Visual'
 import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, updateShoppingListItemStatus } from '../services/shoppingList'
-import { categoryLabel, type Product } from '../types/product'
-import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion, SuggestionReason } from '../types/shoppingList'
+import type { Product } from '../types/product'
+import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
-import { translate, type TranslationKey } from '../i18n/translate'
+import { translate } from '../i18n/translate'
 
 type Notice = { text: string; tone: MessageTone }
-const reasonLabels: Record<SuggestionReason, TranslationKey> = { running_low: 'shopping.reason_running_low', out_of_stock: 'shopping.reason_out_of_stock' }
 type ShoppingListProps = { products: Product[] }
+/** Arrasto mínimo, só na horizontal, para abrir o menu do item (como na agenda da 057). */
+const SWIPE_PX = 56
 
 export function ShoppingList({ products }: ShoppingListProps) {
   const { t } = useI18n()
@@ -22,7 +23,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  /** Menu do item aberto no celular (Feature 021): um por vez. */
+  /** Menu do item aberto (Features 021 e 058): um por vez. */
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   /** Confirmação de "Finish shopping" aberta: o ciclo tira da lista tudo o que não é fixo. */
   const [confirmingFinish, setConfirmingFinish] = useState(false)
@@ -30,6 +31,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
   const [suggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const pending = useRef(false)
+  const swipe = useRef<{ x: number; y: number; swiped: boolean } | null>(null)
   const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
   const initialSuggestions = useRef<ReturnType<typeof fetchSuggestions> | null>(null)
 
@@ -67,13 +69,6 @@ export function ShoppingList({ products }: ShoppingListProps) {
     }
   })
 
-  /** Feature 041: recarrega a lista para mostrar as fotos novas, sem tocar em erro nem em mutação em andamento. */
-  async function refreshPhotos() {
-    const current = await listShoppingList()
-    if (current.ok && !pending.current) setItems(current.items)
-  }
-  usePhotoSync(items.some((item) => item.photoPending === true), refreshPhotos)
-
   async function recoverList() {
     const current = await listShoppingList()
     if (current.ok) {
@@ -101,6 +96,18 @@ export function ShoppingList({ products }: ShoppingListProps) {
       if (result.outcome !== 'rejected') {
         await Promise.all([recoverList(), refreshSuggestions()])
       }
+    })
+  }
+
+  async function keepAllSuggestions() {
+    await runMutation(async () => {
+      let failure: string | null = null
+      for (const suggestion of suggestions) {
+        const result = await addShoppingListItem(suggestion.productId)
+        if (result.outcome !== 'success' && failure === null) failure = result.message
+      }
+      if (failure !== null) setNotice({ text: failure, tone: 'error' })
+      await Promise.all([recoverList(), refreshSuggestions()])
     })
   }
 
@@ -200,7 +207,29 @@ export function ShoppingList({ products }: ShoppingListProps) {
 
   function closeMenu(item: ShoppingListItem) {
     setOpenMenuId(null)
-    document.getElementById(`item-more-${item.id}`)?.focus()
+    document.getElementById(`item-name-${item.id}`)?.focus()
+  }
+
+  // Deslizar só com toque abre o menu; mouse e teclado usam o nome.
+  function onPointerDown(pointer: React.PointerEvent) {
+    swipe.current = pointer.pointerType === 'touch' ? { x: pointer.clientX, y: pointer.clientY, swiped: false } : null
+  }
+
+  function onPointerUp(pointer: React.PointerEvent, item: ShoppingListItem) {
+    const start = swipe.current
+    if (!start || pointer.pointerType !== 'touch') return
+    const distance = Math.abs(pointer.clientX - start.x)
+    if (distance >= SWIPE_PX && distance > Math.abs(pointer.clientY - start.y)) {
+      start.swiped = true
+      setOpenMenuId(item.id)
+    }
+  }
+
+  /** O clique que vem logo depois do gesto é do próprio gesto: não abre, fecha nem marca. */
+  function followsSwipe() {
+    const swiped = swipe.current?.swiped ?? false
+    swipe.current = null
+    return swiped
   }
 
   function renderSuggestions() {
@@ -208,25 +237,37 @@ export function ShoppingList({ products }: ShoppingListProps) {
     if (suggestions.length === 0) return null
     return (
       <section aria-label={t('shopping.suggested_label')} className="suggestions">
-        <h3>{t('shopping.suggested')}</h3>
+        <div className="suggestions-header">
+          <h3>{t('shopping.suggested')}</h3>
+          {suggestions.length >= 2 && (
+            <Button type="button" variant="secondary" disabled={busy} aria-label={t('shopping.keep_all_aria')}
+              onClick={() => void keepAllSuggestions()}>{t('shopping.keep_all')}</Button>
+          )}
+        </div>
         <p className="subtitle">{t('shopping.suggested_hint')}</p>
-        <List>
+        <ul className="shopping-rows">
           {suggestions.map((suggestion) => (
-            <ListItem key={suggestion.productId} className="suggestion-item">
-              <strong>{suggestion.name}</strong>
-              <span>{categoryLabel(suggestion.category)} — {suggestion.unit}</span>
-              <span className={`pantry-status pantry-status--${suggestion.reason}`}>{t(reasonLabels[suggestion.reason])}</span>
-              <div className="suggestion-actions">
-                <Button type="button" disabled={busy} aria-label={t('shopping.keep_aria', { name: suggestion.name })}
-                  onClick={() => void keepSuggestion(suggestion)}>{t('shopping.keep')}</Button>
-                <Button type="button" variant="secondary" disabled={busy}
-                  aria-label={t('shopping.remove_suggestion_aria', { name: suggestion.name })}
-                  onClick={() => void removeSuggestion(suggestion)}>{t('shopping.remove')}</Button>
-              </div>
-            </ListItem>
+            <li key={suggestion.productId} className="shopping-row shopping-row--suggestion">
+              <span className="shopping-row-text">{suggestion.name}</span>
+              <Button type="button" variant="secondary" disabled={busy} aria-label={t('shopping.keep_aria', { name: suggestion.name })}
+                onClick={() => void keepSuggestion(suggestion)}>{t('shopping.keep')}</Button>
+              <Button type="button" variant="secondary" disabled={busy}
+                aria-label={t('shopping.remove_suggestion_aria', { name: suggestion.name })}
+                onClick={() => void removeSuggestion(suggestion)}>{t('shopping.remove')}</Button>
+            </li>
           ))}
-        </List>
+        </ul>
       </section>
+    )
+  }
+
+  function renderProgress() {
+    const done = items.filter((item) => item.status === 'completed').length
+    return (
+      <>
+        <ProgressBar value={done} total={items.length} label={t('shopping.progress', { done, total: items.length })} />
+        {done === items.length && <p className="all-done" role="status">{t('shopping.all_ready')} <span aria-hidden="true">🎉</span></p>}
+      </>
     )
   }
 
@@ -244,40 +285,48 @@ export function ShoppingList({ products }: ShoppingListProps) {
           </h3>
         ) : <h3>{title}</h3>}
         {matchingItems.length === 0 ? <EmptyState>{t(status === 'necessary' ? 'shopping.empty_needed' : 'shopping.empty_completed')}</EmptyState> : collapsible && !completedOpen ? null : (
-          <List id={collapsible ? 'completed-items' : undefined}>
-            {matchingItems.map((item) => (
-              <ListItem key={item.id} className={`shopping-item has-thumb${status === 'completed' ? ' shopping-item--completed' : ''}`}>
-                <ProductThumb category={item.category} photoUrl={item.photoUrl} />
-                <strong>{item.name}</strong>
-                <span>{categoryLabel(item.category)} — {item.unit}</span>
-                <span>{title}</span>
-                {item.fixed && <span className="badge badge--fixed">{t('shopping.fixed')}</span>}
-                <Button type="button" variant="secondary" className="item-status" disabled={busy}
-                  aria-label={t(status === 'necessary' ? 'shopping.complete_aria' : 'shopping.mark_necessary_aria', { name: item.name })}
-                  onClick={() => void changeStatus(item, status === 'necessary' ? 'completed' : 'necessary')}>
-                  {t(status === 'necessary' ? 'shopping.mark_completed' : 'shopping.mark_necessary')}
-                </Button>
-                <Button type="button" variant="secondary" className="item-more" id={`item-more-${item.id}`}
-                  aria-label={t('shopping.more_aria', { name: item.name })} aria-expanded={openMenuId === item.id}
-                  aria-controls={`item-menu-${item.id}`}
-                  onClick={() => setOpenMenuId((open) => open === item.id ? null : item.id)}
-                  onKeyDown={(event) => { if (event.key === 'Escape' && openMenuId === item.id) closeMenu(item) }}>{t('shopping.more')}</Button>
-                <div id={`item-menu-${item.id}`} className={`item-menu${openMenuId === item.id ? ' item-menu--open' : ''}`}
-                  onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(item) }}>
-                  <Button type="button" variant="secondary" disabled={busy} aria-pressed={item.fixed}
-                    aria-label={t(item.fixed ? 'shopping.unfix_aria' : 'shopping.fix_aria', { name: item.name })}
-                    onClick={() => { setOpenMenuId(null); void changeFixed(item) }}>
-                    {t(item.fixed ? 'shopping.unfix' : 'shopping.fix')}
-                  </Button>
-                  <Button type="button" variant="danger" disabled={busy}
-                    aria-label={t('shopping.remove_item_aria', { name: item.name })}
-                    onClick={() => { setOpenMenuId(null); void removeItem(item) }}>{t('shopping.remove')}</Button>
-                </div>
-              </ListItem>
-            ))}
-          </List>
+          <ul className="shopping-rows" id={collapsible ? 'completed-items' : undefined}>
+            {matchingItems.map(renderItem)}
+          </ul>
         )}
       </section>
+    )
+  }
+
+  function renderItem(item: ShoppingListItem) {
+    const completed = item.status === 'completed'
+    const open = openMenuId === item.id
+    return (
+      <li key={item.id} className={`shopping-row${completed ? ' shopping-row--completed' : ''}`}
+        onKeyDown={(event) => { swipe.current = null; if (event.key === 'Escape' && open) closeMenu(item) }}>
+        <div className="shopping-row-main" onPointerDown={onPointerDown} onPointerUp={(event) => onPointerUp(event, item)}>
+          <button type="button" className="shopping-row-name" id={`item-name-${item.id}`} aria-expanded={open}
+            aria-controls={`item-menu-${item.id}`}
+            onClick={() => { if (!followsSwipe()) setOpenMenuId(open ? null : item.id) }}>{item.name}</button>
+          <label className="shopping-row-check">
+            <input type="checkbox" checked={completed} disabled={busy}
+              aria-label={t(completed ? 'shopping.mark_necessary_aria' : 'shopping.complete_aria', { name: item.name })}
+              onChange={() => {
+                if (followsSwipe()) return
+                setOpenMenuId(null)
+                void changeStatus(item, completed ? 'necessary' : 'completed')
+              }} />
+          </label>
+          <IconButton icon="more" label={t('shopping.row_actions', { name: item.name })} aria-expanded={open}
+            aria-controls={`item-menu-${item.id}`}
+            onClick={() => { if (!followsSwipe()) setOpenMenuId(open ? null : item.id) }} />
+        </div>
+        <div id={`item-menu-${item.id}`} className="shopping-row-menu" hidden={!open}>
+          <Button type="button" variant="secondary" disabled={busy} aria-pressed={item.fixed}
+            aria-label={t(item.fixed ? 'shopping.unfix_aria' : 'shopping.fix_aria', { name: item.name })}
+            onClick={() => { closeMenu(item); void changeFixed(item) }}>
+            {t(item.fixed ? 'shopping.unfix' : 'shopping.fix')}
+          </Button>
+          <Button type="button" variant="danger" disabled={busy}
+            aria-label={t('shopping.remove_item_aria', { name: item.name })}
+            onClick={() => { setOpenMenuId(null); void removeItem(item) }}>{t('shopping.remove')}</Button>
+        </div>
+      </li>
     )
   }
 
@@ -285,7 +334,6 @@ export function ShoppingList({ products }: ShoppingListProps) {
     <Panel id="shopping-list">
       <div className="panel-heading">
         <h2>{t('shopping.title')}</h2>
-        <p className="subtitle">{t('shopping.subtitle')}</p>
       </div>
       <form className="form inline-form" onSubmit={(event) => { event.preventDefault(); void addItem() }}>
         <label className="field">
@@ -294,7 +342,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
             onChange={(event) => setSelectedProductId(event.target.value)}>
             <option value="">{t('shopping.select_product')}</option>
             {products.map((product) => (
-              <option key={product.id} value={product.id}>{product.name} — {categoryLabel(product.category)} — {product.unit}</option>
+              <option key={product.id} value={product.id}>{product.name}</option>
             ))}
           </select>
         </label>
@@ -308,6 +356,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
         <>
           {renderSuggestions()}
           {loadError && <Message tone="error">{loadError}</Message>}
+          {!loadError && items.length > 0 && renderProgress()}
           {!loadError && items.length === 0 ? <EmptyState>{t('shopping.empty')}</EmptyState> : (
             !loadError && <>{renderItems('necessary', t('shopping.needed'))}{renderItems('completed', t('shopping.completed'))}</>
           )}
@@ -330,7 +379,6 @@ export function ShoppingList({ products }: ShoppingListProps) {
           ))}
         </>
       )}
-      <PhotoCredit visible={items.some((item) => Boolean(item.photoUrl))} />
       {notice && <Message tone={notice.tone}>{notice.text}</Message>}
     </Panel>
   )

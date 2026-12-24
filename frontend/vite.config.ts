@@ -21,6 +21,10 @@ export default defineConfig({
         target: backendUrl,
         changeOrigin: true,
       },
+      '/admin/': {
+        target: backendUrl,
+        changeOrigin: true,
+      },
       '/families': {
         target: backendUrl,
         changeOrigin: true,

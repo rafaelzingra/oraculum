@@ -8,6 +8,7 @@ const FEDERATED_MESSAGES: Record<string, TranslationKey> = {
   'Falha no callback federado.': 'federated.callback_failed',
   'Falha ao validar autenticação federada.': 'federated.validate_failed',
   'Falha ao autenticar pelo provedor.': 'federated.auth_failed',
+  'Acesso restrito.': 'federated.access_not_allowed',
 }
 
 export function federatedErrorText(raw: string): string {

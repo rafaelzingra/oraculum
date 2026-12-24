@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { GOOGLE_URL, setupCalendar, type MockEvent } from './calendar-support'
+import { GOOGLE_URL, openDay, openEvent, setupCalendar, type MockEvent } from './calendar-support'
 
 const event: MockEvent = { id: 'evt_1', title: 'Dentist', allDay: false, start: '2026-12-13T10:00:00-03:00',
   end: '2026-12-13T11:00:00-03:00' }
@@ -16,10 +16,12 @@ test.describe('delete event errors', () => {
       },
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
+    await openEvent(page, 'Dentist')
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
     await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
     await expect(page.getByText('Could not delete the event. Try again.')).toBeVisible()
-    await expect(page.getByText('Dentist')).toBeVisible()
+    await expect(page.getByRole('dialog').getByText('Dentist')).toBeVisible()
     await expect(page.getByRole('button', { name: /^13 December 2026, 1 event/ })).toBeVisible()
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
     await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
@@ -35,6 +37,8 @@ test.describe('delete event errors', () => {
       onEventDelete: async (route) => { await gate; await route.fulfill({ status: 204 }) },
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
+    await openEvent(page, 'Dentist')
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
     const confirm = page.getByRole('button', { name: 'Confirm delete Dentist' })
     await confirm.click()
@@ -49,6 +53,8 @@ test.describe('delete event errors', () => {
       onEventDelete: (route) => route.fulfill({ status: 409, json: { code: 'CALENDAR_RECONNECT_REQUIRED' } }),
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
+    await openEvent(page, 'Dentist')
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
     await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
     await expect(page.getByText('Reconnect Google Calendar to see and add events.')).toBeVisible()
@@ -66,9 +72,11 @@ test.describe('delete event errors', () => {
       onEventDelete: (route) => route.fulfill({ status: 401, json: { code: 'UNAUTHENTICATED' } }),
     })
     await page.goto('/#calendar')
+    await openDay(page, '13 December 2026')
+    await openEvent(page, 'Dentist')
     await page.getByRole('button', { name: 'Delete Dentist' }).click()
     await page.getByRole('button', { name: 'Confirm delete Dentist' }).click()
     await expect(page.getByText(/sign in/i).first()).toBeVisible()
-    await expect(page.getByText('Dentist')).toBeVisible()
+    await expect(page.getByRole('dialog').getByText('Dentist')).toBeVisible()
   })
 })

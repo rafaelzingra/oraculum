@@ -87,15 +87,6 @@ public class ProductService {
         return products.findByFamilyId(requireFamily(userId).id());
     }
 
-    /** Lista com a foto de cada produto (Feature 041). */
-    public List<ProductRepository.WithPhoto> listWithPhotos(UUID userId) {
-        return products.findWithPhotosByFamilyId(requireFamily(userId).id());
-    }
-
-    public PhotoView photoView(Product product) {
-        return products.findPhotoView(product.familyId(), product.id());
-    }
-
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
                 .orElseThrow(() -> new FamilyOperationException("family.not_found", true));

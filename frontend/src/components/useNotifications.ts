@@ -3,6 +3,9 @@ import { useI18n } from '../i18n/I18nContext'
 import { markReadInBatches } from '../services/notificationReads'
 import { buildNotifications, loadNotificationData, type NotificationData } from '../services/notifications'
 
+/** Intervalo da releitura periódica dos avisos (5 minutos). */
+export const NOTIFICATION_REFRESH_MS = 300000
+
 export type NotificationsStatus = 'loading' | 'ready' | 'error'
 
 /**
@@ -18,8 +21,10 @@ export function useNotifications(hasFamily: boolean) {
   const [markFailed, setMarkFailed] = useState(false)
   const latest = useRef(0)
   const pending = useRef(new Set<string>())
+  /** Gravação em curso de cada chave: um segundo toque espera por ela em vez de dar o aviso como gravado. */
+  const saving = useRef(new Map<string, Promise<boolean>>())
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     const request = ++latest.current
     const result = await loadNotificationData(hasFamily)
     if (request !== latest.current) return
@@ -27,9 +32,10 @@ export function useNotifications(hasFamily: boolean) {
       setData(result.data)
       setLocalReads(new Set(pending.current))
       setStatus('ready')
-    } else {
+    } else if (!silent) {
       setStatus('error')
     }
+    // Releitura periódica que falha mantém os avisos e o estado anteriores.
   }, [hasFamily])
 
   const retry = useCallback(() => {
@@ -43,7 +49,13 @@ export function useNotifications(hasFamily: boolean) {
       if (document.visibilityState === 'visible') void refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh({ silent: true })
+    }, NOTIFICATION_REFRESH_MS)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      clearInterval(timer)
+    }
   }, [refresh])
 
   const items = useMemo(() => {
@@ -53,18 +65,32 @@ export function useNotifications(hasFamily: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, localReads, language])
 
-  const markRead = useCallback(async (keys: string[]) => {
-    if (keys.length === 0) return
+  /** Devolve `true` se todos os lotes gravaram (Feature 060). */
+  const markRead = useCallback((keys: string[]): Promise<boolean> => {
     setMarkFailed(false)
+    if (keys.length === 0) return Promise.resolve(true)
     for (const key of keys) pending.current.add(key)
     setLocalReads(new Set(pending.current))
-    const failed = await markReadInBatches(keys)
-    if (failed.length === 0) return
-    for (const key of failed) pending.current.delete(key)
-    setLocalReads(new Set(pending.current))
-    setMarkFailed(true)
+    const result = markReadInBatches(keys).then((failed) => {
+      for (const key of keys) saving.current.delete(key)
+      if (failed.length === 0) return true
+      for (const key of failed) pending.current.delete(key)
+      setLocalReads(new Set(pending.current))
+      setMarkFailed(true)
+      return false
+    })
+    for (const key of keys) saving.current.set(key, result)
+    return result
   }, [])
 
+  /** Toque num aviso: grava o não lido; o que ainda está gravando é esperado. */
+  const markTapped = useCallback((key: string, read: boolean): Promise<boolean> => {
+    const current = saving.current.get(key)
+    if (!current) return markRead(read ? [] : [key])
+    setMarkFailed(false)
+    return current
+  }, [markRead])
+
   const unread = items.filter((notice) => !notice.read)
-  return { status, items, unread, markFailed, refresh, retry, markRead }
+  return { status, items, unread, markFailed, refresh, retry, markRead, markTapped }
 }

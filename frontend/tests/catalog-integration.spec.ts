@@ -38,7 +38,6 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await page.reload()
   await openShopping(page, 'Shopping list')
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Whole milk')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Dairy, Eggs & Deli — litro')).toBeVisible()
   await openPantry(page)
   await expect(page.getByRole('button', { name: /^Whole milk, / })).toBeVisible()
 
@@ -50,6 +49,7 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await page.reload()
   await openMarkets(page)
   await expect(page.getByRole('heading', { name: 'Market', level: 3 })).toBeVisible()
+  await page.getByRole('button', { name: /^Show details of the purchase/ }).click()
   await expect(page.locator('.purchase-items')).toContainText('Whole milk')
   await page.getByRole('button', { name: 'Delete Market' }).click()
   await page.getByRole('button', { name: 'Confirm delete Market' }).click()

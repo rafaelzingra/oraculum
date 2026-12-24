@@ -101,6 +101,9 @@ jobs:
           restore-keys: maven-backend_build-${{ runner.os }}-
       - run: chmod +x mvnw && ./mvnw -B spotless:check checkstyle:check -DskipTests package
         working-directory: backend
+      - name: Package the Lambda zip
+        run: ./mvnw -B -q -Plambda -DskipTests package
+        working-directory: backend
 
   unit_tests:
     name: Backend unit tests
@@ -126,6 +129,9 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: chmod +x mvnw && ./mvnw -B -Punit-tests clean test
+        working-directory: backend
+      - name: Lambda handler test
+        run: ./mvnw -B -Plambda -Punit-tests test-compile surefire:test@default-test -Dtest=StreamLambdaHandlerTest
         working-directory: backend
       - name: Summarize unit test reports
         if: always()
@@ -204,7 +210,8 @@ jobs:
   playwright:
     name: Playwright
     needs: [classify]
-    if: always() && needs.classify.result == 'success' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
+    # Só no PR para a main (vindo da develop): o Playwright é o job mais lento e fica fora dos PRs e pushes da develop.
+    if: always() && needs.classify.result == 'success' && github.event_name == 'pull_request' && github.base_ref == 'main' && contains(fromJSON('["frontend","backend","full"]'), needs.classify.outputs.scope)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -315,14 +322,51 @@ jobs:
           path: playwright-test-summary.md
           if-no-files-found: error
 
+  terraform_validate:
+    name: Terraform validate
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.10.x'
+      - run: terraform fmt -check -recursive
+        working-directory: infra
+      - run: terraform init -backend=false
+        working-directory: infra
+      - run: terraform validate
+        working-directory: infra
+
+  deploy_scripts:
+    name: Deploy scripts and workflows
+    needs: [classify]
+    if: always() && needs.classify.result == 'success' && contains(fromJSON('["full"]'), needs.classify.outputs.scope)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Shell syntax
+        run: for script in scripts/deploy/*.sh; do bash -n "$script"; done
+      - name: ShellCheck
+        run: shellcheck scripts/deploy/*.sh
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/deploy.yml .github/workflows/deploy-infra.yml .github/workflows/deploy-app.yml
+      - name: Script tests
+        run: node --test scripts/deploy/tests/changed-areas.test.mjs scripts/deploy/tests/check-config.test.mjs scripts/deploy/tests/ensure-state-bucket.test.mjs scripts/deploy/tests/publish-config.test.mjs scripts/deploy/tests/read-outputs.test.mjs scripts/deploy/tests/smoke.test.mjs infra/sefaz-fetch/tests/index.test.mjs
+
   results:
     name: CI results
     if: always()
-    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright]
+    needs: [classify, documentation, frontend_build, backend_build, unit_tests, integration_tests, playwright, terraform_validate, deploy_scripts]
     runs-on: ubuntu-latest
     env:
       CI_EVENT_NAME: ${{ github.event_name }}
       CI_SCOPE: ${{ needs.classify.outputs.scope }}
+      CI_BASE_REF: ${{ github.base_ref }}
       CI_JOB_RESULTS: ${{ toJSON(needs) }}
       CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
       CI_TESTED_SHA: ${{ github.sha }}

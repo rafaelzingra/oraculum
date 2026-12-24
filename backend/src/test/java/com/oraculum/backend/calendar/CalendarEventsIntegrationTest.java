@@ -33,8 +33,8 @@ class CalendarEventsIntegrationTest extends CalendarIntegrationSupport {
         google.calls.clear();
         google.events = List.of(
                 new GoogleCalendarClient.CalendarEvent("e1", "Dentist", false, "2026-12-15T10:00:00-03:00",
-                        "2026-12-15T11:00:00-03:00"),
-                new GoogleCalendarClient.CalendarEvent("e2", "Trip", true, "2026-12-20", "2026-12-23"));
+                        "2026-12-15T11:00:00-03:00", "Bring the card", true, "💉"),
+                new GoogleCalendarClient.CalendarEvent("e2", "Trip", true, "2026-12-20", "2026-12-23", "", false, ""));
         List<String> tablesBefore = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1",
                 String.class);
@@ -44,7 +44,11 @@ class CalendarEventsIntegrationTest extends CalendarIntegrationSupport {
                 .andExpect(jsonPath("$[0].title").value("Dentist")).andExpect(jsonPath("$[0].allDay").value(false))
                 .andExpect(jsonPath("$[0].start").value("2026-12-15T10:00:00-03:00"))
                 .andExpect(jsonPath("$[1].allDay").value(true)).andExpect(jsonPath("$[1].start").value("2026-12-20"))
-                .andExpect(jsonPath("$[1].end").value("2026-12-23"));
+                .andExpect(jsonPath("$[1].end").value("2026-12-23"))
+                .andExpect(jsonPath("$[0].description").value("Bring the card"))
+                .andExpect(jsonPath("$[0].done").value(true)).andExpect(jsonPath("$[1].description").value(""))
+                .andExpect(jsonPath("$[1].done").value(false)).andExpect(jsonPath("$[0].emoji").value("💉"))
+                .andExpect(jsonPath("$[1].emoji").value(""));
 
         assertEquals(1, google.count("events.list"));
         assertEquals(1, google.count("refresh"));
@@ -53,7 +57,7 @@ class CalendarEventsIntegrationTest extends CalendarIntegrationSupport {
         assertEquals(tablesBefore, jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1",
                 String.class));
-        assertFalse(tablesBefore.stream().anyMatch(name -> name.contains("event")));
+        assertFalse(tablesBefore.stream().anyMatch(name -> name.contains("event") && !name.equals("login_event")));
     }
 
     @Test

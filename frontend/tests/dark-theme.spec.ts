@@ -102,6 +102,7 @@ test.describe('theme choice', () => {
   test('toggling keeps the scroll position', async ({ page }) => {
     await setup(page)
     await page.goto('/#family')
+    await expect(toggle(page)).toBeVisible()
     await page.evaluate(() => {
       const spacer = document.createElement('div')
       spacer.style.height = '3000px'
@@ -122,7 +123,7 @@ test.describe('theme choice', () => {
     await page.goto('/')
     expect(await theme(page)).toBe('dark')
     const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
-    expect(background).toBe('rgb(15, 15, 23)')
+    expect(background).toBe('rgb(23, 20, 31)')
   })
 })
 
@@ -216,16 +217,4 @@ test.describe('dark sweep', () => {
       expect(contrast).toBeGreaterThanOrEqual(4.5)
     })
   }
-
-  test('photo credit links are readable in the dark theme', async ({ page }) => {
-    await setup(page, { stored: 'dark' })
-    await page.goto('/#pantry')
-    await page.evaluate(() => {
-      const credit = document.createElement('p')
-      credit.className = 'photo-credit'
-      credit.innerHTML = 'Photos: <a href="https://world.openfoodfacts.org">Open Food Facts</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>'
-      document.querySelector('main')!.appendChild(credit)
-    })
-    expect(await sweep(page)).toEqual([])
-  })
 })

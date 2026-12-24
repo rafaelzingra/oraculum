@@ -26,7 +26,8 @@ test('keeps only the fixed item after a purchase and readds without duplicating'
   await page.goto('/')
   await openShopping(page, 'Shopping list')
   await page.getByRole('button', { name: 'Completed (1)' }).click()
-  await expect(page.getByRole('region', { name: 'Completed items' }).getByText('Fixed', { exact: true })).toBeVisible()
+  await page.getByRole('region', { name: 'Completed items' }).getByRole('button', { name: 'Rice', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove fixed mark from Rice' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('before-purchase.png'), fullPage: true })
 
   expect((await page.request.post('/families/me/purchases', {
@@ -35,8 +36,8 @@ test('keeps only the fixed item after a purchase and readds without duplicating'
   await page.reload()
   await openShopping(page, 'Shopping list')
   const needed = page.getByRole('region', { name: 'Needed items' })
-  await expect(needed.getByText('Rice')).toBeVisible()
-  await expect(needed.getByText('Fixed', { exact: true })).toBeVisible()
+  await needed.getByRole('button', { name: 'Rice', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove fixed mark from Rice' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('after-purchase.png'), fullPage: true })
 
   const list = await (await page.request.get('/families/me/shopping-list')).json()

@@ -65,8 +65,7 @@ export function InsightsPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>{t('insights.title')}</h1>
-          <p className="subtitle">{t('insights.subtitle')}</p>
+          <h1><span className="page-emoji" aria-hidden="true">📊</span>{t('insights.title')}</h1>
         </div>
       </div>
       {loading ? <Message>{t('insights.loading')}</Message> : error ? <Message tone="error">{error}</Message> : purchases.length === 0 ? (
@@ -108,20 +107,7 @@ export function InsightsPage() {
             <ShareList title={t('insights.by_category')} shares={insights.categories} />
             <ShareList title={t('insights.by_market')} shares={insights.markets} />
           </div>
-          <div className="insight-sections">
-            <Panel>
-              <div className="panel-heading"><h2>{t('insights.trends')}</h2></div>
-              {insights.trends.length === 0 ? <EmptyState>{t('insights.no_trends')}</EmptyState> : (
-                <ul className="list">
-                  {insights.trends.map((trend) => (
-                    <li key={trend.id} className="insight-row">
-                      <div className="insight-row-head"><span>{trend.name}</span><strong>{trend.percent > 0 ? '+' : ''}{trend.percent}% {t(`insights.trend_${trend.direction}` as const)}</strong></div>
-                      <span className="insight-note">{t('insights.trend_range', { from: formatCents(trend.previousCents), to: formatCents(trend.currentCents) })}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
+          <div className="insight-sections insight-sections--single">
             <Panel>
               <div className="panel-heading"><h2>{t('insights.above_usual')}</h2></div>
               {insights.aboveUsual.length === 0 ? <EmptyState>{t('insights.none_above')}</EmptyState> : (

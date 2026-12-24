@@ -69,7 +69,8 @@ const navLink = (page: Page, name: string) => navigation(page).getByRole('link',
 
 async function goTo(page: Page, name: string) {
   await navLink(page, name).click()
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeInViewport()
+  const heading = name === 'Dashboard' ? { level: 1, name: /^Good (morning|afternoon|evening)/ } : { level: 1, name }
+  await expect(page.getByRole('heading', heading)).toBeInViewport()
 }
 
 async function expectTouchTarget(locator: Locator) {
@@ -100,16 +101,16 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Notifications, / })).toBeVisible()
     await expectTouchTarget(page.getByRole('button', { name: /^Notifications, / }))
-    await expect(page.locator('.topbar').getByText('Oraculum')).toBeVisible()
+    await expect(page.locator('.topbar').getByRole('img', { name: 'Oraculum' })).toBeVisible()
     await expect(page.locator('.profile-menu summary')).toBeVisible()
 
-    for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
+    for (const name of ['Dashboard', 'Shopping', 'Pantry', 'Settings']) {
       await expect(navLink(page, name)).toBeVisible()
-      await expect(navLink(page, name)).toBeInViewport()
+      if (name === 'Settings') await expect(navLink(page, name)).toBeInViewport()
       await expectTouchTarget(navLink(page, name))
     }
     await expect(navigation(page).getByRole('link', { name: 'Family members' })).toHaveCount(0)
-    await expect(navLink(page, 'Family')).toHaveAttribute('aria-current', 'page')
+    await expect(navLink(page, 'Settings')).toHaveAttribute('aria-current', 'page')
 
     const barTop = await topOf(bottomBar(page))
     expect(barTop).toBeGreaterThan(600)
@@ -120,7 +121,7 @@ test.describe('US1: bottom navigation', () => {
     await setup(page)
     await goTo(page, 'Shopping')
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    for (const name of ['Pantry', 'Markets', 'Family', 'Shopping']) {
+    for (const name of ['Pantry', 'Settings', 'Shopping']) {
       await navLink(page, name).click()
       await expect(page.getByRole('heading', { name, level: 1 })).toBeInViewport()
       await expect(navLink(page, name)).toHaveAttribute('aria-current', 'page')
@@ -135,14 +136,79 @@ test.describe('US1: bottom navigation', () => {
     await expect(page.getByRole('search')).toHaveCount(0)
     await expect(page.locator('.topbar-brand')).toBeHidden()
     const sidebar = await bottomBar(page).boundingBox()
-    expect(sidebar!.x).toBe(0)
+    expect(sidebar!.x).toBe(16)
     expect(sidebar!.height).toBeGreaterThan(700)
     await goTo(page, 'Shopping')
     await goToShoppingTile(page, 'Shopping list')
     await expect(fab(page)).toBeHidden()
-    await expect(page.getByRole('button', { name: `More actions for ${milk.name}` })).toBeHidden()
-    await expect(page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })).toBeVisible()
+    const remove = page.getByRole('button', { name: `Remove ${milk.name} from shopping list` })
+    await expect(remove).toBeHidden()
+    await page.getByRole('button', { name: milk.name, exact: true }).click()
+    await expect(remove).toBeVisible()
   })
+})
+
+// Features 060 e 061: a barra inferior rola; cada destino mede 72 px, com fonte de 11 px, sem cortar o rótulo.
+for (const language of ['pt', 'en']) {
+  for (const admin of [false, true]) {
+    test(`the bottom bar scrolls and its labels fit in ${language}${admin ? ' with the admin item' : ''}`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('oraculum.language', value), language)
+      await setup(page)
+      if (admin) {
+        await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+        await page.reload()
+      }
+      const nav = page.locator('.sidebar nav')
+      const links = nav.locator('a')
+      await expect(links).toHaveCount(7)
+      await page.evaluate(() => document.fonts.ready)
+      const sizes = await links.evaluateAll((items) => items.map((item) => ({
+        width: item.getBoundingClientRect().width, font: getComputedStyle(item).fontSize, fits: item.scrollWidth <= item.clientWidth,
+      })))
+      for (const size of sizes) {
+        expect(size.width).toBe(72)
+        expect(size.font).toBe('11px')
+        expect(size.fits).toBe(true)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await nav.evaluate((element) => { element.scrollLeft = 0 })
+      await expect(nav).toHaveClass(/nav--more-end/)
+      await expect(nav).not.toHaveClass(/nav--more-start/)
+      await nav.evaluate((element) => { element.scrollLeft = element.scrollWidth })
+      await expect(nav).toHaveClass(/nav--more-start/)
+      await expect(nav).not.toHaveClass(/nav--more-end/)
+      const last = await links.last().boundingBox()
+      expect(last!.x + last!.width).toBeLessThanOrEqual(360)
+      expect(last!.x).toBeGreaterThanOrEqual(0)
+    })
+  }
+}
+
+test('with reduced motion the current destination is in view at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setup(page)
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+  await page.reload()
+  await page.evaluate(() => { window.location.hash = '#settings/infrastructure' })
+  const current = page.locator('.sidebar nav a[aria-current="page"]')
+  await expect(current).toHaveAttribute('href', '#settings/family')
+  await expect.poll(async () => (await current.boundingBox())!.x + 72, { timeout: 500, intervals: [50] }).toBeLessThanOrEqual(360)
+})
+
+test('the bottom bar shows the current destination', async ({ page }) => {
+  await setup(page)
+  await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com', admin: true } }))
+  await page.reload()
+  const current = page.locator('.sidebar nav a[aria-current="page"]')
+  await expect(current).toBeVisible()
+  for (const [hash, href] of [['#calendar', '#calendar'], ['#settings/infrastructure', '#settings/family']]) {
+    await page.evaluate((value) => { window.location.hash = value }, hash)
+    await expect(current).toHaveAttribute('href', href)
+    await expect.poll(async () => {
+      const box = await current.boundingBox()
+      return box !== null && box.x >= 0 && box.x + box.width <= 360
+    }).toBe(true)
+  }
 })
 
 test.describe('US3: purchase registration on the phone', () => {
@@ -188,7 +254,7 @@ test.describe('US3: purchase registration on the phone', () => {
 
 test('no horizontal scrolling at 360 px on every area (SC-001)', async ({ page }) => {
   await setup(page)
-  for (const name of ['Dashboard', 'Family', 'Shopping', 'Pantry', 'Markets']) {
+  for (const name of ['Dashboard', 'Settings', 'Shopping', 'Pantry']) {
     await goTo(page, name)
     await expectNoHorizontalScroll(page)
   }

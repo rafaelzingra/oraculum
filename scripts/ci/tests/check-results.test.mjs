@@ -7,19 +7,21 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 const script = fileURLToPath(new URL('../check-results.mjs', import.meta.url))
-const jobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright']
+const jobs = ['frontend_build', 'backend_build', 'unit_tests', 'integration_tests', 'playwright', 'terraform_validate', 'deploy_scripts']
 const successful = () => ({
   classify: { result: 'success' },
   documentation: { result: 'skipped' },
   ...Object.fromEntries(jobs.map((job) => [job, { result: 'success' }])),
 })
 
-function run(event, results, scope = 'full') {
+function run(event, results, scope = 'full', baseRef = event === 'pull_request' ? 'main' : '') {
   return spawnSync(process.execPath, [script], {
     encoding: 'utf8',
-    env: { ...process.env, GITHUB_STEP_SUMMARY: '', CI_REPORT_PATH: '', CI_EVENT_NAME: event, CI_SCOPE: scope, CI_JOB_RESULTS: JSON.stringify(results) },
+    env: { ...process.env, GITHUB_STEP_SUMMARY: '', CI_REPORT_PATH: '', CI_EVENT_NAME: event, CI_SCOPE: scope, CI_BASE_REF: baseRef, CI_JOB_RESULTS: JSON.stringify(results) },
   })
 }
+
+const withoutPlaywright = (needs) => ({ ...needs, playwright: { result: 'skipped' } })
 
 test('PR succeeds only when all required jobs succeed', () => {
   assert.equal(run('pull_request', successful()).status, 0)
@@ -69,10 +71,20 @@ test('missing or failed classification cannot approve reduced validation', () =>
   assert.notEqual(run('pull_request', full, 'full').status, 0)
 })
 
+test('Playwright is required only on pull requests to main', () => {
+  assert.equal(run('pull_request', successful(), 'full', 'main').status, 0)
+  assert.notEqual(run('pull_request', withoutPlaywright(successful()), 'full', 'main').status, 0)
+  assert.equal(run('pull_request', withoutPlaywright(successful()), 'full', 'develop').status, 0)
+  assert.equal(run('push', withoutPlaywright(successful())).status, 0)
+  const failed = successful()
+  failed.playwright.result = 'failure'
+  assert.notEqual(run('pull_request', failed, 'full', 'develop').status, 0)
+})
+
 test('develop requires the full gates, or only documentation validation for documentation pushes', () => {
-  const needs = successful()
+  const needs = withoutPlaywright(successful())
   assert.equal(run('push', needs).status, 0)
-  needs.playwright.result = 'failure'
+  needs.unit_tests = { result: 'failure' }
   assert.notEqual(run('push', needs).status, 0)
   const docs = successful()
   for (const job of jobs) docs[job].result = 'skipped'
@@ -87,7 +99,8 @@ test('area scopes require only their gates and reject unexpected failures', () =
     const needs = successful()
     for (const job of jobs) needs[job].result = required.includes(job) ? 'success' : 'skipped'
     assert.equal(run('pull_request', needs, scope).status, 0, scope)
-    assert.equal(run('push', needs, scope).status, 0, scope)
+    assert.equal(run('push', withoutPlaywright(needs), scope).status, 0, scope)
+    assert.equal(run('pull_request', withoutPlaywright(needs), scope, 'develop').status, 0, scope)
     for (const job of required) {
       const failed = structuredClone(needs)
       failed[job].result = 'skipped'

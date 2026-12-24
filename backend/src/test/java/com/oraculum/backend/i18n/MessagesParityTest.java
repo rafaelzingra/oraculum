@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 @Tag("unit")
 class MessagesParityTest {
     private static final Pattern KEY = Pattern.compile(
-            "\"((?:auth|bill|family|calendar|invitation|request|member|pantry|product|name|photo|purchase|receipt"
+            "\"((?:auth|bill|family|calendar|invitation|request|member|pantry|product|name|purchase|receipt"
                     + "|recipe|shopping|store|holiday|birthday)\\.[a-z_]+)\"");
 
     private static Properties load(String file) throws IOException {

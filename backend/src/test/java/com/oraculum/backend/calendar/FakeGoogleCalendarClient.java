@@ -24,6 +24,12 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
     public boolean listFails;
     public boolean insertFails;
     public boolean deleteFails;
+    public boolean patchFails;
+    /** 404 ou 410 nas próximas chamadas de patch: o evento sumiu. */
+    public int patchMissingStatus;
+    public final List<NewEvent> patchedEvents = new CopyOnWriteArrayList<>();
+    public final List<String> patchedEventIds = new CopyOnWriteArrayList<>();
+    public final List<Boolean> doneCalls = new CopyOnWriteArrayList<>();
     public final List<String> deletedEventIds = new CopyOnWriteArrayList<>();
     /** E-mails cujo compartilhamento falha de forma temporária (503). */
     public List<String> failShareFor = new ArrayList<>();
@@ -48,6 +54,11 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         listFails = false;
         insertFails = false;
         deleteFails = false;
+        patchFails = false;
+        patchMissingStatus = 0;
+        patchedEvents.clear();
+        patchedEventIds.clear();
+        doneCalls.clear();
         deletedEventIds.clear();
         failShareFor = new ArrayList<>();
         shareErrors = new HashMap<>();
@@ -143,7 +154,43 @@ public class FakeGoogleCalendarClient implements GoogleCalendarClient {
         String start = event.allDay() ? event.date().toString() : event.date() + "T" + event.startTime() + ":00-03:00";
         String end = event.allDay() ? event.date().plusDays(1).toString()
                 : event.date() + "T" + event.endTime() + ":00-03:00";
-        return new CalendarEvent("evt-" + UUID.randomUUID(), event.title(), event.allDay(), start, end);
+        return new CalendarEvent("evt-" + UUID.randomUUID(), event.title(), event.allDay(), start, end,
+                event.description() == null ? "" : event.description(), false,
+                event.emoji() == null ? "" : event.emoji());
+    }
+
+    @Override
+    public CalendarEvent patchEvent(String accessToken, String calendarId, String eventId, NewEvent event) {
+        calls.add("events.patch");
+        lastCalendarId = calendarId;
+        failPatchIfNeeded();
+        patchedEvents.add(event);
+        patchedEventIds.add(eventId);
+        String start = event.allDay() ? event.date().toString() : event.date() + "T" + event.startTime() + ":00-03:00";
+        String end = event.allDay() ? event.date().plusDays(1).toString()
+                : event.date() + "T" + event.endTime() + ":00-03:00";
+        return new CalendarEvent(eventId, event.title(), event.allDay(), start, end,
+                event.description() == null ? "" : event.description(), false,
+                event.emoji() == null ? "" : event.emoji());
+    }
+
+    @Override
+    public CalendarEvent setDone(String accessToken, String calendarId, String eventId, boolean done) {
+        calls.add("events.done");
+        lastCalendarId = calendarId;
+        failPatchIfNeeded();
+        doneCalls.add(done);
+        patchedEventIds.add(eventId);
+        return new CalendarEvent(eventId, "Dentist", true, "2026-12-15", "2026-12-16", "", done, "");
+    }
+
+    private void failPatchIfNeeded() {
+        if (patchMissingStatus == 404 || patchMissingStatus == 410) {
+            throw new EventNotFoundException();
+        }
+        if (patchFails) {
+            throw new GoogleCalendarException("falha", false, 403, "forbidden");
+        }
     }
 
     @Override

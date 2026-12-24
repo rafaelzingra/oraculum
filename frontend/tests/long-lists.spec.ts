@@ -241,7 +241,7 @@ test.describe('US2 — catalog and pantry', () => {
     await page.getByLabel('Search pantry').fill('cafe')
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
     await expect(page.getByText('Showing 23 of 45 products')).toBeVisible()
-    await page.getByRole('button', { name: 'Running low', exact: true }).first().click()
+    await page.getByRole('button', { name: /^Running low \d+$/ }).first().click()
     await expect(page.getByText(/Showing \d+ of 45 products/)).toBeVisible()
     await expect(page.getByText('Page 1 of 1')).toHaveCount(0)
     await page.getByLabel('Search pantry').fill('zzz')
@@ -292,10 +292,10 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
 
   test('family members paginate', async ({ page }) => {
     const members = Array.from({ length: 45 }, (_, index) => ({
-      id: uuid(5, index + 1), name: `Membro ${String(index + 1).padStart(2, '0')}`, responsible: false, primary: false,
+      id: uuid(5, index + 1), name: `Membro ${String(index + 1).padStart(2, '0')}`, responsible: false, primary: false, gender: 'UNSPECIFIED',
     }))
     await mockApp(page, { members })
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Family', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Settings', exact: true }).click()
     await expect(page.locator('#members').getByRole('listitem')).toHaveCount(20)
     await page.locator('#members').getByRole('button', { name: 'Next page' }).click()
     await expect(page.getByText('Membro 21')).toBeVisible()
@@ -324,6 +324,7 @@ test.describe('US3 — purchases, markets, family, recipes and bills', () => {
     await setupCalendar(page, { bills })
     await page.goto('/#calendar')
     const section = page.getByRole('region', { name: 'Bills' })
+    await section.getByRole('button', { name: 'Bills (45)' }).click()
     await expect(section.getByText('Page 1 of 3')).toBeVisible()
     await section.getByRole('button', { name: 'Next page' }).click()
     await expect(section.getByText('Conta 21')).toBeVisible()
@@ -349,7 +350,7 @@ test.describe('US4 — shopping list completed group', () => {
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('listitem')).toHaveCount(2)
-    await expect(page.getByRole('region', { name: 'Completed items' }).getByText('Completed', { exact: true })).toHaveCount(2)
+    await expect(page.getByRole('region', { name: 'Completed items' }).getByRole('checkbox', { checked: true })).toHaveCount(2)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expectNoHorizontalScroll(page)
@@ -391,8 +392,8 @@ test.describe('US5 — no technical IDs on screen', () => {
     items: [{ product: milk, quantity: '1.000', unitPrice: '3.00' }, { product: milkTwin, quantity: '1.000', unitPrice: '3.00' }],
   }))
   const members = [
-    { id: uuid(5, 1), name: 'Alex', responsible: true, primary: true },
-    { id: uuid(5, 2), name: 'Alex', responsible: true, primary: false },
+    { id: uuid(5, 1), name: 'Alex', responsible: true, primary: true, gender: 'UNSPECIFIED' },
+    { id: uuid(5, 2), name: 'Alex', responsible: true, primary: false, gender: 'UNSPECIFIED' },
   ]
 
   test('family with namesakes shows "(i de n)" and no IDs', async ({ page }) => {

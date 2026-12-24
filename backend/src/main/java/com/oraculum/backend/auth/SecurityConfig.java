@@ -37,6 +37,8 @@ public class SecurityConfig {
                         // Feature 047: leituras de avisos da pessoa; método e caminho exatos.
                         .requestMatchers(HttpMethod.GET, "/users/me/notification-reads").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/users/me/notification-reads").authenticated()
+                        // Feature 052: painel de administração; o 404 para não admin é do controller.
+                        .requestMatchers(HttpMethod.GET, "/admin/overview").authenticated()
                         .requestMatchers("/auth/register", "/auth/login", "/auth/logout", "/auth/federated/**", "/actuator/health", "/families/invitations/lookup").permitAll()
                         .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/primary-responsible", "/families/me/invitations", "/families/me/invitations/active", "/families/me/users", "/families/invitations/accept", "/families/me/members", "/families/me/members/**", "/families/me/products", "/families/me/stores", "/families/me/purchases", "/families/me/receipt-imports", "/families/me/pantry", "/families/me/pantry/**", "/families/me/recipes/suggestions", "/families/me/shopping-list", "/families/me/shopping-list/**").authenticated()
                         // Feature 019: só PUT e DELETE em /{id}; outros métodos nesses caminhos continuam negados.
@@ -49,12 +51,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/families/me/bill-reminders").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/families/me/bill-reminders/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/families/me/bill-reminders/*").authenticated()
-                        // Feature 041: rotas de foto por método e caminho exatos, antes do denyAll.
-                        .requestMatchers(HttpMethod.POST, "/families/me/product-photos/sync").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/families/me/products/*/photo-options").authenticated()
-                        .requestMatchers(HttpMethod.PUT, "/families/me/products/*/photo").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/families/me/products/*/photo/image").authenticated()
-                        .requestMatchers(HttpMethod.DELETE, "/families/me/products/*/photo").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(handling -> handling
                 .defaultAuthenticationEntryPointFor(
@@ -63,14 +59,8 @@ public class SecurityConfig {
                 .defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         new OrRequestMatcher(
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/product-photos/sync"),
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo"),
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo/image"),
-                                PathPatternRequestMatcher.withDefaults().matcher("/families/me/products/*/photo-options")))
-                .defaultAuthenticationEntryPointFor(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                        new OrRequestMatcher(
                                 PathPatternRequestMatcher.withDefaults().matcher("/auth/me/language"),
+                                PathPatternRequestMatcher.withDefaults().matcher("/admin/**"),
                                 PathPatternRequestMatcher.withDefaults().matcher("/users/me/notification-reads")))
                 .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

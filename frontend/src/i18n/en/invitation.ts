@@ -2,7 +2,6 @@ import type { invitationPt } from '../pt/invitation'
 
 export const invitationEn: Record<keyof typeof invitationPt, string> = {
   'access.title': 'People with access',
-  'access.subtitle': 'Accounts that see and change your family\'s data.',
   'access.loading': 'Loading people with access...',
   'access.invite_title': 'Invite a person',
   'access.full': 'Your family already has {max} people with access, the maximum. Invitations are not available.',
@@ -49,4 +48,5 @@ export const invitationEn: Record<keyof typeof invitationPt, string> = {
   'federated.callback_failed': 'Federated sign-in callback failed.',
   'federated.validate_failed': 'Could not validate federated sign-in.',
   'federated.auth_failed': 'Could not sign in with the provider.',
+  'federated.access_not_allowed': 'This app is for personal use and your Google account does not have access.',
 }

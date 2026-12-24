@@ -1,6 +1,5 @@
 export const invitationPt = {
   'access.title': 'Pessoas com acesso',
-  'access.subtitle': 'Contas que veem e alteram os dados da sua família.',
   'access.loading': 'Carregando as pessoas com acesso...',
   'access.invite_title': 'Convidar uma pessoa',
   'access.full': 'Sua família já tem {max} pessoas com acesso, o máximo. Convites não estão disponíveis.',
@@ -47,4 +46,5 @@ export const invitationPt = {
   'federated.callback_failed': 'Falha no retorno do login com o Google.',
   'federated.validate_failed': 'Não foi possível validar o login com o Google.',
   'federated.auth_failed': 'Não foi possível entrar pelo provedor.',
+  'federated.access_not_allowed': 'Este app é de uso pessoal e a sua conta Google não tem acesso.',
 } as const

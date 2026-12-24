@@ -1,0 +1,64 @@
+name: Deploy
+
+# Sem filtro paths: o GitHub olha só os primeiros 300 arquivos do diff, e um release pode passar disso.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    name: Detectar áreas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      infra: ${{ steps.areas.outputs.infra }}
+      app: ${{ steps.areas.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect changed areas
+        id: areas
+        env:
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: bash scripts/deploy/changed-areas.sh "$BEFORE" "$SHA"
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          INFRA: ${{ steps.areas.outputs.infra }}
+          APP: ${{ steps.areas.outputs.app }}
+        run: |
+          if [ "$STATUS" = success ]; then result="infra=$INFRA, app=$APP"; else result=falhou; fi
+          echo "- Áreas alteradas: $result" >> "$GITHUB_STEP_SUMMARY"
+
+  infra:
+    name: Infra
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    uses: ./.github/workflows/deploy-infra.yml
+    secrets: inherit
+    with:
+      called: true
+
+  app:
+    name: App
+    needs: [changes, infra]
+    # A infra pulada não impede o app; a infra com falha ou interrompida (timeout) impede.
+    if: >-
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.app == 'true' &&
+      (needs.infra.result == 'success' || needs.infra.result == 'skipped') }}
+    uses: ./.github/workflows/deploy-app.yml
+    secrets: inherit
+    with:
+      called: true
+      zip_ready: ${{ needs.infra.result == 'success' }}

@@ -52,8 +52,8 @@ export function BillReminderForm({ bill, initialDay, onSaved, onCancel, onMissin
   }
 
   return (
-    <form className="panel calendar-form" onSubmit={(event) => void submit(event)} noValidate aria-label={title}>
-      <h2>{title}</h2>
+    <form className="calendar-form" onSubmit={(event) => void submit(event)} noValidate aria-label={title}>
+      <h3>{title}</h3>
       <Field label={t('bill.name')} value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
       <Field label={t('bill.due_day')} type="number" inputMode="numeric" min={1} max={31} value={dueDay}
         onChange={(event) => setDueDay(event.target.value)} />

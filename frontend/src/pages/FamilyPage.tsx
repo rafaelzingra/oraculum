@@ -2,7 +2,8 @@ import { FamilyAccess } from '../components/FamilyAccess'
 import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
 import { dayKey } from '../services/calendarDates'
-import type { FamilyMember } from '../types/member'
+import type { FamilyMember, MemberGender } from '../types/member'
+import { GenderSelect } from '../components/GenderSelect'
 import { Pagination } from '../components/Pagination'
 import { disambiguate } from '../labels'
 import { usePagination } from '../pagination'
@@ -11,7 +12,8 @@ import { formatDate } from '../i18n/format'
 
 export type Notice = { text: string; tone: MessageTone }
 
-type FamilyPageProps = {
+export type FamilyPageProps = {
+  headingLevel?: 1 | 2
   family: Family | null
   familyName: string
   familyLoading: boolean
@@ -24,6 +26,8 @@ type FamilyPageProps = {
   editingMember: string | null
   editedMemberName: string
   editedBirthDate: string
+  memberGender: MemberGender
+  editedGender: MemberGender
   memberMessage: Notice | null
   membersLoading: boolean
   membersLoadError: string | null
@@ -43,6 +47,8 @@ type FamilyPageProps = {
   onSaveMember: (member: FamilyMember) => void
   onEditedMemberNameChange: (name: string) => void
   onEditedBirthDateChange: (date: string) => void
+  onGenderChange: (gender: MemberGender) => void
+  onEditedGenderChange: (gender: MemberGender) => void
   onResponsibleChange: (member: FamilyMember, responsible: boolean) => void
   onSetPrimary: (memberId?: string) => void
   onRemoveMember: (member: FamilyMember) => void
@@ -61,6 +67,8 @@ export function FamilyPage({
   editingMember,
   editedMemberName,
   editedBirthDate,
+  memberGender,
+  editedGender,
   memberMessage,
   membersLoading,
   membersLoadError,
@@ -80,18 +88,21 @@ export function FamilyPage({
   onSaveMember,
   onEditedMemberNameChange,
   onEditedBirthDateChange,
+  onGenderChange,
+  onEditedGenderChange,
   onResponsibleChange,
   onSetPrimary,
   onRemoveMember,
+  headingLevel = 1,
 }: FamilyPageProps) {
   const { t } = useI18n()
+  const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1>{family?.name || t('family.title')}</h1>
-          <p className="subtitle">{t('family.manage')}</p>
+          <Heading><span className="page-emoji" aria-hidden="true">🏡</span>{family?.name || t('family.title')}</Heading>
         </div>
         <span className="session-state">{t('family.session_state')}</span>
       </div>
@@ -99,7 +110,6 @@ export function FamilyPage({
         {!family && (
           <div className="panel-heading">
             <h2>{t('family.title')}</h2>
-            <p className="subtitle">{t('family.shared_space')}</p>
           </div>
         )}
         {familyLoading ? <Message>{t('family.loading')}</Message> : family ? (
@@ -138,10 +148,10 @@ export function FamilyPage({
         <Panel id="members">
           <div className="panel-heading">
             <h2 tabIndex={-1} ref={pagination.headingRef}>{t('family.members_title')}</h2>
-            <p className="subtitle">{t('family.members_subtitle')}</p>
           </div>
           <form className="form inline-form" onSubmit={(event) => event.preventDefault()}>
             <Field label={t('family.member_name')} type="text" value={memberName} onChange={(event) => onMemberNameChange(event.target.value)} minLength={2} maxLength={50} required />
+            <GenderSelect label={t('family.gender')} value={memberGender} onChange={onGenderChange} />
             <Button type="button" disabled={membersLoading || membersMutating} onClick={onCreateMember}>{t('family.add_member')}</Button>
           </form>
           {!membersLoading && !membersLoadError && (
@@ -178,7 +188,8 @@ export function FamilyPage({
                               <Field label={t('family.edit_member_name', { label })} value={editedMemberName} onChange={(event) => onEditedMemberNameChange(event.target.value)} />
                               <Field label={t('family.birth_date', { label })} type="date" min="1900-01-01" max={dayKey(new Date())} value={editedBirthDate}
                                 onChange={(event) => onEditedBirthDateChange(event.target.value)} />
-                              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={t('family.reset_birth_date', { label })} onClick={() => onEditedBirthDateChange('')}>{t('family.clear')}</Button>
+                              <GenderSelect label={t('family.gender_aria', { label })} value={editedGender} onChange={onEditedGenderChange} disabled={membersMutating} />
+              <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={t('family.reset_birth_date', { label })} onClick={() => onEditedBirthDateChange('')}>{t('family.clear')}</Button>
                               <Button type="button" disabled={membersMutating} aria-label={t('family.save_member_aria', { label })} onClick={() => onSaveMember(member)}>{t('family.save')}</Button>
                               <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.cancel_edit_aria', { label })} onClick={onCancelMemberEdit}>{t('family.cancel')}</Button>
                             </>

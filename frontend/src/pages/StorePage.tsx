@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
 import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
-import { listPurchases } from '../services/purchase'
+import { formatPurchaseTotal, listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
 import type { Store } from '../types/store'
 import { PagedList } from '../components/PagedList'
 import { Pagination } from '../components/Pagination'
-import { disambiguate, purchaseLabel } from '../labels'
+import { disambiguate } from '../labels'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
@@ -15,8 +15,36 @@ import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
 type Notice = { text: string; tone: MessageTone }
 
-export function StorePage() {
+/** Compra do histórico por mercado: recolhida (data e total) até o toque; desmonta na troca de página, voltando recolhida. */
+function MarketPurchase({ purchase }: { purchase: Purchase }) {
   const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const label = { date: formatDate(purchase.date), store: purchase.store.name }
+  return (
+    <ListItem className="purchase-entry">
+      <button type="button" className="purchase-summary" aria-expanded={open} aria-controls={`market-purchase-${purchase.id}`}
+        aria-label={t(open ? 'purchase.collapse' : 'purchase.expand', label)} onClick={() => setOpen((current) => !current)}>
+        <strong>{formatDate(purchase.date)}</strong>
+        <strong>{formatPurchaseTotal(purchase.total)}</strong>
+      </button>
+      {open && (
+        <div className="purchase-details" id={`market-purchase-${purchase.id}`}>
+          <ul className="purchase-items">
+            {purchase.items.map((item, index) => (
+              <li key={`${purchase.id}-${index}`}>
+                {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </ListItem>
+  )
+}
+
+export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
+  const { t } = useI18n()
+  const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [name, setName] = useState('')
@@ -198,16 +226,14 @@ export function StorePage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>{t('store.title')}</h1>
-          <p className="subtitle">{t('store.manage')}</p>
+          <Heading><span className="page-emoji" aria-hidden="true">🏪</span>{t('store.title')}</Heading>
         </div>
       </div>
       <Panel>
         <div className="panel-heading">
           <h2 tabIndex={-1} ref={pagination.headingRef}>{t('store.list_title')}</h2>
-          <p className="subtitle">{t('store.list_subtitle')}</p>
         </div>
-        <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
           {uncertain && <Message tone="warning">{t('store.uncertain')}</Message>}
           <div className="form-actions">
@@ -223,7 +249,7 @@ export function StorePage() {
                 {pagination.pageItems.map((store) => (
                   <ListItem key={store.id} className="catalog-item">
                     {editing?.id === store.id ? (
-                      <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
+                      <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                         <Field label={t('store.edit_name')} value={editing.name}
                           onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
                         <div className="form-actions">
@@ -287,7 +313,6 @@ export function StorePage() {
       <Panel>
         <div className="panel-heading">
           <h2>{t('store.history_title')}</h2>
-          <p className="subtitle">{t('store.history_subtitle')}</p>
         </div>
         {historyLoading ? <Message>{t('store.history_loading')}</Message> : (
           <>
@@ -304,17 +329,7 @@ export function StorePage() {
                       </div>
                       {storePurchases.length === 0 ? <EmptyState>{t('store.history_store_empty')}</EmptyState> : (
                         <PagedList items={storePurchases} render={(purchase) => (
-                            <ListItem className="purchase-entry" key={purchase.id}>
-                              <strong>{purchaseLabel(purchase)}</strong>
-                              <span>{t('store.purchase_date', { date: formatDate(purchase.date) })}</span>
-                              <ul className="purchase-items">
-                                {purchase.items.map((item, index) => (
-                                  <li key={`${purchase.id}-${index}`}>
-                                    {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
-                                  </li>
-                                ))}
-                              </ul>
-                            </ListItem>
+                            <MarketPurchase key={purchase.id} purchase={purchase} />
                           )} />
                       )}
                     </section>

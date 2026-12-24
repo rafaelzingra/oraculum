@@ -11,8 +11,6 @@ export type ShoppingListItem = {
   unit: ProductUnit
   status: ShoppingListStatus
   fixed: boolean
-  photoUrl?: string | null
-  photoPending?: boolean
   /** Feature 047: autor e data; ausentes ou nulos em itens anteriores à V17. */
   addedAt?: string | null
   addedByMe?: boolean
@@ -36,7 +34,7 @@ export function isShoppingListItem(value: unknown): value is ShoppingListItem {
     && 'fixed' in value && typeof value.fixed === 'boolean'
 }
 
-export const suggestionReasons = ['running_low', 'out_of_stock'] as const
+export const suggestionReasons = ['running_low', 'out_of_stock', 'recurring'] as const
 export type SuggestionReason = typeof suggestionReasons[number]
 
 /** Sugestão derivada da despensa (Feature 027); ainda não é item da lista. */
