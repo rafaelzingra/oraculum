@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.i18n.Messages;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -76,8 +76,8 @@ public class NotificationController {
         List<String> keys = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (JsonNode node : array) {
-            if (!node.isTextual()) return null;
-            String key = node.textValue();
+            if (!node.isString()) return null;
+            String key = node.stringValue();
             if (key.isBlank() || key.length() > MAX_KEY_LENGTH || !seen.add(key)) return null;
             keys.add(key);
         }

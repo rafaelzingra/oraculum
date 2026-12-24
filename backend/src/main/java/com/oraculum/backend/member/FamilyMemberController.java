@@ -3,7 +3,7 @@ package com.oraculum.backend.member;
 import java.util.UUID;
 
 import com.oraculum.backend.family.FamilyOperationException;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -113,12 +113,12 @@ public class FamilyMemberController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             if (request == null || !request.has("birthDate")
-                    || !(request.get("birthDate").isNull() || request.get("birthDate").isTextual())) {
+                    || !(request.get("birthDate").isNull() || request.get("birthDate").isString())) {
                 throw new InvalidBirthDateException();
             }
             JsonNode value = request.get("birthDate");
             return ResponseEntity.ok(response(memberService.updateBirthDate(userId, memberId,
-                    value.isNull() ? null : value.asText())));
+                    value.isNull() ? null : value.asString())));
         } catch (InvalidBirthDateException exception) {
             return ResponseEntity.badRequest()
                     .body(new FamilyMemberDtos.ErrorResponse(exception.getMessage(), "INVALID_BIRTH_DATE"));
@@ -134,11 +134,11 @@ public class FamilyMemberController {
         UUID userId = authenticatedUserId(authentication);
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
-            if (request == null || !request.has("gender") || !request.get("gender").isTextual()) {
+            if (request == null || !request.has("gender") || !request.get("gender").isString()) {
                 throw new InvalidGenderException();
             }
             return ResponseEntity.ok(response(memberService.updateGender(userId, memberId,
-                    request.get("gender").asText())));
+                    request.get("gender").asString())));
         } catch (InvalidGenderException exception) {
             return invalidGender();
         } catch (FamilyOperationException exception) {

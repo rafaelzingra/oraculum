@@ -7,9 +7,9 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.core.SdkBytes;
@@ -92,15 +92,15 @@ class LambdaSefazTransport implements SefazTransport {
     private static Response parse(SdkBytes payload) throws IOException {
         try {
             JsonNode json = JSON.readTree(payload.asByteArray());
-            String error = json.path("error").asText("");
+            String error = json.path("error").asString("");
             if (error.equals("TIMEOUT")) throw new HttpTimeoutException("SEFAZ sem resposta no prazo");
             if (error.equals("NETWORK")) throw new IOException("falha de rede na SEFAZ");
             if (!error.isEmpty() || !json.path("status").isInt()) {
                 throw new FunctionFailedException("resposta inesperada");
             }
-            return new Response(json.get("status").intValue(), json.path("location").textValue(),
-                    json.path("contentType").asText(""), json.path("body").binaryValue());
-        } catch (JsonProcessingException exception) {
+            return new Response(json.get("status").intValue(), json.path("location").stringValue(null),
+                    json.path("contentType").asString(""), json.path("body").binaryValue());
+        } catch (JacksonException exception) {
             throw new FunctionFailedException("resposta ilegível");
         }
     }

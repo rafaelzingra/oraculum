@@ -3,7 +3,7 @@ package com.oraculum.backend.receipt;
 import com.oraculum.backend.i18n.Messages;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.oraculum.backend.family.FamilyOperationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -37,11 +37,11 @@ public class ReceiptImportController {
         UUID user = authenticatedUserId(authentication);
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!httpRequest.getParameterMap().isEmpty() || request == null || !request.isObject() || request.size() != 1
-                || !request.has("qrCode") || !request.get("qrCode").isTextual()) {
+                || !request.has("qrCode") || !request.get("qrCode").isString()) {
             return invalid();
         }
         try {
-            return ResponseEntity.ok(imports.draft(user, request.get("qrCode").textValue()));
+            return ResponseEntity.ok(imports.draft(user, request.get("qrCode").stringValue()));
         } catch (FamilyOperationException exception) {
             return ResponseEntity.status(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST)
                     .body(new ErrorResponse(exception.getMessage(), "MUTATION_REJECTED"));

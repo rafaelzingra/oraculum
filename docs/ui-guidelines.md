@@ -13,7 +13,7 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - Desktop: sidebar persistente, barra superior e conteúdo em seções, com a mesma regra de poucos cartões do celular (Feature 006).
 - Celular: a sidebar vira navegação colapsável ou barra inferior com os destinos principais (ver menu abaixo); a barra superior mantém só identidade e ações essenciais.
 - A barra inferior do celular rola para os lados quando os destinos não cabem com largura confortável; nunca espreme os itens, e o destino atual fica à vista (Feature 061).
-- Sem busca global no cabeçalho (Feature 045). Menu, no celular e no computador: Painel, Compras, Despensa, Calendário, Análises, Receitas e Configurações, que reúne Família, Mercados e Infraestrutura em abas (Feature 067). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
+- Sem busca global no cabeçalho (Feature 045). Menu, no celular e no computador: Painel, Compras, Despensa, Calendário, Análises, Receitas e Configurações, que reúne Família, Produtos, Mercados e Infraestrutura em abas (Features 067 e 069). O logo leva à home (Dashboard). Preferências da pessoa (idioma, tema) ficam no cabeçalho ou no menu do avatar.
 - O sino de notificações fica visual até a Feature 047.
 
 ## Padrões no celular
@@ -21,6 +21,8 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - Menos cartões (pedido do Rafael e da esposa, 2026-12-18, Features 057 e 058): listas e tabelas viram linhas simples, separadas no máximo por uma linha fina, sem um cartão por item. Cada linha mostra só o essencial (o nome e, na ponta, a ação principal); o resto fica no toque, no deslizar ou no menu. Cartão só agrupa uma seção da página ou um resumo (como os cartões de resumo do Dashboard), nunca dentro de outro cartão. Vale para tela nova e para tela que uma feature alterar; telas existentes não são refeitas só por esta regra.
 - Lista de compras (Feature 058): cada item é uma linha só com o nome do produto e o check de comprado na ponta, sem categoria, unidade ou emoji; fixar e remover ficam no deslizar ou no menu.
 - Cartões de resumo do Dashboard em grade de 2 por 2 no celular, compactos, ocupando no máximo cerca de metade da tela (Feature 058).
+- Abas, filtros e trocas de mês ficam numa linha só: rolam para os lados quando não cabem, com o item atual à vista, sem quebrar em duas linhas nem espremer (Features 069 a 071).
+- Ações de um item (ex.: "Acabou", "Ainda tenho") abrem numa janela pequena por cima da tela, com o nome e os botões, nunca num quadro no fim da lista (Feature 072).
 - Avisos (componente `Message`: carregando, informação, sucesso, alerta, erro) não ficam em cartão: são linhas de texto em fonte menor, com um marcador colorido pelo tipo na frente, sem fundo nem borda (Feature 058). Erro mantém `role="alert"`; o texto do aviso diz o tipo, a cor não é o único sinal.
 - Lista de compras usável com uma mão: alvo de toque de pelo menos 44 px, marcar item com um toque, adicionar item sem sair da tela.
 - Ação principal da tela em botão flutuante no canto inferior direito, acima da barra inferior (ex.: "Ler cupom", "Registrar compra").

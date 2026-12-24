@@ -1,13 +1,13 @@
 package com.oraculum.backend.family;
 
-import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -133,9 +133,9 @@ public class FamilyInvitationController {
         if (!request.getParameterMap().isEmpty() || body == null) return null;
         try {
             JsonNode node = json.readTree(body);
-            if (node == null || !node.isObject() || node.size() != 1 || !node.path("token").isTextual()) return null;
-            return node.get("token").textValue();
-        } catch (IOException exception) {
+            if (node == null || !node.isObject() || node.size() != 1 || !node.path("token").isString()) return null;
+            return node.get("token").stringValue();
+        } catch (JacksonException exception) {
             return null;
         }
     }
