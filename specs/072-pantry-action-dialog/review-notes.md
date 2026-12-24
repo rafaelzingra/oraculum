@@ -37,3 +37,9 @@ Resposta à rodada 2: aceito. Solutions e T002 usam `setOpenId((cur) => (cur?.id
 Status: PASS · etapa: solutions-plan-tasks · commit: ea628c3
 
 Rodada 3: achados das rodadas 1 e 2 resolvidos; sem achado novo.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: HEAD da rodada 1
+
+1. [trabalho] `PantryPage.tsx:141-148` (`adjust`, sucesso): com filtro "Running low"/"Out of stock", "Ainda tenho"/"Acabou" tira o cartão da lista; `returnFocus` não acha o cartão e o foco cai no `body`. Chamar `headingRef.focus()` em `requestAnimationFrame` como em `remove` quando o item sai da lista; teste Playwright com filtro "Running low" + "Still have" → foco no título "Pantry".
