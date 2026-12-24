@@ -69,6 +69,19 @@ for (const width of [360, 1440]) {
   })
 }
 
+test('focusing the box scrolls it into the viewport at 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 400 })
+  await setup(page)
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  const box = page.getByRole('combobox', { name: 'Product', exact: true })
+  await expect(box).toBeEnabled()
+  await page.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 3000) })
+  await expect(box).not.toBeInViewport()
+  await box.focus()
+  await expect(box).toBeInViewport()
+})
+
 test('shows already on the list without duplicating and puts a bought item back', async ({ page }) => {
   const calls = await setup(page, { items: [itemOf(milk, 'necessary'), itemOf(bread, 'completed')] })
   await page.goto('/')
@@ -120,7 +133,7 @@ test('receipt items search 1000 products with one results list at a time', async
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await expect(page.getByTestId('receipt-line').first()).toBeVisible()
   await page.getByTestId('receipt-line').first().getByRole('checkbox', { name: 'Create new product' }).uncheck()
-  await page.getByTestId('receipt-line').nth(1).getByRole('checkbox', { name: 'Create new product' }).uncheck()
+  for (const index of [1, 2]) await page.getByTestId('receipt-line').nth(index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
 
   const first = page.getByRole('combobox', { name: 'Receipt item 1 product' })
   await first.fill('integral')
@@ -130,9 +143,37 @@ test('receipt items search 1000 products with one results list at a time', async
   const second = page.getByRole('combobox', { name: 'Receipt item 2 product' })
   await second.fill('prod')
   await expect(page.getByRole('listbox')).toHaveCount(1)
+  // Teclado: setas movem o destaque e Esc fecha sem escolher.
+  await second.press('ArrowDown')
+  await second.press('ArrowDown')
+  await expect(second).toHaveAttribute('aria-activedescendant', /option-2$/)
+  await second.press('ArrowUp')
+  await expect(second).toHaveAttribute('aria-activedescendant', /option-1$/)
+  await second.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(second).toHaveValue('prod')
 
-  await expect(page.getByTestId('receipt-line').nth(1).getByRole('button', { name: 'Create new product...' })).toBeVisible()
-  await page.getByTestId('receipt-line').nth(1).getByRole('button', { name: 'Create new product...' }).click()
-  await expect(page.getByLabel('New product name')).toBeVisible()
+  // Produto criado na linha: o texto digitado cede ao nome do produto novo.
+  await second.fill('prod')
+  const secondLine = page.getByTestId('receipt-line').nth(1)
+  await secondLine.getByRole('button', { name: 'Create new product...' }).click()
+  await page.getByLabel('New product name').fill('Pão novo')
+  await page.getByLabel('New product category').selectOption('bakery')
+  await page.getByLabel('New product unit').selectOption('unidade')
+  await page.getByRole('button', { name: 'Create product', exact: true }).click()
+  await expect(second).toHaveValue('Pão novo')
+
+  // Produto novo do cupom aparece nas outras linhas com o selo "novo".
+  const third = page.getByRole('combobox', { name: 'Receipt item 3 product' })
+  await third.fill('novo')
+  await expect(page.getByRole('option', { name: /Pão novo.*new$/ })).toBeVisible()
+  await third.press('Escape')
+
+  // Texto sem escolher resultado deixa o item sem produto e o erro de hoje aparece ao confirmar.
+  await third.fill('zzz sem escolha')
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
+  await expect(third).toHaveAttribute('aria-invalid', 'true')
+  await expect(third).toHaveValue('zzz sem escolha')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

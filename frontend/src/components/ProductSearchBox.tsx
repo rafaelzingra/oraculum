@@ -28,6 +28,12 @@ export function ProductSearchBox({
   const [typed, setTyped] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  // Escolha feita por fora (ex.: produto criado na linha do cupom): o texto digitado deixa de valer.
+  const [seenValue, setSeenValue] = useState(value)
+  if (seenValue !== value) {
+    setSeenValue(value)
+    if (value !== '') setTyped(null)
+  }
   const selectedName = options.find((option) => option.value === value)?.name ?? ''
   const text = typed ?? selectedName
   const showing = open && typed !== null && typed.trim() !== ''
