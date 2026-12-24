@@ -25,3 +25,11 @@ Resposta à rodada 1 do Arquiteto (3 achados corrigidos nos docs):
 Status: PASS · etapa: solutions-plan-tasks · commit: 565024d
 
 Rodada 2: os 3 achados da rodada 1 estão resolvidos (Q11 e foco de reserva, edge case de falha alinhado ao contrato, `ref`/`memberId` e `calendar.note_invalid` em solutions e T003/T005). Sem achados novos.
+
+## 2026-12-24 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 38eee4c
+
+1. [trabalho] screenshots/: faltam prints que a spec (seção Interface) pede em 360 e 1440 px, nos dois temas. Sem 1440 px (claro e escuro): conta tocada, anotação em edição, janela aberta a partir de "Vem aí" e linha sem anotação. Também não há print de feriado sem anotação (só de aniversário). Gerar os que faltam e refazer o "sem anotação" com um feriado (Natal) em 360 e 1440 px, nos dois temas.
+
+Sem achado: backend (16 testes verdes, filtro por family_id, V23), frontend (15 testes verdes de calendar-clickable-items), prints existentes sem corte ou sobreposição.
