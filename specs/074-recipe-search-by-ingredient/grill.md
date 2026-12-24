@@ -15,7 +15,7 @@
 
 - **D1 - Critical**: busca por nome da receita e por nome de ingrediente; começo de palavra; todas as palavras; nome antes de ingrediente; catálogo inteiro; ingredientes básicos contam; mostrar o ingrediente no cartão; filtros continuam; despensa vazia pode buscar (Product Vision).
 - **D2 - Critical**: sem sinônimos, sem busca no preparo, sem excluir ingrediente, sem tradução, sem mudar a regra de disponível, filtros ou cartões da 071.
-- **D3 - Important**: busca vazia = comportamento de hoje, inclusive a API.
+- **D3 - Important**: busca vazia = comportamento de hoje, inclusive a API (JSON idêntico, sem o campo novo, Q9).
 - **D4 - Important**: isolamento por família preservado (despensa lida pelo usuário autenticado).
 
 ## Questões Resolvidas
@@ -27,7 +27,8 @@
 - **Q5 - Caixa de busca com despensa vazia**: Decidido no modo autônomo (2026-12-24), revisar: opção A, a caixa aparece sempre que a lista carregou sem erro; com busca vazia e sem sugestões, aparece o aviso de hoje (despensa vazia ou sem combinação) abaixo da caixa; com texto, vale o resultado da busca. Alternativas: B) esconder a caixa até haver sugestões (impede a busca, contraria o Product Vision).
 - **Q6 - Contagens com busca**: Decidido no modo autônomo (2026-12-24), revisar: opção A, contagem dos filtros e "Mostrando X de Y" sobre o resultado da busca (Y = tamanho do resultado antes do filtro). Alternativas: B) manter contagens das sugestões (número não bate com a lista).
 - **Q7 - Linha "Leva ..."**: Decidido no modo autônomo (2026-12-24), revisar: opção A, texto `recipes.found_in` ("Leva {ingredient}" / "Has {ingredient}") na linha de baixo do cartão e também no `aria-label`; só quando a receita não casou pelo nome. Alternativas: B) mostrar também nas receitas achadas pelo nome (ruído).
-- **Q8 - Limite da busca**: Decidido no modo autônomo (2026-12-24), revisar: opção A, `q` com até 80 caracteres; acima disso, `400 recipe.invalid`; a caixa limita a digitação em 80. Alternativas: B) sem limite (entrada sem teto).
+- **Q8 - Limite da busca**: Decidido no modo autônomo (2026-12-24), revisar: opção A, `q` bruto com até 80 caracteres (antes de normalizar); acima disso, `q` repetido ou outra chave, `400 recipe.invalid`; a caixa limita a digitação em 80. Alternativas: B) sem limite (entrada sem teto); C) limite sobre o `q` normalizado (aceita entrada bruta sem teto).
+- **Q9 - Campo novo sem `q`**: Decidido no modo autônomo (2026-12-24), revisar: opção A, `@JsonInclude(NON_NULL)` em `matchedIngredient`: sem busca o JSON é idêntico ao de hoje. Alternativas: B) enviar `null` e reescrever D3 como "igual, exceto o campo novo" (muda o JSON de quem já consome).
 
 ## Riscos
 

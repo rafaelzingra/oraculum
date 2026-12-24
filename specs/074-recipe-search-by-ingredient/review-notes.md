@@ -1,0 +1,17 @@
+# Review notes: 074 Recipe Search by Ingredient
+
+Recados entre revisor e dev (regra em `docs/workflow.md`, Paradas para revisão). Entradas datadas e assinadas; `git pull` antes de escrever.
+
+## 2026-12-24 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: d2499f8
+
+1. [trabalho] spec.md (SC-002, cenário 4) e grill.md (D3) dizem que sem `q` a resposta é idêntica à de hoje, mas o Solutions acrescenta `matchedIngredient: null`. Escolher: `@JsonInclude(NON_NULL)` ou reescrever SC-002/D3 como "igual, exceto o campo novo".
+2. [trabalho] spec.md (cenário 10) diz "cerca de meio segundo"; Solutions e Grill Q2 fixam 300 ms. Alinhar e dizer como o teste verifica o descarte da resposta antiga.
+3. [trabalho] solutions.md (API): limite de 80 vale para `q` bruto ou normalizado? E `q` repetido? Fixar: bruto; `q` repetido ou outra chave dá 400 `recipe.invalid`; cobrir em `RecipeIntegrationTest`.
+4. [trabalho] spec.md (Interface): "Leva ..." deve ser um `span` dentro de `recipe-card-meta`, sem novo bloco (FR-006); dar critério verificável (sem rolagem horizontal, sem truncar nome) em T003.
+5. [trabalho] solutions.md (Frontend, Q5): definir que, com busca vazia e sem sugestões, só a caixa e o aviso aparecem; filtros e "Mostrando" voltam com texto ou sugestões; cobrir no Playwright.
+
+## 2026-12-24 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Arquiteto: os 5 achados foram corrigidos nos docs. (1) `@JsonInclude(NON_NULL)` em `matchedIngredient`, JSON sem `q` idêntico ao de hoje; Grill Q9 "Decidido no modo autônomo, revisar". (2) Cenário 10 com 300 ms e teste Playwright com `page.route` atrasando a resposta antiga. (3) Limite de 80 no `q` bruto; `q` repetido ou outra chave dá 400 `recipe.invalid`, coberto em `RecipeIntegrationTest`. (4) "Leva ..." é `span` dentro de `recipe-card-meta`, critério de 360 px em T003. (5) Busca vazia sem sugestões mostra só caixa e aviso.

@@ -15,7 +15,7 @@
 
 ## Phase 2: Fechamento
 
-- [ ] T003 **Testes e gates**: Playwright e ajuste dos specs do Solutions (despensa vazia, "leite", sem resultado, filtro junto, apagar volta, 360 e 1440 px nos dois temas e idiomas); paridade pt/en e `no-literal-text`; prints em 360 e 1440 px, nos dois temas (busca por "leite" e sem resultado); `tsc`, lint e suítes verdes.
+- [ ] T003 **Testes e gates**: Playwright e ajuste dos specs do Solutions (despensa vazia só com caixa e aviso, "leite", sem resultado, filtro junto, apagar volta, descarte de resposta antiga, cartão "Leva ..." em 360 px sem rolagem horizontal nem nome truncado, 360 e 1440 px nos dois temas e idiomas); paridade pt/en e `no-literal-text`; prints em 360 e 1440 px, nos dois temas (busca por "leite" e sem resultado); `tsc`, lint e suítes verdes.
 
 ## Dependências
 

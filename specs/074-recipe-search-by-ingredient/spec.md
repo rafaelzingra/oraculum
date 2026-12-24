@@ -33,13 +33,13 @@ Como pessoa da família, quero digitar "leite" e ver as receitas que levam leite
 1. **Given** busca "leite", **Then** aparecem as receitas com "leite" no nome e, depois delas, as que levam um ingrediente com "leite" no nome; nenhuma repetida; dentro de cada grupo vale a ordem de hoje.
 2. **Given** receita achada só pelo ingrediente, **Then** o cartão mostra "Leva creme de leite" (en: "Has ..."), com o nome do primeiro ingrediente que casou; receita achada pelo nome não mostra essa linha.
 3. **Given** texto na busca, **Then** a busca vale para o catálogo inteiro, inclusive receitas sem nenhum ingrediente na despensa, e o cartão continua dizendo quanto falta e a janela, os ingredientes com "tem"/"falta".
-4. **Given** busca vazia, **Then** a tela mostra as sugestões de hoje, sem mudança.
+4. **Given** busca vazia, **Then** a tela e a resposta da API são as de hoje, sem o campo novo no JSON; com despensa vazia, só a caixa e o aviso de despensa vazia aparecem, e filtros e "Mostrando" voltam com texto ou sugestões.
 5. **Given** "LEI", "lei" ou "leitê", **Then** o resultado é o de "leite" por começo de palavra; "ovo" não acha "novo" (trecho no meio da palavra não conta).
 6. **Given** mais de uma palavra, **Then** cada palavra precisa casar (no nome ou em algum ingrediente da mesma receita).
 7. **Given** a busca com filtro ativo, **Then** o filtro continua valendo junto, e o número de cada filtro e o "Mostrando X de Y" acompanham o resultado da busca.
 8. **Given** família com a despensa vazia, **Then** a caixa de busca aparece e acha receitas do catálogo.
 9. **Given** busca sem resultado, **Then** aparece "Nenhuma receita encontrada.".
-10. **Given** o texto muda enquanto a pessoa digita, **Then** o resultado atualiza em cerca de meio segundo e uma resposta antiga nunca sobrescreve a mais nova.
+10. **Given** o texto muda enquanto a pessoa digita, **Then** o resultado atualiza 300 ms após a última tecla e uma resposta antiga nunca sobrescreve a mais nova (o teste atrasa a primeira resposta e confere que vale a última busca).
 
 ### Edge Cases
 
@@ -51,7 +51,7 @@ Como pessoa da família, quero digitar "leite" e ver as receitas que levam leite
 ## Interface
 
 - **Tela de referência**: sem mock; mesma tela da 071 (`docs/ui-guidelines.md`). O rótulo da caixa passa a dizer que aceita receita ou ingrediente ("Buscar receita ou ingrediente" / "Search recipe or ingredient").
-- **Cartão**: a linha "Leva ..." fica na linha de baixo do cartão, com `font-size: .75rem` e cor discreta, sem aumentar o cartão além de duas linhas de texto na linha de baixo; confirmar em 360 px.
+- **Cartão**: "Leva ..." é um `span` a mais dentro de `recipe-card-meta` (sem bloco novo, FR-006), com `font-size: .75rem` e cor discreta. Verificável em 360 px: sem rolagem horizontal e o nome da receita sem truncar além das duas linhas da 071.
 - **PR**: prints em 360 px e 1440 px, nos dois temas: busca por "leite" e busca sem resultado.
 
 ## Requirements *(mandatory)*
@@ -66,5 +66,5 @@ Como pessoa da família, quero digitar "leite" e ver as receitas que levam leite
 ## Success Criteria
 
 - **SC-001**: buscar "leite" devolve as 10 receitas do catálogo que levam leite ou creme de leite, ou têm "leite" no nome, com despensa vazia, sem repetição.
-- **SC-002**: nenhuma regressão: com a busca vazia a resposta e a tela são idênticas às de hoje.
+- **SC-002**: nenhuma regressão: com a busca vazia a resposta (JSON sem o campo novo) e a tela são idênticas às de hoje.
 - **SC-003**: nenhuma rolagem horizontal em 360 px, nos dois temas e idiomas.
