@@ -1,4 +1,4 @@
-# Oraculum Product Vision
+# Visão do produto: Oraculum
 
 ## Purpose
 
@@ -7,6 +7,8 @@ Oraculum é uma plataforma de organização familiar que combina calendário com
 O objetivo é que os adultos responsáveis pela casa tenham a mesma versão dos compromissos e das compras da família em um único lugar, acessível de qualquer lugar e principalmente pelo celular, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
 
 A plataforma evolui gradualmente de um modelo baseado em entrada manual para recursos mais avançados de automação e inteligência artificial, mantendo simplicidade e utilidade como princípios centrais.
+
+O projeto também existe para aprender na prática: SDD, agentes de IA, engenharia e arquitetura de software, AWS, Terraform, GitHub Actions e CI/CD.
 
 ---
 
@@ -20,7 +22,7 @@ A plataforma evolui gradualmente de um modelo baseado em entrada manual para rec
 - Evitar dependência de integrações externas para funcionalidades essenciais.
 - Construir recursos incrementais com valor imediato para os usuários.
 - Manter a família como principal boundary de segurança do sistema.
-- Projetar toda tela para uso no celular, além do desktop (ver `docs/ui-guidelines.md`).
+- Projetar toda tela para uso no celular, além do desktop (ver `docs/regras-de-tela.md`).
 - Interface em português por padrão, com opção de inglês (Feature 044).
 - Manter o custo de operação perto de zero, com teto de R$ 5 por mês em produção (serviços grátis, sem APIs pagas).
 
@@ -320,23 +322,15 @@ Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blo
 
 Atualizado em 2026-12-24.
 
-## Guardrails das features
+## Limites das features
 
-Toda feature planejada tem cinco campos, que a spec deve respeitar:
+Os campos de cada bloco, que a spec deve respeitar, estão em `metodo/fluxo.md`. O campo "Interface" cita o mock de referência em `docs/ui/mocks/`, quando houver tela.
 
-- **Problema:** a situação real da família.
-- **Resultado esperado:** o que o usuário consegue fazer ao final.
-- **Fora de escopo:** o que a spec não deve incluir.
-- **Depende de:** só features concluídas ou anteriores na ordem deste roadmap. Uma spec aprovada deve poder ser implementada logo em seguida; se precisar de uma feature posterior, a ordem do roadmap muda antes da spec.
-- **Decisões tomadas:** escolhas do Rafael que o agente não pode refazer. O que não estiver decidido e mudar o produto deve ser perguntado no Grill, não decidido pelo agente.
-
-- **Interface:** mock de referência em `docs/ui/mocks/`, quando houver tela.
-
-Toda feature com tela segue `docs/ui-guidelines.md` e tem a seção "Interface" na spec. Dados exibidos nos mocks são exemplos, não requisitos.
+Toda feature com tela segue `docs/regras-de-tela.md` e tem a seção "Interface" na spec. Dados exibidos nos mocks são exemplos, não requisitos.
 
 ## Features concluídas
 
-Os guardrails das features entregues estão em `docs/product-vision-concluidas.md` e nas specs em `specs/`. São registro histórico e não são reescritos; evoluções entram em features novas que os referenciam. Ao entrar como ✅ na tabela, o bloco da feature sai daqui e vai para lá.
+Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas specs em `specs/`. São registro histórico e não são reescritos; evoluções entram em features novas que os referenciam. Ao entrar como ✅ na tabela, o bloco da feature sai daqui e vai para lá.
 
 ---
 
@@ -363,8 +357,8 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
   - **Avisos em todo o app:** as mensagens de aviso, carregando, sucesso, alerta e erro (o componente `Message`) deixam de ser cartões coloridos e viram linhas de texto em fonte menor que a do conteúdo, cada uma com um marcador na frente (por exemplo uma bolinha), sem fundo nem borda. A cor do marcador e do texto mostra o tipo: erro em vermelho, alerta em laranja, sucesso em verde, informação na cor neutra. Vários avisos seguidos ficam um embaixo do outro, como uma lista curta. Em "Registrar compra", os dois avisos viram duas linhas assim logo abaixo do título.
 - **Fora de escopo:** tirar os cartões das outras telas e dos painéis de página (despensa, compras, catálogo, mercados, calendário) e os demais cartões do Dashboard; mudar o que os cartões de resumo mostram; mudar o texto dos avisos ou quando eles aparecem; estados vazios (`EmptyState`); mudar regras da lista (fixos, ciclo da 025, sugestões, comprados recolhidos, paginação da 039); quantidade na lista; reordenar itens à mão; agrupar a lista por categoria.
 - **Depende de:** 021, 025, 027, 028, 029, 030, 031, 039, 053.
-- **Decisões tomadas:** pedido do Rafael e da esposa (2026-12-18): na lista, "uma lista com nomes e um checkzinho na ponta", sem quadrado por item e sem informação a mais (como "leite, dairy"), tooltip no máximo e talvez nem isso; nos avisos, "não precisa ficar dentro do quadrado", uma linha em fonte menor com tracinho, estrela ou bolinha vermelha; no Dashboard do celular, os quatro cartões "um do lado do outro", ocupando metade da tela; "Eventos de hoje" só com o que é do dia, e próximos eventos embaixo, com opção de ver os próximos 3 dias ou os seguintes, sem repetir evento. Revoga, só no Dashboard, o "amanhã" que a 053 colocou em "Hoje na família". Os avisos viram regra geral nos `docs/ui-guidelines.md`, valendo para telas futuras. Revoga, só na lista de compras, o emoji da categoria em cada item da 053; a barra de progresso e a mensagem de tudo comprado da 053 ficam, porque não são por item. O check tem área de toque mínima de 44 px, mesmo parecendo pequeno, e o nome do produto continua no `aria-label` das ações. Os avisos mantêm `role="alert"` (erro) e `role="status"` (demais) e o contraste 4,5:1, porque a cor não pode ser o único sinal do tipo: o texto já diz o que é. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: se o tooltip entra ou não; se o item fixo ganha algum sinal discreto ou só aparece no menu; se o check fica à direita ou à esquerda (o pedido é "na ponta"; a sugestão é à direita); se tocar no nome, no celular, também marca o item; qual marcador (bolinha, tracinho ou estrela) e se ele muda por tipo; e até quando vai "Mais adiante" (por exemplo 30 dias) e se o cartão de eventos do resumo passa a contar o mesmo período do filtro.
-- **Interface:** sem mock; seguir esta descrição e a seção "Padrões no celular" de `docs/ui-guidelines.md`. O PR traz prints de celular, nos dois temas e com um print de antes para comparar, da lista com vários itens, com itens comprados, com sugestões e do deslizar, de "Registrar compra" sem produto nem mercado e do Dashboard com a grade 2 por 2, com e sem eventos hoje e nos dois filtros de próximos eventos.
+- **Decisões tomadas:** pedido do Rafael e da esposa (2026-12-18): na lista, "uma lista com nomes e um checkzinho na ponta", sem quadrado por item e sem informação a mais (como "leite, dairy"), tooltip no máximo e talvez nem isso; nos avisos, "não precisa ficar dentro do quadrado", uma linha em fonte menor com tracinho, estrela ou bolinha vermelha; no Dashboard do celular, os quatro cartões "um do lado do outro", ocupando metade da tela; "Eventos de hoje" só com o que é do dia, e próximos eventos embaixo, com opção de ver os próximos 3 dias ou os seguintes, sem repetir evento. Revoga, só no Dashboard, o "amanhã" que a 053 colocou em "Hoje na família". Os avisos viram regra geral nos `docs/regras-de-tela.md`, valendo para telas futuras. Revoga, só na lista de compras, o emoji da categoria em cada item da 053; a barra de progresso e a mensagem de tudo comprado da 053 ficam, porque não são por item. O check tem área de toque mínima de 44 px, mesmo parecendo pequeno, e o nome do produto continua no `aria-label` das ações. Os avisos mantêm `role="alert"` (erro) e `role="status"` (demais) e o contraste 4,5:1, porque a cor não pode ser o único sinal do tipo: o texto já diz o que é. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: se o tooltip entra ou não; se o item fixo ganha algum sinal discreto ou só aparece no menu; se o check fica à direita ou à esquerda (o pedido é "na ponta"; a sugestão é à direita); se tocar no nome, no celular, também marca o item; qual marcador (bolinha, tracinho ou estrela) e se ele muda por tipo; e até quando vai "Mais adiante" (por exemplo 30 dias) e se o cartão de eventos do resumo passa a contar o mesmo período do filtro.
+- **Interface:** sem mock; seguir esta descrição e a seção "Padrões no celular" de `docs/regras-de-tela.md`. O PR traz prints de celular, nos dois temas e com um print de antes para comparar, da lista com vários itens, com itens comprados, com sugestões e do deslizar, de "Registrar compra" sem produto nem mercado e do Dashboard com a grade 2 por 2, com e sem eventos hoje e nos dois filtros de próximos eventos.
 
 ### Feature 054 - Deploy Workflow Stages
 
@@ -390,7 +384,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** revisão das outras telas (062); visão de semana ou de agenda; arrastar evento entre dias; mudar as regras de quem pode editar ou apagar (043 e 057); editar ou apagar aniversários e feriados; tirar, juntar ou reordenar destinos do menu; mudar o menu lateral do computador.
 - **Depende de:** 021, 043, 053, 057, 059.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): calendário maior e compromissos menores no computador; apagar evento no computador sem depender de deslizar; menu do rodapé rolável para caber tudo. Revoga, só em aparelho com mouse, a regra da 057 de mostrar lápis e lixeira apenas ao clicar no compromisso. A escolha entre mouse e toque segue o tipo de ponteiro do aparelho, não a largura da tela; aparelho com os dois mostra os botões. Compromisso de vários dias mostra a lixeira e continua sem lápis, com a nota da 057. Os alvos do menu têm pelo menos 44 px. O aceite inclui apagar um evento real, no computador, com o Google conectado: a conferência de 2026-12-23 não passou pelo Google; se aí a exclusão falhar, a correção entra nesta feature. São definidos no Grill: se os dias do mês, no computador, mostram o nome dos compromissos além do emoji (sugestão: sim, até dois por dia e "+N"), e a partir de que largura "Vem aí" vai para o lado.
-- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois, nos dois temas: calendário em 1440 px, 768 px e 360 px, janela do dia no computador com lápis e lixeira e com a confirmação, e a barra inferior em 360 px no começo e no fim da rolagem, com o Admin.
+- **Interface:** sem mock; seguir esta descrição e `docs/regras-de-tela.md`. O PR traz prints de antes e depois, nos dois temas: calendário em 1440 px, 768 px e 360 px, janela do dia no computador com lápis e lixeira e com a confirmação, e a barra inferior em 360 px no começo e no fim da rolagem, com o Admin.
 
 ### Feature 063 - Remove Price Trends
 
@@ -424,7 +418,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar o que os cartões mostram, suas cores, a ordem ou o destino de cada um; editar, apagar ou marcar como feito direto no Dashboard; mudar os filtros de período ou o botão "Ver calendário"; a lista "Vem aí" do calendário (066).
 - **Depende de:** 053, 057, 058, 060.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): emoji menor ao lado do título, para o cartão ficar menor, e evento do Dashboard clicável, levando ao calendário. Revoga, só nos cartões de resumo, o emoji acima do título da 053. Reaproveita o destino que o calendário já entende desde a 060 (`#calendar?day=...&event=...`), sem mudança de API nem de banco; compromisso leva também o identificador, e os demais só o dia. Compromisso em andamento desde antes abre no dia de hoje. Com o Google Calendar desconectado, vale o comportamento da 060. A linha inteira é o alvo do toque, com pelo menos 44 px, e funciona pelo teclado. Entre o celular e o computador (por exemplo 768 px), onde quatro cartões lado a lado já quebram palavras hoje, a grade fica 2 por 2 até haver largura para os quatro.
-- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois do Dashboard em 360 px, 768 px e 1440 px, nos dois temas, e da janela do dia aberta a partir do Natal.
+- **Interface:** sem mock; seguir esta descrição e `docs/regras-de-tela.md`. O PR traz prints de antes e depois do Dashboard em 360 px, 768 px e 1440 px, nos dois temas, e da janela do dia aberta a partir do Natal.
 
 ### Feature 066 - Clickable Calendar Items
 
@@ -440,7 +434,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** renomear, mover, esconder ou apagar feriado ou aniversário; trocar o emoji deles; anotação que se repete todo ano; aviso no sino, lembrete ou histórico de anotação; mostrar a anotação no Google Calendar; anotação em conta; deixar os eventos do Dashboard clicáveis; feriados estaduais ou municipais; mudar quem pode editar ou apagar compromissos (043 e 057).
 - **Depende de:** 029, 030, 043, 057, 060, 061.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23). O feriado é calculado pelo app e o aniversário vem do cadastro do membro, então não há evento da família para editar; a possibilidade de "escrever alguma coisa importante" vira uma anotação. A anotação é da data daquele ano: a do Natal de 2026 não aparece em 2027. Ela fica no banco do app, por família, e não no Google, para não criar um compromisso duplicado no mesmo dia; ela segue o boundary de família da constituição e some se o membro do aniversário for excluído. Revoga, no toque, a regra da 057 de mostrar lápis e lixeira num bloco embaixo do compromisso. Os alvos têm pelo menos 44 px; nome longo quebra em mais linhas e os botões continuam na ponta. Vale nos dois temas (046) e nos dois idiomas (044). São definidos no Grill: o tamanho máximo da anotação (sugestão: 500 caracteres) e qual é o sinal de que ela existe (sugestão: 📝 depois do nome).
-- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: compromisso tocado, com e sem descrição; confirmação de apagar; feriado sem anotação, com anotação e em edição; conta tocada; e a janela aberta a partir de "Vem aí".
+- **Interface:** sem mock; seguir esta descrição e `docs/regras-de-tela.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: compromisso tocado, com e sem descrição; confirmação de apagar; feriado sem anotação, com anotação e em edição; conta tocada; e a janela aberta a partir de "Vem aí".
 
 ### Feature 067 - Settings Menu
 
@@ -453,7 +447,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar o conteúdo ou as regras das três telas; mover idioma, tema ou "Sair", que ficam no cabeçalho e no menu do avatar (045); configuração nova; mudar quem é admin (052); mudar como a barra do rodapé rola (061).
 - **Depende de:** 013, 018, 045, 052, 061.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23), com a ordem dos destinos dada por ele e Configurações por último. Revoga a decisão da 045 de não ter tela de configurações; o botão Settings que a 045 tirou não fazia nada, e esta tela tem conteúdo. O menu lateral do computador usa os mesmos destinos e a mesma ordem do celular. Esconder a aba Infraestrutura não é a proteção: a API continua recusando quem não é admin (052). A barra do rodapé continua rolável como na 061, agora com 7 destinos. As abas seguem o padrão acessível de abas, funcionam por teclado e cabem em 360 px sem rolagem horizontal da página.
-- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: o menu novo e as três abas, com e sem admin.
+- **Interface:** sem mock; seguir `docs/regras-de-tela.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: o menu novo e as três abas, com e sem admin.
 
 ### Feature 068 - Compact Pantry
 
@@ -462,7 +456,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar a estimativa, os status, os filtros, a busca, a ordem ou as ações; tirar a paginação de 20 por página (039); mudar os ícones das categorias (050); mostrar quantidade; a lista de compras.
 - **Depende de:** 026, 039, 040, 042, 050, 053.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): ícone do tamanho de um ícone, com o nome e o status ao lado, para ver mais produtos por tela. Revoga, na Despensa, o cartão quadrado da 042. O status continua em texto, não só em cor. O cartão inteiro é tocável, com pelo menos 44 px de altura. Nome longo ocupa até duas linhas, e o nome completo aparece ao abrir as ações. Vale nos dois temas (046) e nos dois idiomas (044). É definido no Grill se a tela Produtos, que usa o mesmo cartão, muda junto (sugestão: sim, para as duas ficarem iguais).
-- **Interface:** sem mock; seguir esta descrição e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com 20 produtos e nomes longos.
+- **Interface:** sem mock; seguir esta descrição e `docs/regras-de-tela.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com 20 produtos e nomes longos.
 
 ### Feature 062 - Full Interface Review
 
@@ -476,7 +470,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** funcionalidade nova; mudar o estilo da 053, cores ou textos; mudar o que cada tela mostra ou as regras de negócio; refazer telas que já passam nos critérios; celular deitado; app nativo.
 - **Depende de:** 021, 039, 046, 052, 053, 058, 061, 063, 064, 065, 066, 067, 068.
 - **Decisões tomadas:** pedido do Rafael (2026-12-23): revisão completa da interface, no celular e no computador. A spec traz uma tabela com cada tela, cada largura e o problema encontrado (ou "ok"), levantada abrindo as telas e não só lendo o código; essa tabela é a lista de trabalho, e a feature só termina com todas as linhas em "ok". A conferência é feita nos dois temas (046) e nos dois idiomas (044). Correção vai no componente ou estilo compartilhado sempre que o problema se repetir em mais de uma tela. A verificação automática de rolagem horizontal, hoje só no celular (`mobile-experience.spec.ts`), passa a cobrir as três larguras, sem um teste novo por tela. É definido no Grill como fixar e remover aparecem para quem usa mouse na lista de compras, mantendo a linha limpa da 058 (sugestão: um botão "⋯" discreto na ponta da linha).
-- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
+- **Interface:** sem mock; seguir `docs/regras-de-tela.md`. O PR traz prints de antes e depois de cada tela corrigida, na largura em que o problema aparecia.
 
 ### Feature 069 - Settings Products Tab
 
@@ -487,7 +481,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar o cadastro de produtos, o cartão do produto ou as regras do catálogo; mudar as outras abas; mudar as outras opções de Compras; mudar o menu principal.
 - **Depende de:** 019, 038, 042, 061, 067.
 - **Decisões tomadas:** pedido do Rafael (2026-12-24): produtos em Configurações e abas roláveis. Revoga, só para Produtos, o menu em grade da 038. Como Mercados, a aba Produtos só aparece para quem tem família. Cadastrar produto durante a compra manual, a lista ou o cupom continua onde está. Textos que mandam a pessoa a "Produtos" dentro de Compras passam a apontar para a aba. A rolagem usa o mesmo comportamento da barra do rodapé (061). As abas mantêm o padrão acessível da 067 e alvo de pelo menos 44 px.
-- **Interface:** sem mock; seguir `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: as abas no começo e no fim da rolagem, com admin; a aba Produtos; e o menu de Compras com quatro opções.
+- **Interface:** sem mock; seguir `docs/regras-de-tela.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: as abas no começo e no fim da rolagem, com admin; a aba Produtos; e o menu de Compras com quatro opções.
 
 ### Feature 070 - Insights Dashboard
 
@@ -516,7 +510,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** receitas novas, fotos, favoritos; mudar a sugestão, os filtros, a busca, a ordem ou a paginação; mudar o conteúdo da receita.
 - **Depende de:** 033, 039, 053, 065, 069.
 - **Decisões tomadas:** pedido do Rafael (2026-12-24): Receitas com a mesma diretriz do Painel, em quadrados menores. O que falta continua em texto, não só em cor. Nome longo ocupa até duas linhas no cartão, sem quebrar palavra, e aparece completo ao abrir. Os filtros reaproveitam a rolagem das abas da 069. São definidos no Grill: onde a receita abre (sugestão: numa janela, como a do dia no calendário, para a grade não se mexer) e qual emoji cada receita usa (sugestão: um por tipo de prato, sem mudar o banco).
-- **Interface:** sem mock; seguir os cartões do Painel e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com nomes longos e uma receita aberta.
+- **Interface:** sem mock; seguir os cartões do Painel e `docs/regras-de-tela.md`. O PR traz prints de antes e depois em 360 px e 1440 px, nos dois temas, com nomes longos e uma receita aberta.
 
 ### Feature 072 - Pantry Action Dialog
 
@@ -534,7 +528,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** mudar os 20 itens por página, a busca, os filtros ou a ordem; rolagem infinita; pular para uma página; mudar o controle no computador, onde ele já cabe numa linha; mudar outros botões dessas telas.
 - **Depende de:** 039, 062, 068, 070, 071.
 - **Decisões tomadas:** pedido do Rafael (2026-12-24): revisar os botões de paginação de todas as telas no celular. As setas no lugar dos textos são a sugestão do Claude, aceita com o merge deste texto. A correção é feita uma vez, no componente compartilhado, sem estilo próprio por tela. Na primeira e na última página, a seta sem uso fica desabilitada e visível. A troca de página continua anunciada ao leitor de tela e o foco continua indo para o começo da lista (039). O controle não fica atrás da barra inferior nem do botão "Ler cupom" ao rolar até o fim (062).
-- **Interface:** sem mock; seguir a troca de mês da 070 e `docs/ui-guidelines.md`. O PR traz prints de antes e depois em 360 px, nos dois temas, da Despensa, do histórico com uma compra aberta e do cupom com 200 itens, e um print em 1440 px mostrando que o computador não mudou.
+- **Interface:** sem mock; seguir a troca de mês da 070 e `docs/regras-de-tela.md`. O PR traz prints de antes e depois em 360 px, nos dois temas, da Despensa, do histórico com uma compra aberta e do cupom com 200 itens, e um print em 1440 px mostrando que o computador não mudou.
 
 ### Feature 074 - Recipe Search by Ingredient
 
@@ -555,7 +549,7 @@ A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeir
 - **Fora de escopo:** trocar os menus de mercado, categoria e unidade; mudar o reconhecimento de produtos do cupom (034 a 037) ou as ações em lote; buscar entre os itens que já estão na lista; mudar as sugestões (027 e 064), o deslizar ou o "Finalizar compras"; instalar servidor de busca (OpenSearch ou parecido); tolerar erro de digitação; busca por voz.
 - **Depende de:** 021, 034, 035, 036, 058, 062.
 - **Decisões tomadas:** pedido do Rafael (2026-12-24): caixa de busca no lugar do menu, com resultado automático ao digitar, no estilo do OpenSearch, também em registrar compra e em ler cupom. São sugestão do Claude, aceita com o merge deste texto: a busca roda no próprio navegador, com os produtos que a tela já carrega, sem custo e sem chamada ao servidor a cada letra; nada aparece com a caixa vazia; os nomes que começam com o texto vêm primeiro; na lista de compras, tocar já adiciona, e os botões "Adicionar à lista" e "Cancelar" saem. A caixa é um componente só, usado nas três telas. Produtos de mesmo nome se diferenciam por categoria e unidade, como hoje no registro de compra e no cupom. Texto digitado sem escolher um resultado não vale como produto: o item continua sem produto, com o erro de hoje ao salvar. Funciona pelo teclado (setas, Enter e Esc) e anuncia os resultados ao leitor de tela; cada resultado tem pelo menos 44 px e o teclado do celular não cobre a caixa. Se adicionar à lista falhar, o texto digitado continua na caixa, com o erro. São definidos no Grill: o que fazer quando nenhum produto combina na lista e no registro de compra (sugestão: dizer que não achou e oferecer um atalho para cadastrar em Produtos) e o que acontece ao tocar num item que está na lista já marcado como comprado (sugestão: ele volta para os que faltam comprar).
-- **Interface:** sem mock; seguir a lista da 058 e `docs/ui-guidelines.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: resultados ao digitar com um catálogo de mil produtos, produto que já está na lista, busca sem resultado, um item no registro de compra e um item no cupom.
+- **Interface:** sem mock; seguir a lista da 058 e `docs/regras-de-tela.md`. O PR traz prints em 360 px e 1440 px, nos dois temas: resultados ao digitar com um catálogo de mil produtos, produto que já está na lista, busca sem resultado, um item no registro de compra e um item no cupom.
 
 ---
 

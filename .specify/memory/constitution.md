@@ -4,7 +4,8 @@ Este arquivo existe porque as skills do spec-kit (`.github/skills/speckit-*`) le
 
 ## Fonte de verdade
 
-- Constitution oficial: `docs/project-constitution.md` (missão, princípios, metas e non-goals).
-- A constitution está subordinada ao `docs/ai-handbook.md`, que define a precedência documental, as decisões oficiais, a estratégia de testes e os quality gates.
+- Processo, princípios de trabalho e ordem de precedência: `metodo/README.md`.
+- Missão e limites do produto: `docs/visao-do-produto.md`.
+- Tecnologia, segurança, custo e verificações do CI: `docs/arquitetura.md` e `docs/adr/`.
 
-Ao preencher um "Constitution Check" ou validar princípios, use esses dois documentos. Não copie o conteúdo deles para cá, para evitar divergência.
+Os modelos dos documentos de feature são os de `metodo/modelos/`, que valem no lugar dos de `.specify/templates/`. Não copie o conteúdo desses documentos para cá, para evitar divergência.

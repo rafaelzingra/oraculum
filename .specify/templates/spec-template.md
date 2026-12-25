@@ -81,7 +81,7 @@
 ## Interface *(include if feature has screens)*
 
 <!--
-  Follow docs/ui-guidelines.md. Keep it short:
+  Follow docs/regras-de-tela.md. Keep it short:
   - Reference mock (docs/ui/mocks/...) or "sem mock"
   - Main actions
   - Empty, loading and error states

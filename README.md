@@ -75,7 +75,7 @@ O app está em produção na AWS, em uso pela família, e segue evoluindo.
 
 O uso é pessoal: só os e-mails de uma lista de acesso conseguem se cadastrar ou entrar. Para experimentar, rode o projeto [localmente](#-desenvolvimento-local).
 
-O roadmap e o status de cada feature ficam somente no [Product Vision](docs/product-vision.md#product-roadmap).
+O roadmap e o status de cada feature ficam somente no [documento de visão do produto](docs/visao-do-produto.md#product-roadmap).
 
 ---
 
@@ -129,8 +129,9 @@ Decisões em [ADR-002](docs/adr/ADR-002-serverless-low-cost-hosting.md) e opera�
 | `backend/` | API Spring Boot e migrations |
 | `infra/` | Terraform da AWS |
 | `specs/` | Documentos de cada feature |
-| `docs/` | Governança, arquitetura e guias |
-| `scripts/` | Testes locais, CI, deploy e modo autônomo |
+| `metodo/` | Método de trabalho com agentes, igual em todos os projetos ([Omphalos](https://github.com/rafaelzingra/omphalos)) |
+| `docs/` | Produto, arquitetura e guias |
+| `scripts/` | Testes locais, CI e deploy |
 
 ---
 
@@ -138,7 +139,7 @@ Decisões em [ADR-002](docs/adr/ADR-002-serverless-low-cost-hosting.md) e opera�
 
 O projeto usa agentes de IA no fluxo SDD: um que escreve os documentos e implementa e outros que revisam, com o merge do Rafael como aprovação final. Há também um modo autônomo opcional, em que PM, Arquiteto, Dev e Revisor levam uma feature do roadmap até o PR sozinhos.
 
-Papéis e quando cada um entra: [`docs/agents/README.md`](docs/agents/README.md).
+Papéis e quando cada um entra: [`metodo/papeis.md`](metodo/papeis.md).
 
 Nenhum agente aprova o próprio trabalho.
 
@@ -148,15 +149,12 @@ Nenhum agente aprova o próprio trabalho.
 
 O projeto possui documentação formal para manter consistência entre produto, arquitetura e implementação.
 
-O ponto de entrada é o [AI Handbook](docs/ai-handbook.md), que define as regras operacionais. Os demais:
+O ponto de entrada é o [método](metodo/README.md), que define como o trabalho é feito. Ele vem do repositório [Omphalos](https://github.com/rafaelzingra/omphalos) e não é editado aqui. O que é próprio do Oraculum:
 
-- [Product Vision](docs/product-vision.md)
-- [Project Constitution](docs/project-constitution.md)
-- [Workflow](docs/workflow.md)
-- [Architecture Vision](docs/architecture-vision.md) e [ADRs](docs/adr/)
-- [Context Policy](docs/context-policy.md)
-- [UI Guidelines](docs/ui-guidelines.md)
-- [Agentes](docs/agents/README.md)
+- [Visão do produto](docs/visao-do-produto.md) e [features concluídas](docs/visao-concluidas.md)
+- [Arquitetura](docs/arquitetura.md) e [ADRs](docs/adr/)
+- [Regras de tela](docs/regras-de-tela.md)
+- [Configuração do método](metodo.config.json)
 
 ---
 

@@ -1,0 +1,36 @@
+{
+  "projeto": "Oraculum",
+  "dono": "Rafael",
+  "repositorio": "rafaelzingra/oraculum",
+  "modelo": "rafaelzingra/omphalos",
+  "atualizar_metodo": "sim",
+  "branch_principal": "main",
+  "branch_integracao": "develop",
+  "limite_de_dados": "a família. Todo dado operacional pertence a uma família, e nenhum usuário acessa dados de outra. Consulta, endpoint e cache filtram pela família da sessão.",
+  "usa_docker": "sim",
+  "modelo_ia": "sonnet",
+  "travas_extras": [
+    "Bash(aws *)",
+    "Bash(terraform apply*)",
+    "Bash(terraform destroy*)",
+    "Bash(terraform import*)"
+  ],
+  "comandos": {
+    "preparar": "npm --prefix frontend ci",
+    "formatar": "cd backend && ./mvnw -B -q spotless:apply",
+    "lint": [
+      "cd backend && ./mvnw -B spotless:check checkstyle:check",
+      "npm --prefix frontend run lint:eslint"
+    ],
+    "build": [
+      "cd backend && ./mvnw -B -DskipTests package",
+      "npm --prefix frontend run build"
+    ],
+    "teste_afetado": [
+      "node scripts/dev/test.mjs backend -- -Dtest=<Classe>",
+      "node scripts/dev/test.mjs e2e -- tests/<arquivo>.spec.ts"
+    ],
+    "teste_completo": "node scripts/dev/test.mjs",
+    "limpar_testes": "docker compose --profile test rm --stop --force postgresql-test"
+  }
+}

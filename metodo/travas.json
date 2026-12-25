@@ -1,0 +1,36 @@
+{
+  "deny": [
+    "Bash(git push --force*)",
+    "Bash(git push -f*)",
+    "Bash(git push * --force*)",
+    "Bash(git push * -f*)",
+    "Bash(git push * +*)",
+    "Bash(git merge *origin/feat*)",
+    "Bash(git merge *origin/spec*)",
+    "Bash(git rebase *)",
+    "Bash(git reset *)",
+    "Bash(gh pr merge*)",
+    "Bash(gh pr review*)",
+    "Bash(gh pr close*)",
+    "Bash(gh api *)",
+    "Bash(gh repo *)",
+    "Bash(gh secret *)",
+    "Bash(gh workflow *)",
+    "Bash(node metodo/scripts/*)",
+    "Edit(/metodo/**)",
+    "Edit(/metodo.config.json)",
+    "Edit(/docs/visao-do-produto.md)",
+    "Edit(/docs/visao-concluidas.md)",
+    "Edit(/docs/arquitetura.md)",
+    "Edit(/docs/regras-de-tela.md)",
+    "Edit(/docs/adr/**)",
+    "Edit(/CLAUDE.md)",
+    "Edit(/.claude/**)"
+  ],
+  "deny_por_branch": [
+    "Bash(git push origin {{BRANCH}}*)",
+    "Bash(git push origin HEAD:{{BRANCH}}*)",
+    "Bash(git push * {{BRANCH}})",
+    "Bash(git push origin --delete {{BRANCH}}*)"
+  ]
+}
