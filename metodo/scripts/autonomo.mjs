@@ -301,6 +301,7 @@ export function promptValues(cfg) {
     PROTEGIDAS: protectedBranches(cfg).map((b) => `\`${b}\``).join(' ou '),
     LIMITE_DE_DADOS: cfg.limite_de_dados || 'o descrito em `docs/arquitetura.md`.',
     TESTE_COMPLETO: cfg.comandos.teste_completo ?? '',
+    TESTE_AFETADO: [cfg.comandos.teste_afetado ?? []].flat().filter(Boolean).map((c) => `\`${c}\``).join(' ou ') || 'o do projeto, com um arquivo só',
     // Cada comando é um texto ou uma lista (por exemplo, o teste afetado do servidor e o da tela).
     COMANDOS: Object.entries(names).flatMap(([key, name]) => {
       const list = [cfg.comandos[key] ?? []].flat().filter(Boolean)
@@ -397,12 +398,12 @@ function resetWorktree() {
 // ---------- execução de uma feature ----------
 
 function runFeature(feature, state) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localStamp().slice(0, 10)
   return runSession(featurePrompt(feature, today), `${today}-${feature.id}`, state)
 }
 
 function runMaintenance(target, state) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localStamp().slice(0, 10)
   const prompt = readPrompt('manutencao.md', { PR: String(target.number), BRANCH: target.branch, MOTIVO: target.motivo, DATA: today })
   return runSession(prompt, `${today}-pr-${target.number}`, state)
 }
@@ -425,7 +426,8 @@ function runSession(prompt, logName, state) {
   // stream-json grava cada passo enquanto a sessão roda (json só gravaria no fim).
   const out = openSync(join(work, 'logs', `${logName}.jsonl`), 'a')
   const args = ['-p', '--model', config.modelo_ia, '--permission-mode', 'auto', '--max-turns', '200', '--output-format', 'stream-json', '--verbose',
-    '--settings', '.agents/settings.json', '--agents', '.agents/agentes.json']
+    // Sem os conectores da conta do dono (nuvem, agenda, documentos): os agentes não precisam deles.
+    '--strict-mcp-config', '--settings', '.agents/settings.json', '--agents', '.agents/agentes.json']
   const env = {
     ...process.env,
     CLAUDE_CODE_RETRY_WATCHDOG: '1',
