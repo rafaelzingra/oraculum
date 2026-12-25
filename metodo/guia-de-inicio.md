@@ -49,7 +49,7 @@ Mostre ao dono um resumo de uma tela e ajuste antes de seguir.
 ## 4. Ligar ao modelo
 
 1. Commit em uma branch `docs/inicio`, push e PR.
-2. Se o dono quiser as atualizações, abra um PR no repositório modelo acrescentando `"<dono/repo>"` em `projetos.json`. Lembre-o de incluir o repo novo na chave de acesso (README do modelo).
+2. Se o dono quiser as atualizações, abra um PR no repositório modelo acrescentando `"<dono/repo>"` em `projetos.json`. Lembre-o de incluir o repo novo na chave de acesso (README do modelo). O merge desse PR vem por último: a configuração é lida da branch padrão do projeto, então, com integração separada, o PR de início precisa ter chegado também à principal.
 3. Se for usar um projeto do Claude como revisor, entregue o texto de `instrucoes-projeto-claude.md` já preenchido, para colar.
 
 Depois do merge, a primeira feature segue o `fluxo.md`.

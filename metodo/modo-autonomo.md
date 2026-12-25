@@ -39,7 +39,7 @@ Os comandos rodam `node metodo/scripts/autonomo.mjs liga|desliga|status`. Precis
 
 ## O que os agentes nunca fazem
 
-Merge de PR, aprovar ou fechar PR, push na principal ou na integração, force-push, rebase, editar `metodo/`, `docs/` de governança, `CLAUDE.md`, `.claude/` ou `metodo.config.json`, e mexer em produção. As travas estão em `travas.json`, e o projeto acrescenta as dele em `travas_extras`. Elas valem só para a execução do modo e reduzem o risco de acidente; não são uma barreira de segurança contra um agente mal-intencionado.
+Merge de PR, aprovar ou fechar PR, push na principal ou na integração, force-push, rebase, editar `metodo/`, `docs/` de governança, `CLAUDE.md`, `.claude/` ou `metodo.config.json`, e mexer em produção. As travas estão em `travas.json`, e o projeto acrescenta as dele em `travas_extras`. Os agentes também rodam sem os conectores (MCP) da conta do dono. As travas valem só para a execução do modo e reduzem o risco de acidente; não são uma barreira de segurança contra um agente mal-intencionado.
 
 ## Relatório
 
