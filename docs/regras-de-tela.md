@@ -1,6 +1,6 @@
-# Oraculum UI Guidelines
+# Regras de tela
 
-Diretrizes de interface para todas as features com tela. A referência visual normativa é `specs/006-frontend-design-foundation/Designer.png` (shell, componentes e cores, implementados na Feature 006). As telas de referência por módulo estão em `docs/ui/mocks/` e são citadas no campo "Interface" de cada feature do Product Vision. Os mocks de módulo são de desktop. Para o celular, a referência é `docs/ui/mocks/mobile_shopping_list.png` e `docs/ui/mocks/mobile_dashboard.png` (360 px, fonte em `docs/ui/mocks/mobile.html`), e eles prevalecem sobre os de desktop no que for do celular.
+Diretrizes de interface para todas as features com tela. A referência visual normativa é `specs/006-frontend-design-foundation/Designer.png` (shell, componentes e cores, implementados na Feature 006). As telas de referência por módulo estão em `docs/ui/mocks/` e são citadas no campo "Interface" de cada feature da visão do produto. Os mocks de módulo são de desktop. Para o celular, a referência é `docs/ui/mocks/mobile_shopping_list.png` e `docs/ui/mocks/mobile_dashboard.png` (360 px, fonte em `docs/ui/mocks/mobile.html`), e eles prevalecem sobre os de desktop no que for do celular.
 
 Os dados exibidos nos mocks (nomes, valores, produtos, receitas) são exemplos visuais, não requisitos. Um elemento presente no mock não cria funcionalidade: só entra o que a feature define.
 
@@ -29,7 +29,7 @@ O app é usado principalmente no celular, inclusive dentro do mercado. Toda tela
 - Apagar item de lista por gesto (deslizar) ou menu, sem lixeira em cada linha. Item marcado fica riscado e vai para o grupo recolhido "Completed (N)" no fim da lista.
 - Lista que pode passar de 20 itens usa o controle de páginas único (`Pagination`, 20 por página) e busca por nome quando a pessoa precisa achar um item. No celular, ele fica numa linha só, com setas de 44 px nas pontas (Feature 073).
 - Formulários em uma coluna, teclado numérico para quantidade e preço.
-- Cupom entra pela leitura do QR Code da NFC-e com a câmera do celular, pelo próprio navegador. Foto e OCR do cupom estão fora de escopo (Product Vision).
+- Cupom entra pela leitura do QR Code da NFC-e com a câmera do celular, pelo próprio navegador. Foto e OCR do cupom estão fora de escopo (visão do produto).
 
 ## Padrões no computador
 

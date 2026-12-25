@@ -153,7 +153,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 6. Execute implementation following the task plan:
    - **Phase-by-phase execution**: Complete each phase before moving to the next
    - **Respect dependencies**: Run sequential tasks in order, parallel tasks [P] can run together
-   - **Tests are required, order is not**: Automated tests are mandatory (see `docs/ai-handbook.md`, Testing Strategy), but writing them before or after the implementation is not a criterion; do not enforce TDD
+   - **Tests are required, order is not**: Automated tests are mandatory (see `metodo/testes.md`), but writing them before or after the implementation is not a criterion; do not enforce TDD
    - **File-based coordination**: Tasks affecting the same files must run sequentially
    - **Validation checkpoints**: Verify each phase completion before proceeding
 
