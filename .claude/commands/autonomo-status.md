@@ -1,7 +1,7 @@
 ---
 description: Mostra se o modo autônomo está ligado e em qual feature os agentes estão
-allowed-tools: Bash(node scripts/agents/modo.mjs status)
+allowed-tools: Bash(node metodo/scripts/autonomo.mjs status)
 ---
-!`node scripts/agents/modo.mjs status`
+!`node metodo/scripts/autonomo.mjs status`
 
-Repita para o Rafael o que o script respondeu acima, em uma ou duas frases.
+Repita para o dono o que o script respondeu acima, em uma ou duas frases.

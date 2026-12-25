@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 // Scopes, from smallest to largest validation set:
-//   docs     -> documentation validation only
+//   docs     -> documentation validation only (Markdown and the shared method: metodo/, metodo.config.json)
 //   frontend -> frontend build (ESLint, audit) + Playwright (só no PR para a main)
 //   backend  -> backend build (Checkstyle, Spotless) + unit + integration + Playwright (só no PR para a main)
 //   full     -> every gate (CI, infrastructure, mixed frontend/backend or unrecognized changes)
@@ -20,6 +20,7 @@ export function areaOf(path, before, after) {
   const modes = [before, after].filter((mode) => mode !== '000000')
   if (isDocumentation(path)) return modes.every((mode) => mode === '100644') ? 'docs' : 'full'
   if (!modes.every((mode) => mode === '100644' || mode === '100755')) return 'full'
+  if (path.startsWith('metodo/') || path === 'metodo.config.json') return 'docs'
   if (path.startsWith('frontend/')) return 'frontend'
   if (path.startsWith('backend/')) return 'backend'
   return 'full'

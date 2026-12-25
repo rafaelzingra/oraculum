@@ -93,6 +93,9 @@ test('classification selects the smallest safe validation set for the changed ar
     record('M', '.github/copilot-instructions.md'),
     record('M', '.github/skills/speckit-implement/SKILL.md'),
     record('M', '.specify/memory/constitution.md'),
+    record('M', 'metodo/VERSAO'),
+    record('A', 'metodo/scripts/comum.mjs', '000000'),
+    record('M', 'metodo.config.json'),
   ]) assert.equal(classifyRawDiff(raw), 'docs', JSON.stringify(raw))
   for (const raw of [
     record('M', 'frontend/src/app.ts'),
@@ -114,6 +117,8 @@ test('classification selects the smallest safe validation set for the changed ar
     record('M', 'scripts/ci/classify-changes.mjs'),
     record('M', 'compose.yaml'),
     record('M', '.specify/scripts/powershell/common.ps1'),
+    record('M', 'metodo/VERSAO') + record('M', 'compose.yaml'),
+    record('M', 'metodo/link', '100644', '120000'),
     record('M', 'docs/link.md', '100644', '120000'),
     record('M', 'docs/module.md', '100644', '160000'),
     record('M', 'docs/executable.md', '100644', '100755'),

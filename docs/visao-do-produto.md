@@ -1,0 +1,358 @@
+# Visão do produto: Oraculum
+
+## Purpose
+
+Oraculum é uma plataforma de organização familiar que combina calendário compartilhado, lista de compras, registro de compras por foto do cupom, despensa estimada, histórico de compras, insights de gastos e sugestão de receitas.
+
+O objetivo é que os adultos responsáveis pela casa tenham a mesma versão dos compromissos e das compras da família em um único lugar, acessível de qualquer lugar e principalmente pelo celular, permitindo melhor planejamento, organização, controle de gastos recorrentes e tomada de decisão com base nos próprios dados históricos da família.
+
+A plataforma evolui gradualmente de um modelo baseado em entrada manual para recursos mais avançados de automação e inteligência artificial, mantendo simplicidade e utilidade como princípios centrais.
+
+O projeto também existe para aprender na prática: SDD, agentes de IA, engenharia e arquitetura de software, AWS, Terraform, GitHub Actions e CI/CD.
+
+---
+
+# Product Principles
+
+- Resolver problemas reais da rotina familiar.
+- Permitir entrada manual antes de qualquer automação.
+- Evoluir gradualmente com recursos de IA.
+- Priorizar simplicidade e utilidade.
+- Utilizar inteligência baseada nos dados históricos da própria família.
+- Evitar dependência de integrações externas para funcionalidades essenciais.
+- Construir recursos incrementais com valor imediato para os usuários.
+- Manter a família como principal boundary de segurança do sistema.
+- Projetar toda tela para uso no celular, além do desktop (ver `docs/regras-de-tela.md`).
+- Interface em português por padrão, com opção de inglês (Feature 044).
+- Manter o custo de operação perto de zero, com teto de R$ 5 por mês em produção (serviços grátis, sem APIs pagas).
+
+---
+
+# Core Domain
+
+## Family
+
+Família é a entidade central do sistema.
+
+Todos os dados operacionais pertencem a uma família.
+
+Exemplos:
+
+- Membros
+- Eventos
+- Listas de compras
+- Compras realizadas
+- Produtos
+- Despensa
+- Insights
+- Receitas
+
+### Security Boundary
+
+A família representa o principal boundary de segurança da aplicação.
+
+Todo acesso aos dados deve estar associado à família do usuário autenticado.
+
+Nenhum dado de uma família pode ser acessado por membros de outra família.
+
+---
+
+## Family Members
+
+Membros da família representam pessoas pertencentes ao núcleo familiar.
+
+Um membro da família:
+
+- Possui nome
+- Pode possuir data de nascimento
+- Pode possuir observações
+- Pode participar de eventos familiares
+
+Membros da família não possuem conta própria.
+
+Apenas usuários autenticados administram os membros da família.
+
+---
+
+# Modules
+
+## Module 1 - Family Management
+
+### Objective
+
+Permitir criação e administração da família e o uso compartilhado por mais de um usuário.
+
+### Planned Features
+
+- Criação, visualização e atualização da família
+- Gerenciamento de membros
+- Responsável principal
+- Convite de usuário adicional para a mesma família
+
+### Future Scenarios
+
+- Minha esposa e eu vemos os mesmos dados da família?
+- Quem faz parte da família?
+
+---
+
+## Module 2 - Shopping & Pantry
+
+### Objective
+
+Montar a lista de compras, registrar o que foi comprado com o mínimo de digitação e, a partir das compras, estimar a despensa e sugerir o que precisa entrar na próxima compra.
+
+### Planned Features
+
+- Catálogo de produtos com categorias padronizadas
+- Mercados
+- Lista de compras única da família, com itens adicionados manualmente, itens fixos e itens sugeridos
+- Registro de compras manual e por foto do QR code do cupom fiscal (NFC-e de SP)
+- Reconhecimento do mesmo produto do cupom entre mercados e marcas, sem duplicar o catálogo
+- Correção e exclusão de cadastros e compras
+- Despensa estimada a partir das compras e da frequência de recompra, com ajuste manual
+- Sugestão automática, em toda lista, dos produtos que a família compra sempre (a partir da terceira compra seguida), e dos itens acabando
+- Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
+- Busca de produto com resultado ao digitar na lista de compras, no registro de compra e no cupom, no lugar do menu com o catálogo inteiro
+- Lista de compras enxuta: uma linha por item, só o nome e o check de comprado; avisos como linhas de texto, sem cartão; resumo do Dashboard em grade 2 por 2 no celular
+
+### Future Scenarios
+
+- O que preciso comprar?
+- O que está acabando?
+- Quando comprei café pela última vez?
+- Registrar a compra de hoje tirando foto do cupom.
+
+---
+
+## Module 3 - Family Calendar
+
+### Objective
+
+Ter o calendário da família dentro do app, com a mesma versão para os usuários da família, usando o Google Calendar como armazenamento e para notificações.
+
+### Planned Features
+
+- Visualização em calendário dos compromissos da família
+- Criação de compromissos pelo app
+- Exclusão de compromissos pelo app
+- Edição de compromissos pelo app
+- Emoji escolhido para cada compromisso
+- Anotação da família em feriados e aniversários
+- Aniversários dos membros da família
+- Feriados
+- Lembretes recorrentes de contas a pagar (sem valores)
+
+### Calendar Integration
+
+A única integração de calendário suportada é o Google Calendar. Os eventos ficam armazenados no Google Calendar; o app não mantém cópia própria nem sincronização bidirecional.
+
+### Future Scenarios
+
+- Quais compromissos temos esta semana?
+- Existe aniversário ou feriado próximo?
+- Quando vence a conta de luz?
+
+---
+
+## Module 4 - Dashboard & Insights
+
+### Objective
+
+Mostrar um resumo do dia da família e gerar inteligência sobre gastos e hábitos de compra a partir das compras registradas.
+
+### Planned Features
+
+- Dashboard inicial: próximos compromissos, itens na lista, produtos acabando, gasto do mês
+- Gasto total do mês e comparação com o mesmo período do mês anterior
+- Evolução dos gastos nos últimos 6 meses, média por mês e valor médio por compra
+- Gastos por categoria e por mercado
+- Produtos mais comprados e de maior gasto no mês
+- Produtos comprados em excesso em relação ao histórico
+- Metas de gasto mensais (opcional)
+
+### Future Scenarios
+
+- Quanto gastamos com supermercado este mês?
+- Em que categoria gastamos mais?
+- Que produto compramos mais?
+- Estamos comprando algo além do normal?
+
+---
+
+## Module 5 - Recipes
+
+### Objective
+
+Sugerir receitas usando o que está na despensa, sem custo de operação.
+
+### Planned Features
+
+- Sugestão de receitas com os produtos da despensa
+- Identificação de ingredientes faltantes
+- Busca pelo nome da receita ou de um ingrediente
+
+### Future Scenarios
+
+- O que posso cozinhar hoje?
+
+---
+
+# Authentication Strategy
+
+Os usuários da família entram com Google Login. A autenticação local (Feature 002) permanece implementada, mas não recebe evolução no roadmap atual; verificação de email, recuperação de senha e administração de contas locais ficam em "A decidir".
+
+O JWT em cookie HttpOnly permanece sendo a representação oficial da sessão da aplicação.
+
+---
+
+# Environments
+
+- Desenvolvimento: local (Feature 001).
+- Produção: AWS serverless e PostgreSQL no Neon, com teto de R$ 5 por mês (ver `docs/adr/ADR-002-serverless-low-cost-hosting.md`).
+
+---
+
+# Non Goals
+
+Não fazem parte do escopo atual:
+
+- Marketplace
+- ERP doméstico
+- Controle financeiro completo (pagamento, conciliação ou valores de contas)
+- Compartilhamento público
+- Rede social familiar
+- Multi-organização
+- Multi-tenant
+- Aplicativos móveis nativos (o uso em celular é pelo navegador)
+- Assistentes em linguagem natural (conversa ou comandos em texto livre). Uma etapa automática que usa um modelo de IA para sugerir dados, sem conversa e sempre revisada pela pessoa, não é assistente (ver 037)
+- APIs ou serviços pagos
+- Integração com Outlook Calendar
+- Integração com Microsoft Login
+
+---
+
+# Product Roadmap
+
+## Status das Features
+
+Esta tabela é a única fonte do status das features. Outros documentos (README, instruções de agentes) devem referenciá-la em vez de copiá-la.
+
+Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação · 🔁 Em revisão · 📝 Somente spec · ⬜ Planejada · ⛔ Cancelada · ♻️ Substituída.
+
+| Feature | Nome | Status | Observação |
+|---|---|---|---|
+| 001 | Local Development Environment | ✅ Concluída |  |
+| 002 | Authentication Foundation | ✅ Concluída | Autenticação local sem evolução no roadmap atual. |
+| 003 | Family Foundation | ✅ Concluída |  |
+| 004 | Family Members Foundation | ✅ Concluída |  |
+| 005 | Google Authentication Foundation | ✅ Concluída | Specs em `specs/005-federated-authentication-foundation`. |
+| 006 | Frontend Design Foundation | ✅ Concluída |  |
+| 007 | CI Foundation | ✅ Concluída |  |
+| 008 | Pull Request Quality Gates | ⛔ Cancelada | Cancelada quando o repositório era privado e sem branch protection; os gates rodam no CI por área alterada. |
+| 009 | Security Maintenance & CVE Remediation | ✅ Concluída | Dependabot e verificação de CVE no CI efetivados pelo PR #68. |
+| 010 | Family Management | ✅ Concluída |  |
+| 011 | Product Catalog Foundation | ✅ Concluída | Edição, exclusão e categorias padronizadas na 019. |
+| 012 | Shopping List Foundation | ✅ Concluída | Ciclo da lista evolui na 025. |
+| 013 | Store Foundation | ✅ Concluída | Edição e exclusão na 019. |
+| 014 | Purchase Registration | ✅ Concluída | Edição, exclusão e total na 020. |
+| 015 | Pantry Foundation | ♻️ Substituída | Substituída pela 026 (despensa estimada). |
+| 016 | Market History | ✅ Concluída |  |
+| 017 | Receipt Import | ✅ Concluída | Leitura do QR da NFC-e (PR #76). Cadastro automático de produtos a partir do cupom na 034. |
+| 018 | Family Invitation | ✅ Concluída | PR #85. |
+| 019 | Catalog & Store Management | ✅ Concluída | PR #87. |
+| 020 | Purchase Management | ✅ Concluída | PR #96. |
+| 021 | Mobile Experience | ✅ Concluída | PR #97. |
+| 022 | Database Migrations | ✅ Concluída | PR #106. |
+| 023 | AWS Infrastructure | ✅ Concluída | PR #162. |
+| 024 | Production Deployment | ✅ Concluída | PR #174. |
+| 025 | Shopping List Cycle | ✅ Concluída | PR #107. |
+| 026 | Estimated Pantry | ✅ Concluída | Substitui a 015 (PR #110). |
+| 027 | Shopping Suggestions | ✅ Concluída | PR #115. |
+| 028 | Family Calendar | ✅ Concluída | PR #128. |
+| 029 | Birthdays & Holidays | ✅ Concluída | PR #143. |
+| 030 | Bill Reminders | ✅ Concluída | PR #136. |
+| 031 | Home Dashboard | ✅ Concluída | PR #137. |
+| 032 | Spending Insights | ✅ Concluída | PR #112. |
+| 033 | Recipe Suggestions | ✅ Concluída | PR #116. |
+| 034 | Receipt Product Auto-Registration | ✅ Concluída | PR #93. |
+| 035 | Receipt Bulk Registration | ✅ Concluída | Evolução da 034, levantada no teste real do cupom (PR #102). |
+| 036 | Receipt Product Matching | ✅ Concluída | Evolução da 034 e da 035: liga itens do cupom por código de barras e por nome semelhante (PR #117). |
+| 037 | Receipt Description Normalization | ✅ Concluída | PR #121. |
+| 038 | Shopping Menu | ✅ Concluída | PR #131. |
+| 039 | Long Lists | ✅ Concluída | PR #141. |
+| 040 | Pantry Cleanup | ✅ Concluída | PR #140. |
+| 041 | Product Photos | ✅ Concluída | PR #142. Fotos removidas na 050. |
+| 042 | Product Grid | ✅ Concluída | PR #147. |
+| 043 | Calendar Event Deletion | ✅ Concluída | PR #139. |
+| 044 | Language Selection | ✅ Concluída | PR #150. |
+| 045 | Header Cleanup | ✅ Concluída | PR #153. |
+| 046 | Dark Theme | ✅ Concluída | PR #156. |
+| 047 | Notifications | ✅ Concluída | PR #158. |
+| 048 | Interface Polish | ✅ Concluída | PR #168. |
+| 049 | Notification Dates | ✅ Concluída | PR #164. |
+| 050 | Remove Product Photos | ✅ Concluída | PR #165. |
+| 051 | Real Logout | ✅ Concluída | PR #166. |
+| 052 | Admin Panel | ✅ Concluída | PR #207. |
+| 053 | Cozy Visual Refresh | ✅ Concluída | PR #170. |
+| 054 | Deploy Workflow Stages | ✅ Concluída | PR #219. |
+| 055 | Member Gender Avatar | ✅ Concluída | PR #200. |
+| 056 | Production Security Review | ✅ Concluída | PR #203. |
+| 057 | Calendar Day Window | ✅ Concluída | PR #205. |
+| 058 | Fewer Boxes | ✅ Concluída | PR #218. |
+| 059 | Event Icons | ✅ Concluída | PR #214. |
+| 060 | Notification Read and Event Details | ✅ Concluída | PR #217. |
+| 061 | Calendar on Web and Mobile Menu | ✅ Concluída | PR #226. |
+| 062 | Full Interface Review | ✅ Concluída | PR #235. |
+| 063 | Remove Price Trends | ✅ Concluída | PR #228. |
+| 064 | Recurring Product Suggestions | ✅ Concluída | PR #229. |
+| 065 | Compact Dashboard Cards and Event Links | ✅ Concluída | PR #230. |
+| 066 | Clickable Calendar Items | ✅ Concluída | PR #233. |
+| 067 | Settings Menu | ✅ Concluída | PR #234. |
+| 068 | Compact Pantry | ✅ Concluída | PR #231. |
+| 069 | Settings Products Tab | ✅ Concluída | PR #242. |
+| 070 | Insights Dashboard | ✅ Concluída | PR #243. |
+| 071 | Compact Recipes | ✅ Concluída | PR #247. |
+| 072 | Pantry Action Dialog | ✅ Concluída | PR #245. |
+| 073 | Compact Pagination | ✅ Concluída | PR #250. |
+| 074 | Recipe Search by Ingredient | ✅ Concluída | PR #252. |
+| 075 | Product Search Box | ✅ Concluída | PR #253. |
+
+Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
+
+Atualizado em 2026-12-24.
+
+## Limites das features
+
+Os campos de cada bloco, que a spec deve respeitar, estão em `metodo/fluxo.md`. O campo "Interface" cita o mock de referência em `docs/ui/mocks/`, quando houver tela.
+
+Toda feature com tela segue `docs/regras-de-tela.md` e tem a seção "Interface" na spec. Dados exibidos nos mocks são exemplos, não requisitos.
+
+## Features concluídas
+
+Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas specs em `specs/`. São registro histórico e não são reescritos; evoluções entram em features novas que os referenciam. Ao entrar como ✅ na tabela, o bloco da feature sai daqui e vai para lá.
+
+---
+
+## Próximas features
+
+A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
+
+---
+
+## A decidir
+
+- Administração de contas locais: verificação de email, recuperação e redefinição de senha.
+- Observabilidade além do painel da 052 (alertas, tracing).
+
+---
+
+# Success Metrics
+
+O produto será considerado evoluindo corretamente quando:
+
+- Os adultos da casa usarem o app no celular com os mesmos dados da família.
+- Compras forem registradas regularmente, em sua maioria por foto do cupom.
+- A lista de compras se montar em boa parte sozinha a partir das sugestões.
+- O calendário da família for usado no lugar de outros calendários compartilhados.
+- Os insights de gastos forem consultados mensalmente.
