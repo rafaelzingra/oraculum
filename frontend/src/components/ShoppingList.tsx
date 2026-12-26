@@ -8,6 +8,8 @@ import { categoryLabel, type Product } from '../types/product'
 import { settingsHash } from '../services/settingsRoute'
 import type { SearchOption } from '../utils/productSearch'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
+import { mergeItems } from '../utils/mergeItems'
+import { useLiveList } from './useLiveList'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
@@ -32,7 +34,12 @@ export function ShoppingList({ products }: ShoppingListProps) {
   /** Sugestões da despensa (Feature 027): a falha da carga só afeta a seção. */
   const [suggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
+  /** Erro de sessão (401 ou 403): para a atualização periódica da Feature 076. */
+  const [authFailed, setAuthFailed] = useState(false)
   const pending = useRef(false)
+  const mutations = useRef(0)
+  const itemsRef = useRef<ShoppingListItem[]>([])
+  useEffect(() => { itemsRef.current = items })
   const swipe = useRef<{ x: number; y: number; swiped: boolean } | null>(null)
   const initialRequest = useRef<ReturnType<typeof listShoppingList> | null>(null)
   const initialSuggestions = useRef<ReturnType<typeof fetchSuggestions> | null>(null)
@@ -43,7 +50,10 @@ export function ShoppingList({ products }: ShoppingListProps) {
     void initialRequest.current.then((current) => {
       if (!active) return
       if (current.ok) setItems(current.items)
-      else setLoadError(current.message)
+      else {
+        setLoadError(current.message)
+        if (current.authExpired) setAuthFailed(true)
+      }
       setLoading(false)
     })
     if (!initialSuggestions.current) initialSuggestions.current = fetchSuggestions()
@@ -81,15 +91,38 @@ export function ShoppingList({ products }: ShoppingListProps) {
     }
   }
 
-  async function refreshSuggestions() {
+  async function refreshSuggestions({ silent = false }: { silent?: boolean } = {}) {
     const current = await fetchSuggestions()
     if (current.ok) {
       setSuggestions(current.suggestions)
       setSuggestionError(null)
-    } else {
+    } else if (!silent) {
       setSuggestionError(current.message)
     }
   }
+
+  /** Feature 076: aplica a lista relida sem piscar; sugestões só são relidas se o conjunto mudou. */
+  function applyLiveItems(incoming: ShoppingListItem[]) {
+    setLoadError(null)
+    const merged = mergeItems(itemsRef.current, incoming)
+    if (merged === itemsRef.current) return
+    itemsRef.current = merged
+    setItems(merged)
+    if (merged.length === 0) setConfirmingFinish(false)
+    void refreshSuggestions({ silent: true })
+  }
+
+  useLiveList({
+    enabled: !loading && !authFailed,
+    read: listShoppingList,
+    mutationCount: () => mutations.current,
+    busy: () => pending.current,
+    onItems: applyLiveItems,
+    onAuthExpired: () => {
+      setAuthFailed(true)
+      setLoadError(translate('app.state_unknown_sign_in'))
+    },
+  })
 
   async function keepSuggestion(suggestion: ShoppingSuggestion) {
     await runMutation(async () => {
@@ -136,11 +169,13 @@ export function ShoppingList({ products }: ShoppingListProps) {
   async function runMutation(action: () => Promise<void>) {
     if (pending.current) return
     pending.current = true
+    mutations.current += 1
     setBusy(true)
     setNotice(null)
     try {
       await action()
     } finally {
+      mutations.current += 1
       pending.current = false
       setBusy(false)
     }

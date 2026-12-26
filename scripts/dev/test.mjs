@@ -12,7 +12,8 @@
 // Requer Docker, Java 21 e Node no host. Não conflita com o `docker compose up` de desenvolvimento:
 // banco na porta 5433, backend na 8081 e Vite na 5174.
 import { spawn, spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { mkdirSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -47,6 +48,14 @@ const env = {
   FLYWAY_URL: 'jdbc:postgresql://localhost:5433/oraculum_test',
   FLYWAY_USER: 'oraculum_test',
   FLYWAY_PASSWORD: 'oraculum_test',
+}
+// No Windows, com o TEMP do usuário em caminho com espaço ou nome curto (C:\Users\NOME~1\...), o JDK não consegue
+// conectar o socket de domínio Unix que o Selector usa ("Unable to establish loopback connection"), e o backend
+// cai ao subir. Um diretório sem espaço dentro do projeto resolve para todas as JVMs filhas (mvnw, surefire, jar).
+if (windows && /[\s~]/.test(tmpdir())) {
+  const socketDir = join(backend, 'target', 'jdk-sockets')
+  mkdirSync(socketDir, { recursive: true })
+  env.JAVA_TOOL_OPTIONS = `${env.JAVA_TOOL_OPTIONS ?? ''} -Djdk.net.unixdomain.tmpdir=${socketDir.replaceAll('\\', '/')}`.trim()
 }
 const compose = ['compose', '--profile', 'test']
 let server

@@ -318,6 +318,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 073 | Compact Pagination | ✅ Concluída | PR #250. |
 | 074 | Recipe Search by Ingredient | ✅ Concluída | PR #252. |
 | 075 | Product Search Box | ✅ Concluída | PR #253. |
+| 076 | Live Shopping List | ✅ Concluída | PR #263. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -338,15 +339,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 ## Próximas features
 
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
-
-### Feature 076 - Live Shopping List
-
-- **Problema:** com os dois adultos no mercado, ou um em casa e o outro no corredor, cada um vê a lista de quando abriu a tela. O item que um marca ou adiciona só aparece para o outro depois de recarregar, e a família compra em dobro ou esquece alguma coisa.
-- **Resultado esperado:** com a lista aberta nos dois celulares, o que um faz (marcar, desmarcar, adicionar, remover, fixar ou finalizar a compra) aparece no outro sozinho, em até uns 10 segundos, sem tocar em nada. Ao desbloquear o celular ou voltar para o app, a lista se atualiza na hora. A atualização não atrapalha quem está usando: não pisca, não mostra "carregando", não fecha o menu do item nem a confirmação de finalizar, não apaga o texto da busca, não rola a tela e não muda de lugar os itens que continuam na lista. Uma resposta atrasada nunca desfaz o que a pessoa acabou de marcar.
-- **Fora de escopo:** uso sem sinal (077); aviso, som ou destaque dizendo quem mudou; mostrar quem está com a lista aberta; atualização sozinha nas outras telas (Painel, Despensa, Compras feitas); conexão permanente com o servidor (WebSocket ou SSE); push.
-- **Depende de:** 025, 058, 064, 075.
-- **Decisões tomadas:** pedido do Rafael (2026-12-26): a lista se atualiza sozinha entre os dois. Revoga, só para a lista de compras, o "tempo real" que a 047 e a 049 deixaram de fora. São sugestão do Claude, aceita com o merge deste texto: a tela consulta o servidor a cada 10 segundos, e só enquanto a lista está aberta, visível e em uso; depois de 10 minutos sem toque, para, e volta com atualização imediata no primeiro toque. Isso respeita a ADR-002, porque uma lista esquecida aberta não mantém o banco acordado, e o custo continua dentro do teto. As sugestões só são relidas quando a lista muda. Se uma atualização falhar, a lista continua na tela e a próxima tentativa segue sozinha, sem mensagem de erro; se a sessão tiver vencido, a tela pede para entrar de novo. Se os dois mudarem o mesmo item, vale a última mudança.
-- **Interface:** sem mock e sem elemento novo; a tela é a da 058 e da 075. O PR traz um teste com duas sessões da mesma família: o que uma muda aparece na outra.
 
 ### Feature 077 - Offline Shopping List
 
