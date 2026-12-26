@@ -59,7 +59,7 @@ Como quem marcou itens sem sinal, quero que as mudanças cheguem à família soz
 - **R8:** enquanto há mudanças na fila, a atualização automática da 076 não desfaz o que a pessoa fez: a lista mostrada é a do servidor com as mudanças da fila por cima.
 - **R9:** mudança com 4xx do servidor (item sumiu, ciclo mudou) é descartada; com erro de rede, 5xx ou 401/403, fica na fila para tentar de novo.
 - **R10:** o que fica no celular: a lista, os nomes dos produtos do catálogo, a fila e o mínimo para saber de quem são (ids da conta e da família e o e-mail, para o menu). Nunca senha, sessão, compras, gastos ou calendário. Sem sair da conta, quem pegar o celular desbloqueado vê a lista.
-- **R11:** sair da conta, ou entrar com outra conta ou família, apaga tudo isso. Antes de sair com fila não vazia, o app avisa e pede confirmação.
+- **R11:** sair da conta, ou entrar com outra conta ou família, apaga tudo isso. Antes de sair com fila não vazia, o app avisa e pede confirmação. Exceção: sem sinal a saída falha com o erro de hoje e nada local é apagado (a sessão continua ativa, consistente com os dados guardados). Decidido no modo autônomo, revisar; alternativa no [Grill](grill.md) (K3).
 - **R12:** a lista guardada abre mesmo com a sessão vencida; ao voltar o sinal, a tela pede para entrar (texto de sessão vencida de hoje) e nada é enviado até a pessoa entrar de novo com a mesma conta e família.
 - **R13:** com sinal, o app abre sempre a última versão publicada; a cópia do aplicativo guardada só serve quando não há sinal ou o servidor não responde em 4 s.
 
@@ -78,7 +78,7 @@ Como quem marcou itens sem sinal, quero que as mudanças cheguem à família soz
 - **C4:** o outro removeu um item ou finalizou a compra; a marcação antiga é descartada e não ressuscita o item, nem marca um fixo da lista nova; o produto adicionado offline entra. Se ele já estava na lista nova (fixo mantido) e foi marcado offline, o produto fica e a marcação é descartada.
 - **C5:** o mesmo produto adicionado pelos dois não duplica; mudanças em itens diferentes se somam.
 - **C6:** sessão vencida: lista guardada abre, volta o sinal, aparece o pedido de entrar, nada é enviado antes; mesma conta envia, outra conta apaga sem enviar.
-- **C7:** sair da conta com fila avisa antes; depois de sair, nada da lista fica guardado no celular.
+- **C7:** sair da conta com fila avisa antes; depois de sair, nada da lista fica guardado no celular. Sem sinal a saída falha e o guardado fica (exceção da R11).
 - **C8:** nada de senha, sessão, compras ou calendário no armazenamento do navegador.
 - **C9:** com sinal, o servidor é consultado primeiro e vale a versão publicada; sem sinal, a cópia guardada serve.
 - **C10:** chamadas com sinal fraco (sem resposta) não travam botão algum.

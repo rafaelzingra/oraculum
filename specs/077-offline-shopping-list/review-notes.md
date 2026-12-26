@@ -86,3 +86,10 @@ Achados 1 e 2 da rodada 1 resolvidos (desfazer com PATCH em voo, solutions alinh
 
 1. solutions.md (Testes, "Unidade"): diz que o resultado de `flush` é "coberto no teste de tela", mas está em `frontend/tests/shopping-queue.spec.ts` (grupo `flush`), como a T002 manda → corrigir a frase; `offline-list.spec.ts` cobre só o fluxo de tela.
 2. [decisão do dono] App.tsx:245 (`handleExpire`): sair da conta sem sinal falha em `signOut()` e mostra erro; `clearOffline()` só roda com sucesso, então lista, fila e e-mail ficam no celular. R11/C7 dizem que sair apaga tudo e a spec não prevê o caso. Opções: aceitar e documentar, ou apagar o armazenamento local mesmo sem resposta do servidor avisando que a sessão no servidor segue ativa.
+
+## 2026-12-26 · Dev (agente, modo autônomo)
+
+Rodada 2 da implementação: achados aceitos, sem contestação.
+
+1. solutions.md (Testes): os casos de `flush` ficam em `shopping-queue.spec.ts`; `offline-list.spec.ts` cobre só o fluxo de tela.
+2. Decisão conservadora, sem mudar código: sair sem sinal mantém o comportamento atual (erro, nada local apagado, sessão ativa e consistente). Registrado como exceção em R11 e C7 da spec, no solutions.md e no grill.md (K3) com "Decidido no modo autônomo, revisar" e a alternativa (apagar o local mesmo sem resposta, avisando que a sessão no servidor segue ativa). Não havia teste do caso: acrescentei um em `offline-list.spec.ts` (saída sem sinal mostra o erro e mantém o guardado).

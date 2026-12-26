@@ -43,7 +43,7 @@ async function mock(page: Page, server: Server) {
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', async (r) => { if (await gate(r)) await r.fulfill({ json: server.user }) })
   await page.route('**/auth/login', async (r) => { if (!server.down) { server.session = 'ok'; server.log.push('login'); await r.fulfill({ json: {} }) } else await r.abort('failed') })
-  await page.route('**/auth/logout', (r) => { server.log.push('logout'); return r.fulfill({ status: 200, body: '' }) })
+  await page.route('**/auth/logout', (r) => { if (server.down) return r.abort('failed'); server.log.push('logout'); return r.fulfill({ status: 200, body: '' }) })
   await page.route('**/families/me', async (r) => { if (await gate(r)) await r.fulfill({ json: { id: 'family-1', name: 'Family' } }) })
   await page.route('**/families/me/members', async (r) => { if (await gate(r)) await r.fulfill({ json: [] }) })
   await page.route('**/families/me/products', async (r) => { if (await gate(r)) await r.fulfill({ json: server.catalog }) })
@@ -351,6 +351,17 @@ test('C7 and C8: signing out with changes to send warns first; after signing out
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
   expect(await stored(page)).toBeNull()
   expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('oraculum.offline')))).toEqual([])
+})
+
+test('signing out without signal fails with an error and keeps the session and the stored data consistent', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  await reopenWithoutSignal(page, server)
+  await page.locator('summary[aria-label^="Account options"]').click()
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByText('API unreachable.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Shopping list', level: 2 })).toBeVisible()
+  expect(await stored(page)).not.toBeNull()
 })
 
 test('C8: only list, catalog names, queue and ids are kept: no password, session, purchases or calendar', async ({ page }) => {

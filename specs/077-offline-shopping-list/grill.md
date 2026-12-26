@@ -65,5 +65,5 @@ Um item fixo sobrevive ao "finalizar" com o mesmo id, voltando a "Falta comprar"
 
 - **K1:** o service worker é difícil de desfazer se errar. Mitigação: só toca `GET` do mesmo domínio fora das rotas da API; `index.html` sempre rede primeiro; caches com nome versionado e limpeza no `activate`; `sw.js` sem cache longo (a invalidação do deploy cobre).
 - **K2:** a 076 consulta a lista a cada 10 s; sem cuidado ela desfaria o que está na fila. R8 e o descarte por contador de mutações cobrem.
-- **K3:** sair da conta precisa de sinal (já é assim); offline o app não consegue apagar a sessão e o aviso de falha de hoje aparece. Fora de escopo mudar isso.
+- **K3:** sair da conta precisa de sinal (já é assim); offline o app não consegue apagar a sessão e o aviso de falha de hoje aparece, sem apagar nada local. Decidido no modo autônomo (2026-12-26), revisar: manter assim (sessão ativa e consistente com os dados guardados). Alternativa: apagar o local mesmo sem resposta do servidor, avisando que a sessão no servidor segue ativa.
 - **K4:** o cache de assets não guarda dados da API nem de conta; limpar na saída é só por higiene (C7).
