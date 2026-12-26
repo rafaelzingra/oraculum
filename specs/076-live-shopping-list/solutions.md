@@ -1,0 +1,51 @@
+# Solutions: 076 - Live Shopping List
+
+## Decisão
+
+Só frontend. Um hook novo repete `GET /families/me/shopping-list` a cada 10 s enquanto a lista está visível e em uso, e `ShoppingList` aplica o resultado sem piscar. Reaproveita `listShoppingList`, `fetchSuggestions`, `recoverList` e o padrão de `useNotifications` (`visibilitychange` mais `setInterval`). Descartado: endpoint de "mudou desde" e conexão permanente (Grill Q1, fora de escopo).
+
+## Contrato de API
+
+Sem mudança. Usa o `GET /families/me/shopping-list` de hoje (200 com a lista; 401 ou 403 sessão vencida). Sem parâmetros.
+
+## Dados
+
+Sem mudança.
+
+## Segurança
+
+Sem mudança: o endpoint já filtra pela família da sessão. A consulta periódica só roda com sessão ativa; 401 ou 403 para o ciclo.
+
+## Componentes
+
+`frontend/src/components/useLiveList.ts`:
+
+```ts
+useLiveList({
+  enabled: boolean,                 // primeira carga concluída, sem erro de sessão
+  read: () => Promise<Result>,      // listShoppingList
+  mutationCount: () => number,      // contador de mutações do componente
+  busy: () => boolean,              // mutação em andamento
+  onItems: (items) => void,         // aplica a resposta aceita
+  onAuthExpired: () => void,
+})
+```
+
+- **Ciclo (R1, R2):** `setInterval` de 10 s que só consulta com `visibilityState === 'visible'` e `Date.now() - lastActivity < 10 min`. Listeners de `visibilitychange` (consulta imediata ao ficar visível, se ativo) e de atividade (`pointerdown`, `keydown`, `touchstart`, `scroll`, passivos), que atualizam `lastActivity`; o primeiro toque depois da pausa consulta na hora e reinicia o intervalo. Cleanup remove tudo.
+- **Uma por vez:** `inFlight` ref; se há consulta em curso, nova é ignorada.
+- **Descarte (R3, Q3):** ao sair, guarda `mutationCount()`; ao chegar, descarta se mudou, se `busy()` ou se o componente desmontou.
+- **Silêncio (R4, R5):** falha de rede, 5xx ou formato inválido: não faz nada. `authExpired`: chama `onAuthExpired` e para.
+
+`ShoppingList.tsx`:
+
+- `mutationCount` é um `useRef` incrementado no início e no fim de `runMutation`.
+- `onItems` usa `setItems((current) => mergeItems(current, incoming))`: se iguais campo a campo devolve `current` (sem re-render, R6); senão monta o array na ordem do servidor reaproveitando os objetos idênticos. `mergeItems` é função pura em `frontend/src/utils/mergeItems.ts`.
+- Quando `mergeItems` muda o conjunto, chama `refreshSuggestions()` (R7); sem mudança, não chama. Nenhuma outra tela muda.
+- `onAuthExpired` define `loadError` com `translate('app.state_unknown_sign_in')`, como `recoverList`.
+- Sem estado de carregando, sem `notice`, sem texto novo em i18n. `openMenuId`, `confirmingFinish` e a caixa de busca ficam intactos; item que sumiu leva o menu junto.
+
+## Testes
+
+- **Unitário (Vitest, tempo simulado):** `mergeItems` (igual devolve a mesma referência, ordem, item novo, removido, status e fixação); `useLiveList` (10 s só visível e ativo, pausa aos 10 min e retomada imediata no toque, visibilitychange, uma por vez, descarte por mutação, falha silenciosa, 401, cleanup).
+- **Playwright (duas sessões da mesma família, 360 px):** a primeira marca, adiciona, remove, fixa e finaliza; a segunda vê cada mudança sem ação, em até 12 s; menu aberto, confirmação de finalizar e texto de busca sobrevivem a uma atualização; sem consulta com aba oculta; sugestões só relidas com mudança; nenhuma chamada fora da tela da lista.
+- Gates: `tsc`, lint e suítes; backend sem mudança, mas a suíte roda.
