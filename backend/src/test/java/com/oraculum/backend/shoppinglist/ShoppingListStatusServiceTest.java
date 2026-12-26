@@ -3,6 +3,8 @@ package com.oraculum.backend.shoppinglist;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,6 +38,36 @@ class ShoppingListStatusServiceTest {
 
         assertEquals(completed, service.updateStatus(userId, itemId, ShoppingListStatus.COMPLETED));
         verify(items).updateStatus(familyId, itemId, ShoppingListStatus.COMPLETED);
+    }
+
+    @Test
+    void staleCycleIsRejectedBeforeAnyUpdateAndMatchingCycleUpdates() {
+        when(families.findByUserId(userId))
+                .thenReturn(Optional.of(new Family(familyId, "Family", OffsetDateTime.now())));
+        when(items.cycleMillis(familyId)).thenReturn(50L);
+        when(items.updateStatus(familyId, itemId, ShoppingListStatus.COMPLETED)).thenReturn(true);
+        when(items.findByFamilyAndId(familyId, itemId)).thenReturn(Optional.of(completed));
+
+        FamilyOperationException stale = assertThrows(FamilyOperationException.class,
+                () -> service.updateStatus(userId, itemId, ShoppingListStatus.COMPLETED, 10L));
+        assertEquals("shopping.stale_cycle", stale.getMessage());
+        verify(items, never()).updateStatus(familyId, itemId, ShoppingListStatus.COMPLETED);
+
+        assertEquals(completed, service.updateStatus(userId, itemId, ShoppingListStatus.COMPLETED, 50L));
+        verify(items, times(2)).lockFamily(familyId);
+    }
+
+    @Test
+    void listWithCycleReturnsTheItemsAndTheCycleOfTheFamily() {
+        when(families.findByUserId(userId))
+                .thenReturn(Optional.of(new Family(familyId, "Family", OffsetDateTime.now())));
+        when(items.findByFamilyId(familyId)).thenReturn(java.util.List.of(completed));
+        when(items.cycleMillis(familyId)).thenReturn(0L);
+
+        ShoppingListService.ListResult result = service.listWithCycle(userId);
+
+        assertEquals(java.util.List.of(completed), result.items());
+        assertEquals(0L, result.cycle());
     }
 
     @Test
