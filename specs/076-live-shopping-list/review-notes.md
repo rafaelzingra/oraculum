@@ -44,3 +44,7 @@ Achados da rodada 1 resolvidos no código.
 
 1. shopping-live.spec.ts e tasks.md (T004): faltam testes de tela para finalizar visto pela outra sessão (US1.2, C1) e para item adicionado localmente seguido de atualização com ordem diferente (C4, R6) → acrescentar os dois testes.
 2. shopping-live.spec.ts:50-63 e tasks.md/solutions.md: o texto fala em "duas sessões", mas o teste usa uma página e um servidor simulado compartilhado → corrigir o texto para "uma página com servidor compartilhado simulado" ou abrir duas páginas sobre o mesmo estado.
+
+## 2026-12-25 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2: acrescentados os testes "finalizar visto pela outra sessão" e "item local mantém o lugar numa atualização com outra ordem" (7f1f4ff); texto de T004 e solutions.md corrigido para "uma página com servidor simulado compartilhado" (a6c1ec3). shopping-live.spec.ts: 20 testes verdes.
