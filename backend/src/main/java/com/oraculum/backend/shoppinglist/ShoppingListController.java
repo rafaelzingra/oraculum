@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/families/me/shopping-list")
 public class ShoppingListController {
+    private static final String CYCLE_HEADER = "X-Shopping-Cycle";
     private final ShoppingListService shoppingList;
 
     public ShoppingListController(ShoppingListService shoppingList) {
@@ -34,7 +35,9 @@ public class ShoppingListController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         if (!request.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "request.invalid_params");
         try {
-            return ResponseEntity.ok(shoppingList.list(userId).stream().map(item -> response(item, userId)).toList());
+            ShoppingListService.ListResult result = shoppingList.listWithCycle(userId);
+            return ResponseEntity.ok().header(CYCLE_HEADER, Long.toString(result.cycle()))
+                    .body(result.items().stream().map(item -> response(item, userId)).toList());
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }
@@ -64,11 +67,21 @@ public class ShoppingListController {
         if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         UUID parsedItemId = parseUuid(itemId);
         ShoppingListStatus parsedStatus = statusFrom(request, body);
+        String cycleHeader = request.getHeader(CYCLE_HEADER);
+        Long cycle = null;
+        if (cycleHeader != null) {
+            try {
+                cycle = Long.parseLong(cycleHeader.trim());
+            } catch (NumberFormatException exception) {
+                return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_status");
+            }
+        }
         if (parsedItemId == null || parsedStatus == null) {
             return rejected(HttpStatus.BAD_REQUEST, "shopping.invalid_status");
         }
         try {
-            return ResponseEntity.ok(response(shoppingList.updateStatus(userId, parsedItemId, parsedStatus), userId));
+            return ResponseEntity.ok(response(
+                    shoppingList.updateStatus(userId, parsedItemId, parsedStatus, cycle), userId));
         } catch (FamilyOperationException exception) {
             return rejected(status(exception), exception.getMessage());
         }

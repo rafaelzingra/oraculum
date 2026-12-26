@@ -7,6 +7,7 @@ import com.oraculum.backend.family.Family;
 import com.oraculum.backend.family.FamilyOperationException;
 import com.oraculum.backend.family.FamilyRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -24,6 +25,14 @@ public class ShoppingListService {
         return items.findByFamilyId(requireFamily(userId).id());
     }
 
+    /** Lista e ciclo lidos no mesmo instante (REPEATABLE READ), para o cabeçalho corresponder à lista. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ListResult listWithCycle(UUID userId) {
+        UUID familyId = requireFamily(userId).id();
+        List<ShoppingListItem> found = items.findByFamilyId(familyId);
+        return new ListResult(found, items.cycleMillis(familyId));
+    }
+
     @Transactional
     public AddResult add(UUID userId, UUID productId) {
         UUID familyId = requireFamily(userId).id();
@@ -36,9 +45,20 @@ public class ShoppingListService {
         return new AddResult(item, created);
     }
 
-    @Transactional
     public ShoppingListItem updateStatus(UUID userId, UUID itemId, ShoppingListStatus status) {
+        return updateStatus(userId, itemId, status, null);
+    }
+
+    /** Com {@code expectedCycle}, só altera se o ciclo da família ainda for esse; senão 409. */
+    @Transactional
+    public ShoppingListItem updateStatus(UUID userId, UUID itemId, ShoppingListStatus status, Long expectedCycle) {
         UUID familyId = requireFamily(userId).id();
+        if (expectedCycle != null) {
+            items.lockFamily(familyId);
+            if (items.cycleMillis(familyId) != expectedCycle) {
+                throw new FamilyOperationException("shopping.stale_cycle", true);
+            }
+        }
         if (!items.updateStatus(familyId, itemId, status)) {
             throw new FamilyOperationException("shopping.item_not_found", true);
         }
@@ -74,6 +94,9 @@ public class ShoppingListService {
     private Family requireFamily(UUID userId) {
         return families.findByUserId(userId)
                 .orElseThrow(() -> new FamilyOperationException("family.not_found", true));
+    }
+
+    public record ListResult(List<ShoppingListItem> items, long cycle) {
     }
 
     public record AddResult(ShoppingListItem item, boolean created) {
