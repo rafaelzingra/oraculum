@@ -29,7 +29,7 @@ Sem migration: a tabela `shopping_list_cycle` já existe e `finishCycle` já gra
 
 **Service worker** (`frontend/public/sw.js`, registrado em `main.tsx` só em produção):
 - `install`: guarda `index.html` e os arquivos de `/assets/` que ele referencia, em um cache `oraculum-shell-<versão>`; `activate`: apaga caches de outras versões e assume as páginas.
-- `fetch` de `GET` do mesmo domínio: navegação (e `index.html`) é rede primeiro com limite de 4 s, e a cópia guardada se falhar, atualizando-a quando a rede responde; `/assets/*` (nomes com hash) é cache primeiro; tudo o mais (API, `/auth`, `/families`, `/users`, `/admin`, `/actuator`, outros métodos) passa direto, sem cache.
+- `fetch` de `GET` do mesmo domínio: navegação (e `index.html`) é rede primeiro com limite de 4 s, e a cópia guardada se falhar, atualizando-a quando a rede responde; `/assets/*` (nomes com hash) é cache primeiro; a busca na cópia ignora o cabeçalho `Vary` (`ignoreVary`), senão `Vary: Origin` faria o app abrir em branco sem sinal; tudo o mais (API, `/auth`, `/families`, `/users`, `/admin`, `/actuator`, outros métodos) passa direto, sem cache.
 - Sair da conta manda `postMessage` ao worker para limpar o cache (higiene, C7).
 
 **`frontend/src/services/offlineStore.ts`** (módulo novo, único dono da chave `oraculum.offline.v1` no `localStorage`):

@@ -6,6 +6,9 @@ const CACHE = CACHE_PREFIX + VERSION
 /** Navegação espera a rede por até 4 s; depois disso vale a cópia guardada (R13). */
 const NETWORK_TIMEOUT_MS = 4000
 
+/** `Vary: Origin` na resposta faria a cópia guardada não ser encontrada, e o app abriria em branco sem sinal. */
+const MATCH = { ignoreVary: true }
+
 async function precache() {
   const cache = await caches.open(CACHE)
   const page = await fetch('/', { cache: 'reload' })
@@ -55,7 +58,7 @@ async function shell(event) {
     if (response.ok) event.waitUntil(cache.put('/', response.clone()))
     return response
   })
-  const cached = await cache.match('/')
+  const cached = await cache.match('/', MATCH)
   if (!cached) return network
   network.catch(() => undefined)
   let timer
@@ -72,7 +75,7 @@ async function shell(event) {
 /** Arquivos de /assets/ têm hash no nome: cache primeiro, preenchendo o que faltar. */
 async function asset(request) {
   const cache = await caches.open(CACHE)
-  const cached = await cache.match(request)
+  const cached = await cache.match(request, MATCH)
   if (cached) return cached
   const response = await fetch(request)
   if (response.ok) await cache.put(request, response.clone())

@@ -361,7 +361,7 @@ test('C6: another account signing in wipes the stored list and sends nothing', a
   await page.getByLabel('Email').fill('other@example.com')
   await page.getByLabel('Password').fill('Valid123!')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Good morning' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
   const wiped = await stored(page)
   expect(wiped).toMatchObject({ userId: 'user-2', items: null, queue: [] })
   expect(server.log.filter((line) => line.startsWith('PATCH'))).toEqual([])

@@ -140,3 +140,12 @@ Conferido com backend e Postgres reais, build de produção e service worker lig
 2. `frontend/public/sw.js` (`cache.match` em `shell` e `asset`): se o servidor mandar `Vary: Origin`, o script e o CSS guardados não são encontrados e o app abre em branco sem sinal. Reproduzido com o `vite preview`, que manda esse cabeçalho; com `Vary: Accept-Encoding` abre certo. Não consegui conferir o cabeçalho de produção → `{ ignoreVary: true }` nos dois `cache.match` (testado, resolve). `offline-shell.spec.ts` não pega porque o servidor dele não manda `Vary`: incluir `Vary: Origin` nele.
 
 Aguarda: Dev
+
+## 2026-12-26 · Revisor (projeto do Claude), ajustes feitos a pedido do Rafael
+
+**Status: PASS.** Os dois ajustes da entrada anterior foram feitos por quem revisou, com o ok do Rafael; não houve um segundo revisor.
+
+1. C6 aceita a saudação de qualquer hora.
+2. `sw.js` ignora `Vary` ao procurar a cópia guardada. O problema só aparece quando o sinal cai logo depois da primeira visita (um segundo carregamento com sinal guarda os arquivos de novo). Teste novo em `offline-shell.spec.ts` cobre esse caso, falha sem a mudança e passa com ela.
+
+Build e ESLint sem erro; offline-list, offline-shell, shopping-queue e shopping-live passando. A suíte completa roda no CI do release. Aceite no celular real (`como-validar.md`) fica com o Rafael depois do deploy.

@@ -31,7 +31,8 @@ function serve(mode: Mode): Promise<{ server: Server; url: string }> {
       }
       let body: Buffer | string = readFileSync(file)
       if (file.endsWith('index.html')) body = body.toString('utf8').replace('</head>', `<meta name="app-build" content="${mode.version}"></head>`)
-      response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body)
+      // Com `Vary: Origin` a cópia guardada precisa ser encontrada do mesmo jeito.
+      response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store', Vary: 'Origin' }).end(body)
     }
     if (path === '/' && mode.delayMs > 0) setTimeout(respond, mode.delayMs)
     else respond()
@@ -84,6 +85,22 @@ test('opens offline with the cached app, serves the new version with signal and 
     })
     expect(cached.length).toBeGreaterThan(1)
     expect(cached.every((path) => path === '/' || path.startsWith('/assets/'))).toBe(true)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+  }
+})
+
+test('opens offline right after the first visit, even when the answers vary by origin', async ({ page, context }) => {
+  // Só a primeira visita: um segundo carregamento com sinal guardaria os arquivos de novo e esconderia o problema.
+  const { server, url } = await serve({ version: 'v1', delayMs: 0 })
+  try {
+    await page.goto(url)
+    await page.evaluate(async () => { await navigator.serviceWorker.ready })
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
   } finally {
     server.closeAllConnections()
     server.close()
