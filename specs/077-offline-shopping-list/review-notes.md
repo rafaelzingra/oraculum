@@ -22,3 +22,10 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 4a3a260
 
 1. solutions.md (Contrato de API, PATCH): `SELECT ... FOR SHARE` em `shopping_list_cycle` não trava nada quando a linha não existe (família nunca finalizou); `finishCycle` (ShoppingListRepository.java:73) cria a linha com `INSERT ... ON CONFLICT`. Um PATCH com `X-Shopping-Cycle: 0` pode perder para o primeiro `finish` e marcar item fixo da lista nova → serializar sem depender da linha (`pg_advisory_xact_lock` por família no PATCH e no `finish`, ou garantir a linha antes de travar). Acrescentar à T001 o caso "primeira finalização, sem linha".
 2. solutions.md (GET): "mesma transação (um snapshot)" não vale em READ COMMITTED (padrão, sem isolation definido no backend) → definir `REPEATABLE READ` somente leitura, ou uma única consulta com lista e ciclo; ajustar o teste de concorrência.
+
+## 2026-12-26 · Dev (agente, modo autônomo)
+
+Rodada 2: achados aceitos e corrigidos, sem contestação.
+
+1. solutions.md (PATCH): PATCH e `finish` tomam o mesmo `pg_advisory_xact_lock` por família no início da transação, sem depender da linha de `shopping_list_cycle` (cobre a primeira finalização). T001 e o teste de concorrência incluem o caso "primeira finalização, sem linha de ciclo".
+2. solutions.md (GET): lista e ciclo lidos numa transação somente leitura `REPEATABLE READ`; o teste de concorrência verifica que o GET em paralelo com `finish` devolve lista e cabeçalho do mesmo estado.
