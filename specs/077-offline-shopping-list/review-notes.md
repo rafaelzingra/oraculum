@@ -99,3 +99,16 @@ Rodada 2 da implementação: achados aceitos, sem contestação.
 Status: PASS · etapa: implementacao · commit: 2699cd2
 
 Achados da rodada 2 resolvidos: frase de testes do `flush` corrigida e exceção de sair sem sinal (R11/C7/K3) documentada e testada. A decisão sobre sair sem sinal foi tomada pelo modo autônomo (opção conservadora) e fica para o dono revisar.
+
+## 2026-12-26 · Revisor (projeto do Claude)
+
+Status: CONCERNS · etapa: implementacao · commit: ee8b56b
+
+A fila, o ciclo no servidor, a troca de conta e o service worker estão certos. Os quatro achados são de sinal que cai ou enfraquece no meio do uso, e todos foram reproduzidos com o servidor simulado de `offline-list.spec.ts`.
+
+1. `ShoppingList.tsx` (`recoverList`, chamada por remover, fixar, finalizar e sugestões): o sinal cai, a pessoa toca em "Remover" antes de o app perceber, e a lista inteira some, trocada por "Current state is unknown". Sem lista não dá para marcar nada (fere US1 e R2) → com lista na tela, falha de rede ou de tempo mantém a lista e mostra só a linha de aviso; o erro no lugar da lista fica para sessão vencida ou para quando não há lista guardada.
+2. `ShoppingList.tsx` (`runMutation`) com `services/shoppingList.ts`: remover, fixar, finalizar e as ações de sugestão não têm limite de tempo. Com o servidor sem responder, `busy` fica ligado e todas as caixinhas ficam desligadas; em 15 s ainda não tinham voltado (fere R3 e C10) → o mesmo limite de 8 s nessas chamadas e nas leituras que vêm depois delas, e marcar, desmarcar e adicionar não dependem de `busy`. Um toque durante finalizar não pode se perder nem marcar item da lista nova.
+3. `App.tsx` (`checkStatus`/`loadFamily`) com `services/family.ts`: `/auth/me` responde, mas `/families/me` falha ou não responde. O app abre em Configurações com "API unreachable" ou "Loading family...", sem Compras no menu, mesmo com a lista guardada (fere US1.4) → limite de tempo também na família; se falhar por rede ou tempo e houver lista guardada da mesma conta, entra no modo sem sinal. A nova checagem só sai do modo sem sinal depois que a família também responder.
+4. `services/auth.ts` (`SESSION_TIMEOUT_MS`): sem lista guardada, uma resposta de `/auth/me` depois de 4 s mostra a tela de login a quem tem sessão válida. A primeira chamada do dia soma a partida da Lambda e a do Neon e pode passar disso; antes o app esperava → o limite só vale quando há lista guardada para abrir. Sem ela, esperar como antes.
+
+Cada achado precisa de um teste que falhe no código atual. Spec e Solutions mudam junto onde o texto mudar.
