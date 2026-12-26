@@ -45,3 +45,11 @@ Rodada 3: achados aceitos e corrigidos, sem contestação. Conferi `PurchaseServ
 1. solutions.md e T001: o lock por família fica em `finishCycle` (ponto comum de `ShoppingListService.finish` e `PurchaseService`), que passa a gravar `finished_at` com `clock_timestamp()`. Teste de concorrência e T001 incluem "registrar compra em paralelo com PATCH de ciclo velho".
 2. solutions.md e T002: `mutate` passa a devolver `status` e `cause` e aceita timeout de 8 s opcional; chamadas existentes não mudam. Frase "nenhum outro contrato muda" corrigida. T002 testa `flush` com 200, 201, 409, 4xx, 5xx, rede e 401 em `shopping-queue.spec.ts`.
 3. solutions.md: o 409 usa o `ErrorResponse` de hoje (mensagem traduzida e `code: MUTATION_REJECTED`); `shopping.stale_cycle` entra em `messages_pt.properties` e `messages_en.properties`; o cliente trata ciclo velho e item sumido do mesmo jeito (descarta, R9).
+
+## 2026-12-26 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 3305d00
+
+Achados 1 a 3 da rodada 3 resolvidos (lock em `finishCycle`, `clock_timestamp()`, corpo do 409 e mensagens).
+
+1. solutions.md (`mutate` com status/cause, `flush`) e tasks.md T002: a R9 manda descartar qualquer 4xx exceto 401/403, mas o `mutate` só devolve `rejected` para 400/409 com certos `code`; outros 4xx (404, 413, 422, 400/409 sem corpo esperado) viram `unknown` e ficariam presos na fila → dizer que o `flush` decide pelo `status`: 4xx ≠ 401/403 descarta mesmo com `outcome` `unknown`; 5xx, rede e timeout ficam; 401/403 interrompe o envio. Explicitar o mapeamento status→`cause`. Acrescentar ao teste de `flush` 404, 422 e 409 com corpo inesperado.
