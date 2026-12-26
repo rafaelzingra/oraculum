@@ -56,3 +56,9 @@ Status: CONCERNS · etapa: implementacao · commit: a6c1ec3
 Achados das rodadas 1 e 2 resolvidos.
 
 1. solutions.md (seção Testes) e tasks.md (T001/T002): dizem "Unitário (Vitest)", mas o repo só tem Playwright; `mergeItems` é spec Playwright sem `page` e o hook é coberto pelos testes de tela com relógio simulado → corrigir os dois textos.
+
+## 2026-12-25 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: ee2edc5
+
+Rodada 4: correção de texto da rodada 3 confirmada; achados das rodadas 1 a 3 resolvidos. Diff só de frontend, sem backend, infra ou i18n.
