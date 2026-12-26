@@ -69,8 +69,24 @@ public class ShoppingListRepository {
                 fixed, familyId, itemId) == 1;
     }
 
+    /** Trava a família até o fim da transação; serializa o PATCH de status com o fim do ciclo. */
+    public void lockFamily(UUID familyId) {
+        jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))::text",
+                String.class, "shopping-list:" + familyId);
+    }
+
+    /** Instante do último fim de ciclo em ms desde 1970, ou 0 se a família nunca finalizou. */
+    public long cycleMillis(UUID familyId) {
+        Long value = jdbc.query("""
+                SELECT floor(extract(epoch FROM finished_at) * 1000)::bigint
+                FROM shopping_list_cycle WHERE family_id = ?
+                """, (rs, row) -> rs.getLong(1), familyId).stream().findFirst().orElse(null);
+        return value == null ? 0L : value;
+    }
+
     public void finishCycle(UUID familyId) {
-        jdbc.update("INSERT INTO shopping_list_cycle (family_id, finished_at) VALUES (?, now())"
+        lockFamily(familyId);
+        jdbc.update("INSERT INTO shopping_list_cycle (family_id, finished_at) VALUES (?, clock_timestamp())"
                 + " ON CONFLICT (family_id) DO UPDATE SET finished_at = EXCLUDED.finished_at", familyId);
         jdbc.update("DELETE FROM shopping_list_item WHERE family_id = ? AND fixed = FALSE", familyId);
         jdbc.update("""

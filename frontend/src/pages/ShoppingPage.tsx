@@ -3,6 +3,8 @@ import { ShoppingList } from '../components/ShoppingList'
 import { ShoppingMenu } from '../components/ShoppingMenu'
 import { PurchaseRegistration } from '../components/PurchaseRegistration'
 import { listProducts } from '../services/product'
+import { readOffline, saveProducts } from '../services/offlineStore'
+import { EmptyState } from '../components/Visual'
 import { shoppingRoute, type ShoppingSection } from '../shoppingRoute'
 import type { Product } from '../types/product'
 import { useI18n } from '../i18n/I18nContext'
@@ -13,6 +15,8 @@ type ShoppingPageProps = {
   familyId: string
   products: Product[]
   onProductsChange: (products: Product[]) => void
+  /** Modo sem sinal (Feature 077): só a lista funciona; o catálogo vem do que ficou guardado. */
+  offline?: boolean
 }
 
 /** Cabeçalho comum das seções (Feature 038): link de volta ao menu; o título da seção recebe o foco ao abrir (Grill Q9). */
@@ -50,7 +54,7 @@ function SectionShell({ section, children }: { section: ShoppingSection; childre
   )
 }
 
-export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingPageProps) {
+export function ShoppingPage({ familyId, products, onProductsChange, offline = false }: ShoppingPageProps) {
   const { t } = useI18n()
   const [section, setSection] = useState<ShoppingSection>(() => shoppingRoute(window.location.hash) ?? 'menu')
   const [catalogState, setCatalogState] = useState<{ loading: boolean; error: string | null }>({ loading: true, error: null })
@@ -65,14 +69,25 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
   // O catálogo é carregado uma vez para qualquer seção (Grill Q6).
   useEffect(() => {
     let active = true
+    if (offline) {
+      setCatalogState({ loading: false, error: null })
+      return
+    }
     if (!initialRequest.current) initialRequest.current = listProducts()
     void initialRequest.current.then((result) => {
       if (!active) return
-      if (result.ok) onProductsChange(result.products)
+      if (result.ok) {
+        onProductsChange(result.products)
+        saveProducts(result.products)
+      } else {
+        // Sem sinal ou com o servidor lento, a lista ainda deixa adicionar produtos do catálogo guardado.
+        const stored = readOffline()
+        if (stored && stored.familyId === familyId && stored.products.length > 0) onProductsChange(stored.products)
+      }
       setCatalogState({ loading: false, error: result.ok ? null : result.message })
     })
     return () => { active = false }
-  }, [onProductsChange])
+  }, [onProductsChange, offline, familyId])
 
   // Troca de idioma: o erro do catálogo em estado volta no idioma antigo; relê.
   useLanguageChange(() => {
@@ -84,6 +99,7 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
     const result = await listProducts()
     if (result.ok) {
       onProductsChange(result.products)
+      saveProducts(result.products)
       setCatalogState({ loading: false, error: null })
     } else {
       setCatalogState({ loading: false, error: translate(result.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown') })
@@ -98,15 +114,16 @@ export function ShoppingPage({ familyId, products, onProductsChange }: ShoppingP
           {section === 'menu' && <p className="subtitle">{t('shopping_page.menu_subtitle')}</p>}
         </div>
       </div>
-      {section === 'menu' && <ShoppingMenu />}
-      {section === 'list' && <SectionShell section={section}><ShoppingList key={`shopping-list-${familyId}`} products={products} /></SectionShell>}
-      {(section === 'receipt' || section === 'manual' || section === 'history') && (
+      {offline && section !== 'list' && <EmptyState>{t('offline.needs_internet')}</EmptyState>}
+      {!offline && section === 'menu' && <ShoppingMenu />}
+      {section === 'list' && <SectionShell section={section}><ShoppingList key={`shopping-list-${familyId}`} products={products} familyId={familyId} /></SectionShell>}
+      {!offline && (section === 'receipt' || section === 'manual' || section === 'history') && (
         <SectionShell section={section}>
           <PurchaseRegistration key={`purchases-${familyId}-${section}`} section={section} catalogProducts={products} catalogState={catalogState}
             onCatalogChanged={() => void reloadCatalog()} />
         </SectionShell>
       )}
-      {section !== 'receipt' && (
+      {!offline && section !== 'receipt' && (
         <a className="button button--primary receipt-fab" href="#shopping-list/receipt">
           <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
             strokeLinecap="round" strokeLinejoin="round">

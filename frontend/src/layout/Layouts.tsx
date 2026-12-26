@@ -82,11 +82,15 @@ type ApplicationLayoutProps = {
   isAdmin?: boolean
   onNavigate: (view: ViewName) => void
   onExpire: () => void
+  /** Feature 077: mudanças da lista de compras guardadas e ainda não enviadas, lidas na hora de sair. */
+  pendingChanges?: () => number
 }
 
-function ProfileMenu({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+function ProfileMenu({ email, onSignOut, pendingChanges }: { email: string; onSignOut: () => void; pendingChanges?: () => number }) {
   const { t } = useI18n()
   const ref = useRef<HTMLDetailsElement>(null)
+  /** Confirmação em linha de sair com mudanças por enviar (Feature 077, R11): guarda quantas são. */
+  const [confirming, setConfirming] = useState<number | null>(null)
   const initial = email.trim().charAt(0).toUpperCase()
 
   useEffect(() => {
@@ -111,22 +115,41 @@ function ProfileMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
   }, [])
 
   return (
-    <details className="profile-menu" ref={ref}>
+    <details className="profile-menu" ref={ref} onToggle={(event) => { if (!event.currentTarget.open) setConfirming(null) }}>
       <summary aria-label={t('nav.account_options', { email })}>
         <span className="profile-avatar">{initial ? initial : <Icon name="user" />}</span>
       </summary>
       <div className="profile-actions">
         <p className="profile-email">{email}</p>
-        <Button type="button" variant="secondary" onClick={() => {
-          if (ref.current) ref.current.open = false
-          onSignOut()
-        }}>{t('nav.sign_out')}</Button>
+        {confirming === null ? (
+          <Button type="button" variant="secondary" onClick={() => {
+            const pending = pendingChanges?.() ?? 0
+            if (pending > 0) {
+              setConfirming(pending)
+              return
+            }
+            if (ref.current) ref.current.open = false
+            onSignOut()
+          }}>{t('nav.sign_out')}</Button>
+        ) : (
+          <div className="delete-confirmation" role="alert">
+            <span>{confirming === 1 ? t('nav.sign_out_pending_one') : t('nav.sign_out_pending_many', { count: confirming })}</span>
+            <div className="item-actions">
+              <Button type="button" variant="danger" onClick={() => {
+                if (ref.current) ref.current.open = false
+                setConfirming(null)
+                onSignOut()
+              }}>{t('nav.sign_out_anyway')}</Button>
+              <Button type="button" variant="secondary" onClick={() => setConfirming(null)}>{t('nav.sign_out_cancel')}</Button>
+            </div>
+          </div>
+        )}
       </div>
     </details>
   )
 }
 
-export function ApplicationLayout({ children, email, hasFamily, isAdmin = false, onNavigate, onExpire }: ApplicationLayoutProps) {
+export function ApplicationLayout({ children, email, hasFamily, isAdmin = false, onNavigate, onExpire, pendingChanges }: ApplicationLayoutProps) {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<ViewName>(() => viewFromHash(window.location.hash))
@@ -241,7 +264,7 @@ export function ApplicationLayout({ children, email, hasFamily, isAdmin = false,
             <ThemeToggle />
             <NotificationBell icon={<span className="topbar-emoji" aria-hidden="true">🔔</span>} hasFamily={hasFamily}
               onOpenTarget={(hash) => navigateToView(viewFromHash(hash), hash)} />
-            <ProfileMenu email={email} onSignOut={onExpire} />
+            <ProfileMenu email={email} onSignOut={onExpire} pendingChanges={pendingChanges} />
           </div>
         </header>
         <main className="application-content" data-layout="application">{children}</main>

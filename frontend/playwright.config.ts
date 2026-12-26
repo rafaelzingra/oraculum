@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Feature 077: o service worker só roda no spec dedicado (offline-shell.spec.ts); nos demais ele ficaria no meio dos mocks.
+    serviceWorkers: 'block',
     // Feature 044: o padrão da tela agora é português; os testes da UI em inglês gravam "en" no localStorage (Q8).
     // Testes do padrão pt sobrescrevem com `test.use({ storageState: { cookies: [], origins: [] } })`.
     storageState: { cookies: [], origins: [{ origin: baseURL, localStorage: [{ name: 'oraculum.language', value: 'en' }] }] },
