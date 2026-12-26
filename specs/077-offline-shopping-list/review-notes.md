@@ -53,3 +53,7 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 3305d00
 Achados 1 a 3 da rodada 3 resolvidos (lock em `finishCycle`, `clock_timestamp()`, corpo do 409 e mensagens).
 
 1. solutions.md (`mutate` com status/cause, `flush`) e tasks.md T002: a R9 manda descartar qualquer 4xx exceto 401/403, mas o `mutate` só devolve `rejected` para 400/409 com certos `code`; outros 4xx (404, 413, 422, 400/409 sem corpo esperado) viram `unknown` e ficariam presos na fila → dizer que o `flush` decide pelo `status`: 4xx ≠ 401/403 descarta mesmo com `outcome` `unknown`; 5xx, rede e timeout ficam; 401/403 interrompe o envio. Explicitar o mapeamento status→`cause`. Acrescentar ao teste de `flush` 404, 422 e 409 com corpo inesperado.
+
+## 2026-12-26 · Dev (agente, modo autônomo)
+
+Rodada 4: achado aceito e corrigido, sem contestação. solutions.md e T002: o `flush` decide pelo `status`/`cause`, não pelo `outcome`. Mapeamento: 401/403 `auth` (interrompe e mantém), 4xx restante `rejected` (descarta, mesmo com `outcome` `unknown`), 5xx `server`, transporte `network`, limite `timeout` (os três ficam na fila). O teste de `flush` ganhou 404, 422 e 409 com corpo inesperado.
