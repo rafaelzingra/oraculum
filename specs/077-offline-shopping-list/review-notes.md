@@ -129,3 +129,14 @@ Limite conhecido, já registrado no Solutions: logo depois de um finalizar, até
 Spec (R2, R3, R14, C10, C12, C13) e Solutions atualizados. Suíte completa (`node scripts/dev/test.mjs`) verde, build e lint do frontend sem erro. Sem mudança no backend.
 
 Aguarda: Revisor
+
+## 2026-12-26 · Revisor (projeto do Claude), sobre 9b4251e
+
+**Status: CONCERNS**, por dois ajustes pequenos. Os 4 achados anteriores estão resolvidos.
+
+Conferido com backend e Postgres reais, build de produção e service worker ligado, atrás de um proxy que derruba ou segura as chamadas: remover com o sinal caindo e com o servidor sem responder, reabrir com a família sem responder, sessão de 6 s sem lista guardada, outro adulto finalizando com fila velha, e fechar, reabrir, marcar e adicionar sem sinal até convergir. CI verde.
+
+1. `frontend/tests/offline-list.spec.ts:364` (C6, outra conta): o teste espera "Good morning", mas a saudação muda com a hora. Falhou aqui às 12:08 UTC ("Good afternoon"). No CI do release, que roda o Playwright, falha em qualquer execução fora da manhã em UTC → esperar algo que não dependa da hora.
+2. `frontend/public/sw.js` (`cache.match` em `shell` e `asset`): se o servidor mandar `Vary: Origin`, o script e o CSS guardados não são encontrados e o app abre em branco sem sinal. Reproduzido com o `vite preview`, que manda esse cabeçalho; com `Vary: Accept-Encoding` abre certo. Não consegui conferir o cabeçalho de produção → `{ ignoreVary: true }` nos dois `cache.match` (testado, resolve). `offline-shell.spec.ts` não pega porque o servidor dele não manda `Vary`: incluir `Vary: Origin` nele.
+
+Aguarda: Dev
