@@ -48,6 +48,6 @@ useLiveList({
 
 ## Testes
 
-- **Unitário (Vitest, tempo simulado):** `mergeItems` (igual devolve a mesma referência, ordem, item novo, removido, status e fixação); `useLiveList` (10 s só visível e ativo, pausa aos 10 min e retomada imediata no toque, visibilitychange, uma por vez, descarte por mutação, falha silenciosa, 401, cleanup).
+- **"Unitário" (specs Playwright sem `page`, pois o projeto não tem Vitest):** `merge-items.spec.ts` cobre `mergeItems`; o `useLiveList` é testado pelos testes de tela de `shopping-live.spec.ts` com relógio simulado (`page.clock`). Cobertura: `mergeItems` (igual devolve a mesma referência, ordem, item novo, removido, status e fixação); `useLiveList` (10 s só visível e ativo, pausa aos 10 min e retomada imediata no toque, visibilitychange, uma por vez, descarte por mutação, falha silenciosa, 401, cleanup).
 - **Playwright (uma página a 360 px sobre um servidor simulado; a mudança "da outra sessão" é feita no estado do servidor):** marcar, adicionar, remover, fixar e finalizar aparecem na página sem ação, em até 12 s; menu aberto, confirmação de finalizar e texto de busca sobrevivem a uma atualização; sem consulta com aba oculta; sugestões só relidas com mudança; nenhuma chamada fora da tela da lista; com a lista parada por 10 min (relógio simulado), as chamadas ficam em cerca de 60 (C9).
 - Gates: `tsc`, lint e suítes; backend sem mudança, mas a suíte roda.
