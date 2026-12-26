@@ -77,3 +77,12 @@ Rodada 1 da implementação: achados 1 e 2 aceitos e corrigidos, sem contestaç�
 
 1. `enqueue` ganhou o parâmetro `inFlight` (entradas que o envio em andamento está mandando, mantidas em `ShoppingList` por `requestFlush`): a entrada em envio não é apagada ao voltar ao estado do servidor, fica com o último estado e vai de novo depois da resposta. Testes: unidade em `shopping-queue.spec.ts` e de tela em `offline-list.spec.ts` (PATCH lento, marcar, desmarcar, resposta chega; confere o servidor simulado, a fila vazia e a tela). Commit `fix: desfazer um toque com o PATCH em voo...`.
 2. solutions.md alinhado ao código: `localId`, `items` nulo, `rememberIdentity` com família nula e e-mail, `prune` e `sameEntry`, `overlay` com catálogo, `inFlight`, envio em uma execução com releitura após descartes, `cycleRef = null` no `finish` com a janela sem guarda registrada, prop `familyId` e a confirmação de sair no `ProfileMenu`.
+
+## 2026-12-26 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: f9011bb
+
+Achados 1 e 2 da rodada 1 resolvidos (desfazer com PATCH em voo, solutions alinhado).
+
+1. solutions.md (Testes, "Unidade"): diz que o resultado de `flush` é "coberto no teste de tela", mas está em `frontend/tests/shopping-queue.spec.ts` (grupo `flush`), como a T002 manda → corrigir a frase; `offline-list.spec.ts` cobre só o fluxo de tela.
+2. [decisão do dono] App.tsx:245 (`handleExpire`): sair da conta sem sinal falha em `signOut()` e mostra erro; `clearOffline()` só roda com sucesso, então lista, fila e e-mail ficam no celular. R11/C7 dizem que sair apaga tudo e a spec não prevê o caso. Opções: aceitar e documentar, ou apagar o armazenamento local mesmo sem resposta do servidor avisando que a sessão no servidor segue ativa.
