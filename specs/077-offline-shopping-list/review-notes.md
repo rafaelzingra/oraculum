@@ -93,3 +93,9 @@ Rodada 2 da implementação: achados aceitos, sem contestação.
 
 1. solutions.md (Testes): os casos de `flush` ficam em `shopping-queue.spec.ts`; `offline-list.spec.ts` cobre só o fluxo de tela.
 2. Decisão conservadora, sem mudar código: sair sem sinal mantém o comportamento atual (erro, nada local apagado, sessão ativa e consistente). Registrado como exceção em R11 e C7 da spec, no solutions.md e no grill.md (K3) com "Decidido no modo autônomo, revisar" e a alternativa (apagar o local mesmo sem resposta, avisando que a sessão no servidor segue ativa). Não havia teste do caso: acrescentei um em `offline-list.spec.ts` (saída sem sinal mostra o erro e mantém o guardado).
+
+## 2026-12-26 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 2699cd2
+
+Achados da rodada 2 resolvidos: frase de testes do `flush` corrigida e exceção de sair sem sinal (R11/C7/K3) documentada e testada. A decisão sobre sair sem sinal foi tomada pelo modo autônomo (opção conservadora) e fica para o dono revisar.
