@@ -63,3 +63,10 @@ Rodada 4: achado aceito e corrigido, sem contestação. solutions.md e T002: o `
 Status: PASS · etapa: solutions-plan-tasks · commit: 13a0250
 
 Achado da rodada 4 resolvido: o `flush` decide pelo status HTTP e há mapeamento status→cause. Observação (não é achado): a seção "Testes" do solutions.md diz que o `flush` é coberto no teste de tela, mas a T002 o põe em `shopping-queue.spec.ts`; vale a T002. O dev pode alinhar a frase ao implementar.
+
+## 2026-12-26 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 9930fdf
+
+1. shoppingQueue.ts (`enqueue`) com ShoppingList.tsx (`requestFlush`): marcar e desmarcar com o PATCH ainda em voo apaga a entrada (estado igual ao `serverRef`); quando o PATCH responde, `applied` grava `completed` e o desfazer se perde (fere R3/R4 e US2) → não apagar a entrada de item com envio em andamento (manter entrada com o estado do servidor, ou reaplicar o último toque depois do `applied`). Acrescentar teste de tela (PATCH lento, marcar, desmarcar, resposta chega) confirmando o estado final no servidor simulado e na tela.
+2. solutions.md (Componentes, `offlineStore`): código diverge do Solutions (`QueueEntry.localId`, `OfflineData.items` nulo, `prune`/`sameEntry`, `cycleRef = null` no `finish`, prop `familyId` em `ShoppingList`, confirmação de sair em `ProfileMenu` e não em `handleExpire`) → atualizar o Solutions para o desenho real e registrar a janela sem guarda do `cycleRef = null`.
