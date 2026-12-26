@@ -16,6 +16,8 @@ type Server = {
   cycle: number
   down: boolean
   hang: boolean
+  /** Segura as respostas do PATCH de status até ser liberada (sinal lento). */
+  patchGate: Promise<void> | null
   /** Sessão: 'ok', ou 'expired' (401 em tudo). */
   session: 'ok' | 'expired'
   user: { id: string; email: string }
@@ -23,7 +25,7 @@ type Server = {
   nextId: number
 }
 const newServer = (items: Item[], extra: Item[] = []): Server => ({
-  items, catalog: catalogOf(...items, ...extra), cycle: 0, down: false, hang: false, session: 'ok',
+  items, catalog: catalogOf(...items, ...extra), cycle: 0, down: false, hang: false, patchGate: null, session: 'ok',
   user: { id: 'user-1', email: 'person@example.com' }, log: [], nextId: 900,
 })
 
@@ -70,6 +72,7 @@ async function mock(page: Page, server: Server) {
     const { status } = r.request().postDataJSON() as { status: 'necessary' | 'completed' }
     const cycle = r.request().headers()['x-shopping-cycle']
     server.log.push(`PATCH ${id} ${status}${cycle === undefined ? '' : ` @${cycle}`}`)
+    if (server.patchGate) await server.patchGate
     if (cycle !== undefined && cycle !== String(server.cycle)) return rejected(r, 'The list changed.')
     const found = server.items.find((entry) => entry.id === id)
     if (!found) return rejected(r, 'Item not found.')
@@ -201,6 +204,25 @@ test('with signal a tap shows at once and is sent in the background without any 
   await expect.poll(() => server.items[0].status).toBe('completed')
   await expect(notice(page).getByRole('status')).toHaveCount(0)
   await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)
+})
+
+test('check and uncheck while the first PATCH is still in flight: the last tap wins on the server and on the screen', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  let release = () => undefined as void
+  server.patchGate = new Promise<void>((resolve) => { release = resolve })
+  await check(page, 'Milk').click()
+  await expect.poll(() => server.log.some((line) => line.startsWith('PATCH'))).toBe(true)
+  await page.getByRole('button', { name: /Completed/ }).click()
+  await page.getByRole('checkbox', { name: 'Mark necessary Milk' }).click()
+  await expect(needed(page)).toContainText('Milk')
+  server.patchGate = null
+  release()
+  await expect.poll(() => server.items[0].status).toBe('necessary')
+  await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)
+  await expect(needed(page)).toContainText('Milk')
+  await expect(done(page)).not.toContainText('Milk')
+  expect(server.log.filter((line) => line.startsWith('PATCH'))).toHaveLength(2)
 })
 
 test('C4: the other finished the purchase: the old mark is dropped, the fixed item of the new list is not marked, the added product enters', async ({ page }) => {

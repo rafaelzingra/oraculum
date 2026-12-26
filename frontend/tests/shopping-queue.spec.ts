@@ -53,6 +53,13 @@ test.describe('enqueue', () => {
     expect(queue).toEqual([entry(1)])
   })
 
+  test('undoing a change whose send is in flight keeps an entry with the last state', () => {
+    const base = [item(1)]
+    const sending = enqueue([], { productId: uuid(201), status: 'completed' }, base, '5')
+    const queue = enqueue(sending, { productId: uuid(201), status: 'necessary' }, base, '5', sending)
+    expect(queue).toEqual([entry(1, { status: 'necessary' })])
+  })
+
   test('different products keep one entry each', () => {
     const base = [item(1), item(2)]
     let queue = enqueue([], { productId: uuid(201), status: 'completed' }, base, '5')

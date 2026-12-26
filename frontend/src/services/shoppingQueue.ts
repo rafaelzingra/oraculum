@@ -10,7 +10,9 @@ export type QueueChange = { productId: string; status: ShoppingListStatus }
  * R4: no máximo uma entrada por produto, com o estado final. `base` é a lista do servidor (sem a fila por cima).
  * Voltar o item existente ao estado do servidor remove a entrada; adicionar e depois marcar vira um `add` só.
  */
-export function enqueue(queue: QueueEntry[], change: QueueChange, base: ShoppingListItem[], cycle: string | null): QueueEntry[] {
+export function enqueue(
+  queue: QueueEntry[], change: QueueChange, base: ShoppingListItem[], cycle: string | null, inFlight: QueueEntry[] = [],
+): QueueEntry[] {
   const existing = queue.find((entry) => entry.productId === change.productId)
   const server = base.find((item) => item.productId === change.productId)
   if (existing?.add && !server) {
@@ -19,7 +21,9 @@ export function enqueue(queue: QueueEntry[], change: QueueChange, base: Shopping
   if (server) {
     const rest = queue.filter((entry) => entry !== existing)
     // Servidor já tem o produto (talvez adicionado pelo outro): fica só a mudança de estado, se houver.
-    if (change.status === server.status) return rest
+    // Entrada com envio em andamento não some: a resposta ainda vai mudar o servidor, e o toque novo precisa ser reenviado.
+    const sending = existing !== undefined && inFlight.some((sent) => sameEntry(sent, existing))
+    if (change.status === server.status && !sending) return rest
     const entry: QueueEntry = { productId: change.productId, add: false, itemId: server.id, localId: null, status: change.status, cycle }
     return existing ? queue.map((current) => current === existing ? entry : current) : [...rest, entry]
   }

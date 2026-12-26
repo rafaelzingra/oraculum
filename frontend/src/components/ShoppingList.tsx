@@ -63,6 +63,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   const alive = useRef(true)
   const flushing = useRef<Promise<FlushFailure | null> | null>(null)
   const flushAgain = useRef(false)
+  /** Entradas que o envio em andamento está mandando agora. */
+  const inFlight = useRef<QueueEntry[]>([])
   /** Sobe a cada envio que resolveu entradas: uma leitura que começou antes dele está velha. */
   const settledVersion = useRef(0)
   useEffect(() => {
@@ -163,7 +165,9 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
         flushAgain.current = false
         const snapshot = queueRef.current
         if (snapshot.length === 0) break
+        inFlight.current = snapshot
         const result = await flush(snapshot)
+        inFlight.current = []
         failure = result.failure
         if (result.settled.length > 0 || result.applied.length > 0) {
           settledVersion.current += 1
@@ -369,7 +373,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
    */
   function applyChange(productId: string, status: ShoppingListStatus, message: string) {
     mutations.current += 1
-    setQueueNow(enqueue(queueRef.current, { productId, status }, serverRef.current, cycleRef.current))
+    setQueueNow(enqueue(queueRef.current, { productId, status }, serverRef.current, cycleRef.current, inFlight.current))
     setNotice({ text: message, tone: 'success' })
     void requestFlush()
   }
