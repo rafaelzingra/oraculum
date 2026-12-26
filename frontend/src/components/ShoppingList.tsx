@@ -180,6 +180,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
           }
           setQueueNow(queueRef.current.filter((entry) => !result.settled.some((done) => sameEntry(done, entry))))
         }
+        // Mudança recusada com 4xx: a lista do servidor é outra (item removido, compra finalizada); a tela relê.
+        if (result.discarded.length > 0) void converge()
         if (!alive.current) break
         if (failure === null) {
           setUnreachable(false)
@@ -193,11 +195,23 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
             setLoadError(translate('app.state_unknown_sign_in'))
           }
         }
-      } while (flushAgain.current && failure === null)
+      // Um pedido que chegou durante o envio (toque, sinal de volta) manda tentar de novo, mesmo depois de uma falha.
+      } while (flushAgain.current && failure !== 'auth')
       return failure
     })().finally(() => { flushing.current = null })
     flushing.current = run
     return run
+  }
+
+  /** Relê a lista depois de descartes, sem passar por cima de um toque ou de um envio que aconteceu no meio. */
+  async function converge() {
+    const mutationsBefore = mutations.current
+    const versionBefore = settledVersion.current
+    const result = await listShoppingList()
+    if (!alive.current || !result.ok) return
+    if (mutations.current !== mutationsBefore || settledVersion.current !== versionBefore) return
+    incomingCycle.current = result.cycle
+    applyLiveItems(result.items)
   }
 
   /** Leitura da lista (inicial e periódica): envia a fila antes e descarta a resposta que um envio deixou velha. */
@@ -221,7 +235,12 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   useEffect(() => {
     function onOnline() {
       setBrowserOffline(false)
-      void requestFlush()
+      // Sem nada na fila, uma leitura serve de prova de que o sinal voltou (R2: qualquer chamada bem-sucedida volta ao normal).
+      void requestFlush().then(async () => {
+        if (queueRef.current.length > 0 || authFailedRef.current) return
+        const probe = await listShoppingList()
+        if (alive.current && probe.ok) setUnreachable(false)
+      })
     }
     function onOffline() { setBrowserOffline(true) }
     function onVisible() { if (document.visibilityState === 'visible') void requestFlush() }

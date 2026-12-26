@@ -65,6 +65,8 @@ export type FlushFailure = 'offline' | 'server' | 'auth'
 export type FlushResult = {
   /** Entradas resolvidas (enviadas ou descartadas por 4xx): saem da fila, se ainda iguais. */
   settled: QueueEntry[]
+  /** Entradas descartadas por 4xx: a lista do servidor mudou e a tela precisa ler de novo. */
+  discarded: QueueEntry[]
   /** Itens devolvidos pelo servidor nas chamadas que deram certo. */
   applied: ShoppingListItem[]
   /** Por que parou; `null` quando tudo foi resolvido. */
@@ -92,6 +94,7 @@ export function sameEntry(left: QueueEntry, right: QueueEntry): boolean {
 /** Envia em ordem, uma por vez, cada chamada com limite de 8 s. Para na primeira falha que não é 4xx. */
 export async function flush(queue: QueueEntry[], timeoutMs = SHOPPING_TIMEOUT_MS): Promise<FlushResult> {
   const settled: QueueEntry[] = []
+  const discarded: QueueEntry[] = []
   const applied: ShoppingListItem[] = []
   for (const entry of queue) {
     let outcome: Verdict
@@ -118,9 +121,10 @@ export async function flush(queue: QueueEntry[], timeoutMs = SHOPPING_TIMEOUT_MS
     }
     if (outcome === 'ok' || outcome === 'discard') {
       settled.push(entry)
+      if (outcome === 'discard') discarded.push(entry)
       continue
     }
-    return { settled, applied, failure: outcome }
+    return { settled, discarded, applied, failure: outcome }
   }
-  return { settled, applied, failure: null }
+  return { settled, discarded, applied, failure: null }
 }

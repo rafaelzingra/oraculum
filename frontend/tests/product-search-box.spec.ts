@@ -100,14 +100,16 @@ test('shows already on the list without duplicating and puts a bought item back'
   await expect.poll(() => calls.patches).toBe(1)
 })
 
-test('keeps the typed text when adding fails', async ({ page }) => {
+// Feature 077: adicionar vale na hora; se o servidor falhar (5xx), o item fica na fila e a linha de aviso conta o envio.
+test('adding shows the item at once and keeps it queued when the server fails', async ({ page }) => {
   await setup(page, { post: 'fail' })
   await page.goto('/')
   await openShopping(page, 'Shopping list')
   const box = page.getByRole('combobox', { name: 'Product', exact: true })
   await chooseProduct(box, 'leite')
-  await expect(box).toHaveValue('leite')
-  await expect(page.getByRole('region', { name: 'Needed items' }).getByRole('listitem')).toHaveCount(0)
+  await expect(box).toHaveValue('')
+  await expect(page.getByRole('region', { name: 'Needed items' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.locator('#shopping-offline-notice')).toContainText('1 change to send. We will try again.')
 })
 
 test('receipt items search 1000 products with one results list at a time', async ({ page }) => {

@@ -51,15 +51,24 @@ export async function login(email: string, password: string): Promise<AuthResult
   }
 }
 
-export async function getCurrentUser(): Promise<AuthResult> {
-  try {
-    const response = await fetch('/auth/me')
-    if (!response.ok) return { ok: false, message: translate('auth.not_authenticated') }
+/** Limite da consulta da sessão: além disso o app trata como "sem sinal" (Feature 077, R13). */
+export const SESSION_TIMEOUT_MS = 4000
 
+export async function getCurrentUser(): Promise<AuthResult> {
+  let response: Response
+  try {
+    response = await fetch('/auth/me', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) })
+  } catch {
+    return { ok: false, message: translate('common.api_unreachable'), unreachable: true }
+  }
+  try {
+    if (!response.ok) {
+      return { ok: false, message: translate('auth.not_authenticated'), authExpired: response.status === 401 || response.status === 403 }
+    }
     const user = (await response.json()) as AuthUser
     return { ok: true, message: translate('auth.authenticated'), user }
   } catch {
-    return { ok: false, message: translate('common.api_unreachable') }
+    return { ok: false, message: translate('common.api_unreachable'), unreachable: true }
   }
 }
 

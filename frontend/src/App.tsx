@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InvitationScreen } from './components/InvitationScreen'
-import { Button, Field, Message, Panel } from './components/Visual'
+import { Button, EmptyState, Field, Message, Panel } from './components/Visual'
 import { ApplicationLayout, PublicLayout, viewFromHash, type ViewName } from './layout/Layouts'
 import type { Notice } from './pages/FamilyPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -12,7 +12,8 @@ import { ShoppingPage } from './pages/ShoppingPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { navigateHash } from './shoppingRoute'
 import { signOut, getCurrentUser, login, register } from './services/auth'
-import { rememberIdentity } from './services/offlineStore'
+import { clearOffline, readOffline, rememberIdentity, type OfflineData } from './services/offlineStore'
+import { clearShellCache } from './services/serviceWorker'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberGender, updateMemberName, updateMemberResponsible } from './services/member'
 import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
@@ -61,6 +62,8 @@ function App() {
   const memberMutationPending = useRef(false)
   /** Conta da sessão atual, para a identidade guardada da Feature 077. */
   const currentUserId = useRef<AuthUser | null>(null)
+  /** Feature 077: aberto sem sinal com a lista guardada; só a lista funciona, o resto pede internet. */
+  const [offlineMode, setOfflineMode] = useState(false)
 
   async function loadFamily(isCancelled: () => boolean = () => false) {
     setFamilyLoading(true)
@@ -104,6 +107,11 @@ function App() {
       const authStatus = await getCurrentUser()
       if (cancelled) return
       if (isLanguage(authStatus.user?.language)) applyAccountLanguage(authStatus.user.language)
+      const stored = !authStatus.user && authStatus.unreachable ? readOffline() : null
+      if (stored && (stored.items !== null || stored.queue.length > 0)) {
+        enterOfflineMode(stored)
+        return
+      }
       currentUserId.current = authStatus.user ?? null
       setUser(authStatus.user ?? null)
       setCheckingSession(false)
@@ -116,6 +124,57 @@ function App() {
   }, [])
 
   useEffect(() => setSessionActive(user !== null), [user, setSessionActive])
+
+  /** Abertura sem sinal (Q4): conta e família vêm do que ficou guardado e a rota vai para a lista. */
+  function enterOfflineMode(stored: OfflineData) {
+    window.history.replaceState(null, '', '#shopping-list/list')
+    currentUserId.current = { id: stored.userId, email: stored.email }
+    setUser({ id: stored.userId, email: stored.email })
+    setFamily({ id: stored.familyId, name: '' })
+    setProductCatalog({ familyId: stored.familyId, products: stored.products })
+    setActiveView('shopping')
+    setOfflineMode(true)
+    setCheckingSession(false)
+  }
+
+  // Em modo sem sinal a sessão é consultada de novo quando o sinal volta, ao voltar à aba e a cada 10 s com a aba visível.
+  useEffect(() => {
+    if (!offlineMode) return
+    let running = false
+    async function recheck() {
+      if (running || document.visibilityState !== 'visible') return
+      running = true
+      const status = await getCurrentUser()
+      running = false
+      if (status.user) {
+        if (isLanguage(status.user.language)) applyAccountLanguage(status.user.language)
+        currentUserId.current = status.user
+        // Outra conta apaga o que ficou guardado antes de qualquer envio (R11, R12).
+        rememberIdentity(status.user.id, null, status.user.email)
+        setUser(status.user)
+        setOfflineMode(false)
+        await loadFamily()
+      } else if (status.authExpired) {
+        // Sessão vencida: pede para entrar; a lista e a fila continuam guardadas até a pessoa entrar de novo.
+        currentUserId.current = null
+        setOfflineMode(false)
+        setUser(null)
+        setFamily(null)
+        setProductCatalog(null)
+        setMessage({ text: translate('family.please_sign_in'), tone: 'error' })
+      }
+    }
+    const timer = setInterval(() => void recheck(), 10000)
+    const onVisible = () => void recheck()
+    window.addEventListener('online', onVisible)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('online', onVisible)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offlineMode])
 
   // Troca de idioma: avisos e erros em estado voltam no idioma antigo; limpa e relê só o que falhou ou ficou vazio (Q5, Q6).
   const lastLanguage = useRef(language)
@@ -187,6 +246,10 @@ function App() {
     const result = await signOut()
     setMessage(result.ok ? null : { text: result.message, tone: 'error' })
     if (result.ok) {
+      // Sair apaga a lista guardada e a cópia do aplicativo (R11, C7).
+      clearOffline()
+      clearShellCache()
+      currentUserId.current = null
       setUser(null)
       setFamily(null)
       setProductCatalog(null)
@@ -414,12 +477,15 @@ function App() {
   }
 
   return (
-    <ApplicationLayout email={user.email} hasFamily={Boolean(family)} isAdmin={user.admin === true} onNavigate={setActiveView} onExpire={() => void handleExpire()}>
+    <ApplicationLayout email={user.email} hasFamily={Boolean(family)} isAdmin={user.admin === true} onNavigate={setActiveView}
+      onExpire={() => void handleExpire()} pendingChanges={() => readOffline()?.queue.length ?? 0}>
       {message && <Message tone={message.tone}>{message.text}</Message>}
-      {activeView === 'dashboard' && family ? (
+      {offlineMode && activeView !== 'shopping' ? (
+        <EmptyState>{t('offline.needs_internet')}</EmptyState>
+      ) : activeView === 'dashboard' && family ? (
         <DashboardPage key={family.id} />
       ) : activeView === 'shopping' && family ? (
-        <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} />
+        <ShoppingPage key={family.id} familyId={family.id} products={products} onProductsChange={updateProducts} offline={offlineMode} />
       ) : activeView === 'pantry' && family ? (
         <PantryPage key={family.id} />
       ) : activeView === 'insights' && family ? (
