@@ -76,8 +76,12 @@ export function useLiveList(options: LiveListOptions) {
       }
     }
 
+    // Voltar à aba é atividade: mesmo depois de mais de 10 min oculta, consulta na hora e reinicia o intervalo.
     function onVisible() {
-      if (document.visibilityState === 'visible') void poll()
+      if (document.visibilityState !== 'visible') return
+      lastActivity = Date.now()
+      start()
+      void poll()
     }
 
     start()
