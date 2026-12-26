@@ -29,3 +29,11 @@ Rodada 2: achados aceitos e corrigidos, sem contestação.
 
 1. solutions.md (PATCH): PATCH e `finish` tomam o mesmo `pg_advisory_xact_lock` por família no início da transação, sem depender da linha de `shopping_list_cycle` (cobre a primeira finalização). T001 e o teste de concorrência incluem o caso "primeira finalização, sem linha de ciclo".
 2. solutions.md (GET): lista e ciclo lidos numa transação somente leitura `REPEATABLE READ`; o teste de concorrência verifica que o GET em paralelo com `finish` devolve lista e cabeçalho do mesmo estado.
+
+## 2026-12-26 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 93a0ed9
+
+1. solutions.md (PATCH, Componentes, T001): o lock por família cobre só PATCH e `ShoppingListService.finish`, mas `finishCycle` também é chamado por `PurchaseService.java:185` ao registrar compra, sem lock; PATCH com ciclo velho concorrente ainda pode marcar fixo da lista nova. Além disso `now()` é o início da transação, então `finished_at` pode sair fora de ordem → pôr o lock no ponto comum (`finishCycle` ou nos dois chamadores), usar `clock_timestamp()` ou equivalente, e acrescentar à T001/teste o caso "registrar compra em paralelo com PATCH de ciclo velho".
+2. solutions.md (`shoppingQueue.flush`, "Nenhum outro contrato do cliente muda"): o `mutate` atual (frontend/src/services/mutation.ts) devolve só success/rejected/unknown e não expõe status HTTP, então o `flush` não distingue 200/201, 4xx/5xx/rede nem aplica o limite de 8 s (R9) → dizer em Solutions e T002 como o cliente passa a expor isso (`mutate` com status e causa, ou variantes dedicadas), incluir o timeout, corrigir a frase "nenhum outro contrato muda" e pôr o teste de `flush` (200, 201, 409, 4xx, 5xx, rede, 401) em `shopping-queue.spec.ts`.
+3. solutions.md (409): o corpo não é `{"error": "shopping.stale_cycle"}`; `ErrorResponse` traduz a chave e acrescenta `code: "MUTATION_REJECTED"` → corrigir o texto, acrescentar a chave em `messages_pt.properties` e `messages_en.properties`, e dizer que o cliente não distingue ciclo velho de item sumido (ambos descartam, R9).
