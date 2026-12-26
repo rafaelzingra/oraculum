@@ -57,3 +57,9 @@ Achados 1 a 3 da rodada 3 resolvidos (lock em `finishCycle`, `clock_timestamp()`
 ## 2026-12-26 · Dev (agente, modo autônomo)
 
 Rodada 4: achado aceito e corrigido, sem contestação. solutions.md e T002: o `flush` decide pelo `status`/`cause`, não pelo `outcome`. Mapeamento: 401/403 `auth` (interrompe e mantém), 4xx restante `rejected` (descarta, mesmo com `outcome` `unknown`), 5xx `server`, transporte `network`, limite `timeout` (os três ficam na fila). O teste de `flush` ganhou 404, 422 e 409 com corpo inesperado.
+
+## 2026-12-26 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 13a0250
+
+Achado da rodada 4 resolvido: o `flush` decide pelo status HTTP e há mapeamento status→cause. Observação (não é achado): a seção "Testes" do solutions.md diz que o `flush` é coberto no teste de tela, mas a T002 o põe em `shopping-queue.spec.ts`; vale a T002. O dev pode alinhar a frase ao implementar.
