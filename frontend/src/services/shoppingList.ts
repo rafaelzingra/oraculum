@@ -56,7 +56,7 @@ export function updateShoppingListItemFixed(itemId: string, fixed: boolean) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ fixed }),
   }, (value): value is ShoppingListItem => isShoppingListItem(value) && value.id === itemId
-    && value.fixed === fixed, translate(fixed ? 'shopping.svc_fixed' : 'shopping.svc_unfixed'))
+    && value.fixed === fixed, translate(fixed ? 'shopping.svc_fixed' : 'shopping.svc_unfixed'), undefined, SHOPPING_TIMEOUT_MS)
 }
 
 export function removeShoppingListItem(itemId: string) {
@@ -64,7 +64,7 @@ export function removeShoppingListItem(itemId: string) {
     method: 'DELETE',
   }, (value): value is { id: string; deleted: true } => typeof value === 'object' && value !== null
     && 'id' in value && value.id === itemId && 'deleted' in value && value.deleted === true,
-  translate('shopping.svc_removed'))
+  translate('shopping.svc_removed'), undefined, SHOPPING_TIMEOUT_MS)
 }
 
 /** Finaliza a compra sem registrá-la (Feature 025, Grill Q1): devolve a lista depois do ciclo. */
@@ -72,14 +72,15 @@ export function finishShopping() {
   return mutate('/families/me/shopping-list/finish', { method: 'POST' },
     (value): value is ShoppingListItem[] => Array.isArray(value) && value.every(isShoppingListItem)
       && value.every((item) => item.fixed && item.status === 'necessary'),
-    translate('shopping.svc_finished'))
+    translate('shopping.svc_finished'), undefined, SHOPPING_TIMEOUT_MS)
 }
 
-export async function fetchSuggestions(): Promise<
+export async function fetchSuggestions(timeoutMs?: number): Promise<
   { ok: true; suggestions: ShoppingSuggestion[] } | { ok: false; message: string }
 > {
   try {
-    const response = await fetch('/families/me/shopping-list/suggestions')
+    const response = await fetch('/families/me/shopping-list/suggestions',
+      timeoutMs === undefined ? undefined : { signal: AbortSignal.timeout(timeoutMs) })
     if (!response.ok) return { ok: false, message: translate('shopping.svc_suggestions_failed') }
     const suggestions: unknown = await response.json()
     if (Array.isArray(suggestions) && suggestions.every(isShoppingSuggestion)) return { ok: true, suggestions }
@@ -92,5 +93,5 @@ export async function fetchSuggestions(): Promise<
 /** "Remove" de uma sugestão (Feature 027): a dispensa vale até a próxima compra do produto. */
 export function dismissSuggestion(productId: string) {
   return mutate(`/families/me/shopping-list/suggestions/${productId}/dismissal`, { method: 'PUT' },
-    (value): value is undefined => value === undefined, translate('shopping.svc_suggestion_removed'), 204)
+    (value): value is undefined => value === undefined, translate('shopping.svc_suggestion_removed'), 204, SHOPPING_TIMEOUT_MS)
 }

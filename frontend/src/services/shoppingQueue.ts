@@ -4,7 +4,12 @@ import type { QueueEntry } from './offlineStore'
 import { SHOPPING_TIMEOUT_MS, addShoppingListItem, updateShoppingListItemStatus } from './shoppingList'
 import type { MutationResult } from './mutation'
 
-export type QueueChange = { productId: string; status: ShoppingListStatus }
+export type QueueChange = {
+  productId: string
+  status: ShoppingListStatus
+  /** Escolhido na busca durante o finalizar: vai como `add` mesmo já estando na lista, para entrar na lista nova. */
+  add?: boolean
+}
 
 /**
  * R4: no máximo uma entrada por produto, com o estado final. `base` é a lista do servidor (sem a fila por cima).
@@ -18,7 +23,7 @@ export function enqueue(
   if (existing?.add && !server) {
     return queue.map((entry) => entry === existing ? { ...entry, status: change.status } : entry)
   }
-  if (server) {
+  if (server && !change.add) {
     const rest = queue.filter((entry) => entry !== existing)
     // Servidor já tem o produto (talvez adicionado pelo outro): fica só a mudança de estado, se houver.
     // Entrada com envio em andamento não some: a resposta ainda vai mudar o servidor, e o toque novo precisa ser reenviado.

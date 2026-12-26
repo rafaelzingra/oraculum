@@ -3,8 +3,9 @@ import { IconButton } from './IconButton'
 import { ProgressBar } from './ProgressBar'
 import { ProductSearchBox } from './ProductSearchBox'
 import { Button, EmptyState, Message, Panel, type MessageTone } from './Visual'
-import { addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, type ShoppingListResult } from '../services/shoppingList'
+import { SHOPPING_TIMEOUT_MS, addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, type ShoppingListResult } from '../services/shoppingList'
 import { readOffline, saveList, saveQueue, type QueueEntry } from '../services/offlineStore'
+import type { MutationResult } from '../services/mutation'
 import { enqueue, flush, overlay, prune, sameEntry, type FlushFailure } from '../services/shoppingQueue'
 import { categoryLabel, type Product } from '../types/product'
 import { settingsHash } from '../services/settingsRoute'
@@ -67,6 +68,10 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   const inFlight = useRef<QueueEntry[]>([])
   /** Sobe a cada envio que resolveu entradas: uma leitura que começou antes dele está velha. */
   const settledVersion = useRef(0)
+  /** Já houve uma lista (guardada ou lida): falha de uma ação não a troca por um erro. */
+  const hasList = useRef(stored?.items != null)
+  /** Finalizar em andamento: os toques ficam na fila e só saem depois da resposta, para não caírem na lista errada. */
+  const finishing = useRef(false)
   useEffect(() => {
     alive.current = true
     return () => { alive.current = false }
@@ -115,11 +120,27 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     }
   })
 
+  /** Uma ação sem resposta (rede ou demora) vale como "sem sinal" (R2), até a próxima chamada que der certo. */
+  function noteSignal(result: MutationResult<unknown>) {
+    if (result.outcome !== 'unknown') setUnreachable(false)
+    else if (result.cause === 'network' || result.cause === 'timeout') setUnreachable(true)
+  }
+
   async function recoverList() {
-    const current = await listShoppingList()
+    let version: number
+    let current: ShoppingListResult
+    do {
+      // Um envio que resolveu entradas durante a leitura a deixou velha: lê de novo, para não desfazer o toque.
+      version = settledVersion.current
+      current = await listShoppingList()
+    } while (current.ok && version !== settledVersion.current)
     if (current.ok) {
       applyServer(current.items, current.cycle)
       setLoadError(null)
+      setUnreachable(false)
+    } else if (hasList.current && !current.authExpired) {
+      // A lista continua na tela e dá para marcar; a consulta periódica a atualiza quando o servidor voltar.
+      if (current.unreachable) setUnreachable(true)
     } else {
       setLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
     }
@@ -127,6 +148,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
 
   /** Guarda a lista do servidor (e o ciclo) na tela e no celular; entradas da fila que ficaram sem sentido saem. */
   function applyServer(next: ShoppingListItem[], cycle: string | null) {
+    hasList.current = true
     cycleRef.current = cycle
     serverRef.current = next
     setServer(next)
@@ -137,6 +159,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
 
   /** Muda a lista do servidor com a resposta de uma ação que ainda precisa de sinal (fixar, remover, finalizar). */
   function patchServer(change: (current: ShoppingListItem[]) => ShoppingListItem[]) {
+    // Leitura que começou antes desta resposta está velha.
+    mutations.current += 1
     const next = change(serverRef.current)
     serverRef.current = next
     setServer(next)
@@ -155,6 +179,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   /** Envia a fila, uma execução por vez; um pedido durante o envio manda rodar de novo no fim. */
   function requestFlush(): Promise<FlushFailure | null> {
     if (authFailedRef.current) return Promise.resolve('auth')
+    if (finishing.current) return Promise.resolve(null)
     if (flushing.current) {
       flushAgain.current = true
       return flushing.current
@@ -175,7 +200,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
             const next = serverRef.current.slice()
             for (const applied of result.applied) {
               const index = next.findIndex((entry) => entry.id === applied.id)
-              if (index >= 0) next[index] = applied
+              // Só o estado: fixar pode ter respondido antes e a resposta do envio traria o valor antigo.
+              if (index >= 0) next[index] = { ...next[index], status: applied.status }
               else next.push(applied)
             }
             serverRef.current = next
@@ -269,7 +295,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   }, [offline])
 
   async function refreshSuggestions({ silent = false }: { silent?: boolean } = {}) {
-    const current = await fetchSuggestions()
+    const current = await fetchSuggestions(SHOPPING_TIMEOUT_MS)
     if (current.ok) {
       setSuggestions(current.suggestions)
       setSuggestionError(null)
@@ -280,6 +306,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
 
   /** Feature 076: aplica a lista relida sem piscar; sugestões só são relidas se o conjunto mudou. */
   function applyLiveItems(incoming: ShoppingListItem[]) {
+    hasList.current = true
     setLoadError(null)
     const cycle = incomingCycle.current
     const merged = mergeItems(serverRef.current, incoming)
@@ -312,7 +339,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
 
   async function keepSuggestion(suggestion: ShoppingSuggestion) {
     await runMutation(async () => {
-      const result = await addShoppingListItem(suggestion.productId)
+      const result = await addShoppingListItem(suggestion.productId, SHOPPING_TIMEOUT_MS)
+      noteSignal(result)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome !== 'rejected') {
         await Promise.all([recoverList(), refreshSuggestions()])
@@ -324,8 +352,11 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     await runMutation(async () => {
       let failure: string | null = null
       for (const suggestion of suggestions) {
-        const result = await addShoppingListItem(suggestion.productId)
+        const result = await addShoppingListItem(suggestion.productId, SHOPPING_TIMEOUT_MS)
+        noteSignal(result)
         if (result.outcome !== 'success' && failure === null) failure = result.message
+        // Sem resposta, as próximas também esperariam o limite inteiro.
+        if (result.outcome === 'unknown' && (result.cause === 'network' || result.cause === 'timeout')) break
       }
       if (failure !== null) setNotice({ text: failure, tone: 'error' })
       await Promise.all([recoverList(), refreshSuggestions()])
@@ -335,6 +366,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   async function removeSuggestion(suggestion: ShoppingSuggestion) {
     await runMutation(async () => {
       const result = await dismissSuggestion(suggestion.productId)
+      noteSignal(result)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
         setSuggestions((current) => current.filter((entry) => entry.productId !== suggestion.productId))
@@ -371,17 +403,17 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
    * Feature 077 (R3): marcar, desmarcar e adicionar valem na hora, com ou sem sinal. A mudança entra na fila guardada
    * e o envio roda em segundo plano, sem travar nenhum botão.
    */
-  function applyChange(productId: string, status: ShoppingListStatus, message: string) {
+  function applyChange(productId: string, status: ShoppingListStatus, message: string, add = false) {
     mutations.current += 1
-    setQueueNow(enqueue(queueRef.current, { productId, status }, serverRef.current, cycleRef.current, inFlight.current))
+    setQueueNow(enqueue(queueRef.current, { productId, status, add }, serverRef.current, cycleRef.current, inFlight.current))
     setNotice({ text: message, tone: 'success' })
     void requestFlush()
   }
 
   /** Feature 075: escolher um resultado adiciona; já na lista não duplica e comprado volta para "Falta comprar". */
   async function pickProduct(option: SearchOption): Promise<boolean> {
-    if (option.tag === 'in_list') return true
-    applyChange(option.value, 'necessary', translate(option.tag === 'in_list_done' ? 'shopping.svc_status' : 'shopping.svc_added'))
+    if (option.tag === 'in_list' && !finishing.current) return true
+    applyChange(option.value, 'necessary', translate(option.tag === 'in_list_done' ? 'shopping.svc_status' : 'shopping.svc_added'), finishing.current)
     return true
   }
 
@@ -392,9 +424,10 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   async function changeFixed(item: ShoppingListItem) {
     await runMutation(async () => {
       const result = await updateShoppingListItemFixed(item.id, !item.fixed)
+      noteSignal(result)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
-        patchServer((current) => current.map((entry) => entry.id === item.id ? result.value : entry))
+        patchServer((current) => current.map((entry) => entry.id === item.id ? { ...entry, fixed: result.value.fixed } : entry))
       } else if (result.outcome === 'unknown') {
         await recoverList()
       }
@@ -404,6 +437,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   async function removeItem(item: ShoppingListItem) {
     await runMutation(async () => {
       const result = await removeShoppingListItem(item.id)
+      noteSignal(result)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
       if (result.outcome === 'success') {
         patchServer((current) => current.filter((entry) => entry.id !== item.id))
@@ -423,16 +457,28 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
         setNotice({ text: translate('shopping.finish_needs_signal'), tone: 'error' })
         return
       }
-      const result = await finishShopping()
-      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
-      if (result.outcome === 'success') {
-        // A compra finalizada muda a geração da lista; até a próxima leitura trazer o ciclo novo, as mudanças vão sem ele.
-        cycleRef.current = null
-        patchServer(() => result.value)
-        await refreshSuggestions()
-      } else if (result.outcome === 'unknown') {
-        await Promise.all([recoverList(), refreshSuggestions()])
+      finishing.current = true
+      let listMayHaveChanged: boolean
+      try {
+        const result = await finishShopping()
+        noteSignal(result)
+        setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
+        listMayHaveChanged = result.outcome !== 'rejected'
+        if (result.outcome === 'success') {
+          // Marcação feita durante o finalizar era da lista que acabou; produto adicionado entra na lista nova.
+          setQueueNow(queueRef.current.filter((entry) => entry.add))
+          // A compra finalizada muda a geração da lista; até a próxima leitura trazer o ciclo novo, as mudanças vão sem ele.
+          cycleRef.current = null
+          patchServer(() => result.value)
+        } else if (result.outcome === 'unknown') {
+          // Pode ter finalizado: se o ciclo mudou, a leitura tira da fila as marcações da lista antiga.
+          await recoverList()
+        }
+      } finally {
+        finishing.current = false
       }
+      if (queueRef.current.length > 0) void requestFlush()
+      if (listMayHaveChanged) await refreshSuggestions()
     })
     document.getElementById('finish-shopping')?.focus()
   }
@@ -556,7 +602,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
             aria-controls={`item-menu-${item.id}`}
             onClick={() => { if (!followsSwipe()) setOpenMenuId(open ? null : item.id) }}>{item.name}</button>
           <label className="shopping-row-check">
-            <input type="checkbox" checked={completed} disabled={busy}
+            <input type="checkbox" checked={completed}
               aria-label={t(completed ? 'shopping.mark_necessary_aria' : 'shopping.complete_aria', { name: item.name })}
               onChange={() => {
                 if (followsSwipe()) return
