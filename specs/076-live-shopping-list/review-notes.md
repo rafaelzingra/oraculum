@@ -35,3 +35,12 @@ Status: CONCERNS · etapa: implementacao · commit: 5f7c79f
 ## 2026-12-25 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 (HEAD f9a0c5e): (1) `onVisible` conta como atividade, reinicia o intervalo e consulta; teste com 10 min oculto. (2) `applyLiveItems` zera `confirmingFinish` com lista vazia; teste. (3) testes novos: consulta única, `keydown`/`scroll` com `scrollY`, fixado visto pela outra sessão, ordem estável; não cobertos: finalizar visto pela outra sessão e item local fora da ordem do servidor (coberto só no unitário de `mergeItems`). (4) `itemsRef` mantido, solutions.md atualizado. (5) `.catch` removido. Os 2 testes de `shopping-menu.spec.ts` já falham em origin/develop (9 passam, as mesmas 2 falham).
+
+## 2026-12-25 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: b19dc3f
+
+Achados da rodada 1 resolvidos no código.
+
+1. shopping-live.spec.ts e tasks.md (T004): faltam testes de tela para finalizar visto pela outra sessão (US1.2, C1) e para item adicionado localmente seguido de atualização com ordem diferente (C4, R6) → acrescentar os dois testes.
+2. shopping-live.spec.ts:50-63 e tasks.md/solutions.md: o texto fala em "duas sessões", mas o teste usa uma página e um servidor simulado compartilhado → corrigir o texto para "uma página com servidor compartilhado simulado" ou abrir duas páginas sobre o mesmo estado.
