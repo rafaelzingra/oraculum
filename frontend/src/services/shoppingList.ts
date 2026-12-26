@@ -2,39 +2,52 @@ import { isShoppingListItem, isShoppingSuggestion, type ShoppingListItem, type S
 import { mutate } from './mutation'
 import { translate } from '../i18n/translate'
 
-export async function listShoppingList(signal?: AbortSignal): Promise<
-  { ok: true; items: ShoppingListItem[] } | { ok: false; message: string; authExpired?: boolean }
-> {
+/** Cabeçalho de "geração da lista" (Feature 077): muda quando a compra é finalizada. */
+export const SHOPPING_CYCLE_HEADER = 'X-Shopping-Cycle'
+/** Limite de cada chamada da lista e do envio da fila: além disso vale "sem sinal" (R2). */
+export const SHOPPING_TIMEOUT_MS = 8000
+
+export type ShoppingListResult =
+  | { ok: true; items: ShoppingListItem[]; cycle: string | null }
+  | { ok: false; message: string; authExpired?: boolean; unreachable?: boolean }
+
+export async function listShoppingList(signal?: AbortSignal): Promise<ShoppingListResult> {
   try {
-    const response = await fetch('/families/me/shopping-list', { signal })
+    const limit = AbortSignal.timeout(SHOPPING_TIMEOUT_MS)
+    const response = await fetch('/families/me/shopping-list', { signal: signal ? AbortSignal.any([signal, limit]) : limit })
     if (response.status === 401 || response.status === 403) {
       return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     }
     if (!response.ok) return { ok: false, message: translate('shopping.svc_load_failed') }
     const items: unknown = await response.json()
-    if (Array.isArray(items) && items.every(isShoppingListItem)) return { ok: true, items }
+    if (Array.isArray(items) && items.every(isShoppingListItem)) {
+      return { ok: true, items, cycle: response.headers.get(SHOPPING_CYCLE_HEADER) }
+    }
     return { ok: false, message: translate('shopping.svc_invalid') }
   } catch {
-    return { ok: false, message: translate('shopping.svc_load_failed') }
+    // Rede fora ou sem resposta no limite: a tela trata como "sem sinal".
+    return { ok: false, message: translate('shopping.svc_load_failed'), unreachable: true }
   }
 }
 
-export function addShoppingListItem(productId: string) {
+export function addShoppingListItem(productId: string, timeoutMs?: number) {
   return mutate('/families/me/shopping-list/items', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ productId }),
   }, (value): value is ShoppingListItem => isShoppingListItem(value) && value.productId === productId,
-  translate('shopping.svc_added'))
+  translate('shopping.svc_added'), undefined, timeoutMs)
 }
 
-export function updateShoppingListItemStatus(itemId: string, status: ShoppingListStatus) {
+/** `cycle`: geração em que a pessoa marcou; se a lista já mudou de geração o servidor responde 409 e nada é alterado. */
+export function updateShoppingListItemStatus(itemId: string, status: ShoppingListStatus, cycle?: string | null, timeoutMs?: number) {
   return mutate(`/families/me/shopping-list/items/${itemId}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: cycle == null ? { 'Content-Type': 'application/json' }
+      : { 'Content-Type': 'application/json', [SHOPPING_CYCLE_HEADER]: cycle },
     body: JSON.stringify({ status }),
   }, (value): value is ShoppingListItem => isShoppingListItem(value) && value.id === itemId
-    && value.status === status, translate('shopping.svc_status'))
+    && value.status === status, translate('shopping.svc_status'), undefined, timeoutMs)
 }
 
 export function updateShoppingListItemFixed(itemId: string, fixed: boolean) {
