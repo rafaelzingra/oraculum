@@ -10,6 +10,12 @@ const item = (n: number, name: string, extra: Partial<Item> = {}): Item => ({
 })
 const catalogOf = (...entries: Item[]) => entries.map(({ productId, name, category, unit }) => ({ id: productId, name, category, unit }))
 
+/** Rotas que dá para derrubar, travar ou segurar uma a uma. */
+type RouteName = 'me' | 'family' | 'list' | 'fixed' | 'remove' | 'finish' | 'add' | 'dismiss'
+/** `down`: rede cai; `hang`: nunca responde; `error`: 500 sem executar. */
+type Failure = 'down' | 'hang' | 'error'
+type Suggestion = { productId: string; name: string; category: string; unit: string; reason: string }
+
 type Server = {
   items: Item[]
   catalog: ReturnType<typeof catalogOf>
@@ -23,14 +29,22 @@ type Server = {
   user: { id: string; email: string }
   log: string[]
   nextId: number
+  suggestions: Suggestion[]
+  fail: Partial<Record<RouteName, Failure>>
+  /** Segura a resposta já calculada (o servidor executou, a resposta demora). */
+  hold: Partial<Record<RouteName, Promise<void>>>
 }
 const newServer = (items: Item[], extra: Item[] = []): Server => ({
   items, catalog: catalogOf(...items, ...extra), cycle: 0, down: false, hang: false, patchGate: null, session: 'ok',
-  user: { id: 'user-1', email: 'person@example.com' }, log: [], nextId: 900,
+  user: { id: 'user-1', email: 'person@example.com' }, log: [], nextId: 900, suggestions: [], fail: {}, hold: {},
 })
 
 async function mock(page: Page, server: Server) {
-  const gate = async (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
+  const gate = async (route: Parameters<Parameters<Page['route']>[1]>[0], name?: RouteName) => {
+    const failure = name && server.fail[name]
+    if (failure === 'down') { await route.abort('failed'); return false }
+    if (failure === 'hang') { await new Promise(() => undefined); return false }
+    if (failure === 'error') { await route.fulfill({ status: 500, body: 'x' }); return false }
     if (server.down) { await route.abort('failed'); return false }
     if (server.hang) { await new Promise(() => undefined); return false }
     if (server.session === 'expired') { await route.fulfill({ status: 401, body: '' }); return false }
@@ -41,21 +55,39 @@ async function mock(page: Page, server: Server) {
   await page.route('**/users/**', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/**', (r) => r.fulfill({ json: [] }))
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
-  await page.route('**/auth/me', async (r) => { if (await gate(r)) await r.fulfill({ json: server.user }) })
+  await page.route('**/auth/me', async (r) => { if (await gate(r, 'me')) { await server.hold.me; await r.fulfill({ json: server.user }) } })
   await page.route('**/auth/login', async (r) => { if (!server.down) { server.session = 'ok'; server.log.push('login'); await r.fulfill({ json: {} }) } else await r.abort('failed') })
   await page.route('**/auth/logout', (r) => { if (server.down) return r.abort('failed'); server.log.push('logout'); return r.fulfill({ status: 200, body: '' }) })
-  await page.route('**/families/me', async (r) => { if (await gate(r)) await r.fulfill({ json: { id: 'family-1', name: 'Family' } }) })
+  await page.route('**/families/me', async (r) => { if (await gate(r, 'family')) await r.fulfill({ json: { id: 'family-1', name: 'Family' } }) })
   await page.route('**/families/me/members', async (r) => { if (await gate(r)) await r.fulfill({ json: [] }) })
   await page.route('**/families/me/products', async (r) => { if (await gate(r)) await r.fulfill({ json: server.catalog }) })
-  await page.route('**/families/me/shopping-list/suggestions', async (r) => { if (await gate(r)) await r.fulfill({ json: [] }) })
+  await page.route('**/families/me/shopping-list/suggestions', async (r) => { if (await gate(r)) await r.fulfill({ json: server.suggestions }) })
+  await page.route('**/families/me/shopping-list/suggestions/*/dismissal', async (r) => { if (await gate(r, 'dismiss')) await r.fulfill({ status: 204, body: '' }) })
+  await page.route('**/families/me/shopping-list/items/*', async (r) => {
+    if (!(await gate(r, 'remove'))) return
+    const id = r.request().url().split('/items/')[1]
+    server.items = server.items.filter((entry) => entry.id !== id)
+    await r.fulfill({ json: { id, deleted: true } })
+  })
+  await page.route('**/families/me/shopping-list/items/*/fixed', async (r) => {
+    if (!(await gate(r, 'fixed'))) return
+    const id = r.request().url().split('/items/')[1].split('/')[0]
+    const found = server.items.find((entry) => entry.id === id)!
+    found.fixed = (r.request().postDataJSON() as { fixed: boolean }).fixed
+    const answer = { ...found }
+    await server.hold.fixed
+    await r.fulfill({ json: answer })
+  })
   await page.route('**/families/me/shopping-list', async (r) => {
-    if (!(await gate(r))) return
+    if (!(await gate(r, 'list'))) return
     if (r.request().method() !== 'GET') return r.fulfill({ status: 500, body: 'x' })
     server.log.push('GET list')
-    return r.fulfill({ json: server.items, headers: { 'X-Shopping-Cycle': String(server.cycle) } })
+    const answer = { json: structuredClone(server.items), headers: { 'X-Shopping-Cycle': String(server.cycle) } }
+    await server.hold.list
+    return r.fulfill(answer)
   })
   await page.route('**/families/me/shopping-list/items', async (r) => {
-    if (!(await gate(r))) return
+    if (!(await gate(r, 'add'))) return
     const { productId } = r.request().postDataJSON() as { productId: string }
     server.log.push(`POST ${productId}`)
     const existing = server.items.find((entry) => entry.productId === productId)
@@ -80,11 +112,13 @@ async function mock(page: Page, server: Server) {
     return r.fulfill({ json: found })
   })
   await page.route('**/families/me/shopping-list/finish', async (r) => {
-    if (!(await gate(r))) return
+    if (!(await gate(r, 'finish'))) return
     server.log.push('FINISH')
     server.items = server.items.filter((entry) => entry.fixed).map((entry) => ({ ...entry, status: 'necessary' }))
     server.cycle += 1
-    return r.fulfill({ json: server.items })
+    const answer = structuredClone(server.items)
+    await server.hold.finish
+    return r.fulfill({ json: answer })
   })
 }
 
@@ -429,6 +463,194 @@ test('finishing without signal with changes to send does not finish', async ({ p
   await context.setOffline(true)
   await expect(notice(page)).toContainText('No signal')
   await expect(page.getByRole('button', { name: 'Finish shopping' })).toBeDisabled()
+})
+
+// Sinal que cai ou enfraquece no meio do uso.
+const suggestion = (n: number, name: string): Suggestion => ({ productId: uuid(200 + n), name, category: 'pantry_staples', unit: 'unidade', reason: 'running_low' })
+const openMenu = (page: Page, name: string) => page.getByRole('button', { name: `Actions for ${name}` }).click()
+const finishButton = (page: Page) => page.getByRole('button', { name: 'Finish shopping' })
+function gatePromise() {
+  let release = () => undefined as void
+  const promise = new Promise<void>((resolve) => { release = resolve })
+  return { promise, release: () => release() }
+}
+async function confirmFinish(page: Page) {
+  await finishButton(page).click()
+  await page.getByRole('button', { name: 'Finish', exact: true }).click()
+}
+
+const signalActions: { name: string; run: (page: Page) => Promise<void> }[] = [
+  { name: 'remove', run: async (page) => { await openMenu(page, 'Milk'); await page.getByRole('button', { name: 'Remove Milk from shopping list' }).click() } },
+  { name: 'mark as fixed', run: async (page) => { await openMenu(page, 'Milk'); await page.getByRole('button', { name: 'Mark as fixed Milk' }).click() } },
+  { name: 'finish', run: confirmFinish },
+  { name: 'keep a suggestion', run: async (page) => page.getByRole('button', { name: 'Keep Soap on the list' }).click() },
+  { name: 'keep all suggestions', run: async (page) => page.getByRole('button', { name: 'Keep all suggested items on the list' }).click() },
+  { name: 'remove a suggestion', run: async (page) => page.getByRole('button', { name: 'Remove Soap from suggestions' }).click() },
+]
+for (const action of signalActions) {
+  test(`signal drops and the person taps "${action.name}": the list stays and can still be checked`, async ({ page }) => {
+    const server = newServer([item(1, 'Milk'), item(2, 'Rice')], [item(4, 'Soap'), item(5, 'Salt')])
+    server.suggestions = [suggestion(4, 'Soap'), suggestion(5, 'Salt')]
+    await open(page, server)
+    await expect(page.getByRole('button', { name: 'Keep Soap on the list' })).toBeVisible()
+    server.down = true
+    await action.run(page)
+    await expect(notice(page)).toContainText('No signal')
+    await expect(needed(page)).toContainText('Milk')
+    await expect(page.getByText('Current state is unknown')).toHaveCount(0)
+    await check(page, 'Rice').click()
+    await expect(needed(page)).not.toContainText('Rice')
+    await expect(notice(page)).toContainText('1 change to send')
+  })
+}
+
+test('an action and the read after it that fail with 500 keep the list on the screen', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')])
+  await open(page, server)
+  server.fail = { remove: 'error', list: 'error' }
+  await signalActions[0].run(page)
+  await expect(page.getByText('Outcome unknown.')).toBeVisible()
+  await expect(needed(page)).toContainText('Milk')
+  await expect(page.getByText('Current state is unknown')).toHaveCount(0)
+})
+
+test('C10: a removal without answer does not lock checking or adding, and gives up after 8 s', async ({ page }) => {
+  test.setTimeout(60000)
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')], [item(3, 'Beans')])
+  await open(page, server)
+  server.fail = { remove: 'hang', list: 'hang' }
+  await signalActions[0].run(page)
+  await expect(finishButton(page)).toBeDisabled()
+  await check(page, 'Rice').click({ timeout: 2000 })
+  await expect(needed(page)).not.toContainText('Rice')
+  await chooseProduct(page.getByRole('combobox', { name: 'Product', exact: true }), 'beans')
+  await expect(needed(page)).toContainText('Beans')
+  await expect.poll(() => server.items.find((entry) => entry.name === 'Rice')?.status).toBe('completed')
+  // A ação (8 s) e a leitura depois dela (8 s) desistem; com o servidor de volta tudo volta a funcionar.
+  await expect(notice(page)).toContainText('No signal', { timeout: 20000 })
+  await expect(needed(page)).toContainText('Milk')
+  server.fail = {}
+  await expect(finishButton(page)).toBeEnabled({ timeout: 20000 })
+})
+
+test('taps while finishing: the mark does not reach the new list and the added products enter it', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice', { fixed: true })], [item(3, 'Beans')])
+  await open(page, server)
+  const held = gatePromise()
+  server.hold.finish = held.promise
+  await confirmFinish(page)
+  await expect.poll(() => server.log.includes('FINISH')).toBe(true)
+  await check(page, 'Rice').click({ timeout: 2000 })
+  const search = page.getByRole('combobox', { name: 'Product', exact: true })
+  await chooseProduct(search, 'beans')
+  // Milk está na lista que acaba de ser finalizada: escolhido agora, entra na nova.
+  await chooseProduct(search, 'milk')
+  held.release()
+  await expect.poll(() => server.items.map((entry) => `${entry.name} ${entry.status}`).sort())
+    .toEqual(['Beans necessary', 'Milk necessary', 'Rice necessary'])
+  await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)
+  for (const name of ['Beans', 'Milk', 'Rice']) await expect(needed(page)).toContainText(name)
+  expect(server.log.filter((line) => line.startsWith('PATCH'))).toEqual([])
+})
+
+test('a tap while finishing is kept and sent when the finish fails', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice', { fixed: true })])
+  await open(page, server)
+  const held = gatePromise()
+  await page.route('**/families/me/shopping-list/finish', async (route) => {
+    server.log.push('FINISH')
+    await held.promise
+    await route.fulfill({ status: 500, body: 'x' })
+  })
+  await confirmFinish(page)
+  await expect.poll(() => server.log.includes('FINISH')).toBe(true)
+  await check(page, 'Rice').click({ timeout: 2000 })
+  held.release()
+  await expect.poll(() => server.items.find((entry) => entry.name === 'Rice')?.status).toBe('completed')
+  await expect(needed(page)).toContainText('Milk')
+  await expect(needed(page)).not.toContainText('Rice')
+})
+
+test('finish done on the server but without answer: a tap in the meantime does not mark the new list', async ({ page }) => {
+  test.setTimeout(60000)
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice', { fixed: true })])
+  await open(page, server)
+  server.hold.finish = new Promise(() => undefined)
+  await confirmFinish(page)
+  await expect.poll(() => server.log.includes('FINISH')).toBe(true)
+  await check(page, 'Rice').click({ timeout: 2000 })
+  await expect(needed(page)).not.toContainText('Milk', { timeout: 15000 })
+  await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)
+  await expect(needed(page)).toContainText('Rice')
+  expect(server.items).toMatchObject([{ name: 'Rice', status: 'necessary' }])
+})
+
+test('a tap sent while the list is read after an action is not undone by that older read', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')], [item(4, 'Soap')])
+  server.suggestions = [suggestion(4, 'Soap')]
+  await open(page, server)
+  const held = gatePromise()
+  server.hold.list = held.promise
+  const reads = server.log.filter((line) => line === 'GET list').length
+  await page.getByRole('button', { name: 'Keep Soap on the list' }).click()
+  await expect.poll(() => server.log.filter((line) => line === 'GET list').length).toBeGreaterThan(reads)
+  await check(page, 'Milk').click({ timeout: 2000 })
+  await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)
+  expect(server.items[0].status).toBe('completed')
+  held.release()
+  await expect(needed(page)).toContainText('Soap')
+  await expect(needed(page)).not.toContainText('Milk')
+})
+
+test('a tap sent while the item is being marked as fixed is not undone by that answer', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')])
+  await open(page, server)
+  const held = gatePromise()
+  server.hold.fixed = held.promise
+  await signalActions[1].run(page)
+  await expect.poll(() => server.items[0].fixed).toBe(true)
+  await check(page, 'Milk').click({ timeout: 2000 })
+  await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)
+  held.release()
+  await expect(finishButton(page)).toBeEnabled()
+  await expect(needed(page)).not.toContainText('Milk')
+  expect((await stored(page))?.items).toMatchObject([{ status: 'completed', fixed: true }, { status: 'necessary' }])
+})
+
+for (const failure of ['down', 'hang'] as const) {
+  test(`session answers but the family does not (${failure}): the stored list opens and the app waits for the family`, async ({ page }) => {
+    const server = newServer([item(1, 'Milk')])
+    await open(page, server)
+    await expect.poll(async () => (await stored(page))?.items?.length ?? -1).toBe(1)
+    server.fail = { family: failure }
+    await page.reload()
+    await expect(needed(page)).toContainText('Milk', { timeout: 7000 })
+    await expect(page).toHaveURL(/#shopping-list\/list$/)
+    // A sessão responde na nova checagem, mas sem a família o app continua no modo sem sinal.
+    const checked = page.waitForRequest('**/families/me')
+    await back(page)
+    await checked
+    await page.waitForTimeout(500)
+    await expect(needed(page)).toContainText('Milk')
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Pantry', exact: true }).click()
+    await expect(page.getByText('needs internet')).toBeVisible()
+    server.fail = {}
+    await expect(page.getByText('needs internet')).toHaveCount(0, { timeout: 15000 })
+    await expect(page.getByRole('heading', { name: 'Pantry', level: 1 })).toBeVisible()
+  })
+}
+
+test('nothing stored and a session that takes more than 4 s: the app waits instead of asking to sign in', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  const held = gatePromise()
+  server.hold.me = held.promise
+  await page.setViewportSize({ width: 360, height: 740 })
+  await mock(page, server)
+  await page.goto('/')
+  await page.waitForTimeout(5000)
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0)
+  held.release()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
 })
 
 for (const theme of ['light', 'dark'] as const) {
