@@ -21,3 +21,13 @@ Resposta à rodada 1: os 5 achados foram corrigidos nos docs. (1) ordem: itens q
 Status: PASS · etapa: solutions-plan-tasks · commit: f52166e
 
 Rodada 2: os 5 achados da rodada 1 estão resolvidos nos docs, sem achado novo.
+
+## 2026-12-25 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 5f7c79f
+
+1. useLiveList.ts (`onVisible`, `active`): voltar a visível depois de mais de 10 min oculto não consulta (`lastActivity` antigo), contra US1.3/R2/C2 → tratar a volta a visível como atividade (`lastActivity = Date.now()`, reiniciar intervalo, chamar `poll()`) e testar com relógio simulado.
+2. ShoppingList.tsx (`confirmingFinish`): a confirmação de finalizar não é zerada quando a lista esvazia e reaparece com um item novo → zerar em `applyLiveItems` quando `merged.length === 0`; testar.
+3. shopping-live.spec.ts / tasks.md: faltam testes de uma consulta por vez (C8), `keydown`/`scroll`, cleanup, item local fora da ordem do servidor (C4), fixar/finalizar vistos pela outra sessão e `scrollY` → acrescentar ou ajustar as tasks ao que foi testado.
+4. ShoppingList.tsx (`itemsRef`) diverge do solutions.md (`setItems` funcional) → atualizar o solutions.md ou voltar ao `setItems` funcional; cuidar da janela de leitura velha do `itemsRef`.
+5. shopping-live.spec.ts:160-165: `open(...).catch(() => undefined)` engole falhas → montar a primeira carga com falha sem `.catch` e esperar o alerta de erro.
