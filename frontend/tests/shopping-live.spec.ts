@@ -1,22 +1,22 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openShopping } from './helpers'
 
-// Feature 076: atualização periódica da lista. O relógio é simulado e o servidor é um estado compartilhado pelas páginas.
+// Feature 076: atualização periódica da lista. Uma página com relógio simulado e um servidor simulado; o que "a outra sessão" faz é alterar o estado do servidor.
 type Item = { id: string; productId: string; name: string; category: string; unit: string; status: 'necessary' | 'completed'; fixed: boolean }
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const item = (n: number, name: string, extra: Partial<Item> = {}): Item => ({
   id: uuid(100 + n), productId: uuid(200 + n), name, category: 'pantry_staples', unit: 'unidade', status: 'necessary', fixed: false, ...extra,
 })
 
-type Server = { items: Item[]; suggestions: { productId: string; name: string }[]; listCalls: number; suggestionCalls: number; listStatus: number; suggestionStatus: number; delayList: Promise<void> | null }
-const newServer = (items: Item[]): Server => ({ items, suggestions: [], listCalls: 0, suggestionCalls: 0, listStatus: 200, suggestionStatus: 200, delayList: null })
+type Server = { items: Item[]; extra: Item[]; suggestions: { productId: string; name: string }[]; listCalls: number; suggestionCalls: number; listStatus: number; suggestionStatus: number; delayList: Promise<void> | null }
+const newServer = (items: Item[]): Server => ({ items, extra: [], suggestions: [], listCalls: 0, suggestionCalls: 0, listStatus: 200, suggestionStatus: 200, delayList: null })
 
 async function mock(page: Page, server: Server) {
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
   await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/products', (r) => r.fulfill({ json: server.items.map(({ id, name, category, unit, productId }) => ({ id: productId, name, category, unit })) }))
+  await page.route('**/families/me/products', (r) => r.fulfill({ json: [...server.items, ...server.extra].map(({ id, name, category, unit, productId }) => ({ id: productId, name, category, unit })) }))
   await page.route('**/families/me/shopping-list/suggestions', (r) => {
     server.suggestionCalls += 1
     return server.suggestionStatus === 200 ? r.fulfill({ json: server.suggestions }) : r.fulfill({ status: server.suggestionStatus, body: 'x' })
@@ -26,6 +26,13 @@ async function mock(page: Page, server: Server) {
     server.listCalls += 1
     if (server.delayList) await server.delayList
     return server.listStatus === 200 ? r.fulfill({ json: server.items }) : r.fulfill({ status: server.listStatus, body: 'x' })
+  })
+  await page.route('**/families/me/shopping-list/items', (r) => {
+    const body = r.request().postDataJSON() as { productId: string }
+    const product = server.extra.find((entry) => entry.productId === body.productId)!
+    const created = { ...product, id: uuid(900) }
+    server.items.push(created)
+    return r.fulfill({ status: 201, json: created })
   })
   await page.route('**/families/me/shopping-list/items/*/status', async (r) => {
     const id = r.request().url().split('/items/')[1].split('/')[0]
@@ -298,4 +305,30 @@ test('a fixed mark made in the other session shows up and the server order does 
   await page.clock.runFor(10500)
   await expect(needed(page)).not.toContainText('Rice')
   await expect(needed(page)).toContainText('Milk')
+})
+
+test('finishing shopping in the other session shows the new cycle without any action', async ({ page }) => {
+  const server = newServer([item(1, 'Milk', { status: 'completed' }), item(2, 'Rice', { fixed: true, status: 'completed' }), item(3, 'Beans')])
+  await open(page, server)
+  await expect(page.getByRole('button', { name: 'Completed (2)' })).toBeVisible()
+  server.items = [item(2, 'Rice', { fixed: true })]
+  await page.clock.runFor(10500)
+  await expect(needed(page)).toContainText('Rice')
+  await expect(needed(page)).not.toContainText('Beans')
+  await expect(page.getByRole('button', { name: /Completed \(/ })).toHaveCount(0)
+})
+
+test('an item added here keeps its place after an update that lists it in another order', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')])
+  server.extra = [item(3, 'Beans')]
+  await open(page, server)
+  const box = page.getByRole('combobox', { name: 'Product', exact: true })
+  await box.fill('beans')
+  await page.getByRole('option').first().click()
+  await expect(needed(page)).toContainText('Beans')
+  expect(await needed(page).locator('.shopping-row-name').allTextContents()).toEqual(['Milk', 'Rice', 'Beans'])
+  server.items = [{ ...item(3, 'Beans'), id: uuid(900) }, item(2, 'Rice'), item(1, 'Milk'), item(4, 'Salt')]
+  await page.clock.runFor(10500)
+  await expect(needed(page)).toContainText('Salt')
+  expect(await needed(page).locator('.shopping-row-name').allTextContents()).toEqual(['Milk', 'Rice', 'Beans', 'Salt'])
 })
