@@ -15,3 +15,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 2978f06
 ## 2026-12-25 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1: os 5 achados foram corrigidos nos docs. (1) ordem: itens que continuam mantêm a posição, novos no fim, removidos saem (Grill Q8). (2) `refreshSuggestions({ silent: true })` na atualização periódica. (3) consulta roda após falha não-auth na primeira carga e o primeiro resultado aceito limpa `loadError` (Grill Q7). (4) `busy()` lê `pending.current`; `scroll` em `window` com captura. (5) C9 reformulado e asserção de ~60 chamadas na T004.
+
+## 2026-12-25 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: f52166e
+
+Rodada 2: os 5 achados da rodada 1 estão resolvidos nos docs, sem achado novo.
