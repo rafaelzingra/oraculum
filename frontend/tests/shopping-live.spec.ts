@@ -114,6 +114,8 @@ test('does not poll with the tab hidden and polls again as soon as it is visible
 test('stops after 10 minutes without activity, near 60 calls, and resumes at the first touch', async ({ page }) => {
   const server = newServer([item(1, 'Milk')])
   await open(page, server)
+  // A rolagem suave da abertura conta como atividade: espera terminar para o relógio simulado não a esticar.
+  await page.waitForTimeout(1000)
   const before = server.listCalls
   // Cada passo espera a resposta de verdade: o relógio simulado não espera a rede.
   for (let step = 0; step < 90; step += 1) {
@@ -250,20 +252,76 @@ test('the finish confirmation closes when the list empties and a new item shows 
   await expect(page.getByRole('button', { name: 'Keep shopping' })).toHaveCount(0)
 })
 
-test('only one request at a time: a slow response blocks new polls', async ({ page }) => {
-  const server = newServer([item(1, 'Milk')])
-  await open(page, server)
+/** Prende as próximas leituras da lista sem resposta, como num sinal fraco; devolve a função que solta o servidor. */
+function hangList(server: Server) {
   let release!: () => void
   server.delayList = new Promise<void>((resolve) => { release = resolve })
+  return () => { release(); server.delayList = null }
+}
+
+test('only one request at a time: a response within 8 seconds is used and nothing is sent before it', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  const release = hangList(server)
   const before = server.listCalls
   await page.clock.runFor(10500)
   await expect.poll(() => server.listCalls).toBe(before + 1)
-  await page.clock.runFor(60000)
+  await page.clock.runFor(6000)
   expect(server.listCalls).toBe(before + 1)
+  server.items.push(item(2, 'Rice'))
   release()
-  server.delayList = null
+  await expect(needed(page)).toContainText('Rice')
+  expect(server.listCalls).toBe(before + 1)
+})
+
+test('a request without an answer is dropped after 8 seconds and the next one updates the list', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  hangList(server)
+  const before = server.listCalls
   await page.clock.runFor(10500)
-  await expect.poll(() => server.listCalls).toBeGreaterThan(before + 1)
+  await expect.poll(() => server.listCalls).toBe(before + 1)
+  server.delayList = null
+  server.items.push(item(2, 'Rice'))
+  await page.clock.runFor(10500)
+  await expect(needed(page)).toContainText('Rice')
+  expect(server.listCalls).toBe(before + 2)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('coming back to the tab with a request stuck polls at once and ignores the old answer', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  const release = hangList(server)
+  const before = server.listCalls
+  await page.clock.runFor(10500)
+  await expect.poll(() => server.listCalls).toBe(before + 1)
+  await setVisibility(page, 'hidden')
+  server.delayList = null
+  server.items = [item(1, 'Milk'), item(2, 'Rice')]
+  // Sem avançar o relógio: a consulta nova sai pela volta à aba, não pelo limite de 8 s nem pelo ciclo.
+  await setVisibility(page, 'visible')
+  await expect(needed(page)).toContainText('Rice')
+  expect(server.listCalls).toBe(before + 2)
+  release()
+  await page.clock.runFor(100)
+  await expect(needed(page)).toContainText('Rice')
+})
+
+test('what one session marks shows up in another session of the same family', async ({ browser, baseURL }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')])
+  const storageState = { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'oraculum.language', value: 'en' }] }] }
+  const contexts = await Promise.all([browser.newContext({ baseURL, storageState }), browser.newContext({ baseURL, storageState })])
+  const [first, second] = await Promise.all(contexts.map((context) => context.newPage()))
+  await open(first, server)
+  await open(second, server)
+  await first.getByRole('checkbox', { name: /Milk/ }).click()
+  await expect(first.getByRole('button', { name: 'Completed (1)' })).toBeVisible()
+  await expect(needed(second)).toContainText('Milk')
+  await second.clock.runFor(10500)
+  await expect(second.getByRole('button', { name: 'Completed (1)' })).toBeVisible()
+  await expect(needed(second)).not.toContainText('Milk')
+  await Promise.all(contexts.map((context) => context.close()))
 })
 
 async function pauseThenResume(page: Page, act: () => Promise<void>) {

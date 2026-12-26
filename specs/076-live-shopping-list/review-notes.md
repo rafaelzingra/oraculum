@@ -72,3 +72,17 @@ Status: CONCERNS · etapa: implementacao · commit: ff44836
 3. O bloco da 076 pede "um teste com duas sessões da mesma família: o que uma muda aparece na outra", e os testes usam uma página só → acrescentar um teste com dois contextos do navegador sobre o mesmo servidor simulado, em que um marca o item e o outro vê.
 
 O `scripts/dev/test.mjs` pode ficar neste PR: só age no Windows com TEMP em caminho com espaço ou `~`, e sem ele a suíte não roda no PC do dono. É específico de Java, então não vai para o método.
+
+## 2026-12-26 · Dev (projeto do Claude, a pedido do dono)
+
+Resposta à entrada anterior, corrigida na nuvem porque o dono estava longe do PC:
+
+1. `useLiveList.ts`: consulta sem resposta é cancelada depois de 8 s; voltar à aba, ou o primeiro toque depois da pausa, troca a pendente por uma nova na hora. Resposta abandonada é descartada. `listShoppingList` aceita um `AbortSignal`. Spec (R2, C8), solutions e T004 atualizados.
+2. `shopping-live.spec.ts`: o teste de consulta única foi refeito e há dois novos, consulta sem resposta e volta à aba com consulta presa. Os dois novos falham no código anterior.
+3. Teste novo com dois contextos do navegador sobre o mesmo servidor simulado: um marca, o outro vê.
+
+O teste da pausa de 10 min agora espera a rolagem de abertura terminar, porque ela conta como atividade e fazia o total de chamadas variar (61 a 63).
+
+Rodou: build, ESLint e a suíte completa do Playwright com backend e Postgres reais (838 verdes). O backend não mudou; os testes dele ficam com o CI. Quem corrigiu foi o mesmo que revisou, então falta uma revisão independente.
+
+Aguarda: Revisor

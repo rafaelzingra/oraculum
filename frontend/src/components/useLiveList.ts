@@ -5,13 +5,15 @@ import type { ShoppingListItem } from '../types/shoppingList'
 export const LIVE_LIST_REFRESH_MS = 10000
 /** Sem atividade da pessoa por este tempo, a consulta para até o próximo toque. */
 export const LIVE_LIST_IDLE_MS = 600000
+/** Consulta sem resposta por este tempo é abandonada, para não travar as próximas (sinal fraco no mercado). */
+export const LIVE_LIST_TIMEOUT_MS = 8000
 
 type LiveListResult = { ok: true; items: ShoppingListItem[] } | { ok: false; message: string; authExpired?: boolean }
 
 type LiveListOptions = {
   /** Primeira carga concluída (com ou sem erro não-auth), sem erro de sessão. */
   enabled: boolean
-  read: () => Promise<LiveListResult>
+  read: (signal: AbortSignal) => Promise<LiveListResult>
   mutationCount: () => number
   /** Mutação em andamento: lê o ref, nunca estado React. */
   busy: () => boolean
@@ -20,7 +22,8 @@ type LiveListOptions = {
 }
 
 /**
- * Feature 076: relê a lista a cada 10 s enquanto a aba está visível e a pessoa ativa. Uma consulta por vez; resposta
+ * Feature 076: relê a lista a cada 10 s enquanto a aba está visível e a pessoa ativa. Uma consulta válida por vez:
+ * a que passa de 8 s, ou que estava pendente quando a pessoa volta, é cancelada e sua resposta, descartada. Resposta
  * que chega depois de uma mutação (ou durante uma) é descartada; falha de rede, 5xx e formato inválido são silenciosos.
  */
 export function useLiveList(options: LiveListOptions) {
@@ -31,7 +34,7 @@ export function useLiveList(options: LiveListOptions) {
   useEffect(() => {
     if (!enabled) return
     let alive = true
-    let inFlight = false
+    let pending: AbortController | undefined
     let lastActivity = Date.now()
     let timer: ReturnType<typeof setInterval> | undefined
 
@@ -39,14 +42,21 @@ export function useLiveList(options: LiveListOptions) {
       return document.visibilityState === 'visible' && Date.now() - lastActivity < LIVE_LIST_IDLE_MS
     }
 
+    function abandon() {
+      pending?.abort()
+      pending = undefined
+    }
+
     async function poll() {
-      if (inFlight || !active()) return
-      inFlight = true
+      if (pending || !active()) return
+      const request = new AbortController()
+      pending = request
+      const timeout = setTimeout(() => { if (pending === request) abandon() }, LIVE_LIST_TIMEOUT_MS)
       const { read, mutationCount } = latest.current
       const started = mutationCount()
       try {
-        const result = await read()
-        if (!alive) return
+        const result = await read(request.signal)
+        if (!alive || pending !== request) return
         const current = latest.current
         if (current.mutationCount() !== started || current.busy()) return
         if (result.ok) current.onItems(result.items)
@@ -58,7 +68,8 @@ export function useLiveList(options: LiveListOptions) {
       } catch {
         // Falha silenciosa: a próxima rodada tenta de novo.
       } finally {
-        inFlight = false
+        clearTimeout(timeout)
+        if (pending === request) pending = undefined
       }
     }
 
@@ -67,21 +78,24 @@ export function useLiveList(options: LiveListOptions) {
       timer = setInterval(() => void poll(), LIVE_LIST_REFRESH_MS)
     }
 
+    /** Volta da pessoa: a consulta pendente pode ter ficado presa, então a troca por uma nova e reinicia o intervalo. */
+    function resume() {
+      abandon()
+      start()
+      void poll()
+    }
+
     function onActivity() {
       const wasIdle = Date.now() - lastActivity >= LIVE_LIST_IDLE_MS
       lastActivity = Date.now()
-      if (wasIdle) {
-        start()
-        void poll()
-      }
+      if (wasIdle) resume()
     }
 
     // Voltar à aba é atividade: mesmo depois de mais de 10 min oculta, consulta na hora e reinicia o intervalo.
     function onVisible() {
       if (document.visibilityState !== 'visible') return
       lastActivity = Date.now()
-      start()
-      void poll()
+      resume()
     }
 
     start()
@@ -93,6 +107,7 @@ export function useLiveList(options: LiveListOptions) {
     window.addEventListener('scroll', onActivity, { passive: true, capture: true })
     return () => {
       alive = false
+      abandon()
       if (timer) clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('pointerdown', onActivity)

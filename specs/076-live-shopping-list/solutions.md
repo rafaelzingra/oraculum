@@ -23,7 +23,7 @@ Sem mudança: o endpoint já filtra pela família da sessão. A consulta periód
 ```ts
 useLiveList({
   enabled: boolean,                 // primeira carga concluída (com ou sem erro não-auth), sem erro de sessão
-  read: () => Promise<Result>,      // listShoppingList
+  read: (signal) => Promise<Result>, // listShoppingList
   mutationCount: () => number,      // contador de mutações do componente
   busy: () => boolean,              // mutação em andamento; lê o ref `pending.current`, nunca estado React
   onItems: (items) => void,         // aplica a resposta aceita
@@ -32,7 +32,7 @@ useLiveList({
 ```
 
 - **Ciclo (R1, R2):** `setInterval` de 10 s que só consulta com `visibilityState === 'visible'` e `Date.now() - lastActivity < 10 min`. Listeners de `visibilitychange` (consulta imediata ao ficar visível, se ativo) e de atividade (`pointerdown`, `keydown`, `touchstart` em `window`, passivos; `scroll` em `window` com captura, pois não borbulha), que atualizam `lastActivity`; o primeiro toque depois da pausa consulta na hora e reinicia o intervalo. Cleanup remove tudo.
-- **Uma por vez:** `inFlight` ref; se há consulta em curso, nova é ignorada.
+- **Uma válida por vez:** cada consulta tem um `AbortController`, passado a `read(signal)`. Com uma em curso, o ciclo não abre outra. Ela é cancelada depois de 8 s (`LIVE_LIST_TIMEOUT_MS`), ao voltar à aba e no primeiro toque depois da pausa, que consultam na hora. Resposta que não é da consulta atual é descartada.
 - **Descarte (R3, Q3):** ao sair, guarda `mutationCount()`; ao chegar, descarta se mudou, se `busy()` (lido do ref na hora, não de closure) ou se o componente desmontou.
 - **Silêncio (R4, R5):** falha de rede, 5xx ou formato inválido: não faz nada. `authExpired`: chama `onAuthExpired` e para.
 
@@ -49,5 +49,5 @@ useLiveList({
 ## Testes
 
 - **"Unitário" (specs Playwright sem `page`, pois o projeto não tem Vitest):** `merge-items.spec.ts` cobre `mergeItems`; o `useLiveList` é testado pelos testes de tela de `shopping-live.spec.ts` com relógio simulado (`page.clock`). Cobertura: `mergeItems` (igual devolve a mesma referência, ordem, item novo, removido, status e fixação); `useLiveList` (10 s só visível e ativo, pausa aos 10 min e retomada imediata no toque, visibilitychange, uma por vez, descarte por mutação, falha silenciosa, 401, cleanup).
-- **Playwright (uma página a 360 px sobre um servidor simulado; a mudança "da outra sessão" é feita no estado do servidor):** marcar, adicionar, remover, fixar e finalizar aparecem na página sem ação, em até 12 s; menu aberto, confirmação de finalizar e texto de busca sobrevivem a uma atualização; sem consulta com aba oculta; sugestões só relidas com mudança; nenhuma chamada fora da tela da lista; com a lista parada por 10 min (relógio simulado), as chamadas ficam em cerca de 60 (C9).
+- **Playwright (uma página a 360 px sobre um servidor simulado; a mudança "da outra sessão" é feita no estado do servidor; um teste usa dois contextos do navegador sobre o mesmo servidor, em que um marca e o outro vê):** marcar, adicionar, remover, fixar e finalizar aparecem na página sem ação, em até 12 s; menu aberto, confirmação de finalizar e texto de busca sobrevivem a uma atualização; sem consulta com aba oculta; sugestões só relidas com mudança; nenhuma chamada fora da tela da lista; com a lista parada por 10 min (relógio simulado), as chamadas ficam em cerca de 60 (C9).
 - Gates: `tsc`, lint e suítes; backend sem mudança, mas a suíte roda.

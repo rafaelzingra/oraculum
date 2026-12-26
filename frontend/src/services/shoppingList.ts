@@ -2,11 +2,11 @@ import { isShoppingListItem, isShoppingSuggestion, type ShoppingListItem, type S
 import { mutate } from './mutation'
 import { translate } from '../i18n/translate'
 
-export async function listShoppingList(): Promise<
+export async function listShoppingList(signal?: AbortSignal): Promise<
   { ok: true; items: ShoppingListItem[] } | { ok: false; message: string; authExpired?: boolean }
 > {
   try {
-    const response = await fetch('/families/me/shopping-list')
+    const response = await fetch('/families/me/shopping-list', { signal })
     if (response.status === 401 || response.status === 403) {
       return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     }

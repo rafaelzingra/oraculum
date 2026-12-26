@@ -51,7 +51,7 @@ Como quem está usando a lista, quero que a atualização passe despercebida, pa
 ## Regras
 
 - **R1:** consulta a cada 10 s, só com a lista montada, `document.visibilityState === 'visible'` e atividade nos últimos 10 min. Atividade é toque, clique, tecla ou rolagem na página.
-- **R2:** ao voltar a ficar visível, ou no primeiro toque depois da pausa por inatividade, a consulta é imediata e o ciclo de 10 s recomeça. Nunca há duas consultas ao mesmo tempo.
+- **R2:** ao voltar a ficar visível, ou no primeiro toque depois da pausa por inatividade, a consulta é imediata e o ciclo de 10 s recomeça. Só uma consulta vale por vez: a que passa de 8 s sem resposta é abandonada, e a pendente na volta da pessoa é trocada por uma nova. A resposta de consulta abandonada é sempre descartada.
 - **R3:** resposta atrasada é descartada se, depois de a consulta sair, houve mutação da própria pessoa (iniciada ou concluída). Vale o que a pessoa acabou de fazer; o próximo ciclo traz o estado do servidor.
 - **R4:** a atualização é silenciosa: sem estado de carregando, sem mensagem de sucesso e sem mensagem de falha. Só a falha de sessão (R5) aparece.
 - **R5:** 401 ou 403 na consulta mostra o pedido de entrar de novo e para as consultas; falha de rede ou outra não mostra nada.
@@ -76,5 +76,5 @@ Como quem está usando a lista, quero que a atualização passe despercebida, pa
 - **C5:** resposta atrasada de uma consulta anterior à marcação não desfaz a marcação.
 - **C6:** consulta com falha (e releitura de sugestões com falha) não muda a tela nem mostra mensagem; a seguinte funciona; 401 mostra o pedido de entrar; após falha não-auth na primeira carga, a consulta seguinte bem-sucedida limpa o erro e mostra a lista.
 - **C7:** sugestões não são consultadas quando a lista não mudou.
-- **C8:** não há duas consultas simultâneas nem consulta depois de sair da lista.
+- **C8:** não há duas consultas válidas ao mesmo tempo nem consulta depois de sair da lista; uma consulta sem resposta não impede a próxima nem a atualização na volta ao app.
 - **C9:** diff sem arquivos de backend, infraestrutura ou i18n; lista parada por 10 min fica no teto de cerca de 60 chamadas (testado na T004).
