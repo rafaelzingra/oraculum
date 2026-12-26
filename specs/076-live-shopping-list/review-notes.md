@@ -62,3 +62,13 @@ Achados das rodadas 1 e 2 resolvidos.
 Status: PASS · etapa: implementacao · commit: ee2edc5
 
 Rodada 4: correção de texto da rodada 3 confirmada; achados das rodadas 1 a 3 resolvidos. Diff só de frontend, sem backend, infra ou i18n.
+
+## 2026-12-25 · Revisor (projeto do Claude)
+
+Status: CONCERNS · etapa: implementacao · commit: ff44836
+
+1. `useLiveList.ts` (`poll`): uma consulta que fica sem resposta impede todas as seguintes, porque `inFlight` só volta a `false` quando ela termina e o `fetch` não tem limite de tempo. É o caso do sinal fraco no mercado, ou de bloquear o celular no meio de uma consulta. Reproduzido: consulta pendurada, aba oculta por 60 s, servidor normal de novo, aba visível; em 3 minutos não houve nenhuma chamada e o item novo não apareceu. Contraria US1.3, C2 e R2 (voltar ao app atualiza na hora) → cancelar a consulta depois de um limite curto (sugestão: 8 s, menor que o ciclo de 10 s) e, ao voltar a ficar visível ou no primeiro toque depois da pausa, abandonar a pendente e consultar na hora. A resposta de uma consulta abandonada é sempre descartada. Continua havendo só uma consulta válida por vez.
+2. `shopping-live.spec.ts`: o teste "only one request at a time" hoje exige o defeito acima (60 s sem consulta) → ajustar ao novo limite e cobrir os dois casos: consulta pendurada que libera a próxima, e volta à aba com consulta pendurada.
+3. O bloco da 076 pede "um teste com duas sessões da mesma família: o que uma muda aparece na outra", e os testes usam uma página só → acrescentar um teste com dois contextos do navegador sobre o mesmo servidor simulado, em que um marca o item e o outro vê.
+
+O `scripts/dev/test.mjs` pode ficar neste PR: só age no Windows com TEMP em caminho com espaço ou `~`, e sem ele a suíte não roda no PC do dono. É específico de Java, então não vai para o método.
