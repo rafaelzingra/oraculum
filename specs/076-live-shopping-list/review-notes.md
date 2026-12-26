@@ -31,3 +31,7 @@ Status: CONCERNS · etapa: implementacao · commit: 5f7c79f
 3. shopping-live.spec.ts / tasks.md: faltam testes de uma consulta por vez (C8), `keydown`/`scroll`, cleanup, item local fora da ordem do servidor (C4), fixar/finalizar vistos pela outra sessão e `scrollY` → acrescentar ou ajustar as tasks ao que foi testado.
 4. ShoppingList.tsx (`itemsRef`) diverge do solutions.md (`setItems` funcional) → atualizar o solutions.md ou voltar ao `setItems` funcional; cuidar da janela de leitura velha do `itemsRef`.
 5. shopping-live.spec.ts:160-165: `open(...).catch(() => undefined)` engole falhas → montar a primeira carga com falha sem `.catch` e esperar o alerta de erro.
+
+## 2026-12-25 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (HEAD f9a0c5e): (1) `onVisible` conta como atividade, reinicia o intervalo e consulta; teste com 10 min oculto. (2) `applyLiveItems` zera `confirmingFinish` com lista vazia; teste. (3) testes novos: consulta única, `keydown`/`scroll` com `scrollY`, fixado visto pela outra sessão, ordem estável; não cobertos: finalizar visto pela outra sessão e item local fora da ordem do servidor (coberto só no unitário de `mergeItems`). (4) `itemsRef` mantido, solutions.md atualizado. (5) `.catch` removido. Os 2 testes de `shopping-menu.spec.ts` já falham em origin/develop (9 passam, as mesmas 2 falham).
