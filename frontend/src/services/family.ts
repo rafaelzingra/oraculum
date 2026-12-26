@@ -7,9 +7,9 @@ function isFamily(value: unknown): value is Family {
     && 'name' in value && typeof value.name === 'string'
 }
 
-export async function getCurrentFamily(): Promise<FamilyResult> {
+export async function getCurrentFamily(timeoutMs?: number): Promise<FamilyResult> {
   try {
-    const response = await fetch('/families/me')
+    const response = await fetch('/families/me', timeoutMs === undefined ? undefined : { signal: AbortSignal.timeout(timeoutMs) })
     if (response.status === 401 || response.status === 403) {
       return { ok: false, message: translate('family.please_sign_in'), authExpired: true }
     }
@@ -30,7 +30,7 @@ export async function getCurrentFamily(): Promise<FamilyResult> {
     if (isFamily(family)) return { ok: true, message: translate('family.found'), family }
     return { ok: false, message: translate('family.invalid_response') }
   } catch {
-    return { ok: false, message: translate('common.api_unreachable') }
+    return { ok: false, message: translate('common.api_unreachable'), unreachable: true }
   }
 }
 

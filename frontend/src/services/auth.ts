@@ -51,13 +51,14 @@ export async function login(email: string, password: string): Promise<AuthResult
   }
 }
 
-/** Limite da consulta da sessão: além disso o app trata como "sem sinal" (Feature 077, R13). */
+/** Limite da consulta da sessão e da família quando há lista guardada para abrir: além disso vale "sem sinal" (Feature 077, R14). */
 export const SESSION_TIMEOUT_MS = 4000
 
-export async function getCurrentUser(): Promise<AuthResult> {
+/** Sem `timeoutMs` espera a resposta: a primeira chamada do dia pode demorar (partida da Lambda e do Neon). */
+export async function getCurrentUser(timeoutMs?: number): Promise<AuthResult> {
   let response: Response
   try {
-    response = await fetch('/auth/me', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) })
+    response = await fetch('/auth/me', timeoutMs === undefined ? undefined : { signal: AbortSignal.timeout(timeoutMs) })
   } catch {
     return { ok: false, message: translate('common.api_unreachable'), unreachable: true }
   }

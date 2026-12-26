@@ -8,4 +8,6 @@ export type FamilyResult = {
   message: string
   family?: Family
   authExpired?: boolean
+  /** Feature 077: falhou por rede ou demora, sem resposta do servidor. */
+  unreachable?: boolean
 }

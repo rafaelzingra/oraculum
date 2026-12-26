@@ -11,7 +11,7 @@ import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { navigateHash } from './shoppingRoute'
-import { signOut, getCurrentUser, login, register } from './services/auth'
+import { SESSION_TIMEOUT_MS, signOut, getCurrentUser, login, register } from './services/auth'
 import { clearOffline, readOffline, rememberIdentity, type OfflineData } from './services/offlineStore'
 import { clearShellCache } from './services/serviceWorker'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
@@ -19,7 +19,7 @@ import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember
 import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
 import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
-import type { Family } from './types/family'
+import type { Family, FamilyResult } from './types/family'
 import type { FamilyMember, MemberGender } from './types/member'
 import { disambiguate } from './labels'
 import { useI18n } from './i18n/I18nContext'
@@ -28,6 +28,13 @@ import { getLanguage, isLanguage, type Language } from './i18n/currentLanguage'
 import { saveAccountLanguage } from './services/language'
 import type { Product } from './types/product'
 import './App.css'
+
+/** Guardado que dá para abrir sem sinal (Feature 077); com `userId`, só se for da mesma conta. */
+function openableOffline(userId?: string): OfflineData | null {
+  const stored = readOffline()
+  if (!stored || (stored.items === null && stored.queue.length === 0)) return null
+  return userId === undefined || stored.userId === userId ? stored : null
+}
 
 function App() {
   const { t, language, applyAccountLanguage, setSessionActive } = useI18n()
@@ -65,10 +72,24 @@ function App() {
   /** Feature 077: aberto sem sinal com a lista guardada; só a lista funciona, o resto pede internet. */
   const [offlineMode, setOfflineMode] = useState(false)
 
-  async function loadFamily(isCancelled: () => boolean = () => false) {
+  /**
+   * `openStored` (abertura e login): sem resposta da família e com lista guardada da mesma conta, abre sem sinal.
+   * `loaded`: resposta que quem chamou já tem.
+   */
+  async function loadFamily({ isCancelled = () => false, openStored = false, loaded }: {
+    isCancelled?: () => boolean; openStored?: boolean; loaded?: FamilyResult
+  } = {}) {
     setFamilyLoading(true)
-    const familyStatus = await getCurrentFamily()
+    const account = currentUserId.current
+    const stored = openStored && account ? openableOffline(account.id) : null
+    const familyStatus = loaded ?? await getCurrentFamily(stored ? SESSION_TIMEOUT_MS : undefined)
     if (isCancelled()) return
+    if (stored && account && familyStatus.unreachable) {
+      // A pessoa pode ter saído da conta enquanto a família não respondia.
+      if (currentUserId.current === account) enterOfflineMode(stored, account)
+      setFamilyLoading(false)
+      return
+    }
     if (!familyStatus.ok) {
       setFamilyLoadError(familyStatus.message)
       setFamilyLoading(false)
@@ -104,18 +125,19 @@ function App() {
       const federatedError = new URLSearchParams(window.location.search).get('federatedError')
       if (federatedError) setMessage({ text: federatedErrorText(federatedError), tone: 'error' })
 
-      const authStatus = await getCurrentUser()
+      // O limite só vale se há o que abrir sem sinal; sem lista guardada, espera a resposta (R14).
+      const authStatus = await getCurrentUser(openableOffline() ? SESSION_TIMEOUT_MS : undefined)
       if (cancelled) return
       if (isLanguage(authStatus.user?.language)) applyAccountLanguage(authStatus.user.language)
-      const stored = !authStatus.user && authStatus.unreachable ? readOffline() : null
-      if (stored && (stored.items !== null || stored.queue.length > 0)) {
+      const stored = !authStatus.user && authStatus.unreachable ? openableOffline() : null
+      if (stored) {
         enterOfflineMode(stored)
         return
       }
       currentUserId.current = authStatus.user ?? null
       setUser(authStatus.user ?? null)
       setCheckingSession(false)
-      if (authStatus.user) await loadFamily(() => cancelled)
+      if (authStatus.user) await loadFamily({ isCancelled: () => cancelled, openStored: true })
     }
 
     void checkStatus()
@@ -126,10 +148,10 @@ function App() {
   useEffect(() => setSessionActive(user !== null), [user, setSessionActive])
 
   /** Abertura sem sinal (Q4): conta e família vêm do que ficou guardado e a rota vai para a lista. */
-  function enterOfflineMode(stored: OfflineData) {
+  function enterOfflineMode(stored: OfflineData, account: AuthUser = { id: stored.userId, email: stored.email }) {
     window.history.replaceState(null, '', '#shopping-list/list')
-    currentUserId.current = { id: stored.userId, email: stored.email }
-    setUser({ id: stored.userId, email: stored.email })
+    currentUserId.current = account
+    setUser(account)
     setFamily({ id: stored.familyId, name: '' })
     setProductCatalog({ familyId: stored.familyId, products: stored.products })
     setActiveView('shopping')
@@ -141,20 +163,38 @@ function App() {
   useEffect(() => {
     if (!offlineMode) return
     let running = false
+    let left = false
     async function recheck() {
       if (running || document.visibilityState !== 'visible') return
       running = true
-      const status = await getCurrentUser()
-      running = false
-      if (status.user) {
+      try {
+        await checkServer()
+      } finally {
+        running = false
+      }
+    }
+    async function checkServer() {
+      const account = currentUserId.current
+      const status = await getCurrentUser(SESSION_TIMEOUT_MS)
+      if (left) return
+      let loaded: FamilyResult | undefined
+      if (status.user && status.user.id === account?.id) {
+        // Mesma conta: só sai do modo sem sinal quando a família também responder.
+        loaded = await getCurrentFamily(SESSION_TIMEOUT_MS)
+        if (left || currentUserId.current !== account) return
+        if (!loaded.ok && !loaded.authExpired) return
+      }
+      if (status.user && !loaded?.authExpired) {
         if (isLanguage(status.user.language)) applyAccountLanguage(status.user.language)
         currentUserId.current = status.user
         // Outra conta apaga o que ficou guardado antes de qualquer envio (R11, R12).
         rememberIdentity(status.user.id, null, status.user.email)
         setUser(status.user)
+        // A lista da conta anterior sai da tela antes de a família nova carregar.
+        if (!loaded) setFamily(null)
         setOfflineMode(false)
-        await loadFamily()
-      } else if (status.authExpired) {
+        await loadFamily({ loaded })
+      } else if (status.authExpired || loaded?.authExpired) {
         // Sessão vencida: pede para entrar; a lista e a fila continuam guardadas até a pessoa entrar de novo.
         currentUserId.current = null
         setOfflineMode(false)
@@ -169,6 +209,7 @@ function App() {
     window.addEventListener('online', onVisible)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
+      left = true
       clearInterval(timer)
       window.removeEventListener('online', onVisible)
       document.removeEventListener('visibilitychange', onVisible)
@@ -222,7 +263,7 @@ function App() {
       rememberIdentity(currentUser.user.id, null, currentUser.user.email)
       setUser(currentUser.user)
       setActiveView('dashboard')
-      await loadFamily()
+      await loadFamily({ openStored: true })
     }
   }
 
