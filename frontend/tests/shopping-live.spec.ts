@@ -160,7 +160,11 @@ test('suggestions are only reread when the list changes', async ({ page }) => {
 test('recovers after a failed first load', async ({ page }) => {
   const server = newServer([item(1, 'Milk')])
   server.listStatus = 500
-  await open(page, server).catch(() => undefined)
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.clock.install({ time: new Date('2026-12-12T12:00:00Z') })
+  await mock(page, server)
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
   await expect(page.getByRole('alert').first()).toBeVisible()
   server.listStatus = 200
   await page.clock.runFor(10500)
@@ -204,4 +208,94 @@ test('no polling outside the shopping list screen', async ({ page }) => {
   const before = server.listCalls
   await page.clock.runFor(60000)
   expect(server.listCalls).toBe(before)
+})
+
+const setVisibility = (page: Page, state: 'hidden' | 'visible') => page.evaluate((value) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, state)
+
+test('coming back to the tab after more than 10 minutes hidden polls at once', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  await setVisibility(page, 'hidden')
+  await page.clock.runFor(15 * 60000)
+  server.items.push(item(2, 'Rice'))
+  await setVisibility(page, 'visible')
+  await expect(needed(page)).toContainText('Rice')
+  server.items.push(item(3, 'Beans'))
+  await page.clock.runFor(10500)
+  await expect(needed(page)).toContainText('Beans')
+})
+
+test('the finish confirmation closes when the list empties and a new item shows up', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  await page.getByRole('button', { name: 'Finish shopping' }).click()
+  await expect(page.getByRole('button', { name: 'Keep shopping' })).toBeVisible()
+  server.items = []
+  await page.clock.runFor(10500)
+  await expect(page.getByRole('button', { name: 'Keep shopping' })).toHaveCount(0)
+  server.items = [item(2, 'Rice')]
+  await page.clock.runFor(10500)
+  await expect(needed(page)).toContainText('Rice')
+  await expect(page.getByRole('button', { name: 'Finish shopping' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep shopping' })).toHaveCount(0)
+})
+
+test('only one request at a time: a slow response blocks new polls', async ({ page }) => {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  let release!: () => void
+  server.delayList = new Promise<void>((resolve) => { release = resolve })
+  const before = server.listCalls
+  await page.clock.runFor(10500)
+  await expect.poll(() => server.listCalls).toBe(before + 1)
+  await page.clock.runFor(60000)
+  expect(server.listCalls).toBe(before + 1)
+  release()
+  server.delayList = null
+  await page.clock.runFor(10500)
+  await expect.poll(() => server.listCalls).toBeGreaterThan(before + 1)
+})
+
+async function pauseThenResume(page: Page, act: () => Promise<void>) {
+  const server = newServer([item(1, 'Milk')])
+  await open(page, server)
+  for (let step = 0; step < 66; step += 1) {
+    await page.clock.runFor(10000)
+    await page.waitForTimeout(15)
+  }
+  const stopped = server.listCalls
+  await page.clock.runFor(30000)
+  expect(server.listCalls).toBe(stopped)
+  server.items.push(item(2, 'Rice'))
+  await act()
+  await expect(needed(page)).toContainText('Rice')
+}
+
+test('keydown counts as activity and resumes polling after the pause', async ({ page }) => {
+  await pauseThenResume(page, () => page.keyboard.press('Shift'))
+})
+
+test('scroll counts as activity and resumes polling without moving the page', async ({ page }) => {
+  await pauseThenResume(page, () => page.evaluate(() => {
+    document.body.style.minHeight = '3000px'
+    window.scrollTo(0, 300)
+  }))
+  expect(await page.evaluate(() => window.scrollY)).toBe(300)
+})
+
+test('a fixed mark made in the other session shows up and the server order does not move items on screen', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')])
+  await open(page, server)
+  server.items = [item(2, 'Rice'), item(1, 'Milk', { fixed: true })]
+  await page.clock.runFor(10500)
+  await page.getByRole('button', { name: 'Actions for Milk' }).click()
+  await expect(page.getByRole('button', { name: 'Remove fixed mark from Milk' })).toBeVisible()
+  expect(await needed(page).locator('.shopping-row-name').allTextContents()).toEqual(['Milk', 'Rice'])
+  server.items = [item(1, 'Milk', { fixed: true })]
+  await page.clock.runFor(10500)
+  await expect(needed(page)).not.toContainText('Rice')
+  await expect(needed(page)).toContainText('Milk')
 })
