@@ -112,3 +112,20 @@ A fila, o ciclo no servidor, a troca de conta e o service worker estão certos. 
 4. `services/auth.ts` (`SESSION_TIMEOUT_MS`): sem lista guardada, uma resposta de `/auth/me` depois de 4 s mostra a tela de login a quem tem sessão válida. A primeira chamada do dia soma a partida da Lambda e a do Neon e pode passar disso; antes o app esperava → o limite só vale quando há lista guardada para abrir. Sem ela, esperar como antes.
 
 Cada achado precisa de um teste que falhe no código atual. Spec e Solutions mudam junto onde o texto mudar.
+
+## 2026-12-26 · Dev
+
+Respondendo ao Revisor (projeto do Claude), CONCERNS em ee8b56b. Os 4 achados foram aceitos e corrigidos, sem contestação. Os 16 testes novos ficam em `offline-list.spec.ts`; todos falham no código anterior (35db4ac) e passam agora.
+
+1. `recoverList`: com lista na tela, a falha mantém a lista; rede ou tempo mostra a linha de "sem sinal". O erro no lugar da lista fica só para 401/403 ou quando nunca houve lista. Vale também para 5xx, pela mesma frase do achado. Testes: remover, fixar, finalizar e as três ações de sugestão com o sinal caindo, e remover com 500.
+2. Limite de 8 s em remover, fixar, finalizar, manter e dispensar sugestão e nas leituras depois delas; as caixinhas não dependem mais de `busy`. Durante o finalizar os toques ficam na fila sem envio: se finalizou, as marcações saem (eram da lista antiga) e os produtos adicionados entram na lista nova; se não finalizou, tudo é enviado; sem resposta, a releitura decide pelo ciclo. Como agora dá para tocar durante essas ações, fechei também duas corridas em que a resposta delas desfazia o toque (releitura mais velha que o envio e resposta de fixar). Testes: remover sem resposta, finalizar com sucesso, com erro e sem resposta, e as duas corridas.
+3. `loadFamily` na abertura e no login: limite de 4 s só com lista guardada da mesma conta; rede ou tempo abre o modo sem sinal. A nova checagem só sai dele quando a família responder. Testes: família fora do ar e sem resposta.
+4. `getCurrentUser` só recebe o limite de 4 s quando há lista guardada para abrir. Teste: sem lista guardada, sessão que demora 5 s não mostra o login.
+
+Fora dos achados, no mesmo trecho: se a nova checagem encontrar outra conta, a lista da conta anterior sai da tela antes de a família nova carregar.
+
+Limite conhecido, já registrado no Solutions: logo depois de um finalizar, até a próxima leitura trazer o ciclo novo (uns 10 s), as marcações vão sem ciclo. Um segundo finalizar sem resposta nessa janela não teria essa proteção.
+
+Spec (R2, R3, R14, C10, C12, C13) e Solutions atualizados. Suíte completa (`node scripts/dev/test.mjs`) verde, build e lint do frontend sem erro. Sem mudança no backend.
+
+Aguarda: Revisor

@@ -50,8 +50,8 @@ Como quem marcou itens sem sinal, quero que as mudanças cheguem à família soz
 ## Regras
 
 - **R1:** só marcar, desmarcar (inclui "voltar para Falta comprar") e adicionar funcionam sem sinal. Finalizar, remover, fixar e as ações das sugestões ficam desligados sem sinal.
-- **R2:** "sem sinal" é a última chamada ao servidor ter falhado por rede ou demora (mais de 8 s) ou o navegador avisar que está offline. Qualquer chamada bem-sucedida volta ao normal.
-- **R3:** cada toque de marcar, desmarcar e adicionar vale na hora, com ou sem sinal, e vai para uma fila guardada no celular; o envio acontece em segundo plano e não trava nenhum botão.
+- **R2:** "sem sinal" é a última chamada ao servidor ter falhado por rede ou demora (mais de 8 s) ou o navegador avisar que está offline. Qualquer chamada bem-sucedida volta ao normal. Isso vale também para remover, fixar, finalizar e as ações das sugestões, que desistem em 8 s, e para as leituras depois delas: a falha mostra a linha de aviso e nunca troca a lista por um erro. O erro no lugar da lista fica só para sessão vencida ou para quando ainda não há lista.
+- **R3:** cada toque de marcar, desmarcar e adicionar vale na hora, com ou sem sinal, e vai para uma fila guardada no celular; o envio acontece em segundo plano e não trava nenhum botão. Marcar, desmarcar e adicionar também não esperam as outras ações. Toque feito enquanto a compra é finalizada: se finalizou, o produto adicionado entra na lista nova e a marcação, que era da lista antiga, não passa para a nova; se não finalizou, tudo é enviado.
 - **R4:** a fila guarda no máximo uma entrada por produto, com o estado final desejado. O número do aviso é o número de entradas.
 - **R5:** o aviso aparece sem sinal, e com sinal enquanto o envio falhar com mudanças na fila; some quando a fila esvazia e há sinal.
 - **R6:** o app envia só o que a pessoa fez, item por item, nunca a lista inteira. No mesmo item vale a última mudança que chegar ao servidor. Adicionar produto que o outro já pôs não duplica.
@@ -62,6 +62,7 @@ Como quem marcou itens sem sinal, quero que as mudanças cheguem à família soz
 - **R11:** sair da conta, ou entrar com outra conta ou família, apaga tudo isso. Antes de sair com fila não vazia, o app avisa e pede confirmação. Exceção: sem sinal a saída falha com o erro de hoje e nada local é apagado (a sessão continua ativa, consistente com os dados guardados). Decidido no modo autônomo, revisar; alternativa no [Grill](grill.md) (K3).
 - **R12:** a lista guardada abre mesmo com a sessão vencida; ao voltar o sinal, a tela pede para entrar (texto de sessão vencida de hoje) e nada é enviado até a pessoa entrar de novo com a mesma conta e família.
 - **R13:** com sinal, o app abre sempre a última versão publicada; a cópia do aplicativo guardada só serve quando não há sinal ou o servidor não responde em 4 s.
+- **R14:** na abertura e ao entrar, com lista guardada da mesma conta, se a sessão ou a família não responder em 4 s ou a rede falhar, o app abre no modo sem sinal, e só sai dele depois que a sessão e a família responderem. Sem lista guardada não há limite: o app espera a resposta.
 
 ## Interface
 
@@ -81,5 +82,7 @@ Como quem marcou itens sem sinal, quero que as mudanças cheguem à família soz
 - **C7:** sair da conta com fila avisa antes; depois de sair, nada da lista fica guardado no celular. Sem sinal a saída falha e o guardado fica (exceção da R11).
 - **C8:** nada de senha, sessão, compras ou calendário no armazenamento do navegador.
 - **C9:** com sinal, o servidor é consultado primeiro e vale a versão publicada; sem sinal, a cópia guardada serve.
-- **C10:** chamadas com sinal fraco (sem resposta) não travam botão algum.
+- **C10:** chamadas com sinal fraco (sem resposta) não travam marcar, desmarcar nem adicionar, inclusive durante remover, fixar, finalizar e as ações das sugestões, que desistem em 8 s.
 - **C11:** sem serviço novo e sem mudança em `infra/`; a única mudança no backend é a da 077 em Solutions.
+- **C12:** o sinal cai e a pessoa toca em remover, fixar, finalizar ou numa sugestão: a lista continua na tela e dá para marcar.
+- **C13:** a sessão responde e a família não: a lista guardada abre, e o app só sai do modo sem sinal quando a família responder. Sem lista guardada, uma sessão que demora mais de 4 s não mostra a tela de login.
