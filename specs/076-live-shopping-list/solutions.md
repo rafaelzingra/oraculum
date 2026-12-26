@@ -22,30 +22,31 @@ Sem mudança: o endpoint já filtra pela família da sessão. A consulta periód
 
 ```ts
 useLiveList({
-  enabled: boolean,                 // primeira carga concluída, sem erro de sessão
+  enabled: boolean,                 // primeira carga concluída (com ou sem erro não-auth), sem erro de sessão
   read: () => Promise<Result>,      // listShoppingList
   mutationCount: () => number,      // contador de mutações do componente
-  busy: () => boolean,              // mutação em andamento
+  busy: () => boolean,              // mutação em andamento; lê o ref `pending.current`, nunca estado React
   onItems: (items) => void,         // aplica a resposta aceita
   onAuthExpired: () => void,
 })
 ```
 
-- **Ciclo (R1, R2):** `setInterval` de 10 s que só consulta com `visibilityState === 'visible'` e `Date.now() - lastActivity < 10 min`. Listeners de `visibilitychange` (consulta imediata ao ficar visível, se ativo) e de atividade (`pointerdown`, `keydown`, `touchstart`, `scroll`, passivos), que atualizam `lastActivity`; o primeiro toque depois da pausa consulta na hora e reinicia o intervalo. Cleanup remove tudo.
+- **Ciclo (R1, R2):** `setInterval` de 10 s que só consulta com `visibilityState === 'visible'` e `Date.now() - lastActivity < 10 min`. Listeners de `visibilitychange` (consulta imediata ao ficar visível, se ativo) e de atividade (`pointerdown`, `keydown`, `touchstart` em `window`, passivos; `scroll` em `window` com captura, pois não borbulha), que atualizam `lastActivity`; o primeiro toque depois da pausa consulta na hora e reinicia o intervalo. Cleanup remove tudo.
 - **Uma por vez:** `inFlight` ref; se há consulta em curso, nova é ignorada.
-- **Descarte (R3, Q3):** ao sair, guarda `mutationCount()`; ao chegar, descarta se mudou, se `busy()` ou se o componente desmontou.
+- **Descarte (R3, Q3):** ao sair, guarda `mutationCount()`; ao chegar, descarta se mudou, se `busy()` (lido do ref na hora, não de closure) ou se o componente desmontou.
 - **Silêncio (R4, R5):** falha de rede, 5xx ou formato inválido: não faz nada. `authExpired`: chama `onAuthExpired` e para.
 
 `ShoppingList.tsx`:
 
 - `mutationCount` é um `useRef` incrementado no início e no fim de `runMutation`.
-- `onItems` usa `setItems((current) => mergeItems(current, incoming))`: se iguais campo a campo devolve `current` (sem re-render, R6); senão monta o array na ordem do servidor reaproveitando os objetos idênticos. `mergeItems` é função pura em `frontend/src/utils/mergeItems.ts`.
-- Quando `mergeItems` muda o conjunto, chama `refreshSuggestions()` (R7); sem mudança, não chama. Nenhuma outra tela muda.
+- `onItems` usa `setItems((current) => mergeItems(current, incoming))`: se iguais campo a campo devolve `current` (sem re-render, R6); senão: itens que continuam mantêm a posição atual (objeto reaproveitado se idêntico, valor do servidor na mesma posição se mudou), removidos saem e novos entram no fim na ordem do servidor (R6). `mergeItems` é função pura em `frontend/src/utils/mergeItems.ts`.
+- Quando `mergeItems` muda o conjunto, chama `refreshSuggestions({ silent: true })` (R7); sem mudança, não chama. A variante silenciosa não faz `setSuggestionError` nem mostra `<Message tone="error">` na falha; só a atualização periódica a usa, as chamadas de hoje seguem como estão.
+- `onItems` aceito também faz `setLoadError(null)` se havia erro não-auth da primeira carga; `enabled` fica falso só com erro de sessão (flag própria, não o texto de `loadError`). Nenhuma outra tela muda.
 - `onAuthExpired` define `loadError` com `translate('app.state_unknown_sign_in')`, como `recoverList`.
 - Sem estado de carregando, sem `notice`, sem texto novo em i18n. `openMenuId`, `confirmingFinish` e a caixa de busca ficam intactos; item que sumiu leva o menu junto.
 
 ## Testes
 
 - **Unitário (Vitest, tempo simulado):** `mergeItems` (igual devolve a mesma referência, ordem, item novo, removido, status e fixação); `useLiveList` (10 s só visível e ativo, pausa aos 10 min e retomada imediata no toque, visibilitychange, uma por vez, descarte por mutação, falha silenciosa, 401, cleanup).
-- **Playwright (duas sessões da mesma família, 360 px):** a primeira marca, adiciona, remove, fixa e finaliza; a segunda vê cada mudança sem ação, em até 12 s; menu aberto, confirmação de finalizar e texto de busca sobrevivem a uma atualização; sem consulta com aba oculta; sugestões só relidas com mudança; nenhuma chamada fora da tela da lista.
+- **Playwright (duas sessões da mesma família, 360 px):** a primeira marca, adiciona, remove, fixa e finaliza; a segunda vê cada mudança sem ação, em até 12 s; menu aberto, confirmação de finalizar e texto de busca sobrevivem a uma atualização; sem consulta com aba oculta; sugestões só relidas com mudança; nenhuma chamada fora da tela da lista; com a lista parada por 10 min (relógio simulado), as chamadas ficam em cerca de 60 (C9).
 - Gates: `tsc`, lint e suítes; backend sem mudança, mas a suíte roda.

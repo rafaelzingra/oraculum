@@ -40,9 +40,10 @@ Como quem está usando a lista, quero que a atualização passe despercebida, pa
 ### Casos de borda
 
 - O outro removeu o item cujo menu está aberto: o menu some com o item. O outro finalizou com a confirmação aberta: a confirmação some se a lista ficar vazia; senão continua.
-- Falha de rede, 5xx ou resposta inválida: lista e sugestões ficam como estão, sem mensagem; nova tentativa no próximo ciclo.
+- Falha de rede, 5xx ou resposta inválida: lista e sugestões ficam como estão, sem mensagem; nova tentativa no próximo ciclo. Vale também para a releitura de sugestões disparada pela atualização: sua falha não mostra mensagem.
+- Primeira carga falhou por motivo que não é sessão (mensagem de erro no lugar da lista): a consulta periódica roda mesmo assim; a primeira resposta aceita limpa o erro e mostra a lista.
 - 401 ou 403: a tela mostra o pedido de entrar de novo (mesmo texto de hoje).
-- Pessoa sem família ou lista ainda carregando pela primeira vez: não há consulta periódica.
+- Pessoa sem família, lista ainda carregando pela primeira vez ou erro de sessão: não há consulta periódica.
 - Troca de aba ou de tela do app: a consulta para ao sair da lista.
 - Uma mutação da própria pessoa em andamento: a consulta periódica daquele ciclo é pulada.
 - Resposta idêntica ao que está na tela: nada é re-renderizado.
@@ -54,7 +55,7 @@ Como quem está usando a lista, quero que a atualização passe despercebida, pa
 - **R3:** resposta atrasada é descartada se, depois de a consulta sair, houve mutação da própria pessoa (iniciada ou concluída). Vale o que a pessoa acabou de fazer; o próximo ciclo traz o estado do servidor.
 - **R4:** a atualização é silenciosa: sem estado de carregando, sem mensagem de sucesso e sem mensagem de falha. Só a falha de sessão (R5) aparece.
 - **R5:** 401 ou 403 na consulta mostra o pedido de entrar de novo e para as consultas; falha de rede ou outra não mostra nada.
-- **R6:** os itens que continuam na lista mantêm ordem e posição; item novo entra na ordem do servidor. Itens sem mudança mantêm a mesma identidade para não re-renderizar.
+- **R6:** os itens que continuam na lista mantêm a posição atual na tela (inclusive os adicionados localmente no fim); itens novos vindos do servidor entram no fim, na ordem em que o servidor os mandou; removidos saem. Itens sem mudança mantêm a mesma identidade para não re-renderizar.
 - **R7:** as sugestões só são relidas quando a lista mudou na atualização (item novo, removido ou com status ou fixação diferente).
 - **R8:** mudança do mesmo item pelos dois: vale a última que chegar ao servidor (comportamento do backend de hoje, sem versionamento).
 - **R9:** só a lista de compras consulta sozinha; Painel, Despensa e Compras feitas continuam como são.
@@ -71,9 +72,9 @@ Como quem está usando a lista, quero que a atualização passe despercebida, pa
 - **C1:** com duas sessões da mesma família, o que a primeira faz (marcar, desmarcar, adicionar, remover, fixar, finalizar) aparece na segunda sem ação dela, em até 12 s.
 - **C2:** voltar a aba ou o app a visível atualiza em menos de 2 s; aba oculta não faz chamadas.
 - **C3:** após 10 min sem atividade (tempo simulado), não há chamadas; o primeiro toque dispara uma na hora e retoma o ciclo.
-- **C4:** com menu de item, confirmação de finalizar e texto de busca abertos, uma atualização com mudança não os fecha nem apaga, não rola e não mexe nos itens que ficam.
+- **C4:** com menu de item, confirmação de finalizar e texto de busca abertos, uma atualização com mudança não os fecha nem apaga, não rola e não mexe nos itens que ficam, inclusive um item adicionado localmente que ainda não está na ordem do servidor.
 - **C5:** resposta atrasada de uma consulta anterior à marcação não desfaz a marcação.
-- **C6:** consulta com falha não muda a tela nem mostra mensagem; a seguinte funciona; 401 mostra o pedido de entrar.
+- **C6:** consulta com falha (e releitura de sugestões com falha) não muda a tela nem mostra mensagem; a seguinte funciona; 401 mostra o pedido de entrar; após falha não-auth na primeira carga, a consulta seguinte bem-sucedida limpa o erro e mostra a lista.
 - **C7:** sugestões não são consultadas quando a lista não mudou.
 - **C8:** não há duas consultas simultâneas nem consulta depois de sair da lista.
-- **C9:** sem mudança no backend nem na infraestrutura; custo dentro do teto da ADR-002.
+- **C9:** diff sem arquivos de backend, infraestrutura ou i18n; lista parada por 10 min fica no teto de cerca de 60 chamadas (testado na T004).

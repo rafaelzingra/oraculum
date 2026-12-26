@@ -11,7 +11,7 @@
 
 ### Q1 - Backend: endpoint novo ou o `GET /families/me/shopping-list` de hoje?
 
-- **A (recomendada):** reusar o GET atual. A lista é pequena, a ordem já é estável (`ORDER BY item.id`) e não há mudança de contrato nem de banco.
+- **A (recomendada):** reusar o GET atual. A lista é pequena, a ordem do servidor é a do id (UUID, aleatória, mas estável) e não há mudança de contrato nem de banco.
 - **B:** endpoint com `If-None-Match` ou "mudou desde". Menos tráfego, mas mais código e risco para um ganho que o teto de custo não pede.
 - **Resposta:** Decidido no modo autônomo (2026-12-25), revisar: opção A. Alternativas: B.
 
@@ -45,8 +45,20 @@
 - **B:** tudo dentro de `ShoppingList.tsx` (já grande).
 - **Resposta:** Decidido no modo autônomo (2026-12-25), revisar: opção A. Alternativas: B.
 
+### Q7 - Primeira carga falhou (não-auth): a consulta periódica roda?
+
+- **A (recomendada):** roda; a primeira resposta aceita limpa o erro e mostra a lista. A tela se recupera sozinha.
+- **B:** não roda; a pessoa precisa recarregar. Mais simples, mas deixa a tela quebrada.
+- **Resposta:** Decidido no modo autônomo (2026-12-25), revisar: opção A. Alternativas: B.
+
+### Q8 - Ordem dos itens após a atualização
+
+- **A (recomendada):** itens que ficam mantêm a posição atual, novos entram no fim, removidos saem (o servidor ordena por UUID, ordem aleatória).
+- **B:** seguir a ordem do servidor. Reordena itens a cada mudança.
+- **Resposta:** Decidido no modo autônomo (2026-12-25), revisar: opção A. Alternativas: B.
+
 ## Riscos
 
-- **K1:** o `useEffect` inicial de `ShoppingList` usa uma promessa guardada em `ref` (StrictMode). A consulta periódica só começa depois da primeira carga, para não duplicar a chamada.
+- **K1:** o `useEffect` inicial de `ShoppingList` usa uma promessa guardada em `ref` (StrictMode). A consulta periódica só começa depois da primeira carga (com sucesso ou falha não-auth), para não duplicar a chamada.
 - **K2:** custo e banco: 6 chamadas por minuto por lista aberta, só com a tela visível e ativa. A pausa de 10 min limita o pior caso (lista esquecida) a 60 chamadas.
 - **K3:** "a última mudança vale" pode apagar uma marcação do outro sem aviso. É a decisão do roadmap; sem versionamento nesta feature.
