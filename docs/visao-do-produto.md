@@ -115,6 +115,7 @@ Montar a lista de compras, registrar o que foi comprado com o mínimo de digita�
 - Shopping com submenu, listas longas paginadas e sem IDs técnicos, despensa que se limpa sozinha, foto do produto e produtos em grade, pensados para o celular
 - Busca de produto com resultado ao digitar na lista de compras, no registro de compra e no cupom, no lugar do menu com o catálogo inteiro
 - Lista de compras enxuta: uma linha por item, só o nome e o check de comprado; avisos como linhas de texto, sem cartão; resumo do Dashboard em grade 2 por 2 no celular
+- Lista de compras que se atualiza sozinha entre os dois adultos e funciona sem sinal no mercado
 
 ### Future Scenarios
 
@@ -320,7 +321,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-24.
+Atualizado em 2026-12-26.
 
 ## Limites das features
 
@@ -337,6 +338,31 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 ## Próximas features
 
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
+
+### Feature 076 - Live Shopping List
+
+- **Problema:** com os dois adultos no mercado, ou um em casa e o outro no corredor, cada um vê a lista de quando abriu a tela. O item que um marca ou adiciona só aparece para o outro depois de recarregar, e a família compra em dobro ou esquece alguma coisa.
+- **Resultado esperado:** com a lista aberta nos dois celulares, o que um faz (marcar, desmarcar, adicionar, remover, fixar ou finalizar a compra) aparece no outro sozinho, em até uns 10 segundos, sem tocar em nada. Ao desbloquear o celular ou voltar para o app, a lista se atualiza na hora. A atualização não atrapalha quem está usando: não pisca, não mostra "carregando", não fecha o menu do item nem a confirmação de finalizar, não apaga o texto da busca, não rola a tela e não muda de lugar os itens que continuam na lista. Uma resposta atrasada nunca desfaz o que a pessoa acabou de marcar.
+- **Fora de escopo:** uso sem sinal (077); aviso, som ou destaque dizendo quem mudou; mostrar quem está com a lista aberta; atualização sozinha nas outras telas (Painel, Despensa, Compras feitas); conexão permanente com o servidor (WebSocket ou SSE); push.
+- **Depende de:** 025, 058, 064, 075.
+- **Decisões tomadas:** pedido do Rafael (2026-12-26): a lista se atualiza sozinha entre os dois. Revoga, só para a lista de compras, o "tempo real" que a 047 e a 049 deixaram de fora. São sugestão do Claude, aceita com o merge deste texto: a tela consulta o servidor a cada 10 segundos, e só enquanto a lista está aberta, visível e em uso; depois de 10 minutos sem toque, para, e volta com atualização imediata no primeiro toque. Isso respeita a ADR-002, porque uma lista esquecida aberta não mantém o banco acordado, e o custo continua dentro do teto. As sugestões só são relidas quando a lista muda. Se uma atualização falhar, a lista continua na tela e a próxima tentativa segue sozinha, sem mensagem de erro; se a sessão tiver vencido, a tela pede para entrar de novo. Se os dois mudarem o mesmo item, vale a última mudança.
+- **Interface:** sem mock e sem elemento novo; a tela é a da 058 e da 075. O PR traz um teste com duas sessões da mesma família: o que uma muda aparece na outra.
+
+### Feature 077 - Offline Shopping List
+
+- **Problema:** muitos mercados não têm sinal, ou têm um sinal que não carrega nada. Nessa hora o app não abre, e quem já está com a lista aberta não consegue marcar os itens: cada toque espera o servidor e trava os outros botões.
+- **Resultado esperado:** quem já abriu a lista naquele celular consegue abrir o app sem sinal e cair direto nela, com os itens da última vez. Sem sinal dá para marcar, desmarcar e adicionar produtos do catálogo. Cada toque vale na hora, com sinal ou sem, sem esperar o servidor. O que foi feito sem sinal fica guardado mesmo se o app for fechado e é enviado sozinho quando o sinal volta com o app aberto, ou na próxima vez que ele for aberto. Uma linha de aviso diz que está sem sinal e quantas mudanças faltam enviar, e some quando tudo foi enviado. Sinal fraco conta como sem sinal: a lista guardada aparece sem esperar a resposta.
+- **Fora de escopo:** as outras telas sem sinal (elas dizem que precisam de internet); sem sinal, finalizar a compra, remover, fixar, sugestões, ler cupom, registrar compra e cadastrar produto; envio com o app fechado; push; app nativo, loja de aplicativos e ícone na tela inicial.
+- **Depende de:** 051, 075, 076.
+- **Decisões tomadas:** pedido do Rafael (2026-12-26): a lista funciona sem sinal. Revoga, só para a lista de compras, o "uso offline" que a 021 deixou de fora; o app continua sendo o site, sem app nativo. São sugestão do Claude, aceita com o merge deste texto:
+  - **Os dois mudaram a lista:** o app envia só o que a pessoa fez, item por item, e nunca a lista inteira, então as mudanças do outro continuam. No mesmo item, vale a última que chegar ao servidor. Adicionar um produto que o outro já pôs não duplica.
+  - **O outro removeu o item ou finalizou a compra nesse meio-tempo:** a marcação antiga é descartada. Ela não traz o item de volta nem marca como comprado um item fixo na lista nova. Produto adicionado sem sinal entra na lista nova.
+  - **Finalizar precisa de sinal**, porque tira itens da lista, inclusive os que o outro acabou de pôr. Com sinal, as mudanças guardadas são enviadas antes.
+  - **Sessão vencida:** ela dura 4 horas, e sem sinal não há como entrar de novo. A lista guardada abre mesmo assim. Quando o sinal volta, a tela pede para entrar, e as mudanças só são enviadas depois, e só se for a mesma conta na mesma família. Com outra conta, são apagadas sem enviar.
+  - **O que fica no celular:** a lista, os nomes dos produtos, as mudanças por enviar e o mínimo para saber de quem são. Nada de senha, sessão, compras, gastos ou calendário. Sair da conta apaga tudo; com mudanças por enviar, o app avisa antes. Sem sair, quem pegar o celular desbloqueado consegue ver a lista.
+  - **Versão nova do app:** com sinal, o app abre sempre a última versão publicada. A cópia guardada só serve quando não há sinal, e publicar uma versão nova não apaga as mudanças por enviar.
+  - **Custo:** nenhum serviço novo e nenhuma mudança na AWS.
+- **Interface:** sem mock; mesma tela da 058, com o aviso como linha de texto. Os botões que precisam de sinal ficam desligados, e o aviso diz por quê. O PR traz prints em 360 px, nos dois temas: lista aberta sem sinal, com mudanças por enviar, e outra tela sem sinal. O roteiro "Como validar à mão" inclui abrir em modo avião no celular, marcar, adicionar, fechar o app, abrir de novo e voltar o sinal.
 
 ---
 
