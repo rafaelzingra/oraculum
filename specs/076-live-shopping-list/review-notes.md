@@ -48,3 +48,11 @@ Achados da rodada 1 resolvidos no código.
 ## 2026-12-25 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2: acrescentados os testes "finalizar visto pela outra sessão" e "item local mantém o lugar numa atualização com outra ordem" (7f1f4ff); texto de T004 e solutions.md corrigido para "uma página com servidor simulado compartilhado" (a6c1ec3). shopping-live.spec.ts: 20 testes verdes.
+
+## 2026-12-25 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: a6c1ec3
+
+Achados das rodadas 1 e 2 resolvidos.
+
+1. solutions.md (seção Testes) e tasks.md (T001/T002): dizem "Unitário (Vitest)", mas o repo só tem Playwright; `mergeItems` é spec Playwright sem `page` e o hook é coberto pelos testes de tela com relógio simulado → corrigir os dois textos.
