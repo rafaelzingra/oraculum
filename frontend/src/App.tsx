@@ -12,6 +12,7 @@ import { ShoppingPage } from './pages/ShoppingPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { navigateHash } from './shoppingRoute'
 import { signOut, getCurrentUser, login, register } from './services/auth'
+import { rememberIdentity } from './services/offlineStore'
 import { createFamily, getCurrentFamily, updateFamilyName } from './services/family'
 import { clearPrimary, createFamilyMember, listFamilyMembers, removeFamilyMember, selectPrimary, updateMemberBirthDate, updateMemberGender, updateMemberName, updateMemberResponsible } from './services/member'
 import { federatedErrorText, startFederatedLogin } from './services/federatedAuth'
@@ -58,6 +59,8 @@ function App() {
   const [membersLoadError, setMembersLoadError] = useState<string | null>(null)
   const [membersMutating, setMembersMutating] = useState(false)
   const memberMutationPending = useRef(false)
+  /** Conta da sessão atual, para a identidade guardada da Feature 077. */
+  const currentUserId = useRef<AuthUser | null>(null)
 
   async function loadFamily(isCancelled: () => boolean = () => false) {
     setFamilyLoading(true)
@@ -69,6 +72,8 @@ function App() {
       return
     }
     setFamilyLoadError(null)
+    // Feature 077: conta ou família diferente da guardada neste celular apaga a lista guardada, antes de a tela abrir.
+    if (familyStatus.family && currentUserId.current) rememberIdentity(currentUserId.current.id, familyStatus.family.id, currentUserId.current.email)
     setFamily(familyStatus.family ?? null)
     setFamilyMessage(familyStatus.family ? null : {
       text: familyStatus.message,
@@ -99,6 +104,7 @@ function App() {
       const authStatus = await getCurrentUser()
       if (cancelled) return
       if (isLanguage(authStatus.user?.language)) applyAccountLanguage(authStatus.user.language)
+      currentUserId.current = authStatus.user ?? null
       setUser(authStatus.user ?? null)
       setCheckingSession(false)
       if (authStatus.user) await loadFamily(() => cancelled)
@@ -153,6 +159,8 @@ function App() {
         void saveAccountLanguage(registeredLanguage.current)
         registeredLanguage.current = null
       } else if (isLanguage(currentUser.user.language)) applyAccountLanguage(currentUser.user.language)
+      currentUserId.current = currentUser.user
+      rememberIdentity(currentUser.user.id, null, currentUser.user.email)
       setUser(currentUser.user)
       setActiveView('dashboard')
       await loadFamily()
