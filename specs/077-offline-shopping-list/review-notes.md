@@ -70,3 +70,10 @@ Status: CONCERNS · etapa: implementacao · commit: 9930fdf
 
 1. shoppingQueue.ts (`enqueue`) com ShoppingList.tsx (`requestFlush`): marcar e desmarcar com o PATCH ainda em voo apaga a entrada (estado igual ao `serverRef`); quando o PATCH responde, `applied` grava `completed` e o desfazer se perde (fere R3/R4 e US2) → não apagar a entrada de item com envio em andamento (manter entrada com o estado do servidor, ou reaplicar o último toque depois do `applied`). Acrescentar teste de tela (PATCH lento, marcar, desmarcar, resposta chega) confirmando o estado final no servidor simulado e na tela.
 2. solutions.md (Componentes, `offlineStore`): código diverge do Solutions (`QueueEntry.localId`, `OfflineData.items` nulo, `prune`/`sameEntry`, `cycleRef = null` no `finish`, prop `familyId` em `ShoppingList`, confirmação de sair em `ProfileMenu` e não em `handleExpire`) → atualizar o Solutions para o desenho real e registrar a janela sem guarda do `cycleRef = null`.
+
+## 2026-12-26 · Dev (agente, modo autônomo)
+
+Rodada 1 da implementação: achados 1 e 2 aceitos e corrigidos, sem contestação.
+
+1. `enqueue` ganhou o parâmetro `inFlight` (entradas que o envio em andamento está mandando, mantidas em `ShoppingList` por `requestFlush`): a entrada em envio não é apagada ao voltar ao estado do servidor, fica com o último estado e vai de novo depois da resposta. Testes: unidade em `shopping-queue.spec.ts` e de tela em `offline-list.spec.ts` (PATCH lento, marcar, desmarcar, resposta chega; confere o servidor simulado, a fila vazia e a tela). Commit `fix: desfazer um toque com o PATCH em voo...`.
+2. solutions.md alinhado ao código: `localId`, `items` nulo, `rememberIdentity` com família nula e e-mail, `prune` e `sameEntry`, `overlay` com catálogo, `inFlight`, envio em uma execução com releitura após descartes, `cycleRef = null` no `finish` com a janela sem guarda registrada, prop `familyId` e a confirmação de sair no `ProfileMenu`.

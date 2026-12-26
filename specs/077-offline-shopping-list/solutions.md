@@ -36,7 +36,8 @@ Sem migration: a tabela `shopping_list_cycle` já existe e `finishCycle` já gra
 ```ts
 type OfflineData = {
   userId: string; email: string; familyId: string
-  items: ShoppingListItem[]; products: Product[]
+  items: ShoppingListItem[] | null       // null: a lista ainda não foi guardada neste celular
+  products: Product[]
   cycle: string | null                   // último X-Shopping-Cycle visto
   queue: QueueEntry[]
 }
@@ -44,22 +45,25 @@ type QueueEntry = {
   productId: string
   add: boolean                          // ainda precisa ser criado no servidor
   itemId: string | null                 // id do servidor, se já existe
+  localId: string | null                // id mostrado enquanto o item só existe no celular (add)
   status: ShoppingListStatus | null     // estado final desejado
   cycle: string | null                  // geração em que a mudança foi feita
 }
 ```
-Funções: `readOffline()`, `rememberIdentity(userId, familyId)` (apaga tudo se diferir do guardado), `saveList`, `saveProducts`, `saveQueue`, `clearOffline()`. JSON inválido, versão ou formato desconhecido valem como "nada guardado". Falha de gravação (cota) é ignorada: o app segue em memória.
+Funções: `readOffline()`, `rememberIdentity(userId, familyId | null, email?)` (apaga tudo se a conta ou a família diferir do guardado; sem família, no login, só confere a conta), `saveList`, `saveProducts`, `saveQueue`, `clearOffline()`. JSON inválido, versão ou formato desconhecido valem como "nada guardado". Falha de gravação (cota) é ignorada: o app segue em memória.
 
 **`frontend/src/services/shoppingQueue.ts`** (lógica pura e envio):
-- `enqueue(queue, change)` aplica R4: junta com a entrada do mesmo produto (último estado vence; adicionar e depois marcar vira `add` com o estado final; voltar ao estado original do item existente remove a entrada).
-- `overlay(items, queue)` devolve a lista do servidor com as entradas por cima (R8); produto com `add` que não está na lista vira item local (`id` UUID gerado, `addedByMe`).
+- `enqueue(queue, change, base, cycle, inFlight)` aplica R4 (`base` é a lista do servidor sem a fila; `inFlight` são as entradas que o envio em andamento está mandando): junta com a entrada do mesmo produto (último estado vence; adicionar e depois marcar vira `add` com o estado final; voltar ao estado original do item existente remove a entrada, exceto se essa entrada está em envio: então ela fica com o último estado, pois a resposta ainda vai mudar o servidor e o toque novo precisa ser reenviado).
+- `prune(queue, items, cycle)` tira da fila, quando chega uma lista nova do servidor, a mudança de estado de item que sumiu ou de outra geração (R7, R9); entradas `add` ficam. `sameEntry` compara entradas: o envio só tira da fila a entrada que ainda é igual à enviada, para não apagar um toque novo no mesmo produto.
+- `overlay(items, queue, products)` (o catálogo dá nome, categoria e unidade ao item local) devolve a lista do servidor com as entradas por cima (R8); produto com `add` que não está na lista vira item local (`id` UUID gerado, `addedByMe`).
 - `flush(queue)` envia em ordem, uma por vez, cada chamada com limite de 8 s: `add` chama `addShoppingListItem` e, se o estado final difere do devolvido, `updateShoppingListItemStatus` no id novo (com `X-Shopping-Cycle` da entrada só se o POST respondeu `200`, pois o produto já estava na lista, p. ex. um fixo mantido; no `201` o item acabou de entrar e vai sem cabeçalho; `409` descarta só o estado e o produto adicionado fica); só `status` usa o `itemId` e `X-Shopping-Cycle` da entrada. `cycle` da entrada é `null` quando nenhum cabeçalho foi visto (servidor sem o cabeçalho ou lista nunca lida com ele); nesse caso o cabeçalho não é enviado e o PATCH se comporta como hoje. Resultado por entrada: sucesso ou 4xx (some da fila, R9), rede, 5xx ou 401/403 (fica; 401/403 também interrompe o envio e avisa a tela).
 - `listShoppingList` passa a devolver também o cabeçalho de ciclo; `updateShoppingListItemStatus` ganha o parâmetro opcional de ciclo. Para o `flush` distinguir 200 de 201, 4xx de 5xx e rede, e aplicar o limite de 8 s, `mutate` ganha `status` e `cause` (`network`, `timeout`, `auth`, `rejected`, `server`) nos três resultados e um `AbortSignal.timeout` opcional. Mapeamento status para `cause`: 401/403 `auth`; 400 a 499 (exceto 401/403) `rejected`, mesmo quando o corpo não é o esperado e o resultado continua `unknown`; 500 a 599 `server`; falha de transporte `network`; estouro do limite `timeout`. O `flush` decide pelo `status`/`cause`, nunca pelo `outcome`: `rejected` descarta a entrada; `server`, `network` e `timeout` a mantêm na fila; `auth` interrompe o envio e a mantém; as chamadas existentes ignoram os campos novos e seguem iguais. Nenhum outro contrato do cliente muda.
 
-**`ShoppingList.tsx`:**
+**`ShoppingList.tsx`** (recebe também a prop `familyId`, para só abrir do guardado se for a mesma família):
 - Abertura: se há lista guardada da mesma conta e família, `items`/`loading` saem do armazenamento já na primeira renderização, e a leitura do servidor segue em segundo plano (nunca bloqueia). A resposta aceita é mesclada pelo `mergeItems` e passa por `overlay`.
 - `changeStatus`, `pickProduct` e `addItem` deixam de usar `runMutation`: aplicam `overlay` na hora, gravam fila e lista e pedem `flush` sem esperar. Isso não bloqueia botão algum. `finish`, `removeItem`, `changeFixed` e as ações de sugestão continuam em `runMutation`, com `disabled` quando "sem sinal".
-- `finish` roda `flush` antes e só prossegue se a fila esvaziar; senão avisa com o texto de "sem sinal" e não finaliza.
+- Envio em uma execução por vez (`requestFlush`); pedido durante o envio (toque, sinal de volta) manda rodar de novo no fim, mesmo depois de falha, exceto 401/403. Leitura que começou antes de um envio que resolveu entradas é descartada (`settledVersion`). Entrada descartada por 4xx dispara uma releitura da lista para a tela convergir.
+- `finish` roda `flush` antes e só prossegue se a fila esvaziar; senão avisa com o texto de "sem sinal" e não finaliza. Depois de finalizar, o ciclo local (`cycleRef`) fica `null` até a próxima leitura trazer o ciclo novo: nessa janela (no máximo uns 10 s) um toque vai sem `X-Shopping-Cycle` e o servidor não o confere (comportamento de hoje); a alternativa, usar o ciclo velho, descartaria o toque à toa.
 - "Sem sinal" (R2) é um estado local de `ShoppingList`, alimentado pelas leituras da 076, pelo `flush` e pelos eventos `online` e `offline`. O envio é tentado: ao montar, ao voltar o sinal, ao ficar visível, a cada toque, e antes de cada leitura periódica da 076 (o `read` passado a `useLiveList` faz `flush` e depois lê). A fila não é consultada pelo contador de mutações da 076 além do que já existe.
 - Aviso (R5, Grill Q7): uma linha de texto (`Message` informativo) acima da lista com a contagem; `aria-live="polite"`. Quando o texto for de "sem sinal", os botões desligados usam `disabled` e `aria-describedby` apontando para a linha.
 - `onAuthExpired` e 401 no envio: mesmo texto de sessão vencida da 076; a fila e a lista ficam guardadas.
@@ -70,7 +74,7 @@ Funções: `readOffline()`, `rememberIdentity(userId, familyId)` (apaga tudo se 
 - Abertura (Grill Q4): com `unreachable` e `readOffline()` com dados, `App` entra em modo sem sinal: `user` e `family` vêm dos ids guardados, `productCatalog` vem de `products`, a rota vai para a lista (`#shopping-list/list`). Sem dados guardados, o comportamento de hoje.
 - Em modo sem sinal: `/auth/me` volta a ser tentado (evento `online`, volta à aba, a cada 10 s visível). 200 sai do modo e roda o fluxo normal (`loadFamily`); 401/403 mostra o login com a fila intacta. `rememberIdentity` roda ao carregar a família e no login, apagando tudo se for outra conta ou família (R11, R12).
 - Em modo sem sinal, qualquer tela que não seja a lista mostra um `EmptyState` com a chave i18n de "precisa de internet"; o `ShoppingPage` não chama `listProducts` (usa o guardado) e as seções de cupom, compra e produtos mostram o mesmo texto.
-- `handleExpire`: com fila não vazia, mostra a confirmação em linha (Grill Q8) antes de `signOut`; depois de sair com sucesso chama `clearOffline()` e manda o worker limpar o cache.
+- Sair da conta: a confirmação em linha (Grill Q8) fica no `ProfileMenu` (`Layouts.tsx`), que lê a fila guardada na hora do toque (prop `pendingChanges`) e mostra "Sair mesmo assim" e "Cancelar"; `handleExpire` só roda depois, e com sucesso chama `clearOffline()` e manda o worker limpar o cache.
 
 **i18n (pt e en, mesmas chaves):** aviso de sem sinal com contagem (singular e plural), aviso de envio pendente com sinal, motivo dos botões desligados, "precisa de internet", confirmação de sair com mudanças e os dois botões. O `no-literal-text.spec.ts` continua passando.
 
