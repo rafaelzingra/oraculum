@@ -8,8 +8,8 @@ Quase tudo no frontend: um service worker à mão abre o app sem sinal, um armaz
 
 Mudanças compatíveis; sem cabeçalho, tudo se comporta como hoje.
 
-- `GET /families/me/shopping-list`: a resposta passa a trazer o cabeçalho `X-Shopping-Cycle`, com o `finished_at` de `shopping_list_cycle` da família em milissegundos desde 1970, ou `0` se a família nunca finalizou. O corpo não muda.
-- `PATCH /families/me/shopping-list/items/{itemId}/status`: aceita o cabeçalho opcional `X-Shopping-Cycle`. Se vier e for diferente do valor atual da família: `409` com o corpo de erro de hoje (`{"error": "shopping.stale_cycle"}`, chave nova na mesma convenção das demais) e nada é alterado. Cabeçalho ausente ou igual: comportamento de hoje (`409 shopping.item_not_found` se o item sumiu).
+- `GET /families/me/shopping-list`: a resposta passa a trazer o cabeçalho `X-Shopping-Cycle`, com o `finished_at` de `shopping_list_cycle` da família em milissegundos desde 1970, ou `0` se a família nunca finalizou. O corpo não muda. Lista e ciclo são lidos de forma consistente, na mesma transação (um snapshot), para o cabeçalho corresponder à lista devolvida mesmo com um `finish` concorrente.
+- `PATCH /families/me/shopping-list/items/{itemId}/status`: aceita o cabeçalho opcional `X-Shopping-Cycle`. Se vier e for diferente do valor atual da família: `409` com o corpo de erro de hoje (`{"error": "shopping.stale_cycle"}`, chave nova na mesma convenção das demais) e nada é alterado. A comparação e a alteração são atômicas: a transação trava a linha do ciclo da família (`SELECT ... FOR SHARE` em `shopping_list_cycle`, que o `finish` atualiza e por isso espera) antes de comparar e de dar o `UPDATE`; sem linha de ciclo vale `0`. Cabeçalho ausente ou igual: comportamento de hoje (`409 shopping.item_not_found` se o item sumiu).
 - `POST /families/me/shopping-list/items` já é idempotente por produto (`201` novo, `200` existente): sem mudança.
 - Nenhum outro endpoint muda. `CloudFront` já repassa os cabeçalhos de resposta da API e não guarda a API em cache.
 
@@ -25,7 +25,7 @@ Sem migration: a tabela `shopping_list_cycle` já existe e `finishCycle` já gra
 
 ## Componentes
 
-**Backend:** `ShoppingListController` (cabeçalho no `GET`, cabeçalho opcional no `PATCH` de status), `ShoppingListService` e `ShoppingListRepository` (ler `finished_at`), chave `shopping.stale_cycle` onde as demais chaves de erro ficam. Testes de unidade e integração (cabeçalho presente, `0` sem ciclo, muda após `finish`, 409 com valor velho, sem cabeçalho igual a hoje).
+**Backend:** `ShoppingListController` (cabeçalho no `GET`, cabeçalho opcional no `PATCH` de status), `ShoppingListService` e `ShoppingListRepository` (ler `finished_at`), chave `shopping.stale_cycle` onde as demais chaves de erro ficam. Testes de unidade e integração (cabeçalho presente, `0` sem ciclo, muda após `finish`, 409 com valor velho, sem cabeçalho igual a hoje); teste de integração de concorrência: `finish` e PATCH com ciclo antigo em paralelo nunca marcam o item fixo da lista nova, e o GET devolve lista e ciclo do mesmo instante.
 
 **Service worker** (`frontend/public/sw.js`, registrado em `main.tsx` só em produção):
 - `install`: guarda `index.html` e os arquivos de `/assets/` que ele referencia, em um cache `oraculum-shell-<versão>`; `activate`: apaga caches de outras versões e assume as páginas.
@@ -53,7 +53,7 @@ Funções: `readOffline()`, `rememberIdentity(userId, familyId)` (apaga tudo se 
 **`frontend/src/services/shoppingQueue.ts`** (lógica pura e envio):
 - `enqueue(queue, change)` aplica R4: junta com a entrada do mesmo produto (último estado vence; adicionar e depois marcar vira `add` com o estado final; voltar ao estado original do item existente remove a entrada).
 - `overlay(items, queue)` devolve a lista do servidor com as entradas por cima (R8); produto com `add` que não está na lista vira item local (`id` UUID gerado, `addedByMe`).
-- `flush(queue)` envia em ordem, uma por vez, cada chamada com limite de 8 s: `add` chama `addShoppingListItem` e, se o estado final difere do devolvido, `updateShoppingListItemStatus` no id novo (sem cabeçalho de ciclo, pois o item acabou de entrar); só `status` usa o `itemId` e `X-Shopping-Cycle` da entrada. Resultado por entrada: sucesso ou 4xx (some da fila, R9), rede, 5xx ou 401/403 (fica; 401/403 também interrompe o envio e avisa a tela).
+- `flush(queue)` envia em ordem, uma por vez, cada chamada com limite de 8 s: `add` chama `addShoppingListItem` e, se o estado final difere do devolvido, `updateShoppingListItemStatus` no id novo (com `X-Shopping-Cycle` da entrada só se o POST respondeu `200`, pois o produto já estava na lista, p. ex. um fixo mantido; no `201` o item acabou de entrar e vai sem cabeçalho; `409` descarta só o estado e o produto adicionado fica); só `status` usa o `itemId` e `X-Shopping-Cycle` da entrada. `cycle` da entrada é `null` quando nenhum cabeçalho foi visto (servidor sem o cabeçalho ou lista nunca lida com ele); nesse caso o cabeçalho não é enviado e o PATCH se comporta como hoje. Resultado por entrada: sucesso ou 4xx (some da fila, R9), rede, 5xx ou 401/403 (fica; 401/403 também interrompe o envio e avisa a tela).
 - `listShoppingList` passa a devolver também o cabeçalho de ciclo; `updateShoppingListItemStatus` ganha o parâmetro opcional de ciclo. Nenhum outro contrato do cliente muda.
 
 **`ShoppingList.tsx`:**
@@ -76,7 +76,7 @@ Funções: `readOffline()`, `rememberIdentity(userId, familyId)` (apaga tudo se 
 
 ## Testes
 
-- **Unidade (specs Playwright sem `page`, como a 076):** `shopping-queue.spec.ts` cobre `enqueue` (juntar, adicionar e marcar, voltar ao original), `overlay` (item do servidor, item local) e `offlineStore` (identidade diferente apaga, JSON inválido vale como vazio, falha de gravação). O resultado de `flush` com 200, 201, 409, 401, 5xx e rede é coberto no teste de tela.
+- **Unidade (specs Playwright sem `page`, como a 076):** `shopping-queue.spec.ts` cobre `enqueue` (juntar, adicionar e marcar, voltar ao original), `overlay` (item do servidor, item local) e `offlineStore` (identidade diferente apaga, JSON inválido vale como vazio, falha de gravação). O resultado de `flush` com 200, 201, 409, 401, 5xx e rede, e o `add` com estado final (200 manda o ciclo e o 409 descarta só o estado; 201 não manda cabeçalho), é coberto no teste de tela.
 - **Playwright (360 px, claro e escuro, servidor simulado por `page.route`, `context.setOffline`):** C1 a C10 acima, em particular abrir offline, tocar e ver o contador, fechar e reabrir, enviar na volta, descartar por ciclo velho (409), não duplicar, sessão vencida e conta diferente, confirmar a saída com fila e a limpeza do armazenamento. O teste do service worker precisa da build de produção (`vite preview`), pois o worker só é registrado nela: o `playwright.config.ts` ganha esse servidor para um spec dedicado (`offline-shell.spec.ts`: carrega online, vai offline, recarrega e abre; com a rede de volta, serve a versão nova).
 - **Backend:** testes da seção Componentes; um teste de integração com Postgres real confirma que o cabeçalho muda após `finish` e que o 409 não altera o item.
 - **Gates:** `tsc`, lint, Checkstyle, Spotless e as suítes completas.

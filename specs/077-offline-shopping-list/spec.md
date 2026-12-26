@@ -75,7 +75,7 @@ Como quem marcou itens sem sinal, quero que as mudanças cheguem à família soz
 - **C1:** com a lista aberta uma vez e o navegador offline, recarregar a página abre a lista guardada, sem esperar o servidor.
 - **C2:** offline, marcar, desmarcar e adicionar mudam a tela na hora, o contador do aviso sobe, e finalizar, remover, fixar e sugestões ficam desligados.
 - **C3:** fechar e abrir offline mantém lista e fila; com o sinal de volta, tudo é enviado e o outro contexto vê as mudanças e o aviso some.
-- **C4:** o outro removeu um item ou finalizou a compra; a marcação antiga é descartada e não ressuscita o item, nem marca um fixo da lista nova; o produto adicionado offline entra.
+- **C4:** o outro removeu um item ou finalizou a compra; a marcação antiga é descartada e não ressuscita o item, nem marca um fixo da lista nova; o produto adicionado offline entra. Se ele já estava na lista nova (fixo mantido) e foi marcado offline, o produto fica e a marcação é descartada.
 - **C5:** o mesmo produto adicionado pelos dois não duplica; mudanças em itens diferentes se somam.
 - **C6:** sessão vencida: lista guardada abre, volta o sinal, aparece o pedido de entrar, nada é enviado antes; mesma conta envia, outra conta apaga sem enviar.
 - **C7:** sair da conta com fila avisa antes; depois de sair, nada da lista fica guardado no celular.
