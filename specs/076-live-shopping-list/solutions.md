@@ -40,6 +40,7 @@ useLiveList({
 
 - `mutationCount` é um `useRef` incrementado no início e no fim de `runMutation`.
 - `onItems` usa `setItems((current) => mergeItems(current, incoming))`: se iguais campo a campo devolve `current` (sem re-render, R6); senão: itens que continuam mantêm a posição atual (objeto reaproveitado se idêntico, valor do servidor na mesma posição se mudou), removidos saem e novos entram no fim na ordem do servidor (R6). `mergeItems` é função pura em `frontend/src/utils/mergeItems.ts`.
+- A decisão "mudou?" precisa sair do updater (que deve ser puro); por isso `ShoppingList` mantém `itemsRef` espelhando `items` (atualizado em effect) e `onItems` faz `merged = mergeItems(itemsRef.current, incoming)` e `setItems(merged)` só se mudou. Leitura velha do ref é inofensiva: toda mutação incrementa o contador e a resposta que chega durante ou depois dela é descartada. Lista que esvazia zera `confirmingFinish`.
 - Quando `mergeItems` muda o conjunto, chama `refreshSuggestions({ silent: true })` (R7); sem mudança, não chama. A variante silenciosa não faz `setSuggestionError` nem mostra `<Message tone="error">` na falha; só a atualização periódica a usa, as chamadas de hoje seguem como estão.
 - `onItems` aceito também faz `setLoadError(null)` se havia erro não-auth da primeira carga; `enabled` fica falso só com erro de sessão (flag própria, não o texto de `loadError`). Nenhuma outra tela muda.
 - `onAuthExpired` define `loadError` com `translate('app.state_unknown_sign_in')`, como `recoverList`.

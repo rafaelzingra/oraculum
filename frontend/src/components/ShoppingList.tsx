@@ -108,6 +108,7 @@ export function ShoppingList({ products }: ShoppingListProps) {
     if (merged === itemsRef.current) return
     itemsRef.current = merged
     setItems(merged)
+    if (merged.length === 0) setConfirmingFinish(false)
     void refreshSuggestions({ silent: true })
   }
 
