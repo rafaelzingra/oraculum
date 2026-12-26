@@ -28,7 +28,7 @@ No `metodo.config.json`:
 "atualizar_metodo": "sim"
 ```
 
-Com `"não"`, o projeto não recebe PR automático. Ele ainda pode se atualizar quando quiser, pelo comando abaixo. A chave só vale depois de mergeada na branch padrão do projeto.
+Com `"não"`, o projeto não recebe PR automático. Ele ainda pode se atualizar quando quiser, pelo comando abaixo. A chave só vale depois de mergeada na branch padrão do projeto; numa integração separada, só depois do lançamento para a principal.
 
 ## Atualizar à mão
 
