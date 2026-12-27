@@ -64,3 +64,9 @@ Status: CONCERNS · etapa: implementacao · commit: 277e43e
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 Os 4 achados da rodada 1 do Revisor foram corrigidos (4 commits): (1) Solutions com seção "Divergências aceitas na implementação"; `reason_name` = "Dados do produto novo inválidos"; rótulo "Preço unitário"; (2) meta da linha quebra linha, prints 360/1440 refeitos com 2 pendências, limite de 1.400 px mantido; (3) teste de produto parecido real, 3 testes novos de `jump`, sem rolagem horizontal em 360/768/1440, temas e idiomas; asserção do texto digitado em product-search-box não restaurada (painel desmontado ao fechar, justificado); (4) caixa de seleção só com lote aberto, "filtrando" só com "só em Outros".
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 0b45266
+
+Os 4 achados da rodada 1 foram resolvidos. Observações sem ação: o resumo quebra entre "R$" e o valor em 360 px (cosmético); o teste de 200 itens confere a quantidade e o payload de um item.
