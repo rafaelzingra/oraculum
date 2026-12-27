@@ -323,7 +323,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-26.
+Atualizado em 2026-12-27.
 
 ## Limites das features
 
@@ -340,6 +340,98 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 ## Próximas features
 
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
+
+As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
+
+### Feature 078 - Safe Actions and Clear Errors
+
+- **Problema:** alguns erros custam caro ou deixam a pessoa sem saída.
+  - Em Configurações, "Remover" apaga o membro da família no primeiro toque, sem perguntar, junto com o nascimento e o gênero. O botão fica ao lado de "Editar" e do marcador "Responsável". Mercado, produto, compra e finalizar a lista já perguntam antes.
+  - Quando a carga falha, Lista de compras, Histórico, Despensa, Análises e Receitas mostram só a frase de erro, sem "Tentar de novo". Painel e Calendário já têm o botão.
+  - Na compra manual, enviar com algo faltando mostra uma frase única no fim do formulário ("Informe uma data, um mercado, um produto, uma quantidade e um preço unitário válidos"), sem dizer qual campo falta. No celular, o botão "Ler cupom" cobre parte dela.
+  - Há mensagens de sistema na tela: "A requisição do membro falhou.", "API inacessível.", "Resultado desconhecido."
+- **Resultado esperado:**
+  - Remover membro pede confirmação com o nome da pessoa, no mesmo padrão de excluir mercado.
+  - Toda tela que falha ao carregar tem "Tentar de novo", que repete só a carga que falhou.
+  - Na compra manual, cada campo com problema fica marcado, com a sua mensagem embaixo, e o foco vai para o primeiro deles. A data já vem com o dia de hoje.
+  - As mensagens de erro dizem o que aconteceu e o que fazer, em português e em inglês, sem "requisição", "API" ou "resultado desconhecido". Quando não dá para saber se a ação foi gravada, a mensagem diz isso e pede para conferir antes de repetir.
+- **Fora de escopo:** desfazer ações; confirmar a remoção de item da lista ou de sugestão, que são fáceis de pôr de volta; mudar o que o backend valida; mudar o comportamento sem sinal da 077.
+- **Depende de:** 004, 014, 019, 044, 058, 077.
+- **Decisões tomadas:** correção direta, sem mudança de banco nem de API. O aviso continua no formato de linha da 058, com `role="alert"`.
+- **Interface:** sem protótipo. O PR traz prints em 360 px da confirmação do membro, da compra manual com campos faltando e de uma tela com "Tentar de novo".
+
+### Feature 079 - Shopping List First
+
+- **Problema:** no mercado, a lista é o que importa, e ela não aparece ao abrir a tela. Com 7 sugestões, em 360 px, o primeiro item da lista começa a 942 px do topo, mais de uma tela para baixo. O progresso ("3 de 15 no carrinho") também fica escondido. O botão flutuante "Ler cupom" passa por cima dos botões das sugestões. E "Manter", numa sugestão que ainda não está na lista, não deixa claro que o toque adiciona o item.
+- **Resultado esperado:**
+  - Ao abrir a lista no celular, a pessoa vê, sem rolar, o campo de adicionar produto, o progresso e os primeiros itens.
+  - As sugestões viram uma linha recolhida acima dos itens, com a quantidade ("Sugeridos (7)"). Um toque abre a lista de sugestões, com os mesmos botões de hoje.
+  - Os botões passam a dizer "Adicionar", "Adicionar todas" e "Dispensar".
+  - O botão "Ler cupom" não cobre nenhum controle da lista nem da compra manual.
+- **Fora de escopo:** mudar quais produtos são sugeridos (027 e 064); mudar a linha do item, o "⋯" ou o deslizar (058 e 062); agrupar por categoria; mudar a ordem dos itens; mudar o menu de Compras.
+- **Depende de:** 021, 027, 058, 062, 064, 076, 077.
+- **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. As sugestões continuam acima dos itens, como na 027, mas recolhidas; abrem sozinhas quando a lista está vazia, porque aí elas são o ponto de partida. O botão flutuante da 021 fica no menu de Compras e no Histórico, e sai da Lista e da Compra manual, onde cobre controles; "Ler cupom" continua a um toque no menu. É definido no Grill se o app lembra que a pessoa deixou as sugestões abertas (sugestão: não).
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com sugestões recolhidas, abertas e com a lista vazia.
+
+### Feature 080 - Compact Receipt Review
+
+- **Problema:** a 035 permite confirmar o cupom inteiro sem mexer em cada item, mas a tela não mostra isso. Cada item é um formulário aberto de 560 a 785 px de altura em 360 px, com rótulos repetidos ("Item do cupom 1: preço unitário"). Um cupom de 14 itens tem 9.700 px, mais de 12 telas. Achar o que precisa de correção exige passar por todos, e "Criar novo produto" aparece duas vezes no mesmo item. Mudar em lote ocupa quase uma tela antes do primeiro item.
+- **Resultado esperado:**
+  - Cada item vira uma linha compacta: o nome do produto, a descrição do cupom embaixo em letra menor, a quantidade e o preço. Tocar na linha abre os campos daquele item, com os mesmos controles de hoje.
+  - Itens que precisam de atenção (quantidade ou preço faltando, unidade diferente, categoria em "Outros") aparecem primeiro, com o motivo escrito na linha. Os demais ficam embaixo, prontos.
+  - No topo, uma frase resume o cupom: quantos itens, quantos prontos, quantos produtos novos e o total.
+  - A mudança em lote fica recolhida até a pessoa abrir.
+  - Dentro do item, os rótulos são curtos ("Produto", "Quantidade", "Preço unitário"), e o número do item continua no nome lido pelo leitor de tela.
+- **Fora de escopo:** mudar a leitura do QR, o reconhecimento de produtos (036 e 037), as regras de unidade e categoria (035) ou o que é gravado; confirmar sem a pessoa apertar "Confirmar compra"; editar compra já registrada.
+- **Depende de:** 017, 034, 035, 036, 037, 058.
+- **Decisões tomadas:** a meta da 035 continua: um cupom de 200 itens é confirmado sem ação obrigatória por item. Vale a regra de linhas no lugar de cartões da 058. É definido no Grill se só um item fica aberto por vez (sugestão: sim).
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com um cupom de pelo menos 14 itens, dois deles com pendência.
+
+### Feature 081 - Grouped Notifications
+
+- **Problema:** cada produto que o outro adulto põe na lista vira um aviso. Quem adiciona dez itens enche o sino do outro, que passa a mostrar "9+" e empurra para baixo os avisos de compromisso, conta e estoque. Cada aviso começa com o e-mail inteiro da pessoa, que ocupa a maior parte da linha.
+- **Resultado esperado:** os itens adicionados pela mesma pessoa no mesmo dia viram um aviso só, por exemplo "Marina adicionou 8 itens à lista · hoje", que abre a lista. O número do sino conta esse grupo como um. Se a pessoa já leu o grupo e entram itens novos, ele volta a ficar não lido, só com os novos. Quem adicionou aparece por um nome curto, não pelo e-mail inteiro.
+- **Fora de escopo:** aviso no celular (push), e-mail ou tempo real; escolher tipos de aviso; agrupar compromissos, contas ou estoque; mudar quando um aviso é criado ou por quanto tempo fica.
+- **Depende de:** 047, 049, 060.
+- **Decisões tomadas:** revê duas escolhas que os agentes fizeram no Grill da 047 e deixaram marcadas para revisar: Q3 (sem agrupar) e Q6 (mostrar o e-mail). O agrupamento usa os dados que já existem. É definido no Grill de onde sai o nome curto (sugestão: a parte do e-mail antes do "@", que não pede dado novo).
+- **Interface:** sem protótipo. O PR traz prints do sino em 360 px e 1440 px, com um grupo, um compromisso e um produto acabando.
+
+### Feature 082 - Settings Cleanup
+
+- **Problema:** as abas de Configurações ainda não seguem o que as outras telas já seguem.
+  - **Família:** o formulário de novo membro fica sempre aberto, acima da família. Cada membro é um cartão dentro de outro, com até quatro controles à mostra, e os botões têm 38 px de altura (a regra é 44 px). Os membros aparecem com a inicial do nome, enquanto no Painel são bonequinhos. O selo "Autenticado" não informa nada a quem usa.
+  - **Produtos:** tocar num produto abre as ações num quadro depois da lista, longe do item tocado e às vezes fora da tela. A 072 já proibiu esse padrão.
+  - **Mercados:** a aba mostra todo o histórico de compras, separado por mercado. Com 14 compras, tem 2.900 px no celular, e repete o Histórico de Compras. O botão do formulário diz "Cancelar mercado".
+- **Resultado esperado:**
+  - **Família:** os membros vêm primeiro, uma linha por pessoa, com bonequinho, nome e papel. Tocar na linha abre uma janela com editar, responsável, tornar principal e remover. "Adicionar membro" é um botão que abre o formulário. O selo "Autenticado" sai.
+  - **Produtos:** as ações do produto abrem na janela pequena da 072.
+  - **Mercados:** uma linha por mercado, com a data da última compra e, ao tocar, as ações e as compras daquele mercado. Os blocos "Usados mais recentemente" e "Histórico de compras" saem da aba.
+  - Todo alvo de toque dessas abas tem pelo menos 44 px.
+- **Fora de escopo:** mudar as regras de responsável, de convite ou de exclusão; mudar a aba Infraestrutura; mudar o Histórico em Compras; mudar a ordem das abas.
+- **Depende de:** 016, 053, 055, 058, 067, 069, 072, 078.
+- **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. Revoga, só na aba Mercados, a exibição do histórico completo da 016: as compras continuam acessíveis por mercado e no Histórico. A confirmação de remover membro da 078 passa para dentro da janela.
+- **Interface:** sem protótipo. O PR traz prints de antes e depois das três abas em 360 px e 1440 px e das janelas abertas.
+
+### Feature 083 - Readability Polish
+
+- **Problema:** defeitos pequenos de leitura, medidos na revisão:
+  - **Contraste abaixo de 4,5:1:** hora e vencimento sobre o lilás na janela do dia e em Contas (4,4:1, tema claro); texto de exemplo dos campos de busca (3,8:1, tema escuro); dias do mês vizinho no calendário (2,4:1 no claro e 3,4:1 no escuro).
+  - **Letra aumentada:** com o texto em 130%, os botões do cabeçalho cobrem o nome "Oraculum" e os rótulos da barra inferior são cortados. Com 200%, várias telas ganham rolagem horizontal.
+  - **Fonte:** os campos de seleção usam Arial, e o resto do app usa Nunito.
+  - **Unidades:** as compras mostram "2 grama" e "3 quilograma".
+  - **Telas vazias:** Análises, Histórico, Produtos e a Lista dizem que não há nada, sem dizer como começar.
+  - **Entrada:** a família entra com o Google, mas o botão do Google é o último e o menos destacado. O título convida a criar conta, e o acesso é restrito.
+- **Resultado esperado:**
+  - Todo texto que informa passa em 4,5:1 nos dois temas.
+  - Com o texto em 130%, nada fica coberto nem cortado; com 200%, a página não rola para os lados.
+  - Os campos de seleção usam a fonte do app.
+  - Unidades aparecem abreviadas (g, kg, ml, L, un.) nas compras e no catálogo.
+  - Cada tela vazia tem uma frase e um botão para o próximo passo, como "Ler cupom" em Análises.
+  - Na entrada, "Entrar com o Google" é o primeiro botão e o principal; e-mail e senha continuam embaixo. O título passa a ser "Entre no Oraculum".
+- **Fora de escopo:** mudar cores, emojis ou o estilo da 053; remover o login local; mudar quem pode entrar; mudar as unidades gravadas; converter unidades.
+- **Depende de:** 005, 044, 046, 053, 057, 062.
+- **Decisões tomadas:** o contraste segue a regra que já existe em `docs/regras-de-tela.md`. Os dias do mês vizinho continuam mais discretos que os do mês atual, só que legíveis. A verificação automática de contraste da 046 passa a cobrir os casos acima.
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px, nos dois temas, da entrada, do calendário e do cabeçalho com texto em 130%.
 
 ---
 
