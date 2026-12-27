@@ -45,3 +45,9 @@ Regra em duas partes confere com `confirm()`; achados 1 a 3 da rodada 2 resolvid
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 Os 5 achados da rodada 3 foram corrigidos: (1) `jump` calcula a ordem de forma síncrona e pura a partir de `lines`, com testes de filtro ativo e 2ª página; (2) `reason_name` e `reason_category` só na linha dona do grupo, demais linhas contam como prontas, `localProducts` fora de `reason_category`; (3) prop opcional `ariaLabel` em `CategorySelect` e `ProductSearchBox` (T005); (4) lote recolhido com indicador de estado no botão, seleção individual pelo painel registrada no Grill Q4; (5) resumo conta o cupom inteiro.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: b6de866
+
+Os 5 achados da rodada 3 foram resolvidos. Sem achados novos; escopo só frontend, dependências em `develop`, critérios mensuráveis, Grill com marcas.
