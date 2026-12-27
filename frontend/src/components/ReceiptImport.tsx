@@ -713,7 +713,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               <span aria-hidden="true">{bulkOpen ? '▾' : '▸'}</span>
               {[t('receipt.bulk_toggle'), ...(bulkOpen ? [] : [
                 ...(selectedCount > 0 ? [t('receipt.bulk_state_selected', { count: selectedCount })] : []),
-                ...(filtering ? [t('receipt.bulk_state_filtering')] : []),
+                ...(onlyOther ? [t('receipt.bulk_state_filtering')] : []),
               ])].join(' · ')}
             </Button>
           )}
@@ -800,11 +800,13 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 {auto && first !== index && <span className="receipt-reference">{t('receipt.same_new', { n: first + 1 })}</span>}
                 {auto && first === index && (
                   <div className="receipt-inline-form">
-                    <label className="receipt-toggle">
-                      <input type="checkbox" checked={selected.has(auto.key)} disabled={busy}
-                        onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
-                      {t('receipt.select_item', { n: index + 1 })}
-                    </label>
+                    {bulkOpen && (
+                      <label className="receipt-toggle">
+                        <input type="checkbox" checked={selected.has(auto.key)} disabled={busy}
+                          onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
+                        {t('receipt.select_item', { n: index + 1 })}
+                      </label>
+                    )}
                     <Field label={t('receipt.field_name')} aria-label={t('receipt.name_for_new', { n: itemNumber })} value={auto.name} aria-invalid={attempted && (!validLength(auto.name) || nameTaken(auto.key, auto.name))}
                       onChange={(event) => updateAuto(auto.key, { name: event.target.value })} />
                     {attempted && !validLength(auto.name) && <span className="field-error">{t('receipt.name_length')}</span>}
