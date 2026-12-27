@@ -23,3 +23,11 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 46f986b
 Status: PASS · etapa: solutions-plan-tasks · commit: ba30532
 
 Rodada 2: os 4 achados da rodada 1 foram resolvidos nos docs, sem achados novos. Conferido por busca no código: acesso ao "Ler cupom", chaves de texto exatas, estado inicial de `suggestionsOpen` (loadError, cópia da 077, sugestões tardias) e testes a ajustar.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 57785a8
+
+1. frontend/tests/shopping-suggestions.spec.ts:4,165: o teste de SC-001 roda em 360x740; a spec pede 360x640. → Usar `setViewportSize({ width: 360, height: 640 })`; cobrir também 1440 e pt.
+2. frontend/tests/shopping-suggestions.spec.ts: faltam testes de `suggestionsOpen`: (a) lista guardada da 077 vazia e resposta posterior com itens não fecha; (b) servidor depois da cópia guardada não altera o estado; (c) sair e voltar recolhe (US1.5); (d) sugestões tardias não mudam o estado (US1.3). → Adicionar (semear o storage da 077 como o `offline-list.spec.ts`).
+3. specs/079-shopping-list-first/screenshots/: faltam os 6 prints de antes (360 e 1440; recolhidas, abertas, lista vazia). → Gerar a partir de `origin/develop` e salvar como `before-*.png`.
