@@ -80,7 +80,6 @@ export const receiptPt = {
   'receipt.svc_unsupported': 'Este cupom não é suportado.',
   'receipt.svc_lookup': 'Não foi possível consultar este cupom na SEFAZ.',
   'receipt.svc_access': 'Não foi possível importar o cupom. Acesso indisponível.',
-  'receipt.create_product_option': 'Criar novo produto...',
   'receipt.reason_no_product': 'Sem produto',
   'receipt.reason_values': 'Falta quantidade ou preço',
   'receipt.reason_name': 'Nome do produto novo inválido',

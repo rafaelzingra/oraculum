@@ -17,7 +17,7 @@
 
 ## Phase 2: Item aberto (US2)
 
-- [ ] T005 [US2] **Rótulos e foco**: um item por vez (troca e fechamento), rótulos curtos com nome acessível (prop opcional `ariaLabel` em `CategorySelect` e `ProductSearchBox`), "Criar com outros dados", foco após erro de confirmação (`jump`, na sequência fixada no Solutions, incluindo data/mercado) ([Solutions, Painel do item](solutions.md#painel-do-item)).
+- [x] T005 [US2] **Rótulos e foco**: um item por vez (troca e fechamento), rótulos curtos com nome acessível (prop opcional `ariaLabel` em `CategorySelect` e `ProductSearchBox`), "Criar com outros dados", foco após erro de confirmação (`jump`, na sequência fixada no Solutions, incluindo data/mercado) ([Solutions, Painel do item](solutions.md#painel-do-item)).
 
 ## Phase 3: Lote e fechamento (US3)
 

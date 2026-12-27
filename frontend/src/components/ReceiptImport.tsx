@@ -792,11 +792,11 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                         onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
                       {t('receipt.select_item', { n: index + 1 })}
                     </label>
-                    <Field label={t('receipt.name_for_new', { n: itemNumber })} value={auto.name} aria-invalid={attempted && (!validLength(auto.name) || nameTaken(auto.key, auto.name))}
+                    <Field label={t('receipt.field_name')} aria-label={t('receipt.name_for_new', { n: itemNumber })} value={auto.name} aria-invalid={attempted && (!validLength(auto.name) || nameTaken(auto.key, auto.name))}
                       onChange={(event) => updateAuto(auto.key, { name: event.target.value })} />
                     {attempted && !validLength(auto.name) && <span className="field-error">{t('receipt.name_length')}</span>}
                     {attempted && validLength(auto.name) && nameTaken(auto.key, auto.name) && <span className="field-error">{t('receipt.name_taken')}</span>}
-                    <CategorySelect label={t('receipt.category_for_new', { n: itemNumber })} value={auto.category}
+                    <CategorySelect label={t('receipt.field_category')} ariaLabel={t('receipt.category_for_new', { n: itemNumber })} value={auto.category}
                       invalid={attempted && !isProductCategory(auto.category)}
                       onChange={(category) => updateAuto(auto.key, { category })} />
                     {auto.fromAi && <span className="receipt-badge">{t(sourceBadge.ai)}</span>}
@@ -804,8 +804,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                       && <span className="receipt-badge">{t('receipt.suggested_category')}</span>}
                     {auto.suggestedCategory === null && auto.category === 'other'
                       && <span className="receipt-badge">{t('receipt.category_unknown')}</span>}
-                    <label className="field"><span>{t('receipt.unit_for_new', { n: itemNumber })}</span>
-                      <select value={auto.unit} aria-invalid={attempted && !isProductUnit(auto.unit)}
+                    <label className="field"><span>{t('receipt.field_unit')}</span>
+                      <select value={auto.unit} aria-label={t('receipt.unit_for_new', { n: itemNumber })} aria-invalid={attempted && !isProductUnit(auto.unit)}
                         onChange={(event) => updateAuto(auto.key, { unit: event.target.value })}>
                         <option value="">{t('receipt.select_unit')}</option>
                         {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
@@ -826,12 +826,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 )}
                 {!auto && (
                   <div className="receipt-product-search">
-                    <ProductSearchBox label={t('receipt.product', { n: itemNumber })} options={searchOptions} value={line.productRef}
+                    <ProductSearchBox label={t('receipt.field_product')} ariaLabel={t('receipt.product', { n: itemNumber })} options={searchOptions} value={line.productRef}
                       invalid={attempted && unitOf(line.productRef) === null}
                       onSelect={(option) => selectProduct(line, option.value)}
                       onClear={() => selectProduct(line, '')}
                       extraAction={<Button type="button" variant="secondary" disabled={busy} onClick={() => selectProduct(line, CREATE)}>
-                        {t('receipt.create_product_option')}
+                        {t('receipt.create_with_other')}
                       </Button>} />
                   </div>
                 )}
@@ -855,10 +855,10 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                   </div>
                 )}
                 {noEquivalence && <Message>{t('receipt.unit_differs', { unit: line.unit })}</Message>}
-                <Field label={t('receipt.quantity', { n: itemNumber })} inputMode="decimal" value={line.quantityInput} aria-invalid={quantityInvalid}
+                <Field label={t('receipt.field_quantity')} aria-label={t('receipt.quantity', { n: itemNumber })} inputMode="decimal" value={line.quantityInput} aria-invalid={quantityInvalid}
                   onChange={(event) => changeLine(line.id, { quantityInput: event.target.value })} />
                 {quantityInvalid && <span className="field-error">{t('receipt.quantity_hint')}</span>}
-                <Field label={t('receipt.unit_price', { n: itemNumber })} inputMode="decimal" value={line.priceInput} aria-invalid={priceInvalid}
+                <Field label={t('receipt.field_price')} aria-label={t('receipt.unit_price', { n: itemNumber })} inputMode="decimal" value={line.priceInput} aria-invalid={priceInvalid}
                   onChange={(event) => changeLine(line.id, { priceInput: event.target.value })} />
                 {priceInvalid && <span className="field-error">{t('receipt.price_hint')}</span>}
                 <Button type="button" variant="secondary" disabled={busy}
