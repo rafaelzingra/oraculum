@@ -139,14 +139,16 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
       <Field label={t(editing ? 'purchase.date_edit' : 'purchase.date')} type="date" value={draft.date}
         error={errors?.date ? t(errors.date) : undefined} errorAlert={alertAt(0)}
         onChange={(event) => onChange({ ...draft, date: event.target.value })} />
+      <div className="field-with-error">
       <label className="field"><span>{t(editing ? 'purchase.store_edit' : 'purchase.store')}</span>
         <select value={draft.storeId} aria-invalid={errors?.store ? true : undefined} aria-describedby={errors?.store ? storeErrorId : undefined}
           onChange={(event) => onChange({ ...draft, storeId: event.target.value })}>
           <option value="">{t('purchase.select_store')}</option>
           {stores.map((store) => <option key={store.id} value={store.id}>{disambiguate(stores, store)}</option>)}
         </select>
-        {errors?.store && <span className="field-error" id={storeErrorId} role={alertAt(1) ? 'alert' : undefined}>{t(errors.store)}</span>}
       </label>
+      {errors?.store && <span className="field-error" id={storeErrorId} role={alertAt(1) ? 'alert' : undefined}>{t(errors.store)}</span>}
+      </div>
       {draft.items.map((entry, index) => (
         <div className="form purchase-item-card" key={index}>
           <ProductSearchBox label={t(editing ? 'purchase.product_edit' : 'purchase.product', { n: index + 1 })}

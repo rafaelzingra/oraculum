@@ -106,6 +106,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .binary-control input { width: 1.05rem; height: 1.05rem; accent-color: var(--color-primary); }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--color-error); }
 .field-error { color: var(--color-error-ink); font-size: .8rem; }
+.field-with-error { display: grid; gap: .45rem; min-width: 0; }
 .load-error { display: grid; justify-items: start; gap: .5rem; }
 .receipt-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .receipt-actions .file-button { flex: 1 1 12rem; min-height: 44px; }

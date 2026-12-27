@@ -23,11 +23,13 @@ export function Field({ label, error, errorAlert = false, ...props }: FieldProps
     )
   }
   return (
-    <label className="field">
-      <span>{label}</span>
-      <input {...props} aria-invalid="true" aria-describedby={errorId} />
+    <div className="field-with-error">
+      <label className="field">
+        <span>{label}</span>
+        <input {...props} aria-invalid="true" aria-describedby={errorId} />
+      </label>
       <span className="field-error" id={errorId} role={errorAlert ? 'alert' : undefined}>{error}</span>
-    </label>
+    </div>
   )
 }
 
