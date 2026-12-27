@@ -55,6 +55,7 @@ function App() {
   const [familyMessage, setFamilyMessage] = useState<Notice | null>(null)
   const [familyLoading, setFamilyLoading] = useState(false)
   const [familyLoadError, setFamilyLoadError] = useState<string | null>(null)
+  const [familyLoadExpired, setFamilyLoadExpired] = useState(false)
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [memberName, setMemberName] = useState('')
   const [editingMember, setEditingMember] = useState<string | null>(null)
@@ -65,6 +66,7 @@ function App() {
   const [memberMessage, setMemberMessage] = useState<Notice | null>(null)
   const [membersLoading, setMembersLoading] = useState(false)
   const [membersLoadError, setMembersLoadError] = useState<string | null>(null)
+  const [membersLoadExpired, setMembersLoadExpired] = useState(false)
   const [membersMutating, setMembersMutating] = useState(false)
   const memberMutationPending = useRef(false)
   /** Conta da sessão atual, para a identidade guardada da Feature 077. */
@@ -92,6 +94,7 @@ function App() {
     }
     if (!familyStatus.ok) {
       setFamilyLoadError(familyStatus.message)
+      setFamilyLoadExpired(familyStatus.authExpired === true)
       setFamilyLoading(false)
       return
     }
@@ -113,6 +116,7 @@ function App() {
         setMembersLoadError(null)
       } else {
         setMembersLoadError(membersStatus.message)
+        setMembersLoadExpired(membersStatus.authExpired === true)
       }
       setMembersLoading(false)
     }
@@ -336,6 +340,7 @@ function App() {
         if (current.family) await refreshMembers()
       } else {
         setFamilyLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+        setFamilyLoadExpired(current.authExpired === true)
       }
     }
   }
@@ -347,7 +352,32 @@ function App() {
       setMembersLoadError(null)
     } else {
       setMembersLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+      setMembersLoadExpired(current.authExpired === true)
     }
+  }
+
+  /** "Tentar de novo" da família: repete só a leitura da família; os membros só entram se ainda não tinham sido pedidos. */
+  async function retryFamily() {
+    const hadFamily = family !== null
+    setFamilyLoadError(null)
+    setFamilyLoadExpired(false)
+    const current = await getCurrentFamily()
+    if (!current.ok) {
+      setFamilyLoadError(current.message)
+      setFamilyLoadExpired(current.authExpired === true)
+      return
+    }
+    setFamily(current.family ?? null)
+    setFamilyMessage(current.family ? null : { text: current.message, tone: 'info' })
+    if (current.family && !hadFamily) await refreshMembers()
+  }
+
+  async function retryMembers() {
+    setMembersLoadError(null)
+    setMembersLoadExpired(false)
+    setMembersLoading(true)
+    await refreshMembers()
+    setMembersLoading(false)
   }
 
   async function runMemberMutation(action: () => Promise<void>) {
@@ -381,6 +411,7 @@ function App() {
         setFamilyLoadError(null)
       } else {
         setFamilyLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+        setFamilyLoadExpired(current.authExpired === true)
       }
     }
   }
@@ -544,6 +575,9 @@ function App() {
           familyName={familyName}
           familyLoading={familyLoading}
           familyLoadError={familyLoadError}
+          familyLoadExpired={familyLoadExpired}
+          onRetryFamily={() => void retryFamily()}
+          onRetryMembers={() => void retryMembers()}
           familyMessage={familyMessage}
           editingFamily={editingFamily}
           editedFamilyName={editedFamilyName}
@@ -557,6 +591,7 @@ function App() {
           memberMessage={memberMessage}
           membersLoading={membersLoading}
           membersLoadError={membersLoadError}
+          membersLoadExpired={membersLoadExpired}
           membersMutating={membersMutating}
           primary={primary}
           primaryLabel={primaryLabel}
