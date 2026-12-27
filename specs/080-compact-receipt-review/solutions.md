@@ -11,15 +11,27 @@ Só frontend (`ReceiptImport.tsx`, CSS, `i18n/{pt,en}/receipt.ts`): marcação, 
 ## Estado novo
 
 - `openId: string | null`: id do item aberto (Q1). Abrir outro troca; tocar no aberto fecha.
-- `rank: Map<string, 0 | 1>`: 0 pendente, 1 pronto. Recalculado (Q2) ao fechar item, aplicar lote, remover item, confirmar com erro (ver `jump`) e ao entrar na revisão; não ao digitar nem ao aplicar produto parecido (os botões ficam no painel aberto; recalcula ao fechar).
+- `rank: Map<number, 0 | 1>` (o id da linha é numérico, o índice no rascunho): 0 pendente, 1 pronto. Recalculado (Q2) ao fechar item, aplicar lote, remover item, confirmar com erro (ver `jump`) e ao entrar na revisão; não ao digitar nem ao aplicar produto parecido (os botões ficam no painel aberto; recalcula ao fechar).
 - `bulkOpen: boolean`, começa `false` (Q4).
 - Ordem exibida: `visibleLines` ordenadas por `rank` (estável) antes de `usePagination`. O número do item (`n`) continua o índice no cupom (`indexById`), não a posição exibida.
 
 ## Pendência
 
-Função pura `pendingReason(line, ctx)` em `services/receipt.ts`, devolvendo a chave do motivo ou `null` (Q2), na ordem: sem produto (`receipt.reason_no_product`), quantidade ou preço inválido/vazio (`receipt.reason_values`), nome de produto novo inválido ou repetido (`receipt.reason_name`), unidade sem equivalência (`receipt.reason_unit`), produto novo em "Outros" (`receipt.reason_category`). Usa as mesmas funções de validação já usadas no `aria-invalid` e na confirmação (`normalizePurchaseDecimal`, `equivalentUnit`, `unitOf`, a checagem de nome).
+Função pura `pendingReason(line, ctx)` em `services/receipt.ts`, devolvendo a chave do motivo ou `null` (Q2), na ordem: sem produto (`receipt.reason_no_product`), quantidade ou preço inválido/vazio (`receipt.reason_values`), dados do produto novo inválidos: nome inválido ou repetido, categoria ou unidade inválida (`receipt.reason_name`, texto "Dados do produto novo inválidos"), unidade sem equivalência (`receipt.reason_unit`), produto novo em "Outros" (`receipt.reason_category`). Usa as mesmas funções de validação já usadas no `aria-invalid` e na confirmação (`normalizePurchaseDecimal`, `equivalentUnit`, `unitOf`, a checagem de nome).
 
 Bloqueiam a confirmação, como hoje: os três primeiros motivos. Só destaque, sem bloqueio: `reason_unit` e `reason_category`. `reason_name` e `reason_category` valem só na linha dona do grupo (`ownsAuto`: primeira linha do grupo, como em `confirm()`); nas demais linhas do mesmo grupo a função não devolve esses motivos e elas contam como prontas no resumo. `localProducts` não entra em `reason_category` (a categoria foi escolhida pela pessoa). A função devolve também `blocking: boolean` para o `jump` e para os testes. O motivo calculado ao vivo aparece na linha; só a posição segue o `rank`.
+
+## Divergências aceitas na implementação
+
+- O `jump` guarda o id da linha (`jump.current = { id }`), não o índice; a página sai da posição na lista ordenada.
+- `reason_name` cobre também categoria ou unidade inválida do produto novo, pois a confirmação já bloqueava esses casos.
+- O resumo usa chaves plurais por parte (`receipt.summary_items_*`, `summary_ready_*`, `summary_new_*`) dentro de `receipt.summary`.
+- `receipt.reference` ("Cupom: …") continua no topo do painel aberto.
+- O painel só existe com o item aberto: o texto digitado na busca de produto e não escolhido se perde ao fechar.
+- Rótulo visível do preço é "Preço unitário" (`receipt.field_price`), como na spec (US2.2).
+- A linha fechada deixa a meta (descrição, selo, motivo) quebrar linha, para nada ficar cortado.
+- Com data ou mercado inválido o `jump` foca o campo do topo mesmo havendo item inválido.
+- A caixa "Selecionar item N" só aparece com o bloco de lote aberto e o indicador "filtrando" só com o filtro "só em Outros" ligado.
 
 ## Linha
 
