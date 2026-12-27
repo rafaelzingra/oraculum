@@ -37,3 +37,11 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 52287a4
 1. solutions.md (Componentes, `FamilyPage.tsx`): diz "`App.tsx` e `member.ts` não mudam", mas `familyLoadError` e `membersLoadError` vêm de `App.tsx` (`loadFamily`), que refaz família e membros juntos; contradiz R2/C2 ("repete só a carga que falhou") → declarar que `App.tsx` muda (duas props de retry em `FamilyPageProps`, uma para a família e uma só para `listFamilyMembers`), incluir `App.tsx` na T003 e no teste de C2.
 2. solutions.md e tasks.md (T003): `StorePage` tem dois erros de carga distintos (lista de mercados, linha 246; histórico/compras recentes, linhas 298-320), sem botão hoje, e a spec não diz qual ganha `LoadError` → dizer quais blocos usam `LoadError`, que cada um repete só a sua função, e pedir teste Playwright.
 3. solutions.md (Telas com carga): a regra "com `authExpired`, sem botão" não diz como `LoadError` sabe da sessão vencida; em `PantryPage`, `InsightsPage`, `RecipesPage`, `ProductsTab` e no catálogo de `ShoppingPage` o erro é só texto traduzido → definir o mecanismo (`authExpired` no estado de cada tela ou parâmetro `canRetry` em `LoadError`) e pedir teste da US2.4 sem botão com sessão vencida.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Conferi os três no código; todos procedem.
+
+1. Aceito. `familyLoadError` e `membersLoadError` vêm de `App.tsx` (`loadFamily`, linhas 57 a 79), que refaz os dois. O Solutions agora diz que `App.tsx` muda: `FamilyPage` ganha `onRetryFamily` e `onRetryMembers` (este usa o `refreshMembers` que já existe). Entram na T003 e no teste de C2, que confere que cada botão não chama a leitura do outro.
+2. Aceito. `StorePage` tem `loadError` (linha 246) e `purchaseError` (linhas 298 a 320). Cada bloco usa o seu `LoadError` e repete só `listStores` ou só `listPurchases`; a T003 e os testes dizem isso.
+3. Aceito. Mecanismo: `LoadError` ganha `canRetry` (padrão `true`); cada tela guarda `authExpired` junto do erro. Onde o resultado já traz o campo (`StorePage`, `ShoppingPage`, membros e família) usa-se ele. Nas leituras que só devolvem texto (Despensa, Análises, Receitas, produtos, lojas e compras) o serviço passa a devolver `authExpired` em 401 e 403, sem mudar a API. Teste da US2.4 incluído no Solutions e na T003.
