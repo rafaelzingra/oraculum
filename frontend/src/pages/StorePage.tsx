@@ -331,7 +331,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         </div>
         {historyLoading ? <Message>{t('store.history_loading')}</Message> : (
           <>
-            {loadError && <LoadError message={t('store.history_unavailable')} busy={busy} canRetry={!storesExpired} onRetry={() => void exclusive(retryStores)} />}
+            {loadError && <Message tone="error">{t('store.history_unavailable')}</Message>}
             {purchaseError && <LoadError message={purchaseError} busy={busy} canRetry={!purchaseExpired} onRetry={() => void exclusive(retryPurchases)} />}
             {loadError || purchaseError ? null : purchases.length === 0
               ? <EmptyState>{t('store.history_empty')}</EmptyState>
