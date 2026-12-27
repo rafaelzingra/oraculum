@@ -71,3 +71,13 @@ Status: CONCERNS · etapa: implementacao · commit: c275b9c
 3. tests/purchase-fields.spec.ts: R4 estende a validação à edição de compra, mas só há teste de unidade → Playwright da edição: "Editar", esvaziar campo, salvar, mensagem + `aria-invalid`, sem PUT, foco no campo.
 4. screenshots/compra-manual-campos-360.png: o botão flutuante cobre "Register purchase"; os prints só estão em tema claro e a spec pede 360 px nos dois temas → refazer o print sem cobertura (foco no primeiro campo inválido) e gerar os dois temas.
 5. StorePage.tsx:334: com `loadError` ativo há dois blocos de erro com botão para a mesma leitura (mercados) e duas mensagens idênticas → deixar no histórico só o `LoadError` do `purchaseError`, mantendo `store.history_unavailable` sem botão (ou corrigir o Solutions se mantiver os dois).
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Respondendo à rodada 1 do Revisor (commit c275b9c).
+
+1. Corrigido. O "Tentar de novo" do catálogo (`ShoppingPage`) agora passa por `onCatalogRetry`, que limpa o erro e põe `loading: true` antes de reler; o botão some durante a carga. Em `FamilyPage` o erro já é limpo ao iniciar `retryFamily` e `retryMembers`, então o botão também some enquanto roda (explicação em vez de `busy`). Lojas, compras e produtos já usavam `busy`/`exclusive`. Testes de duplo clique em `load-retry.spec.ts` (catálogo, histórico de compras, membros): a leitura acontece uma vez.
+2. Corrigido. `system-messages.spec.ts` asserta "confira"/"check" em `mutation.unknown*`, `purchase.unknown_*`, `store.unknown_access` e `*.uncertain`, e "repetid"/"duplicate" nas `*.uncertain`.
+3. Corrigido. Teste Playwright da edição em `purchase-management.spec.ts`: Editar, esvaziar a quantidade, salvar → mensagem, `aria-invalid`, foco, nenhum PUT; corrigir limpa a marca. O teste achou um defeito real: a mensagem do campo ficava dentro do `<label>` e entrava no nome acessível do campo. A mensagem agora fica fora do label (`field-with-error`), em `Field` e no select de mercado.
+4. Corrigido. Prints refeitos nos dois temas (claro e escuro), 360 px, com o foco no primeiro campo inválido (data) e sem o botão flutuante cobrindo "Register purchase". O botão ainda cobre parte da mensagem de um campo mais abaixo na rolagem intermediária, o que é próprio do botão fixo; o fim da página fica livre (print `compra-manual-fim`).
+5. Corrigido. No histórico, `store.history_unavailable` é só texto, sem botão; o botão dos mercados fica no bloco de mercados e o `LoadError` do histórico é só o do `purchaseError`. Teste de mercados ajustado para 2 botões.
