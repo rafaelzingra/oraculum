@@ -61,3 +61,13 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 1825a2d
 Status: PASS · etapa: solutions-plan-tasks · commit: 581cf57
 
 Sem achados. O achado da rodada 4 foi resolvido e a nova redação bate com o código dos serviços de leitura.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: c275b9c
+
+1. ShoppingPage.tsx:100 e PurchaseRegistration.tsx:208,237: R2 manda o "Tentar de novo" ficar desligado durante a carga; o `LoadError` do catálogo não recebe `busy`, `reloadCatalog` não é exclusivo nem limpa o erro, e a Família também não passa `busy` → passar `busy` (estado "recarregando") ou limpar o erro ao iniciar, e cobrir com teste de duplo clique.
+2. tests/system-messages.spec.ts:20: C5 pede que as mensagens de resultado desconhecido e as `*.uncertain` peçam para conferir antes; o teste só confere termos proibidos e chaves pt/en → asserir "confira" (pt) e "check" (en) em `mutation.unknown`, `purchase.unknown_*`, `store.unknown_access` e `*.uncertain` (que também mencionem repetido/duplicate).
+3. tests/purchase-fields.spec.ts: R4 estende a validação à edição de compra, mas só há teste de unidade → Playwright da edição: "Editar", esvaziar campo, salvar, mensagem + `aria-invalid`, sem PUT, foco no campo.
+4. screenshots/compra-manual-campos-360.png: o botão flutuante cobre "Register purchase"; os prints só estão em tema claro e a spec pede 360 px nos dois temas → refazer o print sem cobertura (foco no primeiro campo inválido) e gerar os dois temas.
+5. StorePage.tsx:334: com `loadError` ativo há dois blocos de erro com botão para a mesma leitura (mercados) e duas mensagens idênticas → deixar no histórico só o `LoadError` do `purchaseError`, mantendo `store.history_unavailable` sem botão (ou corrigir o Solutions se mantiver os dois).
