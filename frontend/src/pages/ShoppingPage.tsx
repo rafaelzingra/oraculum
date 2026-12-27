@@ -120,7 +120,8 @@ export function ShoppingPage({ familyId, products, onProductsChange, offline = f
       {!offline && (section === 'receipt' || section === 'manual' || section === 'history') && (
         <SectionShell section={section}>
           <PurchaseRegistration key={`purchases-${familyId}-${section}`} section={section} catalogProducts={products} catalogState={catalogState}
-            onCatalogChanged={() => void reloadCatalog()} />
+            onCatalogChanged={() => void reloadCatalog()}
+            onCatalogRetry={() => { setCatalogState({ loading: true, error: null }); void reloadCatalog() }} />
         </SectionShell>
       )}
       {!offline && section !== 'receipt' && (

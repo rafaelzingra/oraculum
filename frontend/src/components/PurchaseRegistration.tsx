@@ -16,12 +16,14 @@ import { translate } from '../i18n/translate'
 
 const blankDraft = (): PurchaseDraft => ({ date: dayKey(new Date()), storeId: '', items: [blankItem()] })
 
-export function PurchaseRegistration({ section, catalogProducts: products, catalogState, onCatalogChanged, onListChanged }: {
+export function PurchaseRegistration({ section, catalogProducts: products, catalogState, onCatalogChanged, onCatalogRetry, onListChanged }: {
   /** Feature 038: cada seção do menu mostra só o seu bloco. */
   section: 'receipt' | 'manual' | 'history'
   catalogProducts: Product[]
   catalogState: { loading: boolean; error: string | null; expired?: boolean }
   onCatalogChanged?: () => void
+  /** "Tentar de novo" do catálogo: limpa o erro e mostra a carga em andamento enquanto relê. */
+  onCatalogRetry?: () => void
   /** Criar compra encerra o ciclo da lista de compras (Feature 025): quem exibe a lista deve recarregá-la. */
   onListChanged?: () => void
 }) {
@@ -205,7 +207,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
           <div className="panel-heading"><h2>{t('purchase.import_title')}</h2></div>
           {(loading || catalogState.loading) && !dependencyError && !catalogState.error && <Message>{t('purchase.loading_short')}</Message>}
           {dependencyError && <LoadError message={dependencyError} busy={busy} canRetry={!dependencyExpired} onRetry={() => void exclusive(reloadStores, undefined)} />}
-          {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => onCatalogChanged?.()} />}
+          {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => (onCatalogRetry ?? onCatalogChanged)?.()} />}
         </Panel>
       )
     }
@@ -234,7 +236,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     <Panel id="register-purchase">
       <div className="panel-heading"><h2>{t('purchase.register_title')}</h2></div>
       {dependencyError && <LoadError message={dependencyError} busy={busy} canRetry={!dependencyExpired} onRetry={() => void exclusive(reloadStores, undefined)} />}
-      {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => onCatalogChanged?.()} />}
+      {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => (onCatalogRetry ?? onCatalogChanged)?.()} />}
       {ready && products.length === 0 && <Message>{t('purchase.need_product')}</Message>}
       {!loading && !dependencyError && stores.length === 0 && <Message>{t('purchase.need_store')}</Message>}
       <form className="form" ref={validation.form} noValidate onSubmit={(event) => { event.preventDefault(); void submit() }}>

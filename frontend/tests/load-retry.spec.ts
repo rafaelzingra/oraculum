@@ -138,7 +138,7 @@ test.describe('retry only the read that failed', () => {
       purchases: flaky(calls, 'purchases', []),
     })
     await page.goto('/#settings/markets')
-    await expect(tryAgain(page)).toHaveCount(3)
+    await expect(tryAgain(page)).toHaveCount(2)
     // O primeiro botão é o dos mercados: repete só a leitura dos mercados.
     await tryAgain(page).first().click()
     await expect(page.getByText('Market', { exact: true }).first()).toBeVisible()
@@ -195,4 +195,36 @@ test.describe('expired session shows no retry button', () => {
       await expect(tryAgain(page)).toHaveCount(0)
     })
   }
+})
+
+test.describe('retry button is single-shot while loading', () => {
+  test('catalog of the manual purchase: a double click reads once', async ({ page }) => {
+    const calls: Calls = {}
+    await setup(page, calls, { products: flaky(calls, 'products', [sample]) })
+    await page.goto('/#shopping-list/manual')
+    await expect(failure(page)).toBeVisible()
+    await tryAgain(page).click({ clickCount: 2 })
+    await expect(failure(page)).toHaveCount(0)
+    expect(calls.products).toBe(2)
+  })
+
+  test('purchase history: a double click reads once', async ({ page }) => {
+    const calls: Calls = {}
+    await setup(page, calls, { purchases: flaky(calls, 'purchases', []) })
+    await page.goto('/#shopping-list/history')
+    await expect(failure(page)).toBeVisible()
+    await tryAgain(page).click({ clickCount: 2 })
+    await expect(failure(page)).toHaveCount(0)
+    expect(calls.purchases).toBe(2)
+  })
+
+  test('family members: a double click reads once', async ({ page }) => {
+    const calls: Calls = {}
+    await setup(page, calls, { members: flaky(calls, 'members', []) })
+    await page.goto('/#settings/family')
+    await expect(failure(page)).toBeVisible()
+    await tryAgain(page).click({ clickCount: 2 })
+    await expect(failure(page)).toHaveCount(0)
+    expect(calls.members).toBe(2)
+  })
 })
