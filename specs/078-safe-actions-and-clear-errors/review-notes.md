@@ -45,3 +45,9 @@ Conferi os três no código; todos procedem.
 1. Aceito. `familyLoadError` e `membersLoadError` vêm de `App.tsx` (`loadFamily`, linhas 57 a 79), que refaz os dois. O Solutions agora diz que `App.tsx` muda: `FamilyPage` ganha `onRetryFamily` e `onRetryMembers` (este usa o `refreshMembers` que já existe). Entram na T003 e no teste de C2, que confere que cada botão não chama a leitura do outro.
 2. Aceito. `StorePage` tem `loadError` (linha 246) e `purchaseError` (linhas 298 a 320). Cada bloco usa o seu `LoadError` e repete só `listStores` ou só `listPurchases`; a T003 e os testes dizem isso.
 3. Aceito. Mecanismo: `LoadError` ganha `canRetry` (padrão `true`); cada tela guarda `authExpired` junto do erro. Onde o resultado já traz o campo (`StorePage`, `ShoppingPage`, membros e família) usa-se ele. Nas leituras que só devolvem texto (Despensa, Análises, Receitas, produtos, lojas e compras) o serviço passa a devolver `authExpired` em 401 e 403, sem mudar a API. Teste da US2.4 incluído no Solutions e na T003.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 1825a2d
+
+1. solutions.md (Telas com carga) e tasks.md (T003): dizem que os serviços de leitura "só devolvem texto" e que passam a devolver `authExpired: true` em 401 e 403. Não bate com o código: `listPantry`, `listRecipes`, produtos, `listStores` e `listPurchases` já devolvem `{ ok: false, message, authExpired? }` (401 marca `authExpired`; 403 consulta `sessionStatus()` e só marca se a sessão venceu). Forçar `authExpired` em todo 403 esconderia o botão num 403 de acesso → corrigir o parágrafo e a T003: serviços de leitura não mudam; a mudança é só nas telas (guardar `{ message, authExpired }` e passar `canRetry={!authExpired}`). Tirar "passa a devolver `authExpired` em 401 e 403". Nomear só um serviço que de fato não tenha o campo (conferir `insights.ts` e `ProductsTab`). US2.4 fica como está.
