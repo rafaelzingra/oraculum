@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseProduct, openShopping, withSummary, itemField, openReceiptItem } from './helpers'
+import { chooseProduct, openShopping, withSummary, itemField, openReceiptItem, openBulk } from './helpers'
 
 // Feature 036: ligação automática de itens do cupom a produtos, com mocks e viewport de celular.
 
@@ -144,6 +144,7 @@ test.describe('US4 — unique product names', () => {
 
   test('two groups with the same suggested name share one new product', async ({ page }) => {
     const { writes } = await setup(page, [item(`${prefix} 1L`), item(`${prefix} 2L`)])
+    await openBulk(page)
     await openReceiptItem(page, 1)
     await expect(page.getByLabel(/^Select item \d+$/)).toHaveCount(1)
     await expect((await itemField(page, 2, 'product'))).not.toHaveValue('')
