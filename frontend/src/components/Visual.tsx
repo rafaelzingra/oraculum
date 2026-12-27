@@ -10,9 +10,9 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   return <button className={`button button--${variant} ${className}`} {...props} />
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; errorAlert?: boolean }
 
-export function Field({ label, error, ...props }: FieldProps) {
+export function Field({ label, error, errorAlert = false, ...props }: FieldProps) {
   const errorId = useId()
   if (!error) {
     return (
@@ -26,7 +26,7 @@ export function Field({ label, error, ...props }: FieldProps) {
     <label className="field">
       <span>{label}</span>
       <input {...props} aria-invalid="true" aria-describedby={errorId} />
-      <span className="field-error" id={errorId}>{error}</span>
+      <span className="field-error" id={errorId} role={errorAlert ? 'alert' : undefined}>{error}</span>
     </label>
   )
 }

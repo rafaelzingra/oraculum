@@ -5,15 +5,16 @@ import type { Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { Button, LoadError, Message, Panel } from './Visual'
-import { blankItem, draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
+import { blankItem, PurchaseFormFields, useDraftValidation, type PurchaseDraft } from './PurchaseFormFields'
 import { PurchaseList, type ItemNotice, type Notice } from './PurchaseList'
 import { ReceiptImport } from './ReceiptImport'
+import { dayKey } from '../services/calendarDates'
 import { navigateHash } from '../shoppingRoute'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
 
-const blankDraft = (): PurchaseDraft => ({ date: '', storeId: '', items: [blankItem()] })
+const blankDraft = (): PurchaseDraft => ({ date: dayKey(new Date()), storeId: '', items: [blankItem()] })
 
 export function PurchaseRegistration({ section, catalogProducts: products, catalogState, onCatalogChanged, onListChanged }: {
   /** Feature 038: cada seção do menu mostra só o seu bloco. */
@@ -28,6 +29,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
   const [stores, setStores] = useState<Store[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [draft, setDraft] = useState<PurchaseDraft>(blankDraft)
+  const validation = useDraftValidation(stores, products)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [listNotice, setListNotice] = useState<Notice | null>(null)
   const [itemNotice, setItemNotice] = useState<ItemNotice | null>(null)
@@ -98,6 +100,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
 
   function resetForm() {
     setDraft(blankDraft())
+    validation.reset()
   }
 
   /** Uma ação por vez na tela, contra clique duplo (Spec, Interface). */
@@ -127,9 +130,9 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
 
   async function submit() {
     if (pending.current) return
-    const input = draftToInput(draft, stores, products)
+    const input = validation.check(draft)
     if (!input) {
-      setNotice({ text: invalidPurchaseMessage(), tone: 'error' })
+      setNotice(null)
       return
     }
     await exclusive(async () => {
@@ -234,8 +237,9 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
       {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => onCatalogChanged?.()} />}
       {ready && products.length === 0 && <Message>{t('purchase.need_product')}</Message>}
       {!loading && !dependencyError && stores.length === 0 && <Message>{t('purchase.need_store')}</Message>}
-      <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-        <PurchaseFormFields draft={draft} onChange={setDraft} stores={stores} products={products} busy={busy} />
+      <form className="form" ref={validation.form} noValidate onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <PurchaseFormFields draft={draft} onChange={(next) => { validation.change(draft, next); setDraft(next) }} stores={stores} products={products}
+          busy={busy} errors={validation.errors} />
         {uncertain && <Message tone="warning">{t('purchase.uncertain')}</Message>}
         <div className="form-actions">
           <Button type="submit" disabled={busy || catalogState.loading || !!catalogState.error || !!dependencyError || products.length === 0 || stores.length === 0}>{t('purchase.register_title')}</Button>
