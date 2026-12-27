@@ -17,3 +17,10 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: a352c3d
 2. Aceito. `app.state_unknown` passa a "Tente de novo em instantes", sem citar o botão. Spec (US2.4, R2) e Solutions agora dizem o mesmo: `LoadError` só nas telas das US2.1 e US2.3, sem botão com sessão vencida e sem erro de carga na Lista de compras com lista guardada.
 3. Aceito. Um mecanismo só: `focus()` mais `scroll-margin-bottom` nos campos `aria-invalid`, com o mesmo valor do `padding-bottom` de `.application-content:has(.receipt-fab)` (`App.css`, linha 239). Não acrescenta padding. Grill Q5 e Solutions alinhados; o teste em 360 px (C4) fica.
 4. Aceito. A US2.3 e a T003 listam `FamilyPage` (`familyLoadError`, `membersLoadError`), `ProductCatalog`, `ProductsTab`, `ShoppingPage` e `PurchaseRegistration`, cada uma com teste Playwright. `AdminPage` (`admin.try_again`) e `ReceiptImport` (`receipt.try_again`) ficam fora.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 72817cf
+
+1. solutions.md (Componentes, "Telas com carga"): o parágrafo lista `ReceiptImport` entre as telas que ganham `LoadError` e, na última frase, diz que `AdminPage` e `ReceiptImport` ficam como estão; spec US2.3 e T003 deixam as duas fora → tirar `ReceiptImport` da lista e "onde houver erro de carga sem botão".
+2. spec.md (US4/R5/C5) e solutions.md (i18n, lista fechada): `purchase.uncertain`, `receipt.uncertain` e `store.uncertain` ficaram fora; dizem "o resultado anterior continua desconhecido" quando novo envio pode duplicar, sem pedir para conferir → incluí-las na lista fechada com texto que diga que um novo envio pode duplicar e que é preciso conferir antes; C5 cobre essas chaves.
