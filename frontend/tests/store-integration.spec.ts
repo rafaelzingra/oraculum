@@ -52,7 +52,7 @@ test('recovers a committed lost response without repeating or claiming success',
   })
   await page.getByLabel('Store name').fill('Lost response market')
   await page.getByRole('button', { name: 'Add store' }).click()
-  await expect(page.getByText('Could not complete. Try again.', { exact: true })).toBeVisible()
+  await expect(page.getByText("We don't know if it was saved. Check before trying again.", { exact: true })).toBeVisible()
   await expect(page.getByText('Lost response market', { exact: true })).toBeVisible()
   await expect(page.getByText('Store created.')).toHaveCount(0)
   expect(submissions).toBe(1)

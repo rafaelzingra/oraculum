@@ -4,7 +4,7 @@ import { listStores } from '../services/store'
 import type { Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
-import { Button, Message, Panel } from './Visual'
+import { Button, LoadError, Message, Panel } from './Visual'
 import { blankItem, draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
 import { PurchaseList, type ItemNotice, type Notice } from './PurchaseList'
 import { ReceiptImport } from './ReceiptImport'
@@ -19,7 +19,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
   /** Feature 038: cada seção do menu mostra só o seu bloco. */
   section: 'receipt' | 'manual' | 'history'
   catalogProducts: Product[]
-  catalogState: { loading: boolean; error: string | null }
+  catalogState: { loading: boolean; error: string | null; expired?: boolean }
   onCatalogChanged?: () => void
   /** Criar compra encerra o ciclo da lista de compras (Feature 025): quem exibe a lista deve recarregá-la. */
   onListChanged?: () => void
@@ -33,6 +33,8 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
   const [itemNotice, setItemNotice] = useState<ItemNotice | null>(null)
   const [dependencyError, setDependencyError] = useState<string | null>(null)
   const [purchaseError, setPurchaseError] = useState<string | null>(null)
+  const [dependencyExpired, setDependencyExpired] = useState(false)
+  const [purchaseExpired, setPurchaseExpired] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(true)
   const [uncertain, setUncertain] = useState(false)
@@ -46,9 +48,9 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     void initial.current.then(([storeResult, purchaseResult]) => {
       if (!active.current) return
       if (storeResult.ok) setStores(storeResult.stores)
-      else setDependencyError(storeResult.message)
+      else { setDependencyError(storeResult.message); setDependencyExpired(storeResult.authExpired === true) }
       if (purchaseResult.ok) setPurchases(purchaseResult.purchases)
-      else setPurchaseError(purchaseResult.message)
+      else { setPurchaseError(purchaseResult.message); setPurchaseExpired(purchaseResult.authExpired === true) }
       pending.current = false
       setLoading(false)
       setBusy(false)
@@ -70,23 +72,29 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
     setNotice(null)
     setListNotice(null)
     setItemNotice(null)
-    if (dependencyError) {
-      setDependencyError(null)
-      void listStores().then((result) => {
-        if (!active.current) return
-        if (result.ok) setStores(result.stores)
-        else setDependencyError(result.message)
-      })
-    }
-    if (purchaseError) {
-      setPurchaseError(null)
-      void listPurchases().then((result) => {
-        if (!active.current) return
-        if (result.ok) setPurchases(result.purchases)
-        else setPurchaseError(result.message)
-      })
-    }
+    if (dependencyError) void reloadStores()
+    if (purchaseError) void reloadPurchases()
   })
+
+  /** "Tentar de novo" das lojas: repete só a leitura das lojas. */
+  async function reloadStores() {
+    setDependencyError(null)
+    setDependencyExpired(false)
+    const result = await listStores()
+    if (!active.current) return
+    if (result.ok) setStores(result.stores)
+    else { setDependencyError(result.message); setDependencyExpired(result.authExpired === true) }
+  }
+
+  /** "Tentar de novo" das compras: repete só a leitura das compras. */
+  async function reloadPurchases() {
+    setPurchaseError(null)
+    setPurchaseExpired(false)
+    const result = await listPurchases()
+    if (!active.current) return
+    if (result.ok) setPurchases(result.purchases)
+    else { setPurchaseError(result.message); setPurchaseExpired(result.authExpired === true) }
+  }
 
   function resetForm() {
     setDraft(blankDraft())
@@ -113,6 +121,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
       setPurchaseError(null)
     } else {
       setPurchaseError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+      setPurchaseExpired(current.authExpired === true)
     }
   }
 
@@ -192,8 +201,8 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
         <Panel>
           <div className="panel-heading"><h2>{t('purchase.import_title')}</h2></div>
           {(loading || catalogState.loading) && !dependencyError && !catalogState.error && <Message>{t('purchase.loading_short')}</Message>}
-          {dependencyError && <Message tone="error">{dependencyError}</Message>}
-          {catalogState.error && <Message tone="error">{t('purchase.selection_unavailable')}</Message>}
+          {dependencyError && <LoadError message={dependencyError} busy={busy} canRetry={!dependencyExpired} onRetry={() => void exclusive(reloadStores, undefined)} />}
+          {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => onCatalogChanged?.()} />}
         </Panel>
       )
     }
@@ -211,7 +220,8 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
 
   if (section === 'history') {
     return (
-      <PurchaseList purchases={purchases} loading={loading} error={purchaseError}
+      <PurchaseList purchases={purchases} loading={loading} error={purchaseError} errorExpired={purchaseExpired} retryBusy={busy}
+        onRetry={() => void exclusive(reloadPurchases, undefined)}
         actions={ready ? { products, stores, busy, notice: listNotice, itemNotice, onSave: save, onDelete: remove,
           onItemNotice: setItemNotice } : undefined} />
     )
@@ -220,8 +230,8 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
   return (
     <Panel id="register-purchase">
       <div className="panel-heading"><h2>{t('purchase.register_title')}</h2></div>
-      {dependencyError && <Message tone="error">{dependencyError}</Message>}
-      {catalogState.error && <Message tone="error">{t('purchase.selection_unavailable')}</Message>}
+      {dependencyError && <LoadError message={dependencyError} busy={busy} canRetry={!dependencyExpired} onRetry={() => void exclusive(reloadStores, undefined)} />}
+      {catalogState.error && <LoadError message={t('purchase.selection_unavailable')} canRetry={!catalogState.expired} onRetry={() => onCatalogChanged?.()} />}
       {ready && products.length === 0 && <Message>{t('purchase.need_product')}</Message>}
       {!loading && !dependencyError && stores.length === 0 && <Message>{t('purchase.need_store')}</Message>}
       <form className="form" onSubmit={(event) => { event.preventDefault(); void submit() }}>

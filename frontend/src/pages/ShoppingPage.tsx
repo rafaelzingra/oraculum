@@ -57,7 +57,7 @@ function SectionShell({ section, children }: { section: ShoppingSection; childre
 export function ShoppingPage({ familyId, products, onProductsChange, offline = false }: ShoppingPageProps) {
   const { t } = useI18n()
   const [section, setSection] = useState<ShoppingSection>(() => shoppingRoute(window.location.hash) ?? 'menu')
-  const [catalogState, setCatalogState] = useState<{ loading: boolean; error: string | null }>({ loading: true, error: null })
+  const [catalogState, setCatalogState] = useState<{ loading: boolean; error: string | null; expired?: boolean }>({ loading: true, error: null })
   const initialRequest = useRef<ReturnType<typeof listProducts> | null>(null)
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export function ShoppingPage({ familyId, products, onProductsChange, offline = f
         const stored = readOffline()
         if (stored && stored.familyId === familyId && stored.products.length > 0) onProductsChange(stored.products)
       }
-      setCatalogState({ loading: false, error: result.ok ? null : result.message })
+      setCatalogState({ loading: false, error: result.ok ? null : result.message, expired: !result.ok && result.authExpired === true })
     })
     return () => { active = false }
   }, [onProductsChange, offline, familyId])
@@ -102,7 +102,7 @@ export function ShoppingPage({ familyId, products, onProductsChange, offline = f
       saveProducts(result.products)
       setCatalogState({ loading: false, error: null })
     } else {
-      setCatalogState({ loading: false, error: translate(result.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown') })
+      setCatalogState({ loading: false, error: translate(result.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'), expired: result.authExpired === true })
     }
   }
 

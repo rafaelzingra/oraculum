@@ -4,7 +4,7 @@ import type { Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
-import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { Button, EmptyState, List, ListItem, LoadError, Message, Panel, type MessageTone } from './Visual'
 import { PagedList } from './PagedList'
 import { Pagination } from './Pagination'
 import { purchaseLabel } from '../labels'
@@ -28,7 +28,11 @@ export type PurchaseActions = {
   onItemNotice: (notice: ItemNotice | null) => void
 }
 
-type Props = { purchases: Purchase[]; loading: boolean; error: string | null; actions?: PurchaseActions }
+type Props = {
+  purchases: Purchase[]; loading: boolean; error: string | null; actions?: PurchaseActions
+  /** "Tentar de novo" do erro de carga; sessão vencida (`errorExpired`) mostra só a mensagem. */
+  onRetry?: () => void; errorExpired?: boolean; retryBusy?: boolean
+}
 
 /**
  * Abre a edição com os itens da compra. Item cujo produto mudou de unidade desde o registro volta sem quantidade
@@ -48,7 +52,7 @@ function editDraft(purchase: Purchase, products: Product[]): PurchaseDraft {
   }
 }
 
-export function PurchaseList({ purchases, loading, error, actions }: Props) {
+export function PurchaseList({ purchases, loading, error, actions, onRetry, errorExpired = false, retryBusy = false }: Props) {
   const { t } = useI18n()
   const [editing, setEditing] = useState<{ id: string; draft: PurchaseDraft } | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -92,7 +96,9 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
       {actions?.notice && <Message tone={actions.notice.tone}>{actions.notice.text}</Message>}
       {loading ? <Message>{t('purchase.loading')}</Message> : (
         <>
-          {error && <Message tone="error">{error}</Message>}
+          {error && (onRetry
+            ? <LoadError message={error} onRetry={onRetry} busy={retryBusy} canRetry={!errorExpired} />
+            : <Message tone="error">{error}</Message>)}
           {purchases.length === 0 ? !error && <EmptyState>{t('purchase.empty')}</EmptyState> : (
           <List>
             {pagination.pageItems.map((purchase) => (

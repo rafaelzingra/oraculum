@@ -509,7 +509,7 @@ test('an action and the read after it that fail with 500 keep the list on the sc
   await open(page, server)
   server.fail = { remove: 'error', list: 'error' }
   await signalActions[0].run(page)
-  await expect(page.getByText('Could not complete. Try again.')).toBeVisible()
+  await expect(page.getByText("We don't know if it was saved. Check before trying again.")).toBeVisible()
   await expect(needed(page)).toContainText('Milk')
   await expect(page.getByText('Current state is unknown')).toHaveCount(0)
 })

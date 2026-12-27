@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
+import { Button, EmptyState, Field, List, ListItem, LoadError, Message, Panel, type MessageTone } from '../components/Visual'
 import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
 import { formatPurchaseTotal, listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
@@ -51,6 +51,8 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [purchaseError, setPurchaseError] = useState<string | null>(null)
+  const [storesExpired, setStoresExpired] = useState(false)
+  const [purchaseExpired, setPurchaseExpired] = useState(false)
   const [loading, setLoading] = useState(true)
   const [historyLoading, setHistoryLoading] = useState(true)
   const [busy, setBusy] = useState(true)
@@ -74,12 +76,14 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         setLoadError(null)
       } else {
         setLoadError(storeResult.message)
+        setStoresExpired(storeResult.authExpired === true)
       }
       if (purchaseResult.ok) {
         setPurchases(purchaseResult.purchases)
         setPurchaseError(null)
       } else {
         setPurchaseError(purchaseResult.message)
+        setPurchaseExpired(purchaseResult.authExpired === true)
       }
       pending.current = false
       setLoading(false)
@@ -93,17 +97,27 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   useLanguageChange(() => {
     setNotice(null)
     setItemNotice(null)
-    if (loadError || purchaseError) {
-      setLoadError(null)
-      setPurchaseError(null)
-      void Promise.all([listStores(), listPurchases()]).then(([storeResult, purchaseResult]) => {
-        if (storeResult.ok) setStores(storeResult.stores)
-        else setLoadError(storeResult.message)
-        if (purchaseResult.ok) setPurchases(purchaseResult.purchases)
-        else setPurchaseError(purchaseResult.message)
-      })
-    }
+    if (loadError) void retryStores()
+    if (purchaseError) void retryPurchases()
   })
+
+  /** "Tentar de novo" dos mercados: repete só a leitura dos mercados. */
+  async function retryStores() {
+    setLoadError(null)
+    setStoresExpired(false)
+    const result = await listStores()
+    if (result.ok) setStores(result.stores)
+    else { setLoadError(result.message); setStoresExpired(result.authExpired === true) }
+  }
+
+  /** "Tentar de novo" do histórico: repete só a leitura das compras. */
+  async function retryPurchases() {
+    setPurchaseError(null)
+    setPurchaseExpired(false)
+    const result = await listPurchases()
+    if (result.ok) setPurchases(result.purchases)
+    else { setPurchaseError(result.message); setPurchaseExpired(result.authExpired === true) }
+  }
 
   async function submit() {
     if (pending.current) return
@@ -141,6 +155,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
       setLoadError(null)
     } else {
       setLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+      setStoresExpired(current.authExpired === true)
     }
   }
 
@@ -243,7 +258,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         </form>
         {loading ? <Message>{t('store.loading')}</Message> : (
           <>
-            {loadError && <Message tone="error">{loadError}</Message>}
+            {loadError && <LoadError message={loadError} busy={busy} canRetry={!storesExpired} onRetry={() => void exclusive(retryStores)} />}
             {stores.length === 0 ? !loadError && <EmptyState>{t('store.empty')}</EmptyState> : (
               <List>
                 {pagination.pageItems.map((store) => (
@@ -316,8 +331,8 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         </div>
         {historyLoading ? <Message>{t('store.history_loading')}</Message> : (
           <>
-            {loadError && <Message tone="error">{t('store.history_unavailable')}</Message>}
-            {purchaseError && purchaseError !== loadError && <Message tone="error">{purchaseError}</Message>}
+            {loadError && <LoadError message={t('store.history_unavailable')} busy={busy} canRetry={!storesExpired} onRetry={() => void exclusive(retryStores)} />}
+            {purchaseError && <LoadError message={purchaseError} busy={busy} canRetry={!purchaseExpired} onRetry={() => void exclusive(retryPurchases)} />}
             {loadError || purchaseError ? null : purchases.length === 0
               ? <EmptyState>{t('store.history_empty')}</EmptyState>
               : (
