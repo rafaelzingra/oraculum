@@ -55,3 +55,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 1825a2d
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 1. Aceito, conferido no código. `pantry.ts`, `recipes.ts`, `store.ts` e `purchase.ts` (que `InsightsPage` usa) devolvem `authExpired?` (401 marca; 403 consulta a sessão), e `ProductsTab` e `ShoppingPage` já leem `result.authExpired` de `listProducts`. Tirei do Solutions e da T003 o "passa a devolver `authExpired` em 401 e 403": os serviços não mudam e a mudança é só nas telas (`{ message, authExpired }` e `canRetry={!authExpired}`). Um 403 de acesso mantém o botão. A US2.4 e o teste ficam como estavam.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 581cf57
+
+Sem achados. O achado da rodada 4 foi resolvido e a nova redação bate com o código dos serviços de leitura.
