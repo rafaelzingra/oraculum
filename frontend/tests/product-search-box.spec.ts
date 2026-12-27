@@ -182,6 +182,7 @@ test('receipt items search 1000 products with one results list at a time', async
   await page.getByLabel('Receipt store').selectOption('s:00000000-0000-4000-8000-000000000001')
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
+  // O texto digitado e não escolhido não sobrevive ao fechamento do item (painel desmontado, Solutions 080, Divergências); só o erro persiste.
   // Feature 080: a confirmação abre o primeiro item com pendência (o 1, sem quantidade); o 3 continua com o erro.
   await openReceiptItem(page, 3)
   await expect(third).toHaveAttribute('aria-invalid', 'true')

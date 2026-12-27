@@ -23,13 +23,19 @@ function fourteen(): Item[] {
 
 type Body = { date: string; storeId?: string; newProducts?: { key: string; name: string; category: string; unit: string }[]; items: { productId?: string; newProductKey?: string; quantity: string; unitPrice: string }[] }
 
-async function open(page: Page, items: Item[], width = 360) {
+const milk = { id: '00000000-0000-4000-8000-000000000014', name: 'Leite Integral', category: 'dairy_eggs_deli', unit: 'unidade' }
+
+async function open(page: Page, items: Item[], width = 360, options: { language?: 'pt' | 'en'; theme?: 'light' | 'dark'; withMilk?: boolean } = {}) {
   await page.setViewportSize({ width, height: 740 })
+  await page.addInitScript(([language, theme]) => {
+    if (language) window.localStorage.setItem('oraculum.language', language)
+    if (theme) window.localStorage.setItem('oraculum.theme', theme)
+  }, [options.language ?? null, options.theme ?? null])
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
   await page.route('**/families/me', (r) => r.fulfill({ json: { id: 'family', name: 'Family' } }))
   await page.route('**/families/me/members', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/products', (r) => r.fulfill({ json: [rice, coffee] }))
+  await page.route('**/families/me/products', (r) => r.fulfill({ json: options.withMilk ? [rice, coffee, milk] : [rice, coffee] }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [store] }))
   await page.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
@@ -52,9 +58,14 @@ async function open(page: Page, items: Item[], width = 360) {
   })
   await page.route('**/families/me/receipt-imports', (r) => r.fulfill({ json: {
     accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false, items } }))
-  await page.goto('/')
-  await openShopping(page, 'Read receipt')
-  await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+  if (options.language) {
+    await page.goto('/#shopping-list/receipt')
+    await page.locator('input[type=file]').nth(1).setInputFiles('tests/fixtures/receipt-qr.png')
+  } else {
+    await page.goto('/')
+    await openShopping(page, 'Read receipt')
+    await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
+  }
   await expect(page.getByTestId('receipt-line').first()).toBeVisible()
   return { writes }
 }
@@ -199,15 +210,60 @@ test.describe('US2 — open item', () => {
 
   test('applying a similar product does not reorder until the item closes', async ({ page }) => {
     await open(page, [
-      { description: 'ZZ LEITE INTEGRAL UHT', quantity: '1', unit: 'UN', unitPrice: '3.00', suggestedProduct: null },
+      { description: 'LEITE INTEGRAL UHT 1L', quantity: '1', unit: 'UN', unitPrice: '3.00', suggestedProduct: null },
       riceItem(2),
-    ])
+    ], 360, { withMilk: true })
+    const order = () => rows(page).evaluateAll((els) => els.map((el) => /^Item (\d+):/.exec(el.getAttribute('aria-label')!)![1]))
+    const before = await order()
     await openReceiptItem(page, 1)
-    const similar = page.locator('[data-line-id="0"] .receipt-similar button').first()
-    if (await similar.count()) {
-      await similar.click()
-      await expect(rows(page).nth(0)).toHaveAttribute('aria-label', /^Item 1:/)
-    }
+    const similar = page.locator('[data-line-id="0"] .receipt-similar button', { hasText: 'Leite Integral' })
+    await expect(similar).toHaveCount(1)
+    await similar.click()
+    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Leite Integral')
+    await expect(page.locator('[data-line-id="0"] .receipt-row')).toHaveAttribute('aria-label', /^Item 1: Leite Integral, Ready$/)
+    expect(await order()).toEqual(before)
+    await page.locator('[data-line-id="0"] .receipt-row').click()
+    await expect(page.locator('[data-line-id="0"] .receipt-row')).toHaveAttribute('aria-label', /^Item 1: Leite Integral, Ready$/)
+    expect((await order()).slice(-2)).toContain('1')
+  })
+})
+
+test.describe('Confirmation jump', () => {
+  const twentyFive = () => Array.from({ length: 25 }, (_, i) => riceItem(i + 1))
+
+  test('an invalid item that moves to the first page when the list is reordered opens there', async ({ page }) => {
+    await open(page, twentyFive())
+    await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
+    await page.getByRole('button', { name: 'Next page' }).click()
+    await openReceiptItem(page, 22)
+    await page.getByLabel('Receipt item 22 quantity').fill('')
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.getByText('Page 1 of 2')).toBeVisible()
+    await expect(page.getByLabel('Receipt item 22 quantity')).toBeFocused()
+    await expect(rows(page).nth(0)).toHaveAttribute('aria-label', /^Item 22:/)
+  })
+
+  test('with the filter on, confirming clears it and opens the first blocking item', async ({ page }) => {
+    await open(page, fourteen())
+    await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
+    await openBulk(page)
+    await page.getByLabel('Show only items in Other').check()
+    await expect(page.getByTestId('receipt-line')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.getByLabel('Show only items in Other')).not.toBeChecked()
+    await expect(page.getByTestId('receipt-line')).toHaveCount(14)
+    await expect(page.getByLabel('Receipt item 4 quantity')).toBeFocused()
+  })
+
+  test('with an item open and another invalid one that changes position, the first in the new order opens', async ({ page }) => {
+    await open(page, fourteen())
+    await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
+    await openReceiptItem(page, 1)
+    await page.getByLabel('Receipt item 1 quantity').fill('')
+    await page.getByRole('button', { name: 'Confirm purchase' }).click()
+    await expect(page.locator('.receipt-row[aria-expanded="true"]')).toHaveCount(1)
+    await expect(page.locator('[data-line-id="0"] .receipt-row')).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByLabel('Receipt item 1 quantity')).toBeFocused()
   })
 })
 
@@ -250,3 +306,18 @@ test('200 items in Other confirm without opening any item and send every line', 
   expect(writes[0].items).toHaveLength(200)
   expect(writes[0].items[1]).toMatchObject({ quantity: '1', unitPrice: '4.99' })
 })
+
+// SC-003: sem rolagem horizontal, com um item aberto, nos dois temas e idiomas.
+for (const width of [360, 768, 1440]) {
+  for (const theme of ['light', 'dark'] as const) {
+    for (const language of ['pt', 'en'] as const) {
+      test(`no horizontal scroll at ${width}px, ${theme} theme, ${language}`, async ({ page }) => {
+        await open(page, fourteen(), width, { theme, language })
+        expect(await noHorizontalScroll(page)).toBe(true)
+        await rows(page).first().click()
+        await expect(rows(page).first()).toHaveAttribute('aria-expanded', 'true')
+        expect(await noHorizontalScroll(page)).toBe(true)
+      })
+    }
+  }
+}
