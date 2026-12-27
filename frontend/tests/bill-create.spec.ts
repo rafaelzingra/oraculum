@@ -12,6 +12,7 @@ test.describe('create bill', () => {
     await page.getByRole('button', { name: '+ Bill' }).click()
     const form = page.getByRole('form', { name: 'New bill' })
     await expect(form.getByLabel('Due day')).toHaveValue('15')
+    await expect(form.getByText('Repeats every month until you delete the bill.')).toBeVisible()
     await form.getByLabel('Name').fill('  Rent ')
     expect(await noHorizontalScroll(page)).toBe(true)
     await form.getByRole('button', { name: 'Save bill' }).click()
