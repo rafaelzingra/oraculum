@@ -393,7 +393,7 @@ test('signing out without signal fails with an error and keeps the session and t
   await reopenWithoutSignal(page, server)
   await page.locator('summary[aria-label^="Account options"]').click()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
-  await expect(page.getByText('API unreachable.')).toBeVisible()
+  await expect(page.getByText('Could not reach the server. Check your internet and try again.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Shopping list', level: 2 })).toBeVisible()
   expect(await stored(page)).not.toBeNull()
 })
@@ -509,7 +509,7 @@ test('an action and the read after it that fail with 500 keep the list on the sc
   await open(page, server)
   server.fail = { remove: 'error', list: 'error' }
   await signalActions[0].run(page)
-  await expect(page.getByText('Outcome unknown.')).toBeVisible()
+  await expect(page.getByText('Could not complete. Try again.')).toBeVisible()
   await expect(needed(page)).toContainText('Milk')
   await expect(page.getByText('Current state is unknown')).toHaveCount(0)
 })
