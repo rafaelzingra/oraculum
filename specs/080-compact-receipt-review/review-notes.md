@@ -51,3 +51,12 @@ Os 5 achados da rodada 3 foram corrigidos: (1) `jump` calcula a ordem de forma s
 Status: PASS · etapa: solutions-plan-tasks · commit: b6de866
 
 Os 5 achados da rodada 3 foram resolvidos. Sem achados novos; escopo só frontend, dependências em `develop`, critérios mensuráveis, Grill com marcas.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 277e43e
+
+1. solutions.md e i18n `receipt.reason_name`/`receipt.field_price`: atualizar o Solutions com as divergências aceitas (ids numéricos, jump por id, `reason_name` cobrindo nome/categoria/unidade do produto novo, chaves plurais do resumo, `receipt.reference` no painel, busca desmontada ao fechar). Corrigir o texto de `reason_name` ("Dados do produto novo inválidos"). Alinhar "Preço unitário" (US2.2) com "Preço".
+2. App.css (~718-722, `.receipt-row__meta`) e prints 360: descrição e selo cortados ("CAF…", "Produ…"); deixar a meta quebrar linha. Refazer prints 360 e 1440 com 2 pendências visíveis, como a spec exige.
+3. receipt-compact-review.spec.ts:200-212: teste de produto parecido com `if` passa sem testar; dar produto parecido real. Faltam testes de `jump` (inválido na 2ª página reordenada, filtro ativo, item aberto + outro inválido que muda de posição) e SC-003 (sem rolagem horizontal) nos dois temas e idiomas. Restaurar a asserção removida em product-search-box.spec.ts ou justificá-la.
+4. ReceiptImport.tsx (~800-806, ~716): caixa "Select item N" só com `bulkOpen` (US3.3); indicador "filtrando" só com `onlyOther`.
