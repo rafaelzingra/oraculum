@@ -12,12 +12,12 @@
 
 - [ ] T001 [US1] **Antes**: prints da revisão em 360 e 1440 px com cupom de 14 itens, dois com pendência.
 - [ ] T002 [US1] **Pendência e textos**: `pendingReason` com teste unitário e chaves novas em pt e en ([Solutions, Pendência](solutions.md#pendência)).
-- [ ] T003 [US1] **Linha compacta e ordem**: linha com nome, descrição, quantidade e preço; pendentes primeiro com motivo; `rank` ([Solutions, Estado novo e Linha](solutions.md#linha)).
+- [ ] T003 [US1] **Linha compacta e ordem**: linha com nome, descrição, quantidade e preço; pendentes primeiro com motivo; `rank`; `openId` e o painel aberto da linha ([Solutions, Estado novo e Linha](solutions.md#linha)).
 - [ ] T004 [US1] **Resumo**: frase no topo; sai a frase de produtos novos do rodapé ([Solutions, Resumo](solutions.md#resumo)).
 
 ## Phase 2: Item aberto (US2)
 
-- [ ] T005 [US2] **Item aberto e rótulos**: um item por vez, rótulos curtos com nome acessível, "Criar com outros dados", foco após erro de confirmação ([Solutions, Painel do item](solutions.md#painel-do-item)).
+- [ ] T005 [US2] **Rótulos e foco**: um item por vez (troca e fechamento), rótulos curtos com nome acessível, "Criar com outros dados", foco após erro de confirmação (`jump`) ([Solutions, Painel do item](solutions.md#painel-do-item)).
 
 ## Phase 3: Lote e fechamento (US3)
 

@@ -34,11 +34,12 @@ Mesmos controles e a mesma ordem de hoje (checkbox "Criar novo produto", formul�
 
 - Rótulos visíveis curtos: `receipt.field_product`, `receipt.field_quantity`, `receipt.field_price`, `receipt.field_name`, `receipt.field_category`, `receipt.field_unit` (Q6). Cada controle recebe `aria-label` com a chave atual ("Item do cupom {n}: quantidade" etc.), que contém o texto visível.
 - O botão de dentro da busca (`extraAction`) usa `receipt.create_with_other` = "Criar com outros dados" (Q5); o checkbox mantém `receipt.create_product`. A chave `receipt.create_product_option` sai.
-- `jump` (foco após erro): antes de focar, `openId` recebe o id do primeiro item com campo inválido; foca no efeito seguinte.
+- `jump` (foco após erro): "primeiro inválido" segue a ordem exibida (ordenada por `rank` e filtrada pela busca e pelo "só em Outros"). Se o item estiver em outra página, a paginação vai para a página dele; o `index` do salto é a posição na lista ordenada e filtrada, não o índice no cupom. `openId` recebe o id desse item e o foco só é dado num efeito posterior, depois de o painel estar no DOM.
+- Pendência é só destaque e ordem: nunca desabilita nem bloqueia "Confirmar compra"; a única barreira continua a validação de campo inválido de hoje.
 
 ## Resumo
 
-Frase no topo da revisão, `receipt.summary`: "{items} itens · {ready} prontos · {new} produtos novos · {total}" (singulares com `_one`). Total = soma de `quantidade × preço` dos itens com os dois valores válidos, em `formatMoneyPrecise`; `role="status"` `aria-live="polite"` sem anunciar a cada tecla (atualiza ao fechar o item). `receipt.new_products_one/_other` e o `<p className="receipt-summary">` do rodapé saem (Q3).
+Frase no topo da revisão, `receipt.summary`: "{items} itens · {ready} prontos · {new} produtos novos · {total}" (singulares com `_one`). Total = soma de `quantidade × preço` dos itens com os dois valores válidos, em `formatMoneyPrecise`; O texto visível atualiza a cada mudança de campo (como o motivo, US2.4); só o anúncio é limitado: um nó `role="status"` `aria-live="polite"` separado recebe a frase com debounce de 1 s, para não anunciar a cada tecla. `receipt.new_products_one/_other` e o `<p className="receipt-summary">` do rodapé saem (Q3).
 
 ## Lote
 
@@ -46,11 +47,11 @@ Botão `receipt.bulk_toggle` = "Mudar em lote" (en "Change in bulk") com `aria-e
 
 ## Testes
 
-- Playwright em 360 × 740 com 14 itens e 2 pendências: pendentes primeiro com motivo; altura da lista de até cerca de 1.400 px; primeira pendência sem rolar; sem rolagem horizontal (também em 768 e 1440 px, dois temas e idiomas).
+- Playwright em 360 × 740 com 14 itens fechados e 2 pendências: pendentes primeiro com motivo; `boundingBox().height` da região da lista (container das linhas, sem busca, resumo e lote) ≤ 1.400 px; primeira pendência sem rolar; sem rolagem horizontal (também em 768 e 1440 px, dois temas e idiomas).
 - Um item aberto por vez; Enter e Espaço abrem; abrir outro fecha; fechar reordena; digitar não reordena.
-- Resumo: valores e singular; atualiza ao fechar. Lote recolhido por padrão e funcional ao abrir.
+- Resumo: valores e singular; texto atualiza ao digitar, sem reordenar; o nó `aria-live` muda só após o debounce. Lote recolhido por padrão e funcional ao abrir.
 - "Criar novo produto" uma vez por item; rótulos curtos visíveis e nome acessível com o número.
-- Confirmação com campo inválido abre o primeiro item inválido e foca o campo.
-- 200 itens sem pendência: confirma sem abrir item; payload idêntico ao de antes (comparar com o spec existente).
+- Confirmação com campo inválido abre o primeiro item inválido e foca o campo; casos com o inválido na 2ª página de uma lista reordenada e com filtro ativo.
+- 200 itens, parte deles em "Outros" (pendentes), confirmados sem abrir nenhum item: "Confirmar compra" fica habilitado e o payload é idêntico ao de antes (comparar com o spec existente).
 - `pendingReason`: teste unitário por motivo. Paridade pt/en, `no-literal-text`, `tsc` e lint.
 - Ajustar, sem enfraquecer, os specs com `Item do cupom`/`receipt-line` (`receipt-*`, `long-lists`, `product-icons`, `product-search-*`, `purchase-management-integration`): abrir o item antes de usar os campos.

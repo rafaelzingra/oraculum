@@ -33,7 +33,8 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 1. **Given** a revisão, **Then** cada item é uma linha com o nome do produto, a descrição do cupom embaixo em letra menor, a quantidade e o preço.
 2. **Given** itens com pendência (quantidade ou preço faltando ou inválido, unidade diferente, categoria "Outros" num produto novo), **Then** aparecem antes dos demais, cada um com o motivo escrito na linha; os prontos ficam depois.
 3. **Given** o topo, **Then** uma frase resume: itens, prontos, produtos novos e total (ex.: "14 itens · 12 prontos · 2 produtos novos · R$ 187,40").
-4. **Given** 14 itens, **Then** a lista inteira ocupa no máximo cerca de 1.400 px em 360 px (hoje, 9.700 px).
+4. **Given** 14 itens, todos fechados, em 360 × 740, **Then** a região da lista (só as linhas, sem busca, resumo e lote) tem `boundingBox().height` ≤ 1.400 px (hoje, mais de 9.700 px).
+5. **Given** itens pendentes, **Then** pendência é só destaque e ordem: não bloqueia "Confirmar compra" nem exige abrir o item.
 
 ### User Story 2 - Corrigir um item (Priority: P1)
 
@@ -75,6 +76,6 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 
 ## Success Criteria
 
-- **SC-001**: com 14 itens em 360 × 740, a primeira pendência está visível sem rolar e a lista fecha em até cerca de 1.400 px (`boundingBox` em Playwright).
-- **SC-002**: um cupom de 200 itens sem pendência é confirmado sem abrir nenhum item.
+- **SC-001**: com 14 itens em 360 × 740, a primeira pendência está visível sem rolar e a região da lista, com os 14 itens fechados, tem `boundingBox().height` ≤ 1.400 px (Playwright, viewport 360 × 740).
+- **SC-002**: um cupom de 200 itens, parte deles em "Outros", é confirmado sem abrir nenhum item, com o mesmo payload de antes.
 - **SC-003**: nenhuma rolagem horizontal em 360, 768 e 1440 px, nos dois temas e idiomas.
