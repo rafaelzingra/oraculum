@@ -13,13 +13,15 @@ const beans = suggestion(2, 'Beans', 'running_low')
 
 type State = { suggestions: Suggestion[]; listItems: unknown[]; puts: string[]; posts: unknown[]; reads: number }
 type Options = {
+  listItems?: unknown[]
+  listStatus?: number
   suggestionsRoute?: (route: Route, state: State) => Promise<void> | void
   put?: (route: Route, state: State) => Promise<void> | void
   post?: (route: Route, state: State) => Promise<void> | void
 }
 
 async function setup(page: Page, suggestions: Suggestion[], options: Options = {}): Promise<State> {
-  const state: State = { suggestions: structuredClone(suggestions), listItems: [], puts: [], posts: [], reads: 0 }
+  const state: State = { suggestions: structuredClone(suggestions), listItems: options.listItems ?? [], puts: [], posts: [], reads: 0 }
   const products = suggestions.map((s) => ({ id: s.productId, name: s.name, category: s.category, unit: s.unit }))
   await page.route('**/actuator/health', (r) => r.fulfill({ json: { status: 'UP' } }))
   await page.route('**/auth/me', (r) => r.fulfill({ json: { id: 'user', email: 'person@example.com' } }))
@@ -28,7 +30,7 @@ async function setup(page: Page, suggestions: Suggestion[], options: Options = {
   await page.route('**/families/me/products', (r) => r.fulfill({ json: products }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/shopping-list', (r) => r.fulfill({ json: state.listItems }))
+  await page.route('**/families/me/shopping-list', (r) => options.listStatus ? r.fulfill({ status: options.listStatus, body: 'x' }) : r.fulfill({ json: state.listItems }))
   await page.route('**/families/me/shopping-list/items', (r) => {
     state.posts.push(r.request().postDataJSON())
     if (options.post) return options.post(r, state)
@@ -61,18 +63,18 @@ const noHorizontalScroll = (page: Page) =>
 
 test('shows suggested items as rows with the note and only the name', async ({ page }) => {
   await setup(page, [rice, beans])
-  await expect(section(page).getByRole('heading', { name: 'Suggested' })).toBeVisible()
+  await expect(section(page).getByRole('heading', { name: 'Suggested (2)' })).toBeVisible()
   await expect(section(page).getByText('Suggested from your purchases and pantry. It can be wrong.')).toBeVisible()
   const items = section(page).getByRole('listitem')
   await expect(items).toHaveCount(2)
-  await expect(items.nth(0)).toHaveText(/^Rice\s*Keep\s*Remove$/)
-  await expect(items.nth(1)).toHaveText('BeansKeepRemove')
+  await expect(items.nth(0)).toHaveText(/^Rice\s*Add\s*Dismiss$/)
+  await expect(items.nth(1)).toHaveText('BeansAddDismiss')
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
 test('Keep adds the item to the list and reloads list and suggestions', async ({ page }) => {
   const state = await setup(page, [rice, beans])
-  const keep = page.getByRole('button', { name: 'Keep Rice on the list' })
+  const keep = page.getByRole('button', { name: 'Add Rice to the list' })
   expect((await keep.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await keep.click()
   await expect(page.getByText('Item is on the shopping list.')).toBeVisible()
@@ -88,17 +90,17 @@ test('Keep adds the item to the list and reloads list and suggestions', async ({
 test('shows the recurring suggestion and "Keep all" only with two or more suggestions', async ({ page }) => {
   await setup(page, [rice, suggestion(3, 'Milk', 'recurring')])
   await expect(section(page).getByText('Suggested from your purchases and pantry. It can be wrong.')).toBeVisible()
-  const keepAll = page.getByRole('button', { name: 'Keep all suggested items on the list' })
+  const keepAll = page.getByRole('button', { name: 'Add all suggestions to the list' })
   expect((await keepAll.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await noHorizontalScroll(page)).toBe(true)
-  await page.getByRole('button', { name: 'Remove Rice from suggestions' }).click()
+  await page.getByRole('button', { name: 'Dismiss Rice from the suggestions' }).click()
   await expect(section(page).getByRole('listitem')).toHaveCount(1)
   await expect(keepAll).toHaveCount(0)
 })
 
 test('"Keep all" adds every suggestion in sequence and the section disappears', async ({ page }) => {
   const state = await setup(page, [rice, beans, suggestion(3, 'Milk', 'recurring')])
-  await page.getByRole('button', { name: 'Keep all suggested items on the list' }).click()
+  await page.getByRole('button', { name: 'Add all suggestions to the list' }).click()
   const needed = page.getByRole('region', { name: 'Needed items' })
   await expect(needed.getByText('Milk')).toBeVisible()
   await expect(section(page)).toHaveCount(0)
@@ -117,9 +119,53 @@ test('"Keep all" shows the error when one add fails and still reloads the rest',
       return route.fulfill({ status: 201, json: item })
     },
   })
-  await page.getByRole('button', { name: 'Keep all suggested items on the list' }).click()
+  await page.getByRole('button', { name: 'Add all suggestions to the list' }).click()
   await expect(page.getByRole('alert').or(page.locator('[role="status"]')).first()).toBeVisible()
   await expect(section(page).getByRole('listitem')).toHaveCount(1)
   await expect(section(page)).toContainText('Beans')
   expect(state.posts).toHaveLength(3)
+})
+
+const listed = (n: number, name: string) => ({ id: id(50 + n), productId: id(50 + n), name, category: 'pantry_staples', unit: 'quilograma', status: 'necessary', fixed: false })
+const toggle = (page: Page) => section(page).getByRole('button', { name: /^Suggested \(\d+\)$/ })
+
+test('with items on the list the suggestions start collapsed and the toggle opens them', async ({ page }) => {
+  await setup(page, [rice, beans], { listItems: [listed(1, 'Milk')] })
+  await expect(toggle(page)).toHaveText(/Suggested \(2\)/)
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(section(page).getByRole('listitem')).toHaveCount(0)
+  await expect(page.getByRole('progressbar').or(page.getByText('Milk')).first()).toBeVisible()
+  await toggle(page).click()
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(section(page).getByRole('listitem')).toHaveCount(2)
+  expect(await noHorizontalScroll(page)).toBe(true)
+  await page.getByRole('button', { name: 'Dismiss Rice from the suggestions' }).click()
+  await expect(section(page).getByRole('listitem')).toHaveCount(1)
+  await expect(toggle(page)).toHaveText(/Suggested \(1\)/)
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('with an empty list the suggestions open on their own', async ({ page }) => {
+  await setup(page, [rice, beans])
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(section(page).getByRole('listitem')).toHaveCount(2)
+})
+
+test('a list that failed to load keeps the suggestions collapsed', async ({ page }) => {
+  await setup(page, [rice, beans], { listStatus: 500 })
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+const seven = ['Rice', 'Beans', 'Milk', 'Salt', 'Soap', 'Oil', 'Sugar'].map((name, index) => suggestion(index + 1, name, 'running_low'))
+const fifteen = Array.from({ length: 15 }, (_, index) => listed(index + 1, `Item ${index + 1}`))
+
+test('with 7 suggestions and 15 items the field, the progress and the first item show without scrolling', async ({ page }) => {
+  await setup(page, seven, { listItems: fifteen })
+  await expect(toggle(page)).toHaveText(/Suggested \(7\)/)
+  const height = page.viewportSize()!.height
+  for (const locator of [page.getByRole('combobox', { name: 'Product', exact: true }), page.getByRole('progressbar').first(), page.getByText('Item 1', { exact: true })]) {
+    const box = (await locator.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(height)
+  }
+  expect(await noHorizontalScroll(page)).toBe(true)
 })
