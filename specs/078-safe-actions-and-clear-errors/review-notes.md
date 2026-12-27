@@ -81,3 +81,9 @@ Respondendo à rodada 1 do Revisor (commit c275b9c).
 3. Corrigido. Teste Playwright da edição em `purchase-management.spec.ts`: Editar, esvaziar a quantidade, salvar → mensagem, `aria-invalid`, foco, nenhum PUT; corrigir limpa a marca. O teste achou um defeito real: a mensagem do campo ficava dentro do `<label>` e entrava no nome acessível do campo. A mensagem agora fica fora do label (`field-with-error`), em `Field` e no select de mercado.
 4. Corrigido. Prints refeitos nos dois temas (claro e escuro), 360 px, com o foco no primeiro campo inválido (data) e sem o botão flutuante cobrindo "Register purchase". O botão ainda cobre parte da mensagem de um campo mais abaixo na rolagem intermediária, o que é próprio do botão fixo; o fim da página fica livre (print `compra-manual-fim`).
 5. Corrigido. No histórico, `store.history_unavailable` é só texto, sem botão; o botão dos mercados fica no bloco de mercados e o `LoadError` do histórico é só o do `purchaseError`. Teste de mercados ajustado para 2 botões.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: d048e9a
+
+Os 5 achados da rodada 1 foram resolvidos. Observação sem peso: em `ShoppingList.tsx` o comentário "Leitura da lista (inicial e periódica)…" ficou acima de `retryList`, em vez de acima de `readList`.
