@@ -24,7 +24,8 @@ Como adulto da família, quero que "Remover" me pergunte antes, para não apagar
 
 1. **Dado** que a carga de Lista de compras (sem lista guardada), Histórico, Despensa, Análises ou Receitas falhou, **então** a tela mostra a mensagem de erro e o botão "Tentar de novo".
 2. **Quando** toco nele, **então** só a carga que falhou é repetida (nada do que já carregou some) e o erro sai enquanto carrega.
-3. O mesmo vale para as demais telas que carregam dados (Família, Mercados, Produtos, Compras, Cupom) que hoje só mostram o erro.
+3. O mesmo vale para as demais cargas que hoje só mostram o erro: Família (`familyLoadError` e `membersLoadError`), produtos (`ProductCatalog`, `ProductsTab` e o catálogo de `ShoppingPage`) e Compras (`PurchaseRegistration`, com lojas e compras repetidas separadamente). Ficam fora `AdminPage` (já tem `admin.try_again`) e `ReceiptImport` (já tem `receipt.try_again`).
+4. **Dado** sessão vencida, **então** não há botão: aparece a mensagem de sessão vencida (entrar de novo). Na Lista de compras com lista guardada (077) também não há botão, pois não há erro de carga.
 
 ### US3 - Compra manual diz qual campo falta (P1)
 
@@ -42,17 +43,16 @@ Como adulto da família, quero que "Remover" me pergunte antes, para não apagar
 
 - Remover membro com a confirmação aberta e outra linha: só uma confirmação por vez; abrir editar fecha a confirmação e vice-versa.
 - O membro removido por outra pessoa enquanto a confirmação está aberta: vale o resultado de hoje do servidor, com a mensagem nova.
-- "Tentar de novo" com sessão vencida: a mensagem de sessão vencida de hoje (entrar de novo) aparece no lugar do erro comum.
 - Sem sinal (077): a lista de compras guardada continua abrindo; o botão só aparece quando a lista não existe.
 - Compra manual sem mercado cadastrado: a mensagem do campo "Mercado" aponta o que fazer ("Escolha um mercado").
 
 ## Regras
 
 - **R1:** confirmação de remover membro no padrão de excluir mercado (`delete-confirmation`, pergunta com o nome e botões "Remover" e "Manter", com `aria-label` com o nome); nome mostrado é o mesmo rótulo da linha (`label`).
-- **R2:** um bloco de erro de carga único (mensagem mais "Tentar de novo"), usado por todas as telas; o texto do botão é o já usado em Painel e Calendário ("Tentar de novo" / "Try again"). O botão repete só a função de carga que falhou, e fica desligado enquanto ela roda.
+- **R2:** um bloco de erro de carga único (mensagem mais "Tentar de novo"), usado pelas telas da US2.1 e da US2.3, menos com sessão vencida (sem botão, só "entre de novo", US2.4); o texto do botão é o já usado em Painel e Calendário ("Tentar de novo" / "Try again"). O botão repete só a função de carga que falhou, e fica desligado enquanto ela roda.
 - **R3:** a validação da compra manual é só de apresentação: as mesmas regras de `draftToInput` (data, mercado, produto, quantidade, preço), agora devolvendo o motivo por campo. Mensagens: data ("Informe uma data válida"), mercado ("Escolha um mercado"), produto ("Escolha um produto"), quantidade ("Informe uma quantidade maior que zero"), preço ("Informe um preço unitário válido"), todas também em inglês. O backend continua validando por conta própria.
 - **R4:** a mesma validação por campo vale na edição de compra (`PurchaseFormFields` é compartilhado); `purchase.invalid` sai.
-- **R5:** textos de erro de sistema reescritos nas chaves existentes (pt e en); regra de redação: dizer o que aconteceu e o que fazer, sem termo técnico. Resultado desconhecido: "Não sabemos se foi salvo. Confira antes de repetir." (e a versão "Entre de novo e confira antes de repetir." quando a sessão venceu).
+- **R5:** textos de erro de sistema reescritos nas chaves existentes (pt e en), sem depender de o botão "Tentar de novo" estar na tela; regra de redação: dizer o que aconteceu e o que fazer, sem termo técnico. Resultado desconhecido: "Não sabemos se foi salvo. Confira antes de repetir." (e a versão "Entre de novo e confira antes de repetir." quando a sessão venceu).
 - **R6:** aviso permanece uma linha de texto (`Message`, `role="alert"` para erro), sem toast nem diálogo novo.
 
 ## Interface
@@ -65,8 +65,8 @@ Como adulto da família, quero que "Remover" me pergunte antes, para não apagar
 ## Como saber que ficou certo
 
 - **C1:** tocar em "Remover" não chama o servidor; só a confirmação chama. "Manter" fecha sem chamar.
-- **C2:** em cada tela da US2, com a carga falhando e depois funcionando, "Tentar de novo" mostra os dados; a chamada repetida é só a que falhou.
+- **C2:** em cada tela da US2.1 e da US2.3, com a carga falhando e depois funcionando, "Tentar de novo" mostra os dados; a chamada repetida é só a que falhou.
 - **C3:** compra manual vazia: data de hoje preenchida, e ao enviar cada campo faltante tem mensagem própria e o foco está no primeiro; corrigir um campo limpa a mensagem dele.
 - **C4:** em 360 px, "Ler cupom" não cobre a mensagem do campo focado nem o botão de enviar.
-- **C5:** busca nos arquivos `i18n/pt` e `i18n/en` não acha os termos proibidos da US4; teste de mensagens de resultado desconhecido pede conferir antes de repetir.
+- **C5:** um teste confere, só nas chaves de mensagem de sistema listadas no [Solutions](solutions.md#componentes), que pt e en têm as mesmas chaves e que nenhum valor delas tem os termos proibidos da US4; as de resultado desconhecido pedem conferir antes de repetir.
 - **C6:** sem mudança em `backend/`, `infra/` ou contrato de API; a 077 (sem sinal, fila, aviso) continua passando.

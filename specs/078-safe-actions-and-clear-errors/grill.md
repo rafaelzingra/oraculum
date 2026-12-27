@@ -37,7 +37,7 @@
 
 A 079 tira o botão flutuante da compra manual; a 078 vem antes.
 
-- **A (recomendada):** foco e rolagem para o primeiro campo inválido com margem inferior suficiente (`scroll-margin-bottom`) e espaço no fim do formulário, para nada ficar sob o botão. Resolve agora sem depender da 079.
+- **A (recomendada):** `focus()` no primeiro campo inválido, com `scroll-margin-bottom` nos campos marcados igual ao espaço que o botão ocupa (o mesmo valor do `padding-bottom` que `App.css` já dá ao conteúdo com `.receipt-fab`). Um mecanismo só, sem `scrollIntoView`. Resolve agora sem depender da 079.
 - **B:** esconder o botão quando há erro. Esconde uma ação sem aviso.
 - **Resposta:** Decidido no modo autônomo (2026-12-27), revisar: opção A. Alternativas: B.
 
@@ -50,4 +50,4 @@ A 079 tira o botão flutuante da compra manual; a 078 vem antes.
 ## Riscos
 
 - **K1:** testes existentes procuram os textos antigos; o dev troca por chaves ou textos novos e confere que nenhuma asserção ficou presa ao texto removido.
-- **K2:** `LoadError` em telas com sessão vencida: o botão não deve esconder a mensagem de "Entre de novo" (R2 da spec: mostra a mensagem de sessão vencida no lugar).
+- **K2:** `LoadError` em telas com sessão vencida: o botão não deve esconder a mensagem de "Entre de novo" (US2.4 da spec: sem botão, só a mensagem de sessão vencida).
