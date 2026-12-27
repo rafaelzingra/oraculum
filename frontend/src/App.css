@@ -712,10 +712,12 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .receipt-panel { display: grid; gap: .6rem; padding: .75rem; border-top: 1px solid var(--color-border); min-width: 0; }
 .receipt-bulk-toggle { justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; gap: .5rem; }
 .receipt-row { padding: .45rem .7rem; gap: .15rem; }
-.receipt-row__meta { flex-wrap: nowrap; overflow: hidden; }
-.receipt-row__meta > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
-.receipt-row__meta > .receipt-row__ready { flex: none; }
 .receipt-row__name { -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; }
 .receipt-row__values { line-height: 1.2; }
 .receipt-row__values > span:last-child { color: var(--color-muted); }
-.receipt-row__meta > .receipt-badge--attention { flex: none; max-width: 100%; }
+.receipt-row__meta { gap: .2rem .4rem; }
+.receipt-row__meta .receipt-badge { padding: .1rem .5rem; font-size: .7rem; }
+.receipt-row__values { display: flex; gap: .35rem; white-space: nowrap; align-items: baseline; }
+.receipt-row__values > span:first-child::after { content: " ·"; color: var(--color-muted); }
+.receipt-row { padding: .3rem .7rem; gap: .1rem; }
+.receipt-row__main .product-thumb { width: 28px; height: 28px; font-size: 1rem; }
