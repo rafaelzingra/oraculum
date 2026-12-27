@@ -13,6 +13,9 @@ const beans = suggestion(2, 'Beans', 'running_low')
 
 type State = { suggestions: Suggestion[]; listItems: unknown[]; puts: string[]; posts: unknown[]; reads: number }
 type Options = {
+  stored?: unknown[]
+  language?: string
+  listRoute?: (route: Route, state: State) => Promise<void> | void
   listItems?: unknown[]
   listStatus?: number
   suggestionsRoute?: (route: Route, state: State) => Promise<void> | void
@@ -30,7 +33,7 @@ async function setup(page: Page, suggestions: Suggestion[], options: Options = {
   await page.route('**/families/me/products', (r) => r.fulfill({ json: products }))
   await page.route('**/families/me/stores', (r) => r.fulfill({ json: [] }))
   await page.route('**/families/me/purchases', (r) => r.fulfill({ json: [] }))
-  await page.route('**/families/me/shopping-list', (r) => options.listStatus ? r.fulfill({ status: options.listStatus, body: 'x' }) : r.fulfill({ json: state.listItems }))
+  await page.route('**/families/me/shopping-list', (r) => options.listRoute ? options.listRoute(r, state) : options.listStatus ? r.fulfill({ status: options.listStatus, body: 'x' }) : r.fulfill({ json: state.listItems }))
   await page.route('**/families/me/shopping-list/items', (r) => {
     state.posts.push(r.request().postDataJSON())
     if (options.post) return options.post(r, state)
@@ -52,6 +55,16 @@ async function setup(page: Page, suggestions: Suggestion[], options: Options = {
     state.suggestions = state.suggestions.filter((s) => s.productId !== productId)
     return r.fulfill({ status: 204 })
   })
+  if (options.stored) {
+    await page.addInitScript((items) => window.localStorage.setItem('oraculum.offline.v1', JSON.stringify({
+      version: 1, userId: 'user', email: 'person@example.com', familyId: 'family', items, products: [], cycle: null, queue: [],
+    })), options.stored)
+  }
+  if (options.language) {
+    await page.addInitScript((language) => window.localStorage.setItem('oraculum.language', language), options.language)
+    await page.goto('/#shopping-list/list')
+    return state
+  }
   await page.goto('/')
   await openShopping(page, 'Shopping list')
   return state
@@ -159,13 +172,69 @@ test('a list that failed to load keeps the suggestions collapsed', async ({ page
 const seven = ['Rice', 'Beans', 'Milk', 'Salt', 'Soap', 'Oil', 'Sugar'].map((name, index) => suggestion(index + 1, name, 'running_low'))
 const fifteen = Array.from({ length: 15 }, (_, index) => listed(index + 1, `Item ${index + 1}`))
 
-test('with 7 suggestions and 15 items the field, the progress and the first item show without scrolling', async ({ page }) => {
-  await setup(page, seven, { listItems: fifteen })
-  await expect(toggle(page)).toHaveText(/Suggested \(7\)/)
-  const height = page.viewportSize()!.height
-  for (const locator of [page.getByRole('combobox', { name: 'Product', exact: true }), page.getByRole('progressbar').first(), page.getByText('Item 1', { exact: true })]) {
-    const box = (await locator.boundingBox())!
-    expect(box.y + box.height).toBeLessThanOrEqual(height)
-  }
-  expect(await noHorizontalScroll(page)).toBe(true)
+for (const [width, height] of [[360, 640], [1440, 900]]) {
+  test(`with 7 suggestions and 15 items the field, the progress and the first item show without scrolling at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await setup(page, seven, { listItems: fifteen })
+    await expect(toggle(page)).toHaveText(/Suggested \(7\)/)
+    for (const locator of [page.getByRole('combobox', { name: 'Product', exact: true }), page.getByRole('progressbar').first(), page.getByText('Item 1', { exact: true })]) {
+      const box = (await locator.boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(height)
+    }
+    expect(await noHorizontalScroll(page)).toBe(true)
+  })
+}
+
+test('in Portuguese the row and the buttons use the new texts', async ({ page }) => {
+  await setup(page, [rice, beans], { language: 'pt' })
+  await expect(page.getByRole('button', { name: 'Sugeridos (2)' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Adicionar Rice à lista' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Adicionar todas as sugestões à lista' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Dispensar Rice das sugestões' })).toBeVisible()
+})
+
+test('a stored empty list opens the suggestions and the later server answer with items does not close them', async ({ page }) => {
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await setup(page, [rice, beans], {
+    stored: [], listItems: [listed(1, 'Milk')],
+    listRoute: async (route, state) => { await held; await route.fulfill({ json: state.listItems }) },
+  })
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+  release()
+  await expect(page.getByText('Milk', { exact: true })).toBeVisible()
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('a stored list with items keeps the suggestions collapsed when the server answers empty', async ({ page }) => {
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await setup(page, [rice, beans], {
+    stored: [listed(1, 'Milk')], listItems: [],
+    listRoute: async (route, state) => { await held; await route.fulfill({ json: state.listItems }) },
+  })
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+  release()
+  await expect(page.getByText('Milk', { exact: true })).toHaveCount(0)
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('leaving the list and coming back collapses the suggestions again', async ({ page }) => {
+  await setup(page, [rice, beans], { listItems: [listed(1, 'Milk')] })
+  await toggle(page).click()
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
+  await openShopping(page, 'Shopping list')
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('suggestions that arrive after the list do not change the state', async ({ page }) => {
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await setup(page, [rice, beans], {
+    listItems: [listed(1, 'Milk')],
+    suggestionsRoute: async (route, state) => { await held; await route.fulfill({ json: state.suggestions }) },
+  })
+  await expect(page.getByText('Milk', { exact: true })).toBeVisible()
+  release()
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
 })
