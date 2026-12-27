@@ -10,7 +10,7 @@
 
 ## Phase 1: Linha, pendência e resumo (US1)
 
-- [ ] T001 [US1] **Antes**: prints da revisão em 360 e 1440 px com cupom de 14 itens, dois com pendência.
+- [x] T001 [US1] **Antes**: prints da revisão em 360 e 1440 px com cupom de 14 itens, dois com pendência.
 - [ ] T002 [US1] **Pendência e textos**: `pendingReason` com teste unitário e chaves novas em pt e en ([Solutions, Pendência](solutions.md#pendência)).
 - [ ] T003 [US1] **Linha compacta e ordem**: linha com nome, descrição, quantidade e preço; pendentes primeiro com motivo; `rank`; `openId` e o painel aberto da linha ([Solutions, Estado novo e Linha](solutions.md#linha)).
 - [ ] T004 [US1] **Resumo**: frase no topo; sai a frase de produtos novos do rodapé ([Solutions, Resumo](solutions.md#resumo)).
