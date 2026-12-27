@@ -24,3 +24,8 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 72817cf
 
 1. solutions.md (Componentes, "Telas com carga"): o parágrafo lista `ReceiptImport` entre as telas que ganham `LoadError` e, na última frase, diz que `AdminPage` e `ReceiptImport` ficam como estão; spec US2.3 e T003 deixam as duas fora → tirar `ReceiptImport` da lista e "onde houver erro de carga sem botão".
 2. spec.md (US4/R5/C5) e solutions.md (i18n, lista fechada): `purchase.uncertain`, `receipt.uncertain` e `store.uncertain` ficaram fora; dizem "o resultado anterior continua desconhecido" quando novo envio pode duplicar, sem pedir para conferir → incluí-las na lista fechada com texto que diga que um novo envio pode duplicar e que é preciso conferir antes; C5 cobre essas chaves.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+1. Aceito. `ReceiptImport` e "onde houver erro de carga sem botão" saíram do parágrafo "Telas com carga"; a lista agora bate com a spec US2.3 e a T003 (`ProductCatalog`, `ProductsTab` e o catálogo de `ShoppingPage` no lugar).
+2. Aceito. `purchase.uncertain`, `receipt.uncertain` e `store.uncertain` entraram na lista fechada, com texto que diz que enviar de novo pode criar um registro repetido e pede para conferir antes. A spec ganhou a US4.3 e o C5 cobre essas chaves.

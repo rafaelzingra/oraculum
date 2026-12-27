@@ -38,6 +38,7 @@ Como adulto da família, quero que "Remover" me pergunte antes, para não apagar
 
 1. **Então** nenhuma mensagem na tela usa "requisição", "API", "resultado desconhecido" (pt) nem "request", "API", "outcome unknown" (en); todas dizem o que aconteceu e o que fazer.
 2. **Dado** uma ação em que não dá para saber se foi gravada (resultado desconhecido), **então** a mensagem diz isso e pede para conferir antes de repetir.
+3. **Dado** um novo envio de compra, cupom ou mercado depois de um resultado desconhecido (`purchase.uncertain`, `receipt.uncertain`, `store.uncertain`), **então** o aviso diz que enviar de novo pode criar um registro repetido e pede para conferir antes.
 
 ### Casos de borda
 
@@ -68,5 +69,5 @@ Como adulto da família, quero que "Remover" me pergunte antes, para não apagar
 - **C2:** em cada tela da US2.1 e da US2.3, com a carga falhando e depois funcionando, "Tentar de novo" mostra os dados; a chamada repetida é só a que falhou.
 - **C3:** compra manual vazia: data de hoje preenchida, e ao enviar cada campo faltante tem mensagem própria e o foco está no primeiro; corrigir um campo limpa a mensagem dele.
 - **C4:** em 360 px, "Ler cupom" não cobre a mensagem do campo focado nem o botão de enviar.
-- **C5:** um teste confere, só nas chaves de mensagem de sistema listadas no [Solutions](solutions.md#componentes), que pt e en têm as mesmas chaves e que nenhum valor delas tem os termos proibidos da US4; as de resultado desconhecido pedem conferir antes de repetir.
+- **C5:** um teste confere, só nas chaves de mensagem de sistema listadas no [Solutions](solutions.md#componentes), que pt e en têm as mesmas chaves e que nenhum valor delas tem os termos proibidos da US4; as de resultado desconhecido e as `*.uncertain` (US4.3) pedem conferir antes de repetir.
 - **C6:** sem mudança em `backend/`, `infra/` ou contrato de API; a 077 (sem sinal, fila, aviso) continua passando.
