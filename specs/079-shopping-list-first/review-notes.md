@@ -17,3 +17,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 46f986b
 2. Aceito. Solutions e Grill (K2) listam as seis chaves que saem; `shopping.keep_shopping` e `shopping.remove` ficam.
 3. Aceito. Estado inicial só com a lista carregada com sucesso (servidor ou cópia da 077); `loadError` recolhe; depois de definido, nada o altera além do toque. Spec (US1 cenário 3), Grill (Q2, K3) e Solutions ajustados, com os testes.
 4. Aceito. Solutions cita os três testes a ajustar; na Lista e na Compra manual o critério é `.receipt-fab` com `toHaveCount(0)` (spec SC-002 também); no menu e no Histórico fica a checagem de sobreposição. Tasks T004 atualizada.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: ba30532
+
+Rodada 2: os 4 achados da rodada 1 foram resolvidos nos docs, sem achados novos. Conferido por busca no código: acesso ao "Ler cupom", chaves de texto exatas, estado inicial de `suggestionsOpen` (loadError, cópia da 077, sugestões tardias) e testes a ajustar.
