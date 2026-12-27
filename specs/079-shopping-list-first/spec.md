@@ -32,7 +32,7 @@ Como pessoa no mercado, quero abrir a lista e ver logo o campo de adicionar, o p
 
 1. **Given** a lista com itens e sugestões, **Then** as sugestões aparecem como uma linha recolhida "Sugeridos (7)" acima dos itens, e o campo, o progresso e os primeiros itens ficam visíveis sem rolar em 360 px.
 2. **Given** a linha recolhida, **When** toco, **Then** abre a lista de sugestões com os botões de hoje; tocar de novo recolhe. A linha é um botão com `aria-expanded` e alvo de 44 px.
-3. **Given** a lista sem itens e com sugestões, **When** abro a tela, **Then** as sugestões já vêm abertas, pois são o ponto de partida.
+3. **Given** a lista carregada com sucesso (do servidor ou da cópia guardada da 077) e sem itens, com sugestões, **When** abro a tela, **Then** as sugestões já vêm abertas, pois são o ponto de partida. Com erro ao carregar a lista, vêm recolhidas. Sugestões que chegam depois da lista não mudam o estado já definido.
 4. **Given** sem sugestões, **Then** a linha não aparece. O contador acompanha a remoção e a adição de sugestões.
 5. **Given** que deixei as sugestões abertas e saí da tela, **When** volto, **Then** elas vêm recolhidas (a lista vazia continua abrindo sozinha).
 6. **Given** sugestões abertas, **When** adiciono ou dispenso uma, **Then** continuam abertas; ao acabarem, a linha some.
@@ -50,9 +50,9 @@ Como pessoa no mercado, quero abrir a lista e ver logo o campo de adicionar, o p
 
 **Acceptance Scenarios**:
 
-1. **Given** a Lista ou a Compra manual, **Then** não há botão flutuante "Ler cupom"; nenhum controle é coberto em 360 px.
+1. **Given** a Lista ou a Compra manual, **Then** não há botão flutuante "Ler cupom", logo nenhum controle é coberto por ele.
 2. **Given** o menu de Compras ou o Histórico, **Then** o botão flutuante continua como hoje.
-3. **Given** a Lista ou a Compra manual, **Then** "Ler cupom" segue a um toque no menu de Compras (e na navegação da 021).
+3. **Given** a Lista ou a Compra manual, **Then** "Ler cupom" fica a um toque no menu de Compras e a dois toques a partir da Lista e da Compra manual (voltar, depois "Ler cupom"). Atalho novo é outra feature.
 
 ### Edge Cases
 
@@ -77,5 +77,5 @@ Como pessoa no mercado, quero abrir a lista e ver logo o campo de adicionar, o p
 ## Success Criteria
 
 - **SC-001**: em 360 x 640 px, com 7 sugestões, o campo, o progresso e o primeiro item aparecem sem rolar (Playwright).
-- **SC-002**: em 360 px, o botão flutuante não existe na Lista nem na Compra manual e nenhum controle é coberto.
+- **SC-002**: o botão flutuante não existe na Lista nem na Compra manual (`.receipt-fab` com `toHaveCount(0)`); no menu e no Histórico não cobre controles (checagem de sobreposição de hoje).
 - **SC-003**: os fluxos de manter e dispensar sugestões passam com os novos textos.

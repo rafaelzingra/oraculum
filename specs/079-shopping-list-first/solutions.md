@@ -10,7 +10,7 @@ Só frontend: marcação, estado local, textos e CSS. Sem endpoint, banco ou dep
 
 ## Sugestões recolhidas (`ShoppingList.tsx`, `renderSuggestions`)
 
-- Estado `suggestionsOpen: boolean | null`, iniciado em `null`. Quando a lista termina de carregar, vira `items.length === 0` (Q2); depois só o toque muda. Não é persistido (Q1).
+- Estado `suggestionsOpen: boolean | null`, iniciado em `null`. Quando a lista termina de carregar com sucesso (resposta do servidor ou cópia guardada da 077, o que vier primeiro), vira `items.length === 0` (Q2); em `loadError` vira `false`. Depois de definido, só o toque muda: nem a resposta do servidor que substitui a cópia guardada, nem sugestões que chegam depois da lista o alteram. Não é persistido (Q1).
 - Cabeçalho: `<h3>` com um `Button` de largura total e mín. 44 px: texto `shopping.suggested_count` ("Sugeridos ({count})"), `aria-expanded`, `aria-controls="suggestions-list"`, seta que gira por CSS (Q4).
 - Área aberta (`id="suggestions-list"`, `hidden` quando recolhida): dica (Q6), "Adicionar todas" (só com 2 ou mais) e a lista de hoje, com os mesmos handlers (`keepSuggestion`, `keepAllSuggestions`, `removeSuggestion`).
 - Erro de sugestões, offline e lista sem sugestões: como hoje; sem sugestões a linha não aparece.
@@ -28,11 +28,11 @@ Só frontend: marcação, estado local, textos e CSS. Sem endpoint, banco ou dep
 | `shopping.suggestion_dismiss` | Dispensar | Dismiss |
 | `shopping.suggestion_dismiss_aria` | Dispensar {name} das sugestões | Dismiss {name} from the suggestions |
 
-Remover as chaves `shopping.keep*`, `shopping.suggested` e `shopping.remove_suggestion_aria` se ficarem sem uso (K2); manter paridade pt/en e `no-literal-text`.
+Saem (pt e en), por ficarem sem uso: `shopping.keep`, `shopping.keep_aria`, `shopping.keep_all`, `shopping.keep_all_aria`, `shopping.suggested` e `shopping.remove_suggestion_aria`. Ficam `shopping.keep_shopping` e `shopping.remove` (usadas em outros lugares). Manter paridade pt/en e `no-literal-text`.
 
 ## Botão flutuante (`ShoppingPage.tsx`, Q5)
 
-Renderizar o `<a className="button button--primary receipt-fab">` só quando `!offline && (section === 'menu' || section === 'history')`. O CSS de `.receipt-fab` e o `padding-bottom` por `:has(.receipt-fab)` ficam como estão (o espaço some sozinho onde o botão não existe). O menu e a navegação continuam levando a `#shopping-list/receipt`.
+Renderizar o `<a className="button button--primary receipt-fab">` só quando `!offline && (section === 'menu' || section === 'history')`. O CSS de `.receipt-fab` e o `padding-bottom` por `:has(.receipt-fab)` ficam como estão (o espaço some sozinho onde o botão não existe). Só `ShoppingMenu.tsx` e o botão flutuante apontam para `#shopping-list/receipt`: da Lista e da Compra manual, "Ler cupom" fica a dois toques (voltar, depois "Ler cupom").
 
 ## Estilos (`App.css`)
 
@@ -40,5 +40,5 @@ Classes `suggestions-toggle` (largura total, 44 px, seta com `transform`), e aju
 
 ## Testes
 
-- Playwright (360 x 640 e 1440 px, pt e en): com 7 sugestões e 15 itens, o campo, o progresso e o primeiro item aparecem sem rolar; linha "Sugeridos (7)" recolhida e `aria-expanded` muda ao tocar; lista vazia com sugestões abre sozinha; voltar à tela recolhe; adicionar e dispensar mantêm aberto e o contador cai; "Adicionar todas" esvazia e some a linha; botões com os novos nomes; sem botão flutuante na Lista e na Compra manual, com ele no menu e no Histórico; nenhum controle coberto; sem rolagem horizontal; offline desliga os botões.
-- Atualizar testes que usavam "Manter", "Manter todas", "Remover" das sugestões e o botão flutuante na Lista; paridade pt/en, `no-literal-text`, `tsc` e lint.
+- Playwright (360 x 640 e 1440 px, pt e en): com 7 sugestões e 15 itens, o campo, o progresso e o primeiro item aparecem sem rolar; linha "Sugeridos (7)" recolhida e `aria-expanded` muda ao tocar; lista vazia com sugestões abre sozinha; voltar à tela recolhe; adicionar e dispensar mantêm aberto e o contador cai; "Adicionar todas" esvazia e some a linha; botões com os novos nomes; sem botão flutuante na Lista e na Compra manual (`.receipt-fab` com `toHaveCount(0)`), com ele no menu e no Histórico, onde a checagem de sobreposição de hoje continua; lista com `loadError` e sem itens mantém as sugestões recolhidas; lista guardada (077) vazia abre as sugestões e a resposta do servidor depois não as altera; sem rolagem horizontal; offline desliga os botões.
+- Ajustar os testes existentes: `long-lists.spec.ts` (~l.166), `shopping-menu.spec.ts` (~l.141) e `interface-review.spec.ts` (~l.158), que checam o botão flutuante na Lista ou na Compra manual e/ou os textos "Manter" e "Remover" das sugestões; paridade pt/en, `no-literal-text`, `tsc` e lint.

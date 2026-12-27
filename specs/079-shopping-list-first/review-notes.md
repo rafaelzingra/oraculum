@@ -10,3 +10,10 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 46f986b
 2. solutions.md ("Textos") e grill.md (K2): `shopping.keep*` também pega `shopping.keep_shopping`, em uso em `ShoppingList.tsx:657`. → Listar as chaves exatas que saem: `shopping.keep`, `shopping.keep_aria`, `shopping.keep_all`, `shopping.keep_all_aria`, `shopping.suggested`, `shopping.remove_suggestion_aria`. `shopping.keep_shopping` e `shopping.remove` ficam.
 3. solutions.md (estado `suggestionsOpen`) e spec.md (US1 cenário 3): faltam os casos de `loadError` com `items` vazio, lista guardada da 077 antes da resposta do servidor e sugestões que chegam depois da lista. → Fixar o estado inicial só com a lista carregada com sucesso (servidor ou cópia da 077); em `loadError`, recolhidas. Acrescentar o teste.
 4. solutions.md ("Testes"): "nenhum controle coberto" sem método de medição. → Dizer quais testes existentes são ajustados (`long-lists.spec.ts:166`, `shopping-menu.spec.ts:141`, `interface-review.spec.ts:158`). Na Lista e na Compra manual o critério vira `.receipt-fab` com `toHaveCount(0)`; no menu e no Histórico mantém a checagem de sobreposição.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+1. Aceito. Spec (US3 cenário 3) e Solutions agora dizem "um toque no menu de Compras, dois a partir da Lista e da Compra manual"; a menção à navegação da 021 saiu.
+2. Aceito. Solutions e Grill (K2) listam as seis chaves que saem; `shopping.keep_shopping` e `shopping.remove` ficam.
+3. Aceito. Estado inicial só com a lista carregada com sucesso (servidor ou cópia da 077); `loadError` recolhe; depois de definido, nada o altera além do toque. Spec (US1 cenário 3), Grill (Q2, K3) e Solutions ajustados, com os testes.
+4. Aceito. Solutions cita os três testes a ajustar; na Lista e na Compra manual o critério é `.receipt-fab` com `toHaveCount(0)` (spec SC-002 também); no menu e no Histórico fica a checagem de sobreposição. Tasks T004 atualizada.
