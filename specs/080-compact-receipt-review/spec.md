@@ -31,10 +31,10 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 **Acceptance Scenarios**:
 
 1. **Given** a revisão, **Then** cada item é uma linha com o nome do produto, a descrição do cupom embaixo em letra menor, a quantidade e o preço.
-2. **Given** itens com pendência (quantidade ou preço faltando ou inválido, unidade diferente, categoria "Outros" num produto novo), **Then** aparecem antes dos demais, cada um com o motivo escrito na linha; os prontos ficam depois.
+2. **Given** itens com pendência (sem produto, quantidade ou preço faltando ou inválido, nome de produto novo inválido ou repetido, unidade sem equivalência, categoria "Outros" num produto novo), **Then** aparecem antes dos demais, cada um com o motivo escrito na linha; os prontos ficam depois.
 3. **Given** o topo, **Then** uma frase resume: itens, prontos, produtos novos e total (ex.: "14 itens · 12 prontos · 2 produtos novos · R$ 187,40").
 4. **Given** 14 itens, todos fechados, em 360 × 740, **Then** a região da lista (só as linhas, sem busca, resumo e lote) tem `boundingBox().height` ≤ 1.400 px (hoje, mais de 9.700 px).
-5. **Given** itens pendentes, **Then** pendência é só destaque e ordem: não bloqueia "Confirmar compra" nem exige abrir o item.
+5. **Given** itens pendentes, **Then** a regra é em duas partes: unidade sem equivalência e categoria "Outros" são só destaque e ordem, e não bloqueiam "Confirmar compra" nem exigem abrir o item; sem produto, quantidade ou preço inválido e nome de produto novo inválido ou repetido continuam bloqueando como hoje (US2.5).
 
 ### User Story 2 - Corrigir um item (Priority: P1)
 
@@ -44,7 +44,7 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 2. **Given** o item aberto, **Then** os rótulos são curtos ("Produto", "Quantidade", "Preço unitário") e o leitor de tela ainda lê o número do item.
 3. **Given** a busca de produto, **Then** "Criar novo produto" aparece uma vez só por item.
 4. **Given** que mudo um campo, **Then** o motivo e o resumo atualizam na hora, mas a linha só muda de posição ao fechar o item.
-5. **When** aperto "Confirmar compra" com campo inválido, **Then** o primeiro item inválido abre, com foco no campo, e a mensagem de hoje aparece.
+5. **When** aperto "Confirmar compra" com campo inválido (os motivos que bloqueiam, US1.5), **Then** o item aberto fecha e a ordem é recalculada; o primeiro item inválido da lista ordenada abre, com foco no campo, e a mensagem de hoje aparece.
 
 ### User Story 3 - Mudar em lote só quando quiser (Priority: P2)
 
@@ -77,5 +77,5 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 ## Success Criteria
 
 - **SC-001**: com 14 itens em 360 × 740, a primeira pendência está visível sem rolar e a região da lista, com os 14 itens fechados, tem `boundingBox().height` ≤ 1.400 px (Playwright, viewport 360 × 740).
-- **SC-002**: um cupom de 200 itens, parte deles em "Outros", é confirmado sem abrir nenhum item, com o mesmo payload de antes.
+- **SC-002**: um cupom de 200 itens, parte deles em "Outros" e com unidade sem equivalência (pendências que não bloqueiam), é confirmado sem abrir nenhum item, com o mesmo payload de antes.
 - **SC-003**: nenhuma rolagem horizontal em 360, 768 e 1440 px, nos dois temas e idiomas.

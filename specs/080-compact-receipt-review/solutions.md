@@ -11,13 +11,15 @@ Só frontend (`ReceiptImport.tsx`, CSS, `i18n/{pt,en}/receipt.ts`): marcação, 
 ## Estado novo
 
 - `openId: string | null`: id do item aberto (Q1). Abrir outro troca; tocar no aberto fecha.
-- `rank: Map<string, 0 | 1>`: 0 pendente, 1 pronto. Recalculado (Q2) ao fechar item, aplicar lote, aplicar parecido, remover item e ao entrar na revisão; não ao digitar.
+- `rank: Map<string, 0 | 1>`: 0 pendente, 1 pronto. Recalculado (Q2) ao fechar item, aplicar lote, remover item, confirmar com erro (ver `jump`) e ao entrar na revisão; não ao digitar nem ao aplicar produto parecido (os botões ficam no painel aberto; recalcula ao fechar).
 - `bulkOpen: boolean`, começa `false` (Q4).
 - Ordem exibida: `visibleLines` ordenadas por `rank` (estável) antes de `usePagination`. O número do item (`n`) continua o índice no cupom (`indexById`), não a posição exibida.
 
 ## Pendência
 
-Função pura `pendingReason(line, ctx)` em `services/receipt.ts`, devolvendo a chave do motivo ou `null` (Q2), na ordem: sem produto (`receipt.reason_no_product`), quantidade ou preço inválido/vazio (`receipt.reason_values`), unidade sem equivalência (`receipt.reason_unit`), produto novo em "Outros" (`receipt.reason_category`). Usa as mesmas funções de validação já usadas no `aria-invalid` (`normalizePurchaseDecimal`, `equivalentUnit`, `unitOf`). O motivo calculado ao vivo aparece na linha; só a posição segue o `rank`.
+Função pura `pendingReason(line, ctx)` em `services/receipt.ts`, devolvendo a chave do motivo ou `null` (Q2), na ordem: sem produto (`receipt.reason_no_product`), quantidade ou preço inválido/vazio (`receipt.reason_values`), nome de produto novo inválido ou repetido (`receipt.reason_name`), unidade sem equivalência (`receipt.reason_unit`), produto novo em "Outros" (`receipt.reason_category`). Usa as mesmas funções de validação já usadas no `aria-invalid` e na confirmação (`normalizePurchaseDecimal`, `equivalentUnit`, `unitOf`, a checagem de nome).
+
+Bloqueiam a confirmação, como hoje: os três primeiros motivos. Só destaque, sem bloqueio: `reason_unit` e `reason_category`. A função devolve também `blocking: boolean` para o `jump` e para os testes. O motivo calculado ao vivo aparece na linha; só a posição segue o `rank`.
 
 ## Linha
 
@@ -34,8 +36,8 @@ Mesmos controles e a mesma ordem de hoje (checkbox "Criar novo produto", formul�
 
 - Rótulos visíveis curtos: `receipt.field_product`, `receipt.field_quantity`, `receipt.field_price`, `receipt.field_name`, `receipt.field_category`, `receipt.field_unit` (Q6). Cada controle recebe `aria-label` com a chave atual ("Item do cupom {n}: quantidade" etc.), que contém o texto visível.
 - O botão de dentro da busca (`extraAction`) usa `receipt.create_with_other` = "Criar com outros dados" (Q5); o checkbox mantém `receipt.create_product`. A chave `receipt.create_product_option` sai.
-- `jump` (foco após erro): "primeiro inválido" segue a ordem exibida (ordenada por `rank` e filtrada pela busca e pelo "só em Outros"). Se o item estiver em outra página, a paginação vai para a página dele; o `index` do salto é a posição na lista ordenada e filtrada, não o índice no cupom. `openId` recebe o id desse item e o foco só é dado num efeito posterior, depois de o painel estar no DOM.
-- Pendência é só destaque e ordem: nunca desabilita nem bloqueia "Confirmar compra"; a única barreira continua a validação de campo inválido de hoje.
+- `jump` (foco após erro), nesta sequência: (1) fecha o item aberto e recalcula `rank`; (2) acha o primeiro item com motivo `blocking` na lista ordenada e filtrada (busca e "só em Outros"); (3) define a página dele (o `index` é a posição nessa lista, não o índice no cupom) e `openId`; (4) o foco vai num efeito posterior, depois de o painel estar no DOM. Se o erro for de data ou mercado (`index` null), foca o campo do topo e não abre item.
+- Só `reason_unit` e `reason_category` são destaque sem bloqueio; os demais motivos continuam a barreira de hoje.
 
 ## Resumo
 
@@ -51,7 +53,8 @@ Botão `receipt.bulk_toggle` = "Mudar em lote" (en "Change in bulk") com `aria-e
 - Um item aberto por vez; Enter e Espaço abrem; abrir outro fecha; fechar reordena; digitar não reordena.
 - Resumo: valores e singular; texto atualiza ao digitar, sem reordenar; o nó `aria-live` muda só após o debounce. Lote recolhido por padrão e funcional ao abrir.
 - "Criar novo produto" uma vez por item; rótulos curtos visíveis e nome acessível com o número.
-- Confirmação com campo inválido abre o primeiro item inválido e foca o campo; casos com o inválido na 2ª página de uma lista reordenada e com filtro ativo.
-- 200 itens, parte deles em "Outros" (pendentes), confirmados sem abrir nenhum item: "Confirmar compra" fica habilitado e o payload é idêntico ao de antes (comparar com o spec existente).
+- Confirmação com campo inválido abre o primeiro item inválido e foca o campo; casos com o inválido na 2ª página de uma lista reordenada, com filtro ativo, com item aberto e outro inválido que muda de posição ao fechar, com nome de produto novo repetido e com data/mercado inválido (foco no topo).
+- Produto parecido aplicado no painel aberto não reordena até fechar o item.
+- 200 itens, parte deles em "Outros" e com unidade sem equivalência (pendências sem bloqueio), confirmados sem abrir nenhum item: "Confirmar compra" fica habilitado e o payload é idêntico ao de antes (comparar com o spec existente).
 - `pendingReason`: teste unitário por motivo. Paridade pt/en, `no-literal-text`, `tsc` e lint.
 - Ajustar, sem enfraquecer, os specs com `Item do cupom`/`receipt-line` (`receipt-*`, `long-lists`, `product-icons`, `product-search-*`, `purchase-management-integration`): abrir o item antes de usar os campos.
