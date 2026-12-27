@@ -31,3 +31,9 @@ Status: CONCERNS · etapa: implementacao · commit: 57785a8
 1. frontend/tests/shopping-suggestions.spec.ts:4,165: o teste de SC-001 roda em 360x740; a spec pede 360x640. → Usar `setViewportSize({ width: 360, height: 640 })`; cobrir também 1440 e pt.
 2. frontend/tests/shopping-suggestions.spec.ts: faltam testes de `suggestionsOpen`: (a) lista guardada da 077 vazia e resposta posterior com itens não fecha; (b) servidor depois da cópia guardada não altera o estado; (c) sair e voltar recolhe (US1.5); (d) sugestões tardias não mudam o estado (US1.3). → Adicionar (semear o storage da 077 como o `offline-list.spec.ts`).
 3. specs/079-shopping-list-first/screenshots/: faltam os 6 prints de antes (360 e 1440; recolhidas, abertas, lista vazia). → Gerar a partir de `origin/develop` e salvar como `before-*.png`.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+1. Aceito. O teste de SC-001 agora roda em 360 x 640 e em 1440 x 900 (campo, progresso e primeiro item sem rolar, sem rolagem horizontal); acrescentei um teste em pt com os textos novos ("Sugeridos (2)", "Adicionar", "Adicionar todas", "Dispensar").
+2. Aceito. Novos testes em `shopping-suggestions.spec.ts`: (a) lista guardada da 077 vazia abre as sugestões e a resposta do servidor com itens depois não as fecha; (b) lista guardada com itens recolhida e a resposta vazia do servidor não as abre; (c) sair e voltar recolhe; (d) sugestões que chegam depois da lista não mudam o estado. A cópia da 077 é semeada no `localStorage` como no `offline-list.spec.ts`.
+3. Aceito. Gerei os 6 prints de antes a partir de `origin/develop` (worktree temporário, já removido) em `screenshots/before-*.png`. Em `develop` as sugestões já ficam sempre abertas, por isso "recolhidas" e "abertas" de antes são iguais (mostram a lista de sugestões aberta com "Manter"/"Remover" e o botão flutuante sobre as linhas).
