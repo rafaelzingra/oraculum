@@ -132,6 +132,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   /** Feature 080, Q2: 0 pendente, 1 pronto; só muda em eventos (fechar item, lote, remover, confirmar, entrar na revisão). */
   const [rank, setRank] = useState<Map<number, 0 | 1>>(new Map())
   const [rankDirty, setRankDirty] = useState(false)
+  /** Feature 080, Q4: o bloco de lote começa recolhido. */
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkCategory, setBulkCategory] = useState('')
   const [bulkUnit, setBulkUnit] = useState('')
   const [bulkNotice, setBulkNotice] = useState<string | null>(null)
@@ -333,6 +335,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setAttempted(false)
     setUncertain(false)
     setOpenId(null)
+    setBulkOpen(false)
   }
 
   /** FR-001 e FR-012: itens sem associação vêm marcados, com um produto novo por descrição. */
@@ -705,7 +708,17 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
           {lines.length > 0 && <Field label={t('receipt.search')} type="search" value={query}
             onChange={(event) => changeQuery(event.target.value)} />}
           {autoProducts.length > 0 && (
-            <div className="receipt-inline-form receipt-bulk">
+            <Button type="button" variant="secondary" className="receipt-bulk-toggle" aria-expanded={bulkOpen} aria-controls="receipt-bulk"
+              onClick={() => setBulkOpen(!bulkOpen)}>
+              <span aria-hidden="true">{bulkOpen ? '▾' : '▸'}</span>
+              {[t('receipt.bulk_toggle'), ...(bulkOpen ? [] : [
+                ...(selectedCount > 0 ? [t('receipt.bulk_state_selected', { count: selectedCount })] : []),
+                ...(filtering ? [t('receipt.bulk_state_filtering')] : []),
+              ])].join(' · ')}
+            </Button>
+          )}
+          {autoProducts.length > 0 && bulkOpen && (
+            <div className="receipt-inline-form receipt-bulk" id="receipt-bulk">
               <label className="receipt-toggle">
                 <input type="checkbox" checked={onlyOther} disabled={busy} onChange={(event) => changeFilter(event.target.checked)} />
                 {t('receipt.only_other')}

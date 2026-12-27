@@ -21,7 +21,7 @@
 
 ## Phase 3: Lote e fechamento (US3)
 
-- [ ] T006 [US3] **Lote recolhido**: botão com `aria-expanded` e indicador de estado ([Solutions, Lote](solutions.md#lote)).
+- [x] T006 [US3] **Lote recolhido**: botão com `aria-expanded` e indicador de estado ([Solutions, Lote](solutions.md#lote)).
 - [ ] T007 **Testes e gates**: Playwright e ajuste dos specs do Solutions; prints de depois nos cenários da T001; paridade pt/en, `no-literal-text`, `tsc`, lint e suítes verdes.
 
 ## Dependências
