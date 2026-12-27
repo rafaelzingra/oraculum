@@ -51,3 +51,7 @@ Conferi os três no código; todos procedem.
 Status: CONCERNS · etapa: solutions-plan-tasks · commit: 1825a2d
 
 1. solutions.md (Telas com carga) e tasks.md (T003): dizem que os serviços de leitura "só devolvem texto" e que passam a devolver `authExpired: true` em 401 e 403. Não bate com o código: `listPantry`, `listRecipes`, produtos, `listStores` e `listPurchases` já devolvem `{ ok: false, message, authExpired? }` (401 marca `authExpired`; 403 consulta `sessionStatus()` e só marca se a sessão venceu). Forçar `authExpired` em todo 403 esconderia o botão num 403 de acesso → corrigir o parágrafo e a T003: serviços de leitura não mudam; a mudança é só nas telas (guardar `{ message, authExpired }` e passar `canRetry={!authExpired}`). Tirar "passa a devolver `authExpired` em 401 e 403". Nomear só um serviço que de fato não tenha o campo (conferir `insights.ts` e `ProductsTab`). US2.4 fica como está.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+1. Aceito, conferido no código. `pantry.ts`, `recipes.ts`, `store.ts` e `purchase.ts` (que `InsightsPage` usa) devolvem `authExpired?` (401 marca; 403 consulta a sessão), e `ProductsTab` e `ShoppingPage` já leem `result.authExpired` de `listProducts`. Tirei do Solutions e da T003 o "passa a devolver `authExpired` em 401 e 403": os serviços não mudam e a mudança é só nas telas (`{ message, authExpired }` e `canRetry={!authExpired}`). Um 403 de acesso mantém o botão. A US2.4 e o teste ficam como estavam.
