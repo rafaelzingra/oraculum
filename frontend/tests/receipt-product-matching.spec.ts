@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseProduct, openShopping, withSummary } from './helpers'
+import { chooseProduct, openShopping, withSummary, itemField, openReceiptItem } from './helpers'
 
 // Feature 036: ligação automática de itens do cupom a produtos, com mocks e viewport de celular.
 
@@ -73,8 +73,9 @@ async function setup(page: Page, items: Item[]) {
   return { writes }
 }
 
-function line(page: Page, index: number) {
-  return page.getByTestId('receipt-line').nth(index)
+async function line(page: Page, index: number) {
+  await openReceiptItem(page, index + 1)
+  return page.locator(`[data-line-id="${index}"]`)
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -94,30 +95,30 @@ const matched = [
 test.describe('US1 a US3 — linked items and their origin', () => {
   test('shows the origin of each link, lets the person swap it and sends the receipt gtin', async ({ page }) => {
     const { writes } = await setup(page, matched)
-    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Rice')
-    await expect(line(page, 0).getByText('Product from a previous import')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue('Banana')
-    await expect(line(page, 1).getByText('Matched by barcode')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 3 product')).toHaveValue('Coffee')
-    await expect(line(page, 2).getByText('Matched by similar name')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 4 product')).toHaveValue('Brown rice')
-    await expect(line(page, 3).getByText('Same name as existing product')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('1')
+    await expect((await itemField(page, 1, 'product'))).toHaveValue('Rice')
+    await expect((await line(page, 0)).getByText('Product from a previous import')).toBeVisible()
+    await expect((await itemField(page, 2, 'product'))).toHaveValue('Banana')
+    await expect((await line(page, 1)).getByText('Matched by barcode')).toBeVisible()
+    await expect((await itemField(page, 3, 'product'))).toHaveValue('Coffee')
+    await expect((await line(page, 2)).getByText('Matched by similar name')).toBeVisible()
+    await expect((await itemField(page, 4, 'product'))).toHaveValue('Brown rice')
+    await expect((await line(page, 3)).getByText('Same name as existing product')).toBeVisible()
+    await expect((await itemField(page, 3, 'quantity'))).toHaveValue('1')
     await expectNoHorizontalScroll(page)
 
-    // Trocar o produto apaga o selo e vale a escolha; "Create new product..." também.
-    await chooseProduct(page.getByLabel('Receipt item 3 product'), 'Rice')
-    await expect(line(page, 2).getByText('Matched by similar name')).toHaveCount(0)
-    await line(page, 3).getByRole('button', { name: 'Create new product...' }).click()
+    // Trocar o produto apaga o selo e vale a escolha; "Create with other data" também.
+    await chooseProduct((await itemField(page, 3, 'product')), 'Rice')
+    await expect((await line(page, 2)).getByText('Matched by similar name')).toHaveCount(0)
+    await (await line(page, 3)).getByRole('button', { name: 'Create with other data' }).click()
     await expect(page.getByLabel('New product name')).toHaveValue('Brown rice')
     await page.getByLabel('New product name').fill('Brown rice special')
     await page.getByLabel('New product category').selectOption('pantry_staples')
     await page.getByRole('button', { name: 'Create product' }).click()
-    await expect(line(page, 3).getByText('Same name as existing product')).toHaveCount(0)
+    await expect((await line(page, 3)).getByText('Same name as existing product')).toHaveCount(0)
 
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
-    await page.getByLabel('Receipt item 4 quantity').fill('1')
-    await page.getByLabel('Receipt item 4 unit price').fill('4,99')
+    await (await itemField(page, 4, 'quantity')).fill('1')
+    await (await itemField(page, 4, 'unit price')).fill('4,99')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
     expect(writes[0].items.map((entry) => entry.receiptGtin)).toEqual([gtinRice, gtinBanana, undefined, undefined])
@@ -143,9 +144,10 @@ test.describe('US4 — unique product names', () => {
 
   test('two groups with the same suggested name share one new product', async ({ page }) => {
     const { writes } = await setup(page, [item(`${prefix} 1L`), item(`${prefix} 2L`)])
+    await openReceiptItem(page, 1)
     await expect(page.getByLabel(/^Select item \d+$/)).toHaveCount(1)
-    await expect(page.getByLabel('Receipt item 2 product')).not.toHaveValue('')
-    await expect(page.getByText('1 new product will be created.')).toBeVisible()
+    await expect((await itemField(page, 2, 'product'))).not.toHaveValue('')
+    await expect(page.locator('.receipt-summary')).toContainText('1 new product')
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
@@ -156,21 +158,22 @@ test.describe('US4 — unique product names', () => {
   test('an edited name that repeats an existing product is flagged and blocks the confirmation', async ({ page }) => {
     const { writes } = await setup(page, [item('LEITE UHT'), item('PAO FRANCES')])
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
-    await page.getByLabel('Receipt item 1 name for new product').fill('  rice ')
+    await (await itemField(page, 1, 'name for new product')).fill('  rice ')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('A product named this already exists.')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveAttribute('aria-invalid', 'true')
+    await expect((await itemField(page, 1, 'name for new product'))).toHaveAttribute('aria-invalid', 'true')
     expect(writes).toHaveLength(0)
     await expectNoHorizontalScroll(page)
 
     // Repetir o nome de outro produto novo também bloqueia.
-    await page.getByLabel('Receipt item 1 name for new product').fill('pão frances')
-    await page.getByLabel('Receipt item 2 name for new product').fill('Pao Frances')
+    await (await itemField(page, 1, 'name for new product')).fill('pão frances')
+    await (await itemField(page, 2, 'name for new product')).fill('Pao Frances')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
-    await expect(page.getByText('A product named this already exists.')).toHaveCount(2)
+    await expect(page.getByText('A product named this already exists.')).toHaveCount(1)
+    await expect((await itemField(page, 2, 'name for new product'))).toHaveAttribute('aria-invalid', 'true')
     expect(writes).toHaveLength(0)
 
-    await page.getByLabel('Receipt item 1 name for new product').fill('Leite')
+    await (await itemField(page, 1, 'name for new product')).fill('Leite')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
     expect(writes).toHaveLength(1)

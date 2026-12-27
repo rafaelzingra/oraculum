@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { openShopping, withSummary, itemField, openReceiptItem } from './helpers'
 
 // Feature 034: cadastro automático de produtos na revisão do cupom, com mocks e viewport de celular.
 
@@ -69,8 +69,9 @@ async function setup(page: Page, items: Item[], options: { products?: Product[];
   return { writes }
 }
 
-function line(page: Page, index: number) {
-  return page.getByTestId('receipt-line').nth(index)
+async function line(page: Page, index: number) {
+  await openReceiptItem(page, index + 1)
+  return page.locator(`[data-line-id="${index}"]`)
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -87,16 +88,16 @@ const dictionaryReceipt = [
 test.describe('US1 — new items come ready to be registered', () => {
   test('SC-001: a receipt fully covered by the dictionary is confirmed with a single tap', async ({ page }) => {
     const { writes } = await setup(page, dictionaryReceipt)
-    for (const index of [0, 1, 2]) await expect(line(page, index).getByRole('checkbox', { name: 'Create new product' })).toBeChecked()
-    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Leite uht integral 1L')
-    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('dairy_eggs_deli')
-    await expect(line(page, 0).getByText('Suggested category')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 1 unit for new product')).toHaveValue('unidade')
-    await expect(page.getByLabel('Receipt item 3 unit for new product')).toHaveValue('quilograma')
-    await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('1,234')
-    await expect(line(page, 3).getByText('Same new product as item 1')).toBeVisible()
-    await expect(line(page, 3).getByRole('checkbox', { name: 'Create new product' })).toHaveCount(0)
-    await expect(page.getByText('3 new products will be created.')).toBeVisible()
+    for (const index of [0, 1, 2]) await expect((await line(page, index)).getByRole('checkbox', { name: 'Create new product' })).toBeChecked()
+    await expect((await itemField(page, 1, 'name for new product'))).toHaveValue('Leite uht integral 1L')
+    await expect((await itemField(page, 1, 'category for new product'))).toHaveValue('dairy_eggs_deli')
+    await expect((await line(page, 0)).getByText('Suggested category')).toBeVisible()
+    await expect((await itemField(page, 1, 'unit for new product'))).toHaveValue('unidade')
+    await expect((await itemField(page, 3, 'unit for new product'))).toHaveValue('quilograma')
+    await expect((await itemField(page, 3, 'quantity'))).toHaveValue('1,234')
+    await expect((await line(page, 3)).getByText('Same new product as item 1')).toBeVisible()
+    await expect((await line(page, 3)).getByRole('checkbox', { name: 'Create new product' })).toHaveCount(0)
+    await expect(page.locator('.receipt-summary')).toContainText('3 new product')
     await expectNoHorizontalScroll(page)
 
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
@@ -131,26 +132,26 @@ test.describe('US2 — use a similar product instead of creating one', () => {
     const { writes } = await setup(page, [item('LEITE INTEGRAL UHT 1L'), item('FEIJAO CARIOCA 1KG', 'UN', '1', '8.99')], {
       products: [coconutMilk, plainMilk, milk, milkUht, rice],
     })
-    const similar = line(page, 0).locator('.receipt-similar button')
+    const similar = (await line(page, 0)).locator('.receipt-similar button')
     await expect(similar).toHaveText([
       'Use Leite integral UHT — Other — unidade',
       'Use Leite Integral — Pantry Staples — unidade',
       'Use Leite — Dairy, Eggs & Deli — unidade',
     ])
     // Categoria do primeiro parecido existente que não é Other, antes do dicionário.
-    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('pantry_staples')
-    await expect(line(page, 0).getByText('Suggested category')).toBeVisible()
+    await expect((await itemField(page, 1, 'category for new product'))).toHaveValue('pantry_staples')
+    await expect((await line(page, 0)).getByText('Suggested category')).toBeVisible()
     // Só "1KG" coincide com "Arroz 1KG": palavras com número não tornam produtos parecidos.
-    await expect(line(page, 1).getByText('Similar products')).toHaveCount(0)
-    await expect(page.getByLabel('Receipt item 2 category for new product')).toHaveValue('pantry_staples')
+    await expect((await line(page, 1)).getByText('Similar products')).toHaveCount(0)
+    await expect((await itemField(page, 2, 'category for new product'))).toHaveValue('pantry_staples')
     await expectNoHorizontalScroll(page)
 
-    await line(page, 0).getByRole('button', { name: 'Use Leite Integral — Pantry Staples — unidade' }).click()
-    await expect(line(page, 0).getByRole('checkbox', { name: 'Create new product' })).not.toBeChecked()
-    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Leite Integral')
-    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
-    await expect(page.getByLabel('Receipt item 1 unit price')).toHaveValue('4,99')
-    await expect(page.getByText('1 new product will be created.')).toBeVisible()
+    await (await line(page, 0)).getByRole('button', { name: 'Use Leite Integral — Pantry Staples — unidade' }).click()
+    await expect((await line(page, 0)).getByRole('checkbox', { name: 'Create new product' })).not.toBeChecked()
+    await expect((await itemField(page, 1, 'product'))).toHaveValue('Leite Integral')
+    await expect((await itemField(page, 1, 'quantity'))).toHaveValue('1')
+    await expect((await itemField(page, 1, 'unit price'))).toHaveValue('4,99')
+    await expect(page.locator('.receipt-summary')).toContainText('1 new product')
 
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
