@@ -17,11 +17,11 @@
 
 ## Phase 2: Item aberto (US2)
 
-- [ ] T005 [US2] **Rótulos e foco**: um item por vez (troca e fechamento), rótulos curtos com nome acessível, "Criar com outros dados", foco após erro de confirmação (`jump`, na sequência fixada no Solutions, incluindo data/mercado) ([Solutions, Painel do item](solutions.md#painel-do-item)).
+- [ ] T005 [US2] **Rótulos e foco**: um item por vez (troca e fechamento), rótulos curtos com nome acessível (prop opcional `ariaLabel` em `CategorySelect` e `ProductSearchBox`), "Criar com outros dados", foco após erro de confirmação (`jump`, na sequência fixada no Solutions, incluindo data/mercado) ([Solutions, Painel do item](solutions.md#painel-do-item)).
 
 ## Phase 3: Lote e fechamento (US3)
 
-- [ ] T006 [US3] **Lote recolhido**: botão com `aria-expanded` ([Solutions, Lote](solutions.md#lote)).
+- [ ] T006 [US3] **Lote recolhido**: botão com `aria-expanded` e indicador de estado ([Solutions, Lote](solutions.md#lote)).
 - [ ] T007 **Testes e gates**: Playwright e ajuste dos specs do Solutions; prints de depois nos cenários da T001; paridade pt/en, `no-literal-text`, `tsc`, lint e suítes verdes.
 
 ## Dependências

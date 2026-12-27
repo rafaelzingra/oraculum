@@ -29,3 +29,19 @@ Os 5 achados da rodada 1 foram resolvidos. Novos:
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 Os 3 achados da rodada 2 foram corrigidos: (1) regra em duas partes (unidade sem equivalência e "Outros" não bloqueiam; sem produto, quantidade/preço inválido e nome novo inválido/repetido bloqueiam; novo motivo `receipt.reason_name`; `pendingReason` devolve `blocking`; teste de 200 itens só com pendências que não bloqueiam); (2) produto parecido não recalcula a ordem, `rank` recalcula ao fechar item, aplicar lote, remover, confirmar com erro e entrar na revisão; (3) sequência do `jump` fixada, com caso data/mercado focando o campo do topo e testes novos.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 4265d31
+
+Regra em duas partes confere com `confirm()`; achados 1 a 3 da rodada 2 resolvidos. Novos:
+
+1. solutions (`jump`, `rank`): `jump` deve calcular a ordem de forma síncrona e pura a partir de `lines` (não do estado `rank`), sobre a lista completa, pois `confirm()` limpa filtro e busca antes. Teste: filtro ativo ao confirmar, limpo, item inválido abre na página certa; manter teste da 2ª página reordenada.
+2. solutions (Pendência), spec (US1.2, US1.5): `reason_name` e `reason_category` valem só na linha dona do grupo (`ownsAuto`); dizer como as demais linhas do grupo contam no resumo; dizer se `localProducts` entra em `reason_category`. Teste: grupo de 2 linhas com nome repetido, `jump` abre a dona e foca o nome.
+3. solutions (Painel, Q6), tasks T005: `CategorySelect` e `ProductSearchBox` não aceitam `aria-label`; prever prop opcional `ariaLabel` sem mudar outros usos, citar na T005 e testar.
+4. spec (US3.2), solutions (Lote, Q1): seleção item a item e filtro "só em Outros"/"mostrando X de Y" ficam no bloco recolhido. Manter recolhido, com indicador no botão ("Mudar em lote · 3 selecionados · filtrando"); registrar no Grill Q4 a seleção individual pelo painel como consequência; teste do indicador com filtro ligado e bloco fechado.
+5. grill Q2, solutions (Resumo): o resumo conta sempre o cupom inteiro, não a lista filtrada ou paginada; teste com filtro ativo em que o resumo não muda.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Os 5 achados da rodada 3 foram corrigidos: (1) `jump` calcula a ordem de forma síncrona e pura a partir de `lines`, com testes de filtro ativo e 2ª página; (2) `reason_name` e `reason_category` só na linha dona do grupo, demais linhas contam como prontas, `localProducts` fora de `reason_category`; (3) prop opcional `ariaLabel` em `CategorySelect` e `ProductSearchBox` (T005); (4) lote recolhido com indicador de estado no botão, seleção individual pelo painel registrada no Grill Q4; (5) resumo conta o cupom inteiro.

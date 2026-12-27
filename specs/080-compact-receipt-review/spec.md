@@ -31,7 +31,7 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 **Acceptance Scenarios**:
 
 1. **Given** a revisão, **Then** cada item é uma linha com o nome do produto, a descrição do cupom embaixo em letra menor, a quantidade e o preço.
-2. **Given** itens com pendência (sem produto, quantidade ou preço faltando ou inválido, nome de produto novo inválido ou repetido, unidade sem equivalência, categoria "Outros" num produto novo), **Then** aparecem antes dos demais, cada um com o motivo escrito na linha; os prontos ficam depois.
+2. **Given** itens com pendência (sem produto, quantidade ou preço faltando ou inválido, nome de produto novo inválido ou repetido, unidade sem equivalência, categoria "Outros" num produto novo), **Then** aparecem antes dos demais, cada um com o motivo escrito na linha; os prontos ficam depois. Num grupo de itens que compartilham o mesmo produto novo, o motivo de nome e de categoria aparece só na linha dona do grupo (a primeira); as demais linhas do grupo contam como prontas no resumo, se não tiverem outro motivo.
 3. **Given** o topo, **Then** uma frase resume: itens, prontos, produtos novos e total (ex.: "14 itens · 12 prontos · 2 produtos novos · R$ 187,40").
 4. **Given** 14 itens, todos fechados, em 360 × 740, **Then** a região da lista (só as linhas, sem busca, resumo e lote) tem `boundingBox().height` ≤ 1.400 px (hoje, mais de 9.700 px).
 5. **Given** itens pendentes, **Then** a regra é em duas partes: unidade sem equivalência e categoria "Outros" são só destaque e ordem, e não bloqueiam "Confirmar compra" nem exigem abrir o item; sem produto, quantidade ou preço inválido e nome de produto novo inválido ou repetido continuam bloqueando como hoje (US2.5).
@@ -52,9 +52,11 @@ Como pessoa da família, quero ver cada item numa linha, para achar o que precis
 
 1. **Given** a revisão, **Then** o bloco de lote ("só itens em Outros", selecionar, categoria, unidade, aplicar) vem recolhido, num botão com `aria-expanded`, e não ocupa espaço antes do primeiro item.
 2. **When** abro o bloco, **Then** tudo funciona como hoje.
+3. **Given** o bloco fechado com itens selecionados ou filtro "só em Outros" ligado, **Then** o botão mostra o estado (ex.: "Mudar em lote · 3 selecionados · filtrando"); a seleção item a item e o filtro só se mexem com o bloco aberto.
 
 ### Edge Cases
 
+- O resumo (US1.3) conta sempre o cupom inteiro, não a lista filtrada nem a página.
 - Busca, filtro "só em Outros", paginação, remoção de item e "mesmo produto novo do item N" funcionam como hoje; a ordem de pendências vale antes da paginação.
 - Cupom sem pendência: sem grupo de pendentes; todos "prontos".
 - Troca de idioma e de tema atualiza a tela. Nome longo: até duas linhas, sem estourar.
