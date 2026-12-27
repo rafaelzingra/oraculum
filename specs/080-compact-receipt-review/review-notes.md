@@ -60,3 +60,7 @@ Status: CONCERNS · etapa: implementacao · commit: 277e43e
 2. App.css (~718-722, `.receipt-row__meta`) e prints 360: descrição e selo cortados ("CAF…", "Produ…"); deixar a meta quebrar linha. Refazer prints 360 e 1440 com 2 pendências visíveis, como a spec exige.
 3. receipt-compact-review.spec.ts:200-212: teste de produto parecido com `if` passa sem testar; dar produto parecido real. Faltam testes de `jump` (inválido na 2ª página reordenada, filtro ativo, item aberto + outro inválido que muda de posição) e SC-003 (sem rolagem horizontal) nos dois temas e idiomas. Restaurar a asserção removida em product-search-box.spec.ts ou justificá-la.
 4. ReceiptImport.tsx (~800-806, ~716): caixa "Select item N" só com `bulkOpen` (US3.3); indicador "filtrando" só com `onlyOther`.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Os 4 achados da rodada 1 do Revisor foram corrigidos (4 commits): (1) Solutions com seção "Divergências aceitas na implementação"; `reason_name` = "Dados do produto novo inválidos"; rótulo "Preço unitário"; (2) meta da linha quebra linha, prints 360/1440 refeitos com 2 pendências, limite de 1.400 px mantido; (3) teste de produto parecido real, 3 testes novos de `jump`, sem rolagem horizontal em 360/768/1440, temas e idiomas; asserção do texto digitado em product-search-box não restaurada (painel desmontado ao fechar, justificado); (4) caixa de seleção só com lote aberto, "filtrando" só com "só em Outros".
