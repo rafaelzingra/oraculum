@@ -57,6 +57,7 @@ export function BillReminderForm({ bill, initialDay, onSaved, onCancel, onMissin
       <Field label={t('bill.name')} value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
       <Field label={t('bill.due_day')} type="number" inputMode="numeric" min={1} max={31} value={dueDay}
         onChange={(event) => setDueDay(event.target.value)} />
+      <Message>{t('bill.repeats')}</Message>
       {error && <Message tone="error">{error}</Message>}
       <div className="calendar-form-actions">
         <Button type="submit" disabled={saving}>{saving ? t('bill.saving') : t('bill.save')}</Button>
