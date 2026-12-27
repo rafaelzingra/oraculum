@@ -83,8 +83,6 @@ export const receiptEn: Record<keyof typeof receiptPt, string> = {
   'receipt.svc_lookup': 'Could not look up this receipt at SEFAZ.',
   'receipt.svc_access': 'Could not import the receipt. Access unavailable.',
   'receipt.create_product_option': 'Create new product...',
-  'receipt.new_products_one': '1 new product will be created.',
-  'receipt.new_products_other': '{count} new products will be created.',
   'receipt.reason_no_product': 'No product',
   'receipt.reason_values': 'Quantity or price missing',
   'receipt.reason_name': 'New product name invalid',

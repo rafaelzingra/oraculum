@@ -623,6 +623,29 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const shownAutos = autoProducts.filter((product) => lines.some((line) => visible(line) && groupOf(line) === product.group))
   const selectedCount = autoProducts.filter((product) => selected.has(product.key)).length
   const newProductCount = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef)).size
+  // Feature 080, Q3: resumo do cupom inteiro (não da lista filtrada nem da página).
+  const readyCount = lines.filter((line) => reasonOf(line).reason === null).length
+  const totalValue = lines.reduce((sum, line) => {
+    const quantity = normalizePurchaseDecimal(line.quantityInput, 'quantity')
+    const price = normalizePurchaseDecimal(line.priceInput, 'price')
+    return quantity !== null && price !== null ? sum + Number(quantity) * Number(price) : sum
+  }, 0)
+  const count = (one: 'receipt.summary_items_one' | 'receipt.summary_ready_one' | 'receipt.summary_new_one',
+    other: 'receipt.summary_items_other' | 'receipt.summary_ready_other' | 'receipt.summary_new_other', value: number) =>
+    value === 1 ? t(one) : t(other, { count: value })
+  const summaryText = t('receipt.summary', {
+    items: count('receipt.summary_items_one', 'receipt.summary_items_other', lines.length),
+    ready: count('receipt.summary_ready_one', 'receipt.summary_ready_other', readyCount),
+    new: count('receipt.summary_new_one', 'receipt.summary_new_other', newProductCount),
+    total: formatMoneyPrecise(totalValue),
+  })
+  // O texto visível atualiza a cada mudança; só o anúncio para leitores de tela espera 1 s sem mudanças.
+  const [announced, setAnnounced] = useState('')
+  useEffect(() => {
+    if (!reviewing) return
+    const timer = window.setTimeout(() => setAnnounced(summaryText), 1000)
+    return () => window.clearTimeout(timer)
+  }, [reviewing, summaryText])
 
   return (
     <Panel className="receipt-import" id="receipt-import">
@@ -654,6 +677,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       {reviewing && (
         <form className="form receipt-review" onSubmit={(event) => { event.preventDefault(); void confirm() }}>
           <p className="subtitle">{t('receipt.review_intro', { name: phase.draft.issuerName })}</p>
+          <p className="receipt-summary">{summaryText}</p>
+          <span className="visually-hidden" role="status" aria-live="polite" data-testid="receipt-summary-status">{announced}</span>
           {phase.draft.alreadyImported && <Message tone="warning">{t('receipt.already_imported')}</Message>}
           <Field label={t('receipt.date')} type="date" value={date} aria-invalid={attempted && !validPurchaseDate(date)}
             onChange={(event) => setDate(event.target.value)} />
@@ -844,9 +869,6 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             )
           })}
           <Pagination pagination={pagination} showTotal={filtering} />
-          {newProductCount > 0 && <p className="receipt-summary">
-            {newProductCount === 1 ? t('receipt.new_products_one') : t('receipt.new_products_other', { count: newProductCount })}
-          </p>}
           {uncertain && <Message tone="warning">{t('receipt.uncertain')}</Message>}
           <div className="form-actions receipt-confirm">
             <Button type="submit" disabled={busy || lines.length === 0}>{t('receipt.confirm')}</Button>
