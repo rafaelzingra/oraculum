@@ -609,3 +609,17 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
   - **Versão nova do app:** com sinal, o app abre sempre a última versão publicada. A cópia guardada só serve quando não há sinal, e publicar uma versão nova não apaga as mudanças por enviar.
   - **Custo:** nenhum serviço novo e nenhuma mudança na AWS.
 - **Interface:** sem mock; mesma tela da 058, com o aviso como linha de texto. Os botões que precisam de sinal ficam desligados, e o aviso diz por quê. O PR traz prints em 360 px, nos dois temas: lista aberta sem sinal, com mudanças por enviar, e outra tela sem sinal. O roteiro "Como validar à mão" inclui abrir em modo avião no celular, marcar, adicionar, fechar o app, abrir de novo e voltar o sinal.
+
+### Feature 080 - Compact Receipt Review
+
+- **Problema:** a 035 permite confirmar o cupom inteiro sem mexer em cada item, mas a tela não mostra isso. Cada item é um formulário aberto de 560 a 785 px de altura em 360 px, com rótulos repetidos ("Item do cupom 1: preço unitário"). Um cupom de 14 itens tem 9.700 px, mais de 12 telas. Achar o que precisa de correção exige passar por todos, e "Criar novo produto" aparece duas vezes no mesmo item. Mudar em lote ocupa quase uma tela antes do primeiro item.
+- **Resultado esperado:**
+  - Cada item vira uma linha compacta: o nome do produto, a descrição do cupom embaixo em letra menor, a quantidade e o preço. Tocar na linha abre os campos daquele item, com os mesmos controles de hoje.
+  - Itens que precisam de atenção (quantidade ou preço faltando, unidade diferente, categoria em "Outros") aparecem primeiro, com o motivo escrito na linha. Os demais ficam embaixo, prontos.
+  - No topo, uma frase resume o cupom: quantos itens, quantos prontos, quantos produtos novos e o total.
+  - A mudança em lote fica recolhida até a pessoa abrir.
+  - Dentro do item, os rótulos são curtos ("Produto", "Quantidade", "Preço unitário"), e o número do item continua no nome lido pelo leitor de tela.
+- **Fora de escopo:** mudar a leitura do QR, o reconhecimento de produtos (036 e 037), as regras de unidade e categoria (035) ou o que é gravado; confirmar sem a pessoa apertar "Confirmar compra"; editar compra já registrada.
+- **Depende de:** 017, 034, 035, 036, 037, 058.
+- **Decisões tomadas:** a meta da 035 continua: um cupom de 200 itens é confirmado sem ação obrigatória por item. Vale a regra de linhas no lugar de cartões da 058. É definido no Grill se só um item fica aberto por vez (sugestão: sim).
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com um cupom de pelo menos 14 itens, dois deles com pendência.
