@@ -1,0 +1,12 @@
+# Review notes: 079 - Shopping List First
+
+Recados entre revisor e dev. Regras em `metodo/revisao.md`. Dê `git pull` antes de escrever.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: 46f986b
+
+1. spec.md (US3 cenário 3) e solutions.md ("Botão flutuante"): dizem que "Ler cupom" segue acessível "na navegação da 021", mas só `ShoppingMenu.tsx` e o botão flutuante apontam para `#shopping-list/receipt`. Da Lista e da Compra manual são dois toques (voltar, depois "Ler cupom"). → Corrigir o texto: "a um toque no menu de Compras, a dois toques a partir da Lista e da Compra manual"; retirar a menção à "navegação da 021". Atalho novo seria escopo novo e iria ao Grill.
+2. solutions.md ("Textos") e grill.md (K2): `shopping.keep*` também pega `shopping.keep_shopping`, em uso em `ShoppingList.tsx:657`. → Listar as chaves exatas que saem: `shopping.keep`, `shopping.keep_aria`, `shopping.keep_all`, `shopping.keep_all_aria`, `shopping.suggested`, `shopping.remove_suggestion_aria`. `shopping.keep_shopping` e `shopping.remove` ficam.
+3. solutions.md (estado `suggestionsOpen`) e spec.md (US1 cenário 3): faltam os casos de `loadError` com `items` vazio, lista guardada da 077 antes da resposta do servidor e sugestões que chegam depois da lista. → Fixar o estado inicial só com a lista carregada com sucesso (servidor ou cópia da 077); em `loadError`, recolhidas. Acrescentar o teste.
+4. solutions.md ("Testes"): "nenhum controle coberto" sem método de medição. → Dizer quais testes existentes são ajustados (`long-lists.spec.ts:166`, `shopping-menu.spec.ts:141`, `interface-review.spec.ts:158`). Na Lista e na Compra manual o critério vira `.receipt-fab` com `toHaveCount(0)`; no menu e no Histórico mantém a checagem de sobreposição.
