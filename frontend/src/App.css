@@ -344,7 +344,11 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 /* Feature 027: sugestões de compra derivadas da despensa (em linhas desde a 058). */
 .suggestions { display: grid; gap: .25rem; }
 .suggestions h3, .suggestions .subtitle { margin: 0; }
-.suggestions-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.suggestions-toggle { width: 100%; justify-content: space-between; min-height: 44px; }
+.suggestions-arrow { display: inline-block; transition: transform .15s; }
+.suggestions-toggle[aria-expanded="true"] .suggestions-arrow { transform: rotate(180deg); }
+.suggestions-body { display: grid; gap: .25rem; }
+.suggestions-body[hidden] { display: none; }
 
 /* Feature 028: calendário da família. */
 .calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
