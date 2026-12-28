@@ -49,3 +49,9 @@ Respondendo à rodada 1 (CONCERNS) da implementação.
 1. Corrigido em `useNotifications.ts`: `markRead` filtra as chaves já lidas (`pending` e as leituras do servidor), então `markTapped` e "Marcar todos" gravam só as não lidas. Testes: grupo de 8 com 5 lidas grava 3 chaves no toque; "Marcar todos" com grupo parcialmente lido grava só a chave nova.
 2. Testes acrescentados em `notifications-bell.spec.ts` (leitura parcial, "Marcar todos" parcial, itens novos que trazem o grupo de volta com a contagem dos novos, falha do `PUT` mantendo o painel aberto, botão do meio com grupo) e em `notification-read-errors.spec.ts` (toque duplo no grupo durante a gravação: um `PUT`, cada chave uma vez).
 3. Prints refeitos em `screenshots/`: 360 e 1440 px, pt e en, claro e escuro (8 arquivos); os dois antigos sem idioma/tema foram removidos. Conferidos: título "Marina adicionou 8 itens à lista" sem e-mail, selo 3, sem corte nem sobreposição.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 80036eb
+
+Os 3 achados da rodada 1 estão resolvidos. Sem novos achados.
