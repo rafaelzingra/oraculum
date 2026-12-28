@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseProduct, goToShoppingTile, openShopping } from './helpers'
+import { chooseProduct, goToShoppingTile, openShopping, itemField, openReceiptItem } from './helpers'
 
 // Feature 020 com backend real (T007). Os screenshots vão para a pasta do teste em test-results.
 const accessKey = '35261212345678000195650010000001231123456784'
@@ -108,8 +108,9 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   async function importReceipt() {
     await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
     await page.getByLabel('Receipt store').selectOption(`s:${store}`)
+    await openReceiptItem(page, 1)
     await page.getByTestId('receipt-line').first().getByRole('checkbox', { name: 'Create new product' }).uncheck()
-    await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
+    await chooseProduct((await itemField(page, 1, 'product')), 'Rice')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
   }

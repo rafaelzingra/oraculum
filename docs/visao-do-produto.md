@@ -322,6 +322,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 077 | Offline Shopping List | ✅ Concluída | PR #265. |
 | 078 | Safe Actions and Clear Errors | ✅ Concluída | PR #269. |
 | 079 | Shopping List First | ✅ Concluída | PR #270. |
+| 080 | Compact Receipt Review | ✅ Concluída | PR #271. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -344,20 +345,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
-
-### Feature 080 - Compact Receipt Review
-
-- **Problema:** a 035 permite confirmar o cupom inteiro sem mexer em cada item, mas a tela não mostra isso. Cada item é um formulário aberto de 560 a 785 px de altura em 360 px, com rótulos repetidos ("Item do cupom 1: preço unitário"). Um cupom de 14 itens tem 9.700 px, mais de 12 telas. Achar o que precisa de correção exige passar por todos, e "Criar novo produto" aparece duas vezes no mesmo item. Mudar em lote ocupa quase uma tela antes do primeiro item.
-- **Resultado esperado:**
-  - Cada item vira uma linha compacta: o nome do produto, a descrição do cupom embaixo em letra menor, a quantidade e o preço. Tocar na linha abre os campos daquele item, com os mesmos controles de hoje.
-  - Itens que precisam de atenção (quantidade ou preço faltando, unidade diferente, categoria em "Outros") aparecem primeiro, com o motivo escrito na linha. Os demais ficam embaixo, prontos.
-  - No topo, uma frase resume o cupom: quantos itens, quantos prontos, quantos produtos novos e o total.
-  - A mudança em lote fica recolhida até a pessoa abrir.
-  - Dentro do item, os rótulos são curtos ("Produto", "Quantidade", "Preço unitário"), e o número do item continua no nome lido pelo leitor de tela.
-- **Fora de escopo:** mudar a leitura do QR, o reconhecimento de produtos (036 e 037), as regras de unidade e categoria (035) ou o que é gravado; confirmar sem a pessoa apertar "Confirmar compra"; editar compra já registrada.
-- **Depende de:** 017, 034, 035, 036, 037, 058.
-- **Decisões tomadas:** a meta da 035 continua: um cupom de 200 itens é confirmado sem ação obrigatória por item. Vale a regra de linhas no lugar de cartões da 058. É definido no Grill se só um item fica aberto por vez (sugestão: sim).
-- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com um cupom de pelo menos 14 itens, dois deles com pendência.
 
 ### Feature 081 - Grouped Notifications
 

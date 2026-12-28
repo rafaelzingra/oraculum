@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseProduct, openShopping, withSummary } from './helpers'
+import { chooseProduct, openShopping, withSummary, itemField, openReceiptItem } from './helpers'
 
 // Feature 037: nome genérico e categoria da IA na revisão do cupom, com mocks e viewport de celular.
 
@@ -64,8 +64,9 @@ async function setup(page: Page, items: Item[]) {
   return { writes }
 }
 
-function line(page: Page, index: number) {
-  return page.getByTestId('receipt-line').nth(index)
+async function line(page: Page, index: number) {
+  await openReceiptItem(page, index + 1)
+  return page.locator(`[data-line-id="${index}"]`)
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -78,23 +79,23 @@ test.describe('AI name and category in the review', () => {
       item('BANANA PRATA KG', { name: 'Banana', category: 'produce' }),
       item('CAFE TORRADO 500G', { name: 'Café', category: null }),
     ])
-    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Banana')
-    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('produce')
-    await expect(line(page, 0).getByText('Suggested by AI')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 2 name for new product')).toHaveValue('Café')
-    await expect(line(page, 1).getByText('Suggested by AI')).toBeVisible()
+    await expect((await itemField(page, 1, 'name for new product'))).toHaveValue('Banana')
+    await expect((await itemField(page, 1, 'category for new product'))).toHaveValue('produce')
+    await expect((await line(page, 0)).getByText('Suggested by AI')).toBeVisible()
+    await expect((await itemField(page, 2, 'name for new product'))).toHaveValue('Café')
+    await expect((await line(page, 1)).getByText('Suggested by AI')).toBeVisible()
     await expectNoHorizontalScroll(page)
 
-    await page.getByLabel('Receipt item 1 name for new product').fill('Banana nanica')
-    await expect(line(page, 0).getByText('Suggested by AI')).toHaveCount(0)
-    await expect(line(page, 1).getByText('Suggested by AI')).toBeVisible()
+    await (await itemField(page, 1, 'name for new product')).fill('Banana nanica')
+    await expect((await line(page, 0)).getByText('Suggested by AI')).toHaveCount(0)
+    await expect((await line(page, 1)).getByText('Suggested by AI')).toBeVisible()
 
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     for (const index of [1, 2]) {
-      await page.getByLabel(`Receipt item ${index} quantity`).fill('1')
-      await page.getByLabel(`Receipt item ${index} unit price`).fill('4,99')
+      await (await itemField(page, index, 'quantity')).fill('1')
+      await (await itemField(page, index, 'unit price')).fill('4,99')
     }
-    await page.getByLabel('Receipt item 2 category for new product').selectOption('pantry_staples')
+    await (await itemField(page, 2, 'category for new product')).selectOption('pantry_staples')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
     expect(writes[0].newProducts?.map((product) => product.name)).toEqual(['Banana nanica', 'Café'])
@@ -102,11 +103,11 @@ test.describe('AI name and category in the review', () => {
 
   test('shows the badge on an item linked to an existing product and drops it when the product is swapped', async ({ page }) => {
     await setup(page, [item('BANANA PRATA KG', null, fruit)])
-    await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Fruit')
-    await expect(line(page, 0).getByText('Suggested by AI')).toBeVisible()
+    await expect((await itemField(page, 1, 'product'))).toHaveValue('Fruit')
+    await expect((await line(page, 0)).getByText('Suggested by AI')).toBeVisible()
     await expectNoHorizontalScroll(page)
-    await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
-    await expect(line(page, 0).getByText('Suggested by AI')).toHaveCount(0)
+    await chooseProduct((await itemField(page, 1, 'product')), 'Rice')
+    await expect((await line(page, 0)).getByText('Suggested by AI')).toHaveCount(0)
   })
 
   test('two groups with the same AI name create a single new product', async ({ page }) => {
@@ -114,13 +115,13 @@ test.describe('AI name and category in the review', () => {
       item('BANANA PRATA KG', { name: 'Banana', category: 'produce' }),
       item('BANANA NANICA KG', { name: 'banana', category: 'produce' }),
     ])
-    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Banana')
-    await expect(page.getByLabel('Receipt item 2 name for new product')).toHaveCount(0)
-    await expect(page.getByLabel('Receipt item 2 product')).toHaveValue('Banana')
+    await expect((await itemField(page, 1, 'name for new product'))).toHaveValue('Banana')
+    await expect((await itemField(page, 2, 'name for new product'))).toHaveCount(0)
+    await expect((await itemField(page, 2, 'product'))).toHaveValue('Banana')
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
     for (const index of [1, 2]) {
-      await page.getByLabel(`Receipt item ${index} quantity`).fill('1')
-      await page.getByLabel(`Receipt item ${index} unit price`).fill('4,99')
+      await (await itemField(page, index, 'quantity')).fill('1')
+      await (await itemField(page, index, 'unit price')).fill('4,99')
     }
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
@@ -129,7 +130,7 @@ test.describe('AI name and category in the review', () => {
 
   test('a draft without suggestions keeps the receipt based name and no AI badge', async ({ page }) => {
     await setup(page, [item('LEITE UHT INTEGRAL 1L')])
-    await expect(page.getByLabel('Receipt item 1 name for new product')).toHaveValue('Leite uht integral 1L')
+    await expect((await itemField(page, 1, 'name for new product'))).toHaveValue('Leite uht integral 1L')
     await expect(page.getByText('Suggested by AI')).toHaveCount(0)
     await expectNoHorizontalScroll(page)
   })

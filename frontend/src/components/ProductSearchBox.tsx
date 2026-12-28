@@ -12,6 +12,8 @@ type ProductSearchBoxProps = {
   clearOnSelect?: boolean
   disabled?: boolean
   invalid?: boolean
+  /** Nome acessível quando o rótulo visível é curto (Feature 080); deve conter o texto visível. */
+  ariaLabel?: string
   /** Mensagem do campo (compra manual, 078): liga `aria-invalid` e `aria-describedby`. */
   error?: string
   errorAlert?: boolean
@@ -22,7 +24,7 @@ type ProductSearchBoxProps = {
 
 /** Caixa de busca de produto (Feature 075): substitui os menus de produto; busca local no navegador. */
 export function ProductSearchBox({
-  label, options, value, onSelect, onClear, clearOnSelect = false, disabled = false, invalid = false, error, errorAlert = false, noResultAction, extraAction,
+  label, options, value, onSelect, onClear, clearOnSelect = false, disabled = false, invalid = false, ariaLabel, error, errorAlert = false, noResultAction, extraAction,
 }: ProductSearchBoxProps) {
   const { t } = useI18n()
   const id = useId()
@@ -84,7 +86,7 @@ export function ProductSearchBox({
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
       <label className="field"><span>{label}</span>
         <input ref={input} type="text" role="combobox" autoComplete="off" value={text} disabled={disabled}
-          placeholder={t('product_search.placeholder')} aria-invalid={invalid || error !== undefined || undefined} aria-describedby={error ? `${id}-error` : undefined}
+          placeholder={t('product_search.placeholder')} aria-invalid={invalid || error !== undefined || undefined} aria-label={ariaLabel} aria-describedby={error ? `${id}-error` : undefined}
           aria-expanded={showing} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={showing && results.length > 0 ? optionId(safeActive) : undefined}
           onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest' }); if (typed !== null) setOpen(true) }}
