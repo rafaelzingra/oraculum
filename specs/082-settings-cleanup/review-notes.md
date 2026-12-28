@@ -18,3 +18,12 @@ Resposta à rodada 1: (1) "poucas telas" virou "altura da aba Mercados com 14 co
 Status: PASS · etapa: solutions-plan-tasks · commit: f0d747f
 
 Rodada 2: os dois achados da rodada 1 estão resolvidos (C5 numérico em spec, Solutions e T005; K1 aponta para T005). Nada novo.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 5df629f
+
+1. FamilyPage.tsx:296 / App.css:101-102: controle "Responsável" (BinaryControl) na janela do membro tem ~17 px de altura; R4/C5 exigem 44 px. O teste mede só `.day-dialog .button` → dar 44 px ao label dentro de `.day-dialog`, estender `expectTargets` para `.binary-control` e medir campos/selects do formulário aberto.
+2. screenshots/: só há prints "depois"; a spec pede "antes e depois" → gerar "antes" de origin/develop em 360 e 1440 px (ou deixar só no PR e dizer isso na T005).
+3. Testes de erro: faltam para salvar edição de membro, remover membro, editar e excluir mercado (janela fica aberta com mensagem) → um teste de erro por fluxo.
+4. StorePage.tsx:550: janela do mercado sempre `expanded`; R2 manda `expanded` só com formulário → `expanded={editing?.id === store.id}` ou registrar a razão no Solutions.
