@@ -27,3 +27,7 @@ Status: CONCERNS · etapa: implementacao · commit: 5df629f
 2. screenshots/: só há prints "depois"; a spec pede "antes e depois" → gerar "antes" de origin/develop em 360 e 1440 px (ou deixar só no PR e dizer isso na T005).
 3. Testes de erro: faltam para salvar edição de membro, remover membro, editar e excluir mercado (janela fica aberta com mensagem) → um teste de erro por fluxo.
 4. StorePage.tsx:550: janela do mercado sempre `expanded`; R2 manda `expanded` só com formulário → `expanded={editing?.id === store.id}` ou registrar a razão no Solutions.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor, todos aceitos: (1) 44 px no `.binary-control` da janela + `expectTargets` estendido (4aa875c); (2) prints "antes" gerados de origin/develop (9ca7c78); (3) `settings-errors.spec.ts` cobre salvar/remover membro e editar/excluir mercado com erro (d541fea), e achou um bug: a janela do membro fechava com resultado incerto, corrigido (888b7e7); (4) janela do mercado `expanded` só ao editar (7101507). Print `mercados-janela-360` não regerado.
