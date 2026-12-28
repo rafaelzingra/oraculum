@@ -78,7 +78,7 @@ export const receiptEn: Record<keyof typeof receiptPt, string> = {
   'receipt.remove_item': 'Remove receipt item {n}',
   'receipt.new_products_one': '1 new product will be created.',
   'receipt.new_products_other': '{count} new products will be created.',
-  'receipt.uncertain': 'Another submission may create an additional purchase; the previous outcome remains unknown.',
+  'receipt.uncertain': "We don't know if the previous submission was saved. Sending again may create a duplicate purchase; check before sending.",
   'receipt.confirm': 'Confirm purchase',
   'receipt.cancel_import': 'Cancel import',
   'receipt.not_created': 'Purchase was not created. {message}',

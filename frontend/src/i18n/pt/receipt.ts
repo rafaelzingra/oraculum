@@ -76,7 +76,7 @@ export const receiptPt = {
   'receipt.remove_item': 'Remover item do cupom {n}',
   'receipt.new_products_one': '1 produto novo será criado.',
   'receipt.new_products_other': '{count} produtos novos serão criados.',
-  'receipt.uncertain': 'Outro envio pode criar uma compra adicional; o resultado anterior continua desconhecido.',
+  'receipt.uncertain': 'Não sabemos se o envio anterior foi salvo. Enviar de novo pode criar uma compra repetida; confira antes de enviar.',
   'receipt.confirm': 'Confirmar compra',
   'receipt.cancel_import': 'Cancelar importação',
   'receipt.not_created': 'A compra não foi criada. {message}',

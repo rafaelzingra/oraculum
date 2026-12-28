@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconButton } from './IconButton'
 import { ProgressBar } from './ProgressBar'
 import { ProductSearchBox } from './ProductSearchBox'
-import { Button, EmptyState, Message, Panel, type MessageTone } from './Visual'
+import { Button, EmptyState, LoadError, Message, Panel, type MessageTone } from './Visual'
 import { SHOPPING_TIMEOUT_MS, addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, type ShoppingListResult } from '../services/shoppingList'
 import { readOffline, saveList, saveQueue, type QueueEntry } from '../services/offlineStore'
 import type { MutationResult } from '../services/mutation'
@@ -250,6 +250,20 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   }
 
   /** Leitura da lista (inicial e periódica): envia a fila antes e descarta a resposta que um envio deixou velha. */
+  /** "Tentar de novo" da lista sem lista guardada: repete só a leitura da lista. */
+  async function retryList() {
+    setLoadError(null)
+    setLoading(true)
+    const current = await readList()
+    if (!alive.current) return
+    if (current.ok) applyServer(current.items, current.cycle)
+    else {
+      setLoadError(current.message)
+      if (current.authExpired) setAuthFailed(true)
+    }
+    setLoading(false)
+  }
+
   async function readList(signal?: AbortSignal): Promise<ShoppingListResult> {
     const failure = await requestFlush()
     if (failure === 'auth') return { ok: false, message: translate('app.state_unknown_sign_in'), authExpired: true }
@@ -654,7 +668,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
       {loading ? <Message>{t('shopping.loading')}</Message> : (
         <>
           {renderSuggestions()}
-          {loadError && <Message tone="error">{loadError}</Message>}
+          {loadError && <LoadError message={loadError} canRetry={!authFailed} onRetry={() => void retryList()} />}
           {!loadError && items.length > 0 && renderProgress()}
           {!loadError && items.length === 0 ? <EmptyState>{t('shopping.empty')}</EmptyState> : (
             !loadError && <>{renderItems('necessary', t('shopping.needed'))}{renderItems('completed', t('shopping.completed'))}</>

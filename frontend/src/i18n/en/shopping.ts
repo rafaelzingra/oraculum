@@ -59,7 +59,7 @@ export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
   'store.title': 'Markets',
   'store.list_title': 'Stores',
   'store.name': 'Store name',
-  'store.uncertain': 'Another submission may create an additional store; the previous outcome remains unknown.',
+  'store.uncertain': "We don't know if the previous submission was saved. Sending again may create a duplicate store; check before sending.",
   'store.add': 'Add store',
   'store.cancel_form': 'Cancel store',
   'store.loading': 'Loading stores...',

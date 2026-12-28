@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PastelTone } from '../components/avatars'
 import { AboveUsual, Categories, Markets, MonthChart, Products } from '../components/InsightsBlocks'
-import { Button, EmptyState, Message } from '../components/Visual'
+import { Button, EmptyState, LoadError, Message } from '../components/Visual'
 import { monthName } from '../services/calendarDates'
 import { buildInsights, currentMonth, formatCents, monthLabel, monthOf, sameText, shiftMonth, variationText } from '../services/insights'
 import { listPurchases } from '../services/purchase'
@@ -25,29 +25,36 @@ export function InsightsPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [expired, setExpired] = useState(false)
   const [month, setMonth] = useState(() => currentMonth())
 
-  useEffect(() => {
-    let active = true
+  const mounted = useRef(true)
+  function load() {
     void listPurchases().then((result) => {
-      if (!active) return
+      if (!mounted.current) return
       if (result.ok) setPurchases(result.purchases)
-      else setError(result.message)
+      else { setError(result.message); setExpired(result.authExpired === true) }
       setLoading(false)
     })
-    return () => { active = false }
+  }
+
+  function retry() {
+    setError(null)
+    setExpired(false)
+    setLoading(true)
+    load()
+  }
+
+  useEffect(() => {
+    mounted.current = true
+    load()
+    return () => { mounted.current = false }
   }, [])
 
   // Troca de idioma: o erro em estado volta no idioma antigo; limpa e relê.
   useLanguageChange(() => {
     if (!error) return
-    setError(null)
-    setLoading(true)
-    void listPurchases().then((result) => {
-      if (result.ok) setPurchases(result.purchases)
-      else setError(result.message)
-      setLoading(false)
-    })
+    retry()
   })
 
   const insights = useMemo(() => buildInsights(purchases, month), [purchases, month, language]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,7 +73,7 @@ export function InsightsPage() {
           <h1><span className="page-emoji" aria-hidden="true">📊</span>{t('insights.title')}</h1>
         </div>
       </div>
-      {loading ? <Message>{t('insights.loading')}</Message> : error ? <Message tone="error">{error}</Message> : purchases.length === 0 ? (
+      {loading ? <Message>{t('insights.loading')}</Message> : error ? <LoadError message={error} onRetry={retry} canRetry={!expired} /> : purchases.length === 0 ? (
         <EmptyState>{t('insights.empty')}</EmptyState>
       ) : (
         <>
