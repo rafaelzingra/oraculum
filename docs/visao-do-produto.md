@@ -323,6 +323,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 078 | Safe Actions and Clear Errors | ✅ Concluída | PR #269. |
 | 079 | Shopping List First | ✅ Concluída | PR #270. |
 | 080 | Compact Receipt Review | ✅ Concluída | PR #271. |
+| 081 | Grouped Notifications | ✅ Concluída | PR #272. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -345,15 +346,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
-
-### Feature 081 - Grouped Notifications
-
-- **Problema:** cada produto que o outro adulto põe na lista vira um aviso. Quem adiciona dez itens enche o sino do outro, que passa a mostrar "9+" e empurra para baixo os avisos de compromisso, conta e estoque. Cada aviso começa com o e-mail inteiro da pessoa, que ocupa a maior parte da linha.
-- **Resultado esperado:** os itens adicionados pela mesma pessoa no mesmo dia viram um aviso só, por exemplo "Marina adicionou 8 itens à lista · hoje", que abre a lista. O número do sino conta esse grupo como um. Se a pessoa já leu o grupo e entram itens novos, ele volta a ficar não lido, só com os novos. Quem adicionou aparece por um nome curto, não pelo e-mail inteiro.
-- **Fora de escopo:** aviso no celular (push), e-mail ou tempo real; escolher tipos de aviso; agrupar compromissos, contas ou estoque; mudar quando um aviso é criado ou por quanto tempo fica.
-- **Depende de:** 047, 049, 060.
-- **Decisões tomadas:** revê duas escolhas que os agentes fizeram no Grill da 047 e deixaram marcadas para revisar: Q3 (sem agrupar) e Q6 (mostrar o e-mail). O agrupamento usa os dados que já existem. É definido no Grill de onde sai o nome curto (sugestão: a parte do e-mail antes do "@", que não pede dado novo).
-- **Interface:** sem protótipo. O PR traz prints do sino em 360 px e 1440 px, com um grupo, um compromisso e um produto acabando.
 
 ### Feature 082 - Settings Cleanup
 

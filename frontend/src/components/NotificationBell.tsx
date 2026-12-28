@@ -53,7 +53,7 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
   /** Grava antes de fechar e navegar: na falha o painel fica aberto com a mensagem (Feature 060). */
   async function closeAfterSaving(notice: AppNotification, navigate: boolean) {
     const current = ++tap.current
-    if (!await markTapped(notice.key, notice.read) || current !== tap.current) return
+    if (!await markTapped(notice.keys ?? [notice.key], notice.read) || current !== tap.current) return
     setOpen(false)
     if (navigate) onOpenTarget(notice.target)
   }
@@ -84,7 +84,7 @@ export function NotificationBell({ icon, hasFamily, onOpenTarget }: Notification
           <header className="notification-panel__header">
             <h2>{t('notifications.title')}</h2>
             <Button type="button" variant="secondary" className="notification-panel__action" disabled={count === 0}
-              onClick={() => void markRead(unread.map((notice) => notice.key))}>{t('notifications.mark_all')}</Button>
+              onClick={() => void markRead(unread.flatMap((notice) => notice.keys ?? [notice.key]))}>{t('notifications.mark_all')}</Button>
           </header>
           {markFailed && <p className="notification-panel__message" role="alert">{t('notifications.mark_failed')}</p>}
           {status === 'loading' && <p className="notification-panel__message" role="status">{t('notifications.loading')}</p>}

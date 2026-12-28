@@ -35,6 +35,10 @@ export type AppNotification = {
   eventId?: string
   /** Epoch do item da lista, só para o desempate dentro do tipo. */
   addedAt?: number
+  /** Chaves de leitura que o aviso cobre; ausente = `[key]`. Em `list`, um aviso por pessoa e dia (Feature 081). */
+  keys?: string[]
+  /** Itens não lidos do grupo (ou o total, se tudo está lido); só em `list`. */
+  count?: number
   target: NotificationTarget
   read: boolean
 }
@@ -81,6 +85,13 @@ function whenLabel(day: string, today: string, past: boolean): string {
   if (days === 0) return translate('notifications.when_today')
   if (days === 1) return translate('notifications.when_tomorrow')
   return translate('notifications.when_days', { count: days })
+}
+
+/** Nome curto de quem adicionou: antes do "@", até o primeiro `.`, `_`, `+` ou `-`; sem letras, o e-mail inteiro. */
+export function shortName(email: string): string {
+  const local = email.split('@')[0].split(/[._+-]/)[0]
+  if (!/\p{L}/u.test(local)) return email
+  return local.charAt(0).toUpperCase() + local.slice(1)
 }
 
 export function buildNotifications(
@@ -134,14 +145,33 @@ export function buildNotifications(
   }
 
   const listSince = now.getTime() - NOTIFICATION_WINDOW_DAYS * 24 * 60 * 60 * 1000
+  type ListEntry = { name: string; key: string; at: number }
+  const groups = new Map<string, { email: string; day: string; entries: ListEntry[] }>()
   for (const item of sources.list ?? []) {
     if (!item.addedAt || item.addedByMe !== false || !item.addedByEmail) continue
     const at = Date.parse(item.addedAt)
     if (Number.isNaN(at) || at < listSince) continue
     const addedDay = todayKey(new Date(at))
-    add('list', `list:${item.id}:${item.addedAt}`,
-      translate('notifications.list', { email: item.addedByEmail, name: item.name }), addedDay,
-      { when: whenLabel(addedDay, today, true), addedAt: at })
+    const email = item.addedByEmail.toLowerCase()
+    const id = `list-group:${email}:${addedDay}`.slice(0, MAX_KEY_LENGTH)
+    const group = groups.get(id) ?? { email: item.addedByEmail, day: addedDay, entries: [] }
+    group.entries.push({ name: item.name, key: `list:${item.id}:${item.addedAt}`.slice(0, MAX_KEY_LENGTH), at })
+    groups.set(id, group)
+  }
+  for (const [id, group] of groups) {
+    const keys = group.entries.map((entry) => entry.key)
+    const unreadEntries = group.entries.filter((entry) => !readKeys.has(entry.key))
+    const read = unreadEntries.length === 0
+    const count = read ? group.entries.length : unreadEntries.length
+    const who = shortName(group.email)
+    const single = count === 1 ? (read ? group.entries[0] : unreadEntries[0]) : undefined
+    const title = single
+      ? translate('notifications.list', { who, name: single.name })
+      : translate('notifications.list_many', { who, count })
+    result.push({
+      key: id, type: 'list', title, day: group.day, when: whenLabel(group.day, today, true),
+      addedAt: Math.max(...group.entries.map((entry) => entry.at)), keys, count, target: targets.list, read,
+    })
   }
 
   const withPantryNotice = new Set<string>()
