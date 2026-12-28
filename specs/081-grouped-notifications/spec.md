@@ -39,12 +39,12 @@ Como pessoa da família, quero um aviso só para os itens que o outro adulto adi
 
 ### User Story 3 - Nome curto (Priority: P2)
 
-1. **Given** a conta `marina.silva@exemplo.com`, **Then** o aviso diz "Marina". O e-mail inteiro não aparece no sino.
+1. **Given** a conta `marina.silva@exemplo.com`, **Then** o aviso diz "Marina". O e-mail inteiro não aparece no sino, salvo o fallback sem nome utilizável (Edge Cases).
 
 ### Edge Cases
 
 - Item da própria pessoa, sem autor ou fora da janela de 7 dias: não gera aviso (como hoje).
-- Parte do e-mail antes do "@" vazia ou sem letras: usa o e-mail inteiro.
+- Nome curto sem nenhuma letra (vazio, só números ou símbolos, como `123@x.com`): usa o e-mail inteiro.
 - Itens removidos da lista saem do grupo; se todos saem, o aviso some.
 - Duas pessoas com o mesmo nome curto no mesmo dia: dois avisos, um por e-mail.
 
@@ -58,7 +58,7 @@ Como pessoa da família, quero um aviso só para os itens que o outro adulto adi
 - **FR-001**: itens da lista adicionados pela mesma pessoa (mesmo e-mail) no mesmo dia (America/Sao_Paulo) viram um aviso; o selo conta um por grupo.
 - **FR-002**: o grupo está não lido se algum item dele não foi lido; mostra a quantidade de itens não lidos, ou o total se todos estão lidos.
 - **FR-003**: tocar no grupo ou "Marcar todos" grava a leitura de todos os itens do grupo.
-- **FR-004**: o aviso mostra o nome curto (regra no [Solutions](solutions.md#nome-curto)), nunca o e-mail inteiro.
+- **FR-004**: o aviso mostra o nome curto (regra no [Solutions](solutions.md#nome-curto)), nunca o e-mail inteiro, salvo o fallback sem nome utilizável.
 - **FR-005**: sem endpoint, migration ou dado novo; leituras gravadas continuam valendo.
 
 ## Success Criteria
