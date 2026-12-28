@@ -51,6 +51,18 @@ Quem faz o merge é o script, nunca um agente, e só quando:
 
 Se faltar algo, o PR fica aberto, o relatório diz o motivo, e o modo segue com as features que não dependem dele. Regra de proteção do GitHub que exija aprovação também segura o merge. Não seguram as decisões tomadas pelo recomendado nem a seção "Para depois" (configuração de produção, aceite em serviço externo, sugestões): ficam no relatório, para o dono ver antes de levar a integração para a principal.
 
+## Features em paralelo (opcional)
+
+Com `"features_em_paralelo"` de 2 a 4 no `metodo.config.json`, o modo faz mais de uma feature ao mesmo tempo. O padrão é 1.
+
+- Só rodam juntas features sem dependência entre si. Se a próxima espera uma que está em andamento, a vaga aguarda.
+- Cada vaga tem a sua cópia (`../<pasta do projeto>-autonomo`, `-autonomo-2` e assim por diante) e o seu projeto do Docker.
+- `"portas"` lista as variáveis de porta do projeto com o valor normal, por exemplo `{ "PORTA_DO_SERVIDOR": 8080 }`. A primeira vaga usa a porta normal mais 100, a segunda mais 200. Assim uma não testa a tela da outra nem a do dono. Preencha antes de aumentar o número.
+- As entregas entram na integração uma por vez. O script traz a integração para a branch, espera o CI desse resultado e só então faz o merge. Conflito ou CI vermelho nessa hora vai para uma sessão de manutenção, até 2 vezes.
+- `comandos.limpar_testes` só roda quando nenhuma outra feature está em andamento.
+
+Mais features ao mesmo tempo gastam o limite de uso da conta mais depressa e pedem mais memória do computador. Comece com 2 e compare o tempo antes de aumentar.
+
 ## O que os agentes nunca fazem
 
 Merge de PR, aprovar ou fechar PR, push na principal ou na integração, force-push, rebase, editar `metodo/`, `docs/` de governança, `CLAUDE.md`, `.claude/` ou `metodo.config.json`, e mexer em produção. As travas estão em `travas.json`, e o projeto acrescenta as dele em `travas_extras`. Os agentes também rodam sem os conectores (MCP) da conta do dono. As travas valem só para a execução do modo e reduzem o risco de acidente; não são uma barreira de segurança contra um agente mal-intencionado.

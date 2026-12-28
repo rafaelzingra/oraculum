@@ -11,7 +11,8 @@
 // Os agentes trabalham num worktree separado (../<pasta>-autonomo), nunca na sua cópia do repo.
 // Antes de cada feature nova, o modo tenta deixar mergeável um PR aberto dele que esteja em conflito ou com CI vermelho
 // (label "pausado" no GitHub faz o PR ser ignorado). Com "merge_na_integracao": "sim", o script faz o merge do PR pronto
-// na branch de integração e a fila segue para as features que dependem dele. Regras do modo: metodo/modo-autonomo.md.
+// na branch de integração e a fila segue para as features que dependem dele. Com "features_em_paralelo" maior que 1, cada
+// feature simultânea tem uma vaga: worktree, .agents, portas e projeto do Docker próprios. Regras do modo: metodo/modo-autonomo.md.
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync, appendFileSync, openSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -21,11 +22,9 @@ import { lerConfig, ligado } from './comum.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 const metodo = resolve(here, '..')
 const root = resolve(metodo, '..')
-const worktree = resolve(root, '..', `${basename(root)}-autonomo`)
 const windows = process.platform === 'win32'
 const stateDir = join(root, '.agents')
 const stateFile = join(stateDir, 'modo.json')
-const work = join(worktree, '.agents')
 const resumeFile = join(stateDir, 'retomar.json')
 const visao = 'docs/visao-do-produto.md'
 const concluidas = 'docs/visao-concluidas.md'
@@ -33,6 +32,32 @@ const concluidas = 'docs/visao-concluidas.md'
 let config = {}
 let integracao = 'main'
 const featureTimeoutMs = 12 * 60 * 60 * 1000
+const maxSlots = 4
+
+/** Lugar de trabalho de uma feature. A primeira vaga usa os nomes de sempre; as outras levam o número. */
+function slotAt(n) {
+  const suffix = n === 1 ? '' : `-${n}`
+  const worktree = resolve(root, '..', `${basename(root)}-autonomo${suffix}`)
+  return { n, worktree, work: join(worktree, '.agents'), docker: `autonomo-teste${suffix}` }
+}
+const slotsUpTo = (count) => Array.from({ length: count }, (_, i) => slotAt(i + 1))
+
+/** Quantas features o modo faz ao mesmo tempo. */
+export function parallelFeatures(cfg) {
+  const count = Number(cfg.features_em_paralelo ?? 1)
+  if (!Number.isInteger(count) || count < 1 || count > maxSlots) {
+    throw new Error(`metodo.config.json: "features_em_paralelo" deve ser um número de 1 a ${maxSlots} (está "${cfg.features_em_paralelo}").`)
+  }
+  return count
+}
+
+/** Variáveis de porta da vaga: a porta normal do projeto + 100 por vaga. A do dono (sem soma) fica livre para ele. */
+export function slotPorts(cfg, n) {
+  return Object.fromEntries(Object.entries(cfg.portas ?? {}).map(([name, port]) => {
+    if (!Number.isInteger(port) || port < 1 || port + 100 * maxSlots > 65535) throw new Error(`metodo.config.json: porta inválida em "portas": ${name}.`)
+    return [name, String(port + 100 * n)]
+  }))
+}
 
 const readJson = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback)
 const writeJson = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2))
@@ -108,7 +133,7 @@ export function roadmap(text) {
 }
 
 // Branches com PR aberto no GitHub, pelo gh. null se o gh não estiver disponível ou falhar.
-function openPrBranches() {
+function openPrBranches({ worktree }) {
   const result = spawnSync('gh', ['pr', 'list', '--state', 'open', '--limit', '500', '--json', 'headRefName', '--jq', '.[].headRefName'], { cwd: worktree, encoding: 'utf8' })
   if (result.error || result.status !== 0) return null
   return new Set(result.stdout.split('\n').map((line) => line.trim()).filter(Boolean))
@@ -140,27 +165,29 @@ export function maintenanceTargets(prs, { tried = [], lastCommitMs = () => 0, no
   return targets
 }
 
-function nextMaintenance(tried) {
+function nextMaintenance({ worktree }, tried, busyBranches) {
   const result = spawnSync('gh', ['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,headRefName,labels,mergeable,body,statusCheckRollup'], { cwd: worktree, encoding: 'utf8' })
   if (result.error || result.status !== 0) return null
   const lastCommitMs = (branch) => {
     const out = spawnSync('git', ['log', '-1', '--format=%ct', `origin/${branch}`], { cwd: worktree, encoding: 'utf8' })
     return out.status === 0 ? Number(out.stdout.trim()) * 1000 : Date.now()
   }
-  return maintenanceTargets(JSON.parse(result.stdout || '[]'), { tried, lastCommitMs })[0] ?? null
+  const prs = JSON.parse(result.stdout || '[]').filter((pr) => !busyBranches.includes(pr.headRefName))
+  return maintenanceTargets(prs, { tried, lastCommitMs })[0] ?? null
 }
 
-function nextFeature(attempted) {
+function nextFeature(slot, attempted) {
+  const { worktree } = slot
   const features = roadmap(readFileSync(join(worktree, visao), 'utf8'))
   const { done } = features
   // "<sha>\trefs/heads/<branch>" e "<sha>\trefs/pull/<n>/head", de uma vez só.
   const remote = new Map(git(['ls-remote', 'origin', 'refs/heads/*', 'refs/pull/*/head'], worktree).split('\n').filter(Boolean).map((line) => line.split('\t').reverse()))
   const prHeads = new Set([...remote].filter(([ref]) => ref.startsWith('refs/pull/')).map(([, sha]) => sha))
-  const openPrs = openPrBranches()
+  const openPrs = openPrBranches(slot)
   // Só PR aberto conta: um PR fechado pelo dono para retomar a feature não trava a branch. Sem o gh, compara pelo commit.
   const hasPr = (branch) => (openPrs ? openPrs.has(branch) : prHeads.has(remote.get(`refs/heads/${branch}`)))
   const toResume = readJson(resumeFile, {})
-  deleteMergedSpecBranches(done, remote)
+  deleteMergedSpecBranches(slot, done, remote)
   const skipped = []
   for (const feature of features) {
     if (!feature.status.startsWith('⬜') || attempted.includes(feature.id)) continue
@@ -185,7 +212,7 @@ function nextFeature(attempted) {
 
 // No modo autônomo a spec/* nunca tem PR própria: ela entra na integração pelo PR único da feat/*. Depois que a feature
 // chega a ✅ na integração (merge do dono), a spec/* que sobrou no GitHub é apagada.
-function deleteMergedSpecBranches(done, remote) {
+function deleteMergedSpecBranches({ worktree }, done, remote) {
   const file = join(worktree, concluidas)
   const delivered = existsSync(file) ? roadmap(readFileSync(file, 'utf8')) : []
   for (const feature of delivered) {
@@ -241,7 +268,8 @@ export function addOwnerItem(text, item) {
 // Feature com código (entregue ou draft): o script, e não os agentes, acrescenta o ✅ na branch do PR. A linha só vale
 // com o merge do PR, então marcar também o draft não tem risco. PR só de docs (sem feat/*) fica sem ✅.
 // Devolve o commit enviado com o ✅, ou null se não marcou.
-function markDelivered(feature) {
+// pronta: a branch já está no worktree com a integração trazida pelo script, ainda sem push.
+function markDelivered({ worktree, work }, feature, pronta = false) {
   const resultFile = join(work, 'resultados', `${feature.id}.md`)
   const result = sections(readFileSync(resultFile, 'utf8'))
   if (!/^(entregue|draft)/i.test(result.status ?? '')) return null
@@ -250,8 +278,10 @@ function markDelivered(feature) {
   let wrote = false
   let committed = false
   try {
-    git(['fetch', '--quiet', 'origin', branch], worktree)
-    git(['checkout', '--quiet', '-B', branch, `origin/${branch}`], worktree)
+    if (!pronta) {
+      git(['fetch', '--quiet', 'origin', branch], worktree)
+      git(['checkout', '--quiet', '-B', branch, `origin/${branch}`], worktree)
+    }
     const file = join(worktree, visao)
     const doneFile = join(worktree, concluidas)
     const pr = (result.pr ?? '').match(/\/pull\/(\d+)/)
@@ -275,6 +305,8 @@ function markDelivered(feature) {
     const undo = (args) => spawnSync('git', args, { cwd: worktree })
     if (committed) undo(['reset', '--quiet', '--soft', 'HEAD~1'])
     if (wrote) undo(['restore', '--staged', '--worktree', visao, concluidas])
+    // O merge da integração feito pelo script, e só ele, também não foi enviado.
+    if (pronta) undo(['checkout', '--quiet', '-B', branch, `origin/${branch}`])
     const item = `- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status da visão do produto (o script não conseguiu: ${error.message}).`
     writeFileSync(resultFile, addOwnerItem(readFileSync(resultFile, 'utf8'), item))
     return null
@@ -332,7 +364,7 @@ export function mergeStep(pr, { base, sha, isOlder = () => false }) {
   return { acao: 'mergear', motivo: '' }
 }
 
-function viewPr(branch) {
+function viewPr({ worktree }, branch) {
   const fields = 'number,state,isDraft,baseRefName,headRefOid,labels,mergeable,statusCheckRollup'
   const result = spawnSync('gh', ['pr', 'view', branch, '--json', fields], { cwd: worktree, encoding: 'utf8' })
   if (result.error || result.status !== 0) return { error: (result.stderr || result.error?.message || 'sem mensagem').trim() }
@@ -343,7 +375,8 @@ function viewPr(branch) {
  * Faz o merge do PR da feature na integração quando o CI do último commit fica verde. Quem faz é o script: os agentes
  * continuam com o merge travado. Devolve null se mergeou, ou o motivo de ter deixado para o dono.
  */
-async function mergeDelivered(feature, sha) {
+async function mergeDelivered(slot, feature, sha) {
+  const { worktree, work } = slot
   const hold = resultHold(sections(readFileSync(join(work, 'resultados', `${feature.id}.md`), 'utf8')))
   if (hold) return hold
   if (!sha) return 'o script não conseguiu marcar a feature como concluída'
@@ -354,28 +387,89 @@ async function mergeDelivered(feature, sha) {
   let green = 0
   for (;;) {
     if (existsSync(join(work, 'PARAR'))) return 'o modo foi desligado antes do merge'
-    const pr = viewPr(branch)
+    const pr = viewPr(slot, branch)
     const step = pr.error ? { acao: 'esperar', motivo: `o gh não leu o PR: ${pr.error}` } : mergeStep(pr, { base: integracao, sha, isOlder })
     if (step.acao === 'parar') return step.motivo
     // Duas leituras verdes seguidas: logo depois do push, parte dos checks ainda pode não ter aparecido.
     green = step.acao === 'mergear' ? green + 1 : 0
-    if (green >= 2) return mergePr(pr.number, branch, sha)
+    if (green >= 2) return mergePr(slot, pr.number, branch, sha)
     const waited = Date.now() - start
     if (waited > mergeLimitMs || (step.acao === 'esperar-pouco' && waited > shortLimitMs)) return step.motivo
     await new Promise((done) => setTimeout(done, mergePollMs))
   }
 }
 
-function mergePr(number, branch, sha) {
+function mergePr(slot, number, branch, sha) {
   let error = ''
   // Há projeto que só aceita squash. Sem --admin: regra de proteção do GitHub que recusar o merge vale.
   for (const method of ['--merge', '--squash']) {
-    const result = spawnSync('gh', ['pr', 'merge', String(number), method, '--match-head-commit', sha], { cwd: worktree, encoding: 'utf8' })
+    const result = spawnSync('gh', ['pr', 'merge', String(number), method, '--match-head-commit', sha], { cwd: slot.worktree, encoding: 'utf8' })
     if (result.status === 0) break
     error ||= (result.stderr || result.error?.message || 'sem mensagem').trim()
   }
   // O estado no GitHub é o que vale: o merge pode ter entrado com erro de rede na resposta, ou só ido para uma fila.
-  return viewPr(branch).state === 'MERGED' ? null : `o GitHub não concluiu o merge${error ? `: ${error}` : ''}`
+  return viewPr(slot, branch).state === 'MERGED' ? null : `o GitHub não concluiu o merge${error ? `: ${error}` : ''}`
+}
+
+/** Fila de um só: cada entrega espera a anterior terminar, para nunca testar um PR contra uma integração que vai mudar. */
+export function singleFile() {
+  let last = Promise.resolve()
+  return (task) => {
+    const result = last.then(task)
+    last = result.catch(() => {})
+    return result
+  }
+}
+
+/**
+ * Entrega de uma feature quando há outras em andamento. A integração pode ter mudado desde a última vez que o agente a
+ * trouxe: o script a traz de novo, e o CI roda sobre o resultado. Conflito ou CI vermelho vai para uma sessão de
+ * manutenção na mesma vaga, até 2 vezes. Devolve null se mergeou, ou o motivo de ter deixado para o dono.
+ */
+async function deliverInParallel(slot, feature, state) {
+  const { worktree, work } = slot
+  const branch = `feat/${feature.slug}`
+  const hold = resultHold(sections(readFileSync(join(work, 'resultados', `${feature.id}.md`), 'utf8')))
+  if (hold || !git(['ls-remote', '--heads', 'origin', branch], worktree)) return mergeDelivered(slot, feature, markDelivered(slot, feature))
+  let repairs = 0
+  // null se consertou, ou o motivo de não ter consertado.
+  const repair = async (motivo) => {
+    if (repairs >= 2 || existsSync(join(work, 'PARAR'))) return motivo
+    const pr = viewPr(slot, branch)
+    if (pr.error || pr.state !== 'OPEN' || (pr.labels ?? []).some((label) => label.name === pauseLabel)) return motivo
+    repairs += 1
+    log(`${feature.id}: ${motivo}; manutenção do PR #${pr.number} antes do merge`)
+    const resultFile = join(work, 'resultados', `manutencao-${pr.number}.md`)
+    rmSync(resultFile, { force: true })
+    if (!state.mantidos.some((m) => m.pr === pr.number)) state.mantidos.push({ pr: pr.number, branch, motivo })
+    await runMaintenance(slot, { number: pr.number, branch, motivo }, state)
+    cleanTests(slot, state)
+    const result = existsSync(resultFile) ? sections(readFileSync(resultFile, 'utf8')) : {}
+    if (!/^mergeável/i.test(result.status ?? '')) return `${motivo}, e a manutenção não resolveu`
+    return isNone(result['precisa do dono']) ? null : 'a manutenção deixou algo para você decidir'
+  }
+
+  git(['fetch', '--quiet', 'origin'], worktree)
+  git(['checkout', '--quiet', '-B', branch, `origin/${branch}`], worktree)
+  const pronta = spawnSync('git', ['merge', '--quiet', '--no-edit', `origin/${integracao}`], { cwd: worktree }).status === 0
+  if (!pronta) {
+    spawnSync('git', ['merge', '--abort'], { cwd: worktree })
+    const motivo = await repair(`conflito com a ${integracao}`)
+    if (motivo) {
+      markDelivered(slot, feature)
+      return motivo
+    }
+  }
+  let sha = markDelivered(slot, feature, pronta)
+  for (;;) {
+    const motivo = await mergeDelivered(slot, feature, sha)
+    if (!motivo || !/^(conflito|CI vermelho)/.test(motivo)) return motivo
+    const left = await repair(motivo)
+    if (left) return left
+    // O que a manutenção enviou passa a ser o último commit do modo. Commit de outra pessoa continua segurando o merge.
+    git(['fetch', '--quiet', 'origin', branch], worktree)
+    sha = git(['rev-parse', 'HEAD'], worktree)
+  }
 }
 
 // ---------- preparação do worktree ----------
@@ -402,9 +496,10 @@ export function fillPrompt(text, values) {
 const protectedBranches = (cfg) => [...new Set([cfg.branch_principal, cfg.branch_integracao])]
 
 // Passo do orquestrador nos projetos com "usa_docker": "sim". O nome próprio (-p) separa os contêineres e os volumes dos do dono.
-const dockerTest = `7c. Teste com Docker. Se o projeto não tem arquivo do Docker Compose, siga. Se tem, chame o \`dev\`: "Suba o projeto como o dono faria, com \`docker compose -p autonomo-teste up --build -d --wait\`, e passe pelos critérios de aceitação da feature e pelo caminho principal do que já existia, com requisições ou pelo navegador, contra o ambiente que subiu. Variável obrigatória recebe valor inventado só nesse comando, sem ir para o git. Corrija o que falhar e repita. No fim, mesmo com falha, rode \`docker compose -p autonomo-teste down -v\`. Não pare nem apague contêiner ou volume que não seja do \`autonomo-teste\`; se uma porta estiver ocupada, use outra só nesse teste. Diga o que testou e o resultado." Registre o resultado na seção "Testes" do PR. Se houve correção, rode a suíte completa de novo. Se o ambiente impediu o teste, diga isso em "Precisa do dono".`
+const dockerTest = (project, ports) => `7c. Teste com Docker. Se o projeto não tem arquivo do Docker Compose, siga. Se tem, chame o \`dev\`: "Suba o projeto como o dono faria, com \`docker compose -p ${project} up --build -d --wait\`, e passe pelos critérios de aceitação da feature e pelo caminho principal do que já existia, com requisições ou pelo navegador, contra o ambiente que subiu. Variável obrigatória recebe valor inventado só nesse comando, sem ir para o git. Corrija o que falhar e repita. No fim, mesmo com falha, rode \`docker compose -p ${project} down -v\`. Não pare nem apague contêiner ou volume que não seja do \`${project}\`;${ports} se uma porta estiver ocupada, use outra só nesse teste. Diga o que testou e o resultado." Registre o resultado na seção "Testes" do PR. Se houve correção, rode a suíte completa de novo. Se o ambiente impediu o teste, diga isso em "Precisa do dono".`
 
-export function promptValues(cfg) {
+export function promptValues(cfg, slot = slotAt(1)) {
+  const ports = Object.entries(slotPorts(cfg, slot.n)).map(([name, port]) => `${name}=${port}`).join(', ')
   const names = {
     preparar: 'Preparar (só se ainda não estiver preparado)', formatar: 'Formatar', lint: 'Lint', build: 'Build',
     teste_afetado: 'Só os testes afetados', teste_completo: 'Suíte completa',
@@ -414,7 +509,7 @@ export function promptValues(cfg) {
     PROTEGIDAS: protectedBranches(cfg).map((b) => `\`${b}\``).join(' ou '),
     LIMITE_DE_DADOS: cfg.limite_de_dados || 'o descrito em `docs/arquitetura.md`.',
     TESTE_COMPLETO: cfg.comandos.teste_completo ?? '',
-    TESTE_DOCKER: ligado(cfg.usa_docker ?? 'não', 'usa_docker') ? dockerTest : '7c. Este projeto não usa Docker: siga.',
+    TESTE_DOCKER: ligado(cfg.usa_docker ?? 'não', 'usa_docker') ? dockerTest(slot.docker, ports && ` as portas desta cópia já estão nas variáveis de ambiente (${ports});`) : '7c. Este projeto não usa Docker: siga.',
     TESTE_AFETADO: [cfg.comandos.teste_afetado ?? []].flat().filter(Boolean).map((c) => `\`${c}\``).join(' ou ') || 'o do projeto, com um arquivo só',
     // Cada comando é um texto ou uma lista (por exemplo, o teste afetado do servidor e o da tela).
     COMANDOS: Object.entries(names).flatMap(([key, name]) => {
@@ -424,7 +519,7 @@ export function promptValues(cfg) {
   }
 }
 
-const readPrompt = (file, values = {}) => fillPrompt(readFileSync(join(metodo, file), 'utf8'), { ...promptValues(config), ...values })
+const readPrompt = (slot, file, values = {}) => fillPrompt(readFileSync(join(metodo, file), 'utf8'), { ...promptValues(config, slot), ...values })
 
 export function denyRules(rules, cfg) {
   const deny = [...rules.deny, ...protectedBranches(cfg).flatMap((b) => rules.deny_por_branch.map((rule) => rule.replaceAll('{{BRANCH}}', b)))]
@@ -432,14 +527,15 @@ export function denyRules(rules, cfg) {
   return [...deny, ...cfg.travas_extras]
 }
 
-function prepareWorktree() {
+function prepareWorktree(slot) {
+  const { worktree, work } = slot
   git(['fetch', '--quiet', 'origin', integracao])
   if (!existsSync(worktree)) git(['worktree', 'add', '--detach', worktree, `origin/${integracao}`])
   mkdirSync(join(work, 'resultados'), { recursive: true })
   // Agentes e travas só existem nesta execução: nada vai para .claude/ da sua cópia.
   const agents = {}
   for (const file of readdirSync(join(metodo, 'agentes'))) {
-    const { meta, body } = frontmatter(readPrompt(join('agentes', file)))
+    const { meta, body } = frontmatter(readPrompt(slot, join('agentes', file)))
     const { name, tools, disallowedTools, ...rest } = meta
     agents[name] = { ...rest, model: config.modelo_ia, prompt: body }
     if (tools) agents[name].tools = tools.split(',').map((t) => t.trim())
@@ -459,7 +555,7 @@ function prepareWorktree() {
  * Trabalho que o reset do worktree apagaria: arquivos sem commit e commits sem push na branch atual.
  * Devolve a descrição para o relatório, ou null se não há nada a perder.
  */
-function unsavedWork() {
+function unsavedWork({ worktree }) {
   if (!existsSync(worktree)) return null
   // .agents/ é do próprio modo e não conta, mesmo que um agente a tenha posto no git.
   const dirty = git(['status', '--porcelain', '--', '.', ':(exclude).agents'], worktree).split('\n').filter(Boolean).length
@@ -476,7 +572,9 @@ function unsavedWork() {
 }
 
 // Teste morto no meio (taskkill /F, queda do claude -p) pode deixar banco ou servidor de teste no ar.
-function cleanTests() {
+// O comando pode alcançar os testes de outra vaga: com outra feature em andamento, a limpeza fica para depois.
+function cleanTests({ n, worktree }, state) {
+  if (state.atuais.some((item) => item.vaga !== n)) return
   if (!existsSync(worktree) || !config.comandos.limpar_testes) return
   spawnSync(config.comandos.limpar_testes, { cwd: worktree, stdio: 'ignore', windowsHide: true, shell: true })
 }
@@ -503,7 +601,7 @@ function ensureDocker() {
   return false
 }
 
-function resetWorktree() {
+function resetWorktree({ worktree }) {
   git(['fetch', '--quiet', 'origin'], worktree)
   // --force: unsavedWork() já conferiu que só .agents/ pode ter mudança, e ela não pode impedir a troca.
   git(['checkout', '--quiet', '--force', '--detach', `origin/${integracao}`], worktree)
@@ -513,19 +611,23 @@ function resetWorktree() {
 
 // ---------- execução de uma feature ----------
 
-function runFeature(feature, state) {
+function runFeature(slot, feature, state) {
   const today = localStamp().slice(0, 10)
-  return runSession(featurePrompt(feature, today), `${today}-${feature.id}`, state)
+  return runSession(slot, featurePrompt(slot, feature, today, state), `${today}-${feature.id}`, state)
 }
 
-function runMaintenance(target, state) {
+function runMaintenance(slot, target, state) {
   const today = localStamp().slice(0, 10)
-  const prompt = readPrompt('manutencao.md', { PR: String(target.number), BRANCH: target.branch, MOTIVO: target.motivo, DATA: today })
-  return runSession(prompt, `${today}-pr-${target.number}`, state)
+  const prompt = readPrompt(slot, 'manutencao.md', { PR: String(target.number), BRANCH: target.branch, MOTIVO: target.motivo, DATA: today })
+  return runSession(slot, prompt, `${today}-pr-${target.number}`, state)
 }
 
-function featurePrompt(feature, today) {
-  return readPrompt('orquestrador.md', {
+function featurePrompt(slot, feature, today, state) {
+  const others = state.atuais.filter((item) => item.vaga !== slot.n).map((item) => `${item.id} ${item.nome}`).join(', ')
+  return readPrompt(slot, 'orquestrador.md', {
+    PARALELO: state.vagas > 1
+      ? ` Outras features são feitas ao mesmo tempo, cada uma na sua cópia${others ? ` (agora: ${others})` : ''}. Mexa só no que a sua pede, sem reorganizar arquivo que as duas usam. Numeração em sequência (migration, por exemplo) segue a da \`${integracao}\`, sem pular número por causa da outra: se repetir, a segunda a entrar renumera a dela.`
+      : '',
     ID: feature.id,
     NOME: feature.name,
     SLUG: feature.slug,
@@ -537,7 +639,7 @@ function featurePrompt(feature, today) {
   })
 }
 
-function runSession(prompt, logName, state) {
+function runSession({ n, worktree, work }, prompt, logName, state) {
   mkdirSync(join(work, 'logs'), { recursive: true })
   // stream-json grava cada passo enquanto a sessão roda (json só gravaria no fim).
   const out = openSync(join(work, 'logs', `${logName}.jsonl`), 'a')
@@ -546,6 +648,7 @@ function runSession(prompt, logName, state) {
     '--strict-mcp-config', '--settings', '.agents/settings.json', '--agents', '.agents/agentes.json']
   const env = {
     ...process.env,
+    ...slotPorts(config, n),
     CLAUDE_CODE_RETRY_WATCHDOG: '1',
     // Com -p, a sessão termina quando o orquestrador encerra o turno, e mata o que estiver em segundo plano
     // Agentes e comandos rodam sempre em primeiro plano.
@@ -558,7 +661,8 @@ function runSession(prompt, logName, state) {
   }
   return new Promise((resolvePromise) => {
     const child = claude(args, { cwd: worktree, env, stdio: ['pipe', out, out], windowsHide: true })
-    state.claudePid = child.pid
+    const current = state.atuais.find((item) => item.vaga === n)
+    if (current) current.claudePid = child.pid
     writeJson(stateFile, state)
     const timer = setTimeout(() => kill(child.pid), featureTimeoutMs)
     child.stdin.end(prompt)
@@ -569,13 +673,15 @@ function runSession(prompt, logName, state) {
     })
     child.on('exit', (code) => {
       clearTimeout(timer)
+      // O número de um processo encerrado pode ser reusado por outro programa: o desliga --agora não pode vê-lo.
+      if (current) delete current.claudePid
       resolvePromise(code ?? 1)
     })
   })
 }
 
 // Causa do fim da sessão, lida do último evento "result" do log stream-json da feature.
-function sessionEnd(feature) {
+function sessionEnd({ work }, feature) {
   const logs = join(work, 'logs')
   const files = existsSync(logs) ? readdirSync(logs).filter((f) => f.endsWith(`-${feature.id}.jsonl`)).sort() : []
   const lines = files.length ? readFileSync(join(logs, files.at(-1)), 'utf8').trim().split('\n') : []
@@ -606,84 +712,128 @@ async function loop() {
   const state = readJson(stateFile, {})
   state.pid = process.pid
   state.merges ??= {}
-  let failures = 0
+  state.mantidos ??= []
+  state.atuais = []
+  const slots = slotsUpTo(state.vagas ??= 1)
+  // Avisa as vagas paradas que algo mudou: uma entrega pode ter liberado a próxima feature.
+  let waiting = []
+  const wake = () => {
+    for (const resume of waiting) resume()
+    waiting = []
+  }
+  const shared = { failures: 0, wake, nextChange: () => new Promise((done) => waiting.push(done)), inLine: singleFile() }
   try {
-    while (!existsSync(join(work, 'PARAR'))) {
-      const unsaved = unsavedWork()
-      if (unsaved) {
-        state.pendente = unsaved
-        state.fim = 'Parado para não apagar trabalho não enviado.'
-        break
-      }
-      if (!ensureDocker()) {
-        state.fim = 'Parado porque o Docker não subiu em 5 min (os testes do Dev dependem dele). Abra o Docker Desktop e ligue de novo.'
-        break
-      }
-      resetWorktree()
-      state.mantidos ??= []
-      const target = nextMaintenance(state.mantidos.map((m) => m.pr))
-      if (target) {
-        state.mantidos.push({ pr: target.number, branch: target.branch, motivo: target.motivo })
-        state.atual = { id: `PR #${target.number}`, nome: `manutenção (${target.motivo})`, inicio: now(), retomada: null }
-        writeJson(stateFile, state)
-        log(`manutenção do PR #${target.number} (${target.branch}): ${target.motivo}`)
-        git(['checkout', '--quiet', '-B', target.branch, `origin/${target.branch}`], worktree)
-        const code = await runMaintenance(target, state)
-        cleanTests()
-        log(`fim da manutenção do PR #${target.number} (saída ${code})`)
-        state.atual = null
-        writeJson(stateFile, state)
-        continue
-      }
-      const { feature, skipped } = nextFeature(state.tentadas)
-      if (feature?.resume) git(['checkout', '--quiet', '-B', feature.resume, `origin/${feature.resume}`], worktree)
-      // Só a leitura mais nova vale: quem esperava um merge pode já ter saído da espera.
-      state.puladas = skipped
-      if (!feature) {
-        state.fim = 'Fila vazia: nenhuma feature planejada com dependências já mergeadas.'
-        break
-      }
-      state.atual = { id: feature.id, nome: feature.name, inicio: now(), retomada: feature.resume ?? null }
-      state.tentadas.push(feature.id)
-      writeJson(stateFile, state)
-      log(`início da ${feature.id}${feature.resume ? ` (retomada da ${feature.resume})` : ''}`)
-      rmSync(join(work, 'resultados', `${feature.id}.md`), { force: true })
-      const code = await runFeature(feature, state)
-      cleanTests()
-      const resultFile = join(work, 'resultados', `${feature.id}.md`)
-      const hasResult = existsSync(resultFile)
-      log(`fim da ${feature.id} (saída ${code}, resultado ${hasResult ? 'gravado' : 'ausente'})`)
-      if (hasResult) {
-        const sha = markDelivered(feature)
-        if (mergeEnabled(config)) {
-          const motivo = await mergeDelivered(feature, sha)
-          state.merges[feature.id] = motivo
-          log(motivo ? `${feature.id} sem merge na ${integracao}: ${motivo}` : `${feature.id} mergeada na ${integracao}`)
-        }
-      }
-      if (!hasResult) {
-        writeFileSync(resultFile, `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do dono\n\n- A execução terminou sem resultado (código ${code}). ${sessionEnd(feature)} O que já tinha sido enviado é retomado da branch no próximo liga. Log em \`${join(work, 'logs')}\`.\n`)
-        failures += 1
-      } else failures = 0
-      const status = hasResult ? (sections(readFileSync(resultFile, 'utf8')).status ?? '') : ''
-      markResume(feature.id, !hasResult || /^interrompida/i.test(status))
-      state.atual = null
-      writeJson(stateFile, state)
-      if (failures >= 2) {
-        state.fim = 'Parado depois de 2 features seguidas sem resultado (provável limite de uso ou ambiente).'
-        break
-      }
+    // Antes de escolher, solta a branch que cada cópia deixou aberta (inclusive vaga que não é mais usada): o git não
+    // abre a mesma branch em duas cópias, e a retomada pode cair em outra vaga.
+    for (const slot of slotsUpTo(maxSlots)) {
+      if (!existsSync(slot.worktree)) continue
+      if (stopForUnsaved(slot, state)) break
+      resetWorktree(slot)
     }
-    if (!state.fim) state.fim = 'Parado pelo desliga.'
   } catch (error) {
     state.fim = `Parado por erro: ${error.message}`
   }
+  await Promise.all(slots.map(async (slot) => {
+    try {
+      await workSlot(slot, state, shared)
+    } catch (error) {
+      state.fim ??= `Parado por erro: ${error.message}`
+      log(`erro na vaga ${slot.n}: ${error.message}`)
+    }
+    release(slot, state)
+    wake()
+  }))
+  state.fim ??= 'Parado pelo desliga.'
   state.ativo = false
-  state.atual = null
   state.parado = now()
   writeJson(stateFile, state)
   log(state.fim)
   writeReport(state)
+}
+
+function stopForUnsaved(slot, state) {
+  const unsaved = unsavedWork(slot)
+  if (!unsaved) return false
+  state.pendente = [state.pendente, unsaved].filter(Boolean).join('\n- ')
+  state.fim ??= 'Parado para não apagar trabalho não enviado.'
+  return true
+}
+
+function occupy(slot, state, item) {
+  state.atuais = [...state.atuais.filter((other) => other.vaga !== slot.n), { vaga: slot.n, inicio: now(), ...item }]
+  writeJson(stateFile, state)
+}
+
+function release(slot, state) {
+  state.atuais = state.atuais.filter((item) => item.vaga !== slot.n)
+  writeJson(stateFile, state)
+}
+
+// Uma vaga: faz uma feature por vez até a fila acabar. state.fim preenchido por qualquer vaga impede começar outra; a que
+// está em andamento termina. Da escolha até occupy() não há await, então duas vagas nunca pegam a mesma feature.
+async function workSlot(slot, state, shared) {
+  const { worktree, work } = slot
+  while (!state.fim && !existsSync(join(work, 'PARAR'))) {
+    if (stopForUnsaved(slot, state)) return
+    if (!ensureDocker()) {
+      state.fim ??= 'Parado porque o Docker não subiu em 5 min (os testes do Dev dependem dele). Abra o Docker Desktop e ligue de novo.'
+      return
+    }
+    resetWorktree(slot)
+    const target = nextMaintenance(slot, state.mantidos.map((m) => m.pr), state.atuais.map((item) => item.branch))
+    if (target) {
+      state.mantidos.push({ pr: target.number, branch: target.branch, motivo: target.motivo })
+      occupy(slot, state, { id: `PR #${target.number}`, nome: `manutenção (${target.motivo})`, branch: target.branch, retomada: null })
+      log(`manutenção do PR #${target.number} (${target.branch}): ${target.motivo}`)
+      git(['checkout', '--quiet', '-B', target.branch, `origin/${target.branch}`], worktree)
+      const code = await runMaintenance(slot, target, state)
+      cleanTests(slot, state)
+      log(`fim da manutenção do PR #${target.number} (saída ${code})`)
+      release(slot, state)
+      shared.wake()
+      continue
+    }
+    const { feature, skipped } = nextFeature(slot, state.tentadas)
+    if (feature?.resume) git(['checkout', '--quiet', '-B', feature.resume, `origin/${feature.resume}`], worktree)
+    // Só a leitura mais nova vale: quem esperava um merge pode já ter saído da espera.
+    state.puladas = skipped
+    if (!feature) {
+      // Outra vaga ainda trabalha: a entrega dela pode liberar a próxima.
+      if (state.atuais.length > 0) {
+        await shared.nextChange()
+        continue
+      }
+      state.fim ??= 'Fila vazia: nenhuma feature planejada com dependências já mergeadas.'
+      return
+    }
+    state.tentadas.push(feature.id)
+    occupy(slot, state, { id: feature.id, nome: feature.name, branch: `feat/${feature.slug}`, retomada: feature.resume ?? null })
+    log(`início da ${feature.id}${feature.resume ? ` (retomada da ${feature.resume})` : ''}${state.vagas > 1 ? `, na vaga ${slot.n}` : ''}`)
+    const resultFile = join(work, 'resultados', `${feature.id}.md`)
+    rmSync(resultFile, { force: true })
+    const code = await runFeature(slot, feature, state)
+    cleanTests(slot, state)
+    const hasResult = existsSync(resultFile)
+    log(`fim da ${feature.id} (saída ${code}, resultado ${hasResult ? 'gravado' : 'ausente'})`)
+    if (hasResult) {
+      if (mergeEnabled(config)) {
+        const motivo = await shared.inLine(() => (state.vagas > 1
+          ? deliverInParallel(slot, feature, state)
+          : mergeDelivered(slot, feature, markDelivered(slot, feature))))
+        state.merges[feature.id] = motivo
+        log(motivo ? `${feature.id} sem merge na ${integracao}: ${motivo}` : `${feature.id} mergeada na ${integracao}`)
+      } else markDelivered(slot, feature)
+      shared.failures = 0
+    } else {
+      writeFileSync(resultFile, `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do dono\n\n- A execução terminou sem resultado (código ${code}). ${sessionEnd(slot, feature)} O que já tinha sido enviado é retomado da branch no próximo liga. Log em \`${join(work, 'logs')}\`.\n`)
+      shared.failures += 1
+    }
+    const status = hasResult ? (sections(readFileSync(resultFile, 'utf8')).status ?? '') : ''
+    markResume(feature.id, !hasResult || /^interrompida/i.test(status))
+    release(slot, state)
+    if (shared.failures >= 2) state.fim ??= 'Parado depois de 2 features seguidas sem resultado (provável limite de uso ou ambiente).'
+    shared.wake()
+  }
 }
 
 // ---------- relatório ----------
@@ -698,13 +848,16 @@ function sections(text) {
 }
 
 function writeReport(state) {
-  const dir = join(work, 'resultados')
-  const results = (state.tentadas ?? [])
-    .filter((id) => existsSync(join(dir, `${id}.md`)))
-    .map((id) => ({ id, ...sections(readFileSync(join(dir, `${id}.md`), 'utf8')) }))
+  const slots = slotsUpTo(state.vagas ?? 1)
+  // O resultado está na vaga que fez o trabalho.
+  const find = (name) => slots.map(({ work }) => join(work, 'resultados', name)).find((file) => existsSync(file))
+  const results = (state.tentadas ?? []).flatMap((id) => {
+    const file = find(`${id}.md`)
+    return file ? [{ id, ...sections(readFileSync(file, 'utf8')) }] : []
+  })
   const maintenance = (state.mantidos ?? []).map((m) => {
-    const file = join(dir, `manutencao-${m.pr}.md`)
-    return { ...m, ...(existsSync(file) ? sections(readFileSync(file, 'utf8')) : { status: 'sem resultado (a sessão caiu ou foi interrompida)' }) }
+    const file = find(`manutencao-${m.pr}.md`)
+    return { ...m, ...(file ? sections(readFileSync(file, 'utf8')) : { status: 'sem resultado (a sessão caiu ou foi interrompida)' }) }
   })
   const maintenanceNeeds = maintenance.filter((m) => m['precisa do dono'] && !isNone(m['precisa do dono']))
     .map((m) => `### PR #${m.pr}\n\n${m['precisa do dono']}`).join('\n\n')
@@ -719,7 +872,7 @@ function writeReport(state) {
     `# Relatório do modo autônomo`,
     '',
     `Ligado em ${localTime(state.inicio)}, ${state.ativo ? 'ainda rodando' : `parado em ${localTime(state.parado)}`}. ${state.fim ?? ''}`,
-    state.atual ? `\nEm andamento: ${state.atual.id} ${state.atual.nome}, desde ${localTime(state.atual.inicio)}. O relatório é refeito quando ela terminar.` : '',
+    ...(state.atuais ?? []).map((item) => `\nEm andamento: ${item.id} ${item.nome}, desde ${localTime(item.inicio)}. O relatório é refeito no fim.`),
     '',
     '## Precisa de você',
     '',
@@ -746,7 +899,7 @@ function writeReport(state) {
     '',
     (state.puladas ?? []).map((p) => `- ${p.id}: ${p.motivo}`).join('\n') || 'Nenhuma.',
     '',
-    `Detalhes por feature em \`${dir}\`. Logs em \`${join(work, 'logs')}\`.`,
+    `Detalhes por feature na pasta \`resultados\`, e logs na \`logs\`, em ${slots.map(({ work }) => `\`${work}\``).join(' e ')}.`,
     '',
   ]
   const reports = join(stateDir, 'relatorios')
@@ -763,7 +916,7 @@ function writeReport(state) {
 function liga() {
   const state = readJson(stateFile, {})
   if (state.ativo && alive(state.pid)) {
-    console.log(`O modo autônomo já está ligado${state.atual ? `, trabalhando na ${state.atual.id}` : ''}.`)
+    console.log(`O modo autônomo já está ligado${state.atuais?.length ? `, trabalhando na ${state.atuais.map((item) => item.id).join(' e na ')}` : ''}.`)
     return
   }
   const check = claude(['--version'], { encoding: 'utf8' }, spawnSync)
@@ -779,12 +932,16 @@ function liga() {
     process.exit(1)
   }
   const merges = mergeEnabled(config)
-  prepareWorktree()
-  rmSync(join(work, 'PARAR'), { force: true })
-  rmSync(join(work, 'resultados'), { recursive: true, force: true })
-  mkdirSync(join(work, 'resultados'), { recursive: true })
+  const slots = slotsUpTo(parallelFeatures(config))
+  for (const slot of slots) {
+    slotPorts(config, slot.n)
+    prepareWorktree(slot)
+    rmSync(join(slot.work, 'PARAR'), { force: true })
+    rmSync(join(slot.work, 'resultados'), { recursive: true, force: true })
+    mkdirSync(join(slot.work, 'resultados'), { recursive: true })
+  }
   mkdirSync(stateDir, { recursive: true })
-  const fresh = { ativo: true, inicio: now(), worktree, tentadas: [], puladas: [], mantidos: [], merges: {}, atual: null }
+  const fresh = { ativo: true, inicio: now(), vagas: slots.length, tentadas: [], puladas: [], mantidos: [], merges: {}, atuais: [] }
   writeJson(stateFile, fresh)
   const out = openSync(join(stateDir, 'modo.log'), 'a')
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '_loop'], {
@@ -793,7 +950,8 @@ function liga() {
   child.unref()
   fresh.pid = child.pid
   writeJson(stateFile, fresh)
-  console.log(`Modo autônomo LIGADO. Os agentes trabalham em ${worktree}, a partir da próxima feature planejada do roadmap.`)
+  console.log(`Modo autônomo LIGADO. Os agentes trabalham em ${slots.map((slot) => slot.worktree).join(' e ')}, a partir da próxima feature planejada do roadmap.`)
+  if (slots.length > 1) console.log(`Até ${slots.length} features ao mesmo tempo, quando uma não depende da outra.`)
   if (merges) console.log(`PR pronto, com CI verde e sem nada para você decidir, entra sozinho na ${integracao}. A ${config.branch_principal} continua só com você.`)
   console.log('Deixe o computador ligado, sem suspender. Para desligar: /autonomo-desliga.')
 }
@@ -805,18 +963,24 @@ function desliga(immediately) {
     return
   }
   if (state.ativo && alive(state.pid)) {
-    mkdirSync(work, { recursive: true })
-    writeFileSync(join(work, 'PARAR'), immediately ? 'agora' : 'depois do passo atual')
+    const slots = slotsUpTo(state.vagas ?? 1)
+    const current = state.atuais ?? []
+    for (const { work } of slots) {
+      mkdirSync(work, { recursive: true })
+      writeFileSync(join(work, 'PARAR'), immediately ? 'agora' : 'depois do passo atual')
+    }
     if (immediately) {
-      kill(state.claudePid)
+      for (const item of current) kill(item.claudePid)
       kill(state.pid)
-      cleanTests()
-      if (/^\d{3}$/.test(state.atual?.id ?? '')) markResume(state.atual.id, true)
+      state.atuais = []
+      cleanTests(slots[0], state)
       state.ativo = false
-      state.parado = new Date().toISOString()
+      state.parado = now()
       state.fim = 'Interrompido na hora pelo desliga --agora.'
-      if (state.atual) state.puladas.push({ id: state.atual.id, motivo: 'interrompida no meio; o próximo liga retoma da branch' })
-      state.atual = null
+      for (const item of current) {
+        if (/^\d{3}$/.test(item.id)) markResume(item.id, true)
+        state.puladas.push({ id: item.id, motivo: 'interrompida no meio; o próximo liga retoma da branch' })
+      }
     } else {
       state.fim = 'Desligado: os agentes param depois do passo atual.'
     }
@@ -834,7 +998,8 @@ function status() {
     return
   }
   console.log(`Modo autônomo LIGADO desde ${localTime(state.inicio)}.`)
-  console.log(state.atual ? `Trabalhando na ${state.atual.id} ${state.atual.nome} desde ${localTime(state.atual.inicio)}.` : 'Escolhendo a próxima feature.')
+  for (const item of state.atuais ?? []) console.log(`Trabalhando na ${item.id} ${item.nome} desde ${localTime(item.inicio)}.`)
+  if (!state.atuais?.length) console.log('Escolhendo a próxima feature.')
   console.log(`Já tentadas: ${state.tentadas.join(', ') || 'nenhuma'}.`)
 }
 

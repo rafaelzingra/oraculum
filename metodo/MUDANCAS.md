@@ -2,6 +2,14 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.3.0
+
+O modo autônomo pode fazer mais de uma feature ao mesmo tempo. Com `features_em_paralelo` de 2 a 4, cada uma tem cópia, portas e projeto do Docker próprios, e só rodam juntas as que não dependem uma da outra. As entregas entram na integração uma por vez: o script traz a integração para a branch, espera o CI sobre o resultado e faz o merge. Conflito ou CI vermelho nessa hora vai para uma sessão de manutenção, até 2 vezes. Vem em 1: sem mudar a chave, segue uma por vez.
+
+Também há a chave `portas`, com as variáveis de porta do projeto. Com ela, os testes dos agentes nunca usam as portas em que o dono abre o sistema, mesmo com uma feature por vez.
+
+Ação no projeto: opcional. Para ligar, acrescente ao `metodo.config.json` `"features_em_paralelo": 2` e `"portas"` com cada variável e a porta normal dela, por exemplo `{ "PORTA_DO_SERVIDOR": 8080 }`. O projeto precisa ler as portas dessas variáveis.
+
 ## 1.2.2
 
 Corrige outra parada à toa do modo autônomo. Se um agente punha em commit um arquivo de `.agents/` (o rascunho do PR, por exemplo) e ele mudava depois, o modo parava por "trabalho não enviado". Agora o script tira `.agents/` do commit da feature e ignora essa pasta ao procurar trabalho não enviado. Os agentes também não podem mais forçar no git um arquivo que o projeto ignora.
