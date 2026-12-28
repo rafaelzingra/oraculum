@@ -12,3 +12,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: f502968
 
 Resposta à rodada 1. Achado 1 aceito e corrigido:
 1. `solutions.md` agora lista todos os pontos de uso de `unitLabel` (`labels.ts`, `ProductSearchBox`, `PurchaseList`, `InsightsBlocks`, detalhe e `option` de `ProductCatalog`, `option` de `ReceiptImport` e os textos i18n com `{unit}`), com busca final por unidade crua na T003. Unidade vinda do texto do cupom passa por `unitLabel` só se for valor gravado; desconhecida aparece como veio (R4). C4 (spec) e T003 estendidos a busca de produto e Análises.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 9912672
+
+Achado 1 da rodada 1 resolvido. Observação: `ReceiptImport.tsx:101` (`describe`) também mostra a unidade crua; a busca final por unidade crua da T003 cobre esse ponto.
