@@ -2,6 +2,12 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.3.1
+
+A limpeza de branches do modo autônomo não apaga mais branch com PR aberto. Antes, um agente apagava toda branch com o nome de um PR já mergeado. Se ela tivesse sido reaproveitada, o GitHub fechava o PR novo. Agora quem limpa é o script, só em `feat/*` e `spec/*`, quando a branch não tem PR aberto e está no mesmo commit do PR mergeado. Os agentes não podem mais apagar branch no GitHub.
+
+Ao resolver um conflito, o Dev compara o resultado com as duas versões e confere as telas das duas partes. Uma junção malfeita no arquivo de estilos tinha passado pelos testes.
+
 ## 1.3.0
 
 O modo autônomo pode fazer mais de uma feature ao mesmo tempo. Com `features_em_paralelo` de 2 a 4, cada uma tem cópia, portas e projeto do Docker próprios, e só rodam juntas as que não dependem uma da outra. As entregas entram na integração uma por vez: o script traz a integração para a branch, espera o CI sobre o resultado e faz o merge. Conflito ou CI vermelho nessa hora vai para uma sessão de manutenção, até 2 vezes. Vem em 1: sem mudar a chave, segue uma por vez.
