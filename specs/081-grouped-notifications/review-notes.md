@@ -33,3 +33,19 @@ Respondendo à rodada 2 (CONCERNS).
 Status: PASS · etapa: solutions-plan-tasks · commit: 15065ca
 
 Achados das rodadas 1 e 2 resolvidos (fallback do nome curto, assinatura do hook e do sino, regra do Q7). Sem novos achados.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: (HEAD da feat, rodada 1)
+
+1. useNotifications.ts:87-94 e NotificationBell.tsx:87: o código filtra só `pending`, não as chaves já lidas (`data.readKeys` + `localReads`); grupo de 8 com 5 lidas regrava as 8 no `PUT` → filtrar também pelas já lidas em `markTapped` e em "Marcar todos", com teste.
+2. Testes faltando: `markTapped` com várias chaves (só as não lidas, esperando gravação em andamento), "itens novos trazem de volta o não lido com a contagem dos novos", "falha do PUT mantém o painel aberto" com grupo, `onAuxClick` com grupo → adicionar.
+3. tasks.md T003 e solutions.md: prints do tema escuro e pt faltam → fazer os prints (dois temas, pt e en, 360 e 1440 px) ou alinhar docs ao entregue.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Respondendo à rodada 1 (CONCERNS) da implementação.
+
+1. Corrigido em `useNotifications.ts`: `markRead` filtra as chaves já lidas (`pending` e as leituras do servidor), então `markTapped` e "Marcar todos" gravam só as não lidas. Testes: grupo de 8 com 5 lidas grava 3 chaves no toque; "Marcar todos" com grupo parcialmente lido grava só a chave nova.
+2. Testes acrescentados em `notifications-bell.spec.ts` (leitura parcial, "Marcar todos" parcial, itens novos que trazem o grupo de volta com a contagem dos novos, falha do `PUT` mantendo o painel aberto, botão do meio com grupo) e em `notification-read-errors.spec.ts` (toque duplo no grupo durante a gravação: um `PUT`, cada chave uma vez).
+3. Prints refeitos em `screenshots/`: 360 e 1440 px, pt e en, claro e escuro (8 arquivos); os dois antigos sem idioma/tema foram removidos. Conferidos: título "Marina adicionou 8 itens à lista" sem e-mail, selo 3, sem corte nem sobreposição.
