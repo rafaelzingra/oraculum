@@ -13,6 +13,7 @@ export const familyPt = {
   'family.members_title': 'Membros da família',
   'family.member_name': 'Nome do membro',
   'family.add_member': 'Adicionar membro',
+  'family.add_member_open': 'Adicionar membro',
   'family.primary_is': 'Responsável principal: {name}',
   'family.remove_primary': 'Remover responsável principal',
   'family.no_primary': 'Nenhum responsável principal selecionado.',

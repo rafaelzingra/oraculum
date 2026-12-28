@@ -15,6 +15,7 @@ export const familyEn: Record<keyof typeof familyPt, string> = {
   'family.members_title': 'Family members',
   'family.member_name': 'Member name',
   'family.add_member': 'Add member',
+  'family.add_member_open': 'Add member',
   'family.primary_is': 'Primary responsible: {name}',
   'family.remove_primary': 'Remove primary designation',
   'family.no_primary': 'No primary responsible selected.',

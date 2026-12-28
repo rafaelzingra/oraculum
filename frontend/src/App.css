@@ -90,6 +90,10 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .family-members-count { color: var(--color-muted); font-size: .82rem; }
 .list { display: grid; gap: .6rem; padding: 0; margin: 0; list-style: none; }
 .list-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; padding: .8rem; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
+.settings-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-width: 0; min-height: 44px; padding: .4rem .2rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.settings-row-copy { display: grid; gap: .15rem; min-width: 0; flex: 1 1 auto; }
+.settings-row-hint { color: var(--color-muted); font-size: .78rem; }
+.settings-list > .list-item { grid-template-columns: minmax(0, 1fr); padding: .3rem .5rem; }
 .member-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .85rem; }
 .member-card { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; min-width: 0; padding: 1rem; border-radius: var(--radius-card); box-shadow: var(--shadow-soft); }
 .member-identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
@@ -101,7 +105,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .member-role--primary { background: var(--color-primary-soft); color: var(--color-primary-ink); }
 .member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .member-actions .field { flex: 1 1 100%; }
-.member-actions .button { min-height: 38px; padding: .45rem .7rem; font-size: .8rem; }
 .member-birth { color: var(--color-muted); font-size: .75rem; }
 .member-actions .member-birth-clear { min-height: 44px; }
 .binary-control { display: flex; align-items: center; gap: .45rem; color: var(--color-muted); font-size: .82rem; font-weight: 600; }
