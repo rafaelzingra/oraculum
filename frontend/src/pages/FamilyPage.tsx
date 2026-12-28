@@ -144,7 +144,7 @@ export function FamilyPage({
     const action = pending.current
     pending.current = null
     if (action === 'add' && memberMessage && memberMessage !== baseline && memberMessage.tone === 'success') setAdding(false)
-    else if (action === 'save' && editingMember === null) setOpenMember(null)
+    else if (action === 'save' && editingMember === null && memberMessage?.tone === 'success') setOpenMember(null)
   }, [membersMutating, memberMessage, baseline, editingMember])
   const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
