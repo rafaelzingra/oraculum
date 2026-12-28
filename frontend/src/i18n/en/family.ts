@@ -2,7 +2,6 @@ import type { familyPt } from '../pt/family'
 
 export const familyEn: Record<keyof typeof familyPt, string> = {
   'family.title': 'Family',
-  'family.session_state': 'Authenticated',
   'family.loading': 'Loading family...',
   'family.edit_name': 'Edit family name',
   'family.save_family': 'Save family',
@@ -16,9 +15,7 @@ export const familyEn: Record<keyof typeof familyPt, string> = {
   'family.member_name': 'Member name',
   'family.add_member': 'Add member',
   'family.add_member_open': 'Add member',
-  'family.primary_is': 'Primary responsible: {name}',
   'family.remove_primary': 'Remove primary designation',
-  'family.no_primary': 'No primary responsible selected.',
   'family.members_loading': 'Loading family members...',
   'family.born': 'Born {date}',
   'family.role_primary': 'Primary responsible',

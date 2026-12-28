@@ -21,7 +21,6 @@ import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family, FamilyResult } from './types/family'
 import type { FamilyMember, MemberGender } from './types/member'
-import { disambiguate } from './labels'
 import { useI18n } from './i18n/I18nContext'
 import { translate } from './i18n/translate'
 import { getLanguage, isLanguage, type Language } from './i18n/currentLanguage'
@@ -495,13 +494,11 @@ function App() {
     else if (result.outcome === 'unknown') await refreshMembers()
   }
 
-  const primary = members.find((member) => member.primary)
   const familyId = family?.id
   const updateProducts = useCallback((products: Product[]) => {
     if (familyId) setProductCatalog({ familyId, products })
   }, [familyId])
   const products = familyId && productCatalog?.familyId === familyId ? productCatalog.products : []
-  const primaryLabel = primary && disambiguate(members, primary)
 
   if (pendingInvite && !checkingSession) {
     return (
@@ -595,8 +592,6 @@ function App() {
           membersLoadError={membersLoadError}
           membersLoadExpired={membersLoadExpired}
           membersMutating={membersMutating}
-          primary={primary}
-          primaryLabel={primaryLabel}
           onFamilyNameChange={setFamilyName}
           onEditedFamilyNameChange={setEditedFamilyName}
           onCreateFamily={() => void handleCreateFamily()}

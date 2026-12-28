@@ -53,7 +53,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .application-content { display: grid; gap: 1.1rem; align-content: start; width: min(100%, 1440px); margin-inline: auto; padding: 1.7rem 2rem 2.5rem; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem 0 .4rem; }
 .page-heading > div { display: grid; gap: .4rem; }
-.session-state { margin-left: auto; padding: .35rem .65rem; border-radius: 999px; background: var(--color-success-bg); color: var(--color-success-ink); font-size: .75rem; font-weight: 700; }
 
 .form { display: grid; gap: 1rem; }
 .field { display: grid; gap: .45rem; min-width: 0; color: var(--color-text); font-size: .875rem; font-weight: 600; }
@@ -94,19 +93,11 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .settings-row-copy { display: grid; gap: .15rem; min-width: 0; flex: 1 1 auto; }
 .settings-row-hint { color: var(--color-muted); font-size: .78rem; }
 .settings-list > .list-item { grid-template-columns: minmax(0, 1fr); padding: .3rem .5rem; }
-.member-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .85rem; }
-.member-card { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; min-width: 0; padding: 1rem; border-radius: var(--radius-card); box-shadow: var(--shadow-soft); }
-.member-identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.member-avatar { display: grid; flex: 0 0 2.65rem; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary-ink); font-size: 1.05rem; font-weight: 750; }
-.member-copy { display: grid; gap: .2rem; min-width: 0; }
 .member-name { overflow-wrap: anywhere; }
 .member-role { width: fit-content; padding: .16rem .45rem; border-radius: 999px; background: var(--color-neutral-bg); color: var(--color-neutral); font-size: .7rem; font-weight: 700; }
 .member-role--responsible { background: var(--color-success-bg); color: var(--color-success-ink); }
 .member-role--primary { background: var(--color-primary-soft); color: var(--color-primary-ink); }
-.member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.member-actions .field { flex: 1 1 100%; }
 .member-birth { color: var(--color-muted); font-size: .75rem; }
-.member-actions .member-birth-clear { min-height: 44px; }
 .binary-control { display: flex; align-items: center; gap: .45rem; color: var(--color-muted); font-size: .82rem; font-weight: 600; }
 .binary-control input { width: 1.05rem; height: 1.05rem; accent-color: var(--color-primary); }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--color-error); }
@@ -737,3 +728,8 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 /* Feature 083: texto de exemplo legível e campos de seleção com a fonte do app. */
 ::placeholder { color: var(--color-placeholder); opacity: 1; }
 select, option { font: inherit; }
+
+.settings-row .avatar-face { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; font-size: 1.4rem; }
+.settings-actions { display: grid; gap: .6rem; }
+.settings-actions .button { min-height: 44px; }
+.member-birth-clear { min-height: 44px; }

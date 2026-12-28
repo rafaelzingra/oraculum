@@ -18,8 +18,11 @@ for (const scheme of ['light', 'dark'] as const) {
     })
     await page.goto('/#family')
 
+    await page.getByRole('button', { name: /^Ana Silva/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Ana Silva' })
+    await expect(dialog).toBeVisible()
     await page.getByRole('button', { name: 'Remove Ana Silva' }).click()
-    await expect(page.getByText('Remove Ana Silva from the family?')).toBeVisible()
+    await expect(dialog.getByText('Remove Ana Silva from the family?')).toBeVisible()
     expect(deletes).toBe(0)
 
     await page.getByRole('button', { name: 'Keep Ana Silva' }).click()
@@ -30,6 +33,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Remove Ana Silva' }).click()
     await page.getByRole('button', { name: 'Confirm removing Ana Silva' }).click()
     await expect(page.getByText('Member removed.')).toBeVisible()
+    await expect(dialog).toHaveCount(0)
     expect(deletes).toBe(1)
   })
 }
