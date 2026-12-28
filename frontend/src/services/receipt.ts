@@ -1,7 +1,8 @@
 import { isProductCategory, isProductUnit, type Product, type ProductUnit } from '../types/product'
 import type { AiSuggestion, ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult } from '../types/receipt'
 import { sessionStatus } from './auth'
-import { translate } from '../i18n/translate'
+import { translate, type TranslationKey } from '../i18n/translate'
+import { normalizePurchaseDecimal } from './purchase'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -150,4 +151,44 @@ export async function requestReceiptDraft(qrCode: string): Promise<ReceiptDraftR
   } catch {
     return { ok: false, kind: 'lookup', message: translate('receipt.svc_lookup') }
   }
+}
+
+export type PendingReasonKey = Extract<TranslationKey,
+  'receipt.reason_no_product' | 'receipt.reason_values' | 'receipt.reason_name' | 'receipt.reason_unit' | 'receipt.reason_category'>
+
+export type PendingLine = { productRef: string; quantityInput: string; priceInput: string; unit: string }
+
+/** Produto novo automático do grupo da linha, só quando a linha é a dona do grupo (primeira do grupo). */
+export type OwnedAuto = { key: string; name: string; category: string; unit: string }
+
+export type PendingContext = {
+  /** Unidade do produto ligado à referência; nula quando não há produto. */
+  unitOf: (ref: string) => ProductUnit | null
+  /** Produto novo automático cuja linha dona é esta; nulo nas demais linhas do grupo e sem produto novo. */
+  ownedAuto: OwnedAuto | null
+  /** Nome repetido (família ou outro produto novo da compra). */
+  nameTaken: (key: string, name: string) => boolean
+}
+
+function validNameLength(value: string): boolean {
+  const length = [...value.trim()].length
+  return length >= 2 && length <= 50
+}
+
+/**
+ * Feature 080, Solutions: motivo da pendência da linha, na ordem fixa. Os três primeiros bloqueiam a confirmação;
+ * unidade sem equivalência e categoria "Outros" só destacam.
+ */
+export function pendingReason(line: PendingLine, ctx: PendingContext): { reason: PendingReasonKey | null; blocking: boolean } {
+  const unit = ctx.unitOf(line.productRef)
+  if (unit === null) return { reason: 'receipt.reason_no_product', blocking: true }
+  if (normalizePurchaseDecimal(line.quantityInput, 'quantity') === null || normalizePurchaseDecimal(line.priceInput, 'price') === null) {
+    return { reason: 'receipt.reason_values', blocking: true }
+  }
+  const auto = ctx.ownedAuto
+  if (auto && (!validNameLength(auto.name) || !isProductCategory(auto.category) || !isProductUnit(auto.unit)
+    || ctx.nameTaken(auto.key, auto.name))) return { reason: 'receipt.reason_name', blocking: true }
+  if (equivalentUnit(line.unit) !== unit) return { reason: 'receipt.reason_unit', blocking: false }
+  if (auto && auto.category === 'other') return { reason: 'receipt.reason_category', blocking: false }
+  return { reason: null, blocking: false }
 }

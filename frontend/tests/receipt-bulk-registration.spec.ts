@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openShopping, withSummary } from './helpers'
+import { openBulk, openReceiptItem, openShopping, withSummary, itemField } from './helpers'
 
 // Feature 035: cadastro em lote do cupom, com mocks e viewport de celular.
 
@@ -74,19 +74,21 @@ test.describe('US1 — every new item comes with unit and category', () => {
       item('LEITE UHT INTEGRAL 1L', 'LT', '3', '4.99'),
       item('ZZQX WWVK', 'XYZ', '1', '9.9'),
     ])
-    await expect(page.getByLabel('Receipt item 1 unit for new product')).toHaveValue('unidade')
-    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('2')
-    await expect(page.getByLabel('Receipt item 1 unit price')).toHaveValue('7,5')
-    await expect(page.getByLabel('Receipt item 2 unit for new product')).toHaveValue('unidade')
-    await expect(page.getByLabel('Receipt item 3 unit for new product')).toHaveValue('litro')
-    await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('3')
-    await expect(page.getByLabel('Receipt item 4 unit for new product')).toHaveValue('unidade')
-    await expect(page.getByLabel('Receipt item 4 quantity')).toHaveValue('1')
-    await expect(page.getByLabel('Receipt item 4 category for new product')).toHaveValue('other')
-    await expect(page.getByTestId('receipt-line').nth(3).getByText('Category not identified')).toBeVisible()
-    await expect(page.getByTestId('receipt-line').nth(3).getByText('Suggested category')).toHaveCount(0)
-    await expect(page.getByTestId('receipt-line').nth(2).getByText('Suggested category')).toBeVisible()
-    await expect(page.getByTestId('receipt-line').nth(2).getByText('Category not identified')).toHaveCount(0)
+    await expect((await itemField(page, 1, 'unit for new product'))).toHaveValue('unidade')
+    await expect((await itemField(page, 1, 'quantity'))).toHaveValue('2')
+    await expect((await itemField(page, 1, 'unit price'))).toHaveValue('7,5')
+    await expect((await itemField(page, 2, 'unit for new product'))).toHaveValue('unidade')
+    await expect((await itemField(page, 3, 'unit for new product'))).toHaveValue('litro')
+    await expect((await itemField(page, 3, 'quantity'))).toHaveValue('3')
+    await expect((await itemField(page, 4, 'unit for new product'))).toHaveValue('unidade')
+    await expect((await itemField(page, 4, 'quantity'))).toHaveValue('1')
+    await expect((await itemField(page, 4, 'category for new product'))).toHaveValue('other')
+    await openReceiptItem(page, 4)
+    await expect(page.locator('[data-line-id="3"]').getByText('Category not identified')).toBeVisible()
+    await expect(page.locator('[data-line-id="3"]').getByText('Suggested category')).toHaveCount(0)
+    await openReceiptItem(page, 3)
+    await expect(page.locator('[data-line-id="2"]').getByText('Suggested category')).toBeVisible()
+    await expect(page.locator('[data-line-id="2"]').getByText('Category not identified')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
@@ -110,10 +112,13 @@ const mixedReceipt = [
 test.describe('US2 — bulk correction', () => {
   test('applies a category to the selected items only', async ({ page }) => {
     const { writes } = await setup(page, mixedReceipt)
+    await openBulk(page)
     const apply = page.getByRole('button', { name: /^Apply to \d+ selected items$/ })
     await expect(apply).toBeDisabled()
     await expect(page.getByText('0 selected', { exact: true })).toBeVisible()
+    await openReceiptItem(page, 1)
     await page.getByLabel('Select item 1').check()
+    await openReceiptItem(page, 3)
     await page.getByLabel('Select item 3').check()
     await expect(page.getByText('2 selected', { exact: true })).toBeVisible()
     await expect(apply).toBeDisabled()
@@ -121,12 +126,13 @@ test.describe('US2 — bulk correction', () => {
     await expect(page.getByRole('button', { name: 'Apply to 2 selected items' })).toBeEnabled()
     await page.getByRole('button', { name: 'Apply to 2 selected items' }).click()
 
-    await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('pantry_staples')
-    await expect(page.getByLabel('Receipt item 3 category for new product')).toHaveValue('pantry_staples')
-    await expect(page.getByLabel('Receipt item 2 category for new product')).toHaveValue('other')
-    await expect(page.getByLabel('Receipt item 5 category for new product')).toHaveValue('dairy_eggs_deli')
+    await expect((await itemField(page, 1, 'category for new product'))).toHaveValue('pantry_staples')
+    await expect((await itemField(page, 3, 'category for new product'))).toHaveValue('pantry_staples')
+    await expect((await itemField(page, 2, 'category for new product'))).toHaveValue('other')
+    await expect((await itemField(page, 5, 'category for new product'))).toHaveValue('dairy_eggs_deli')
     await expect(page.getByLabel('Bulk category')).toHaveValue('')
     await expect(page.getByText('0 selected', { exact: true })).toBeVisible()
+    await openReceiptItem(page, 1)
     await expect(page.getByLabel('Select item 1')).not.toBeChecked()
     await expectNoHorizontalScroll(page)
 

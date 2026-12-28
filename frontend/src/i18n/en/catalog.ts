@@ -55,7 +55,7 @@ export const catalogEn: Record<keyof typeof catalogPt, string> = {
   'catalog.load_session': 'Could not load products. Could not verify your session.',
   'catalog.family_missing': 'Family not found.',
   'catalog.load_failed': 'Could not load products.',
-  'catalog.invalid_response': 'Invalid product response.',
+  'catalog.invalid_response': 'Could not read the response. Try again.',
   'usage.purchase_one': '1 purchase',
   'usage.purchase_other': '{count} purchases',
   'usage.shopping_list': 'the shopping list',

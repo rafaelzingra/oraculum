@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Button, EmptyState, Field, Message, Panel, type MessageTone } from './Visual'
+import { Button, EmptyState, Field, LoadError, Message, Panel, type MessageTone } from './Visual'
 import { ProductActions } from './ProductActions'
 import { ProductCard } from './ProductCard'
 import { Pagination } from './Pagination'
@@ -21,11 +21,13 @@ type ProductCatalogProps = {
   products: Product[]
   loading: boolean
   loadError: string | null
+  /** Sessão vencida: o erro não tem "Tentar de novo". */
+  loadExpired?: boolean
   onProductsChange: (products: Product[]) => void
-  onLoadStateChange?: (state: { loading: boolean; error: string | null }) => void
+  onLoadStateChange?: (state: { loading: boolean; error: string | null; expired?: boolean }) => void
 }
 
-export function ProductCatalog({ products, loading, loadError, onProductsChange, onLoadStateChange }: ProductCatalogProps) {
+export function ProductCatalog({ products, loading, loadError, loadExpired = false, onProductsChange, onLoadStateChange }: ProductCatalogProps) {
   const { t } = useI18n()
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
@@ -98,7 +100,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
       const error = current.authExpired
         ? t('app.state_unknown_sign_in')
         : t('app.state_unknown')
-      onLoadStateChange?.({ loading: false, error })
+      onLoadStateChange?.({ loading: false, error, expired: current.authExpired === true })
     }
   }
 
@@ -223,7 +225,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
       </form>}
       {loading ? <Message>{t('catalog.loading')}</Message> : (
         <>
-          {loadError && <Message tone="error">{loadError}</Message>}
+          {loadError && <LoadError message={loadError} busy={busy} canRetry={!loadExpired} onRetry={() => void exclusive(refresh)} />}
           {products.length > 0 && <Field label={t('catalog.search')} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}
           {products.length === 0 ? !loadError && <EmptyState>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
           <>

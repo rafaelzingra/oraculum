@@ -143,3 +143,23 @@ test.describe('US3 — delete a purchase', () => {
     expect(writes.map((write) => write.method)).toEqual(['DELETE'])
   })
 })
+
+// Feature 078 (R4): a edição usa a mesma validação por campo da compra manual.
+test.describe('078 — edit validation per field', () => {
+  test('an emptied field is marked, focused and blocks the PUT; fixing it clears the mark', async ({ page }) => {
+    const { list, writes, item, open } = await setup(page)
+    await open('01/05/2026', 'Market')
+    await item(olderLabel).getByRole('button', { name: `Edit purchase ${olderLabel}` }).click()
+    const form = list.getByRole('form', { name: `Edit purchase ${olderLabel}` })
+    const quantity = form.getByLabel('Edit quantity 1', { exact: true })
+    await quantity.fill('')
+    await form.getByRole('button', { name: 'Save purchase changes' }).click()
+    await expect(quantity).toHaveAttribute('aria-invalid', 'true')
+    await expect(quantity).toBeFocused()
+    await expect(form.getByText('Enter a quantity greater than zero.')).toBeVisible()
+    expect(writes.filter((write) => write.method === 'PUT')).toHaveLength(0)
+    await quantity.fill('1')
+    await expect(quantity).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(form.getByText('Enter a quantity greater than zero.')).toHaveCount(0)
+  })
+})

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { adjustPantry, listPantry, removeFromPantry, undoPantryRemoval } from '../services/pantry'
 import type { PantryItem, PantryStatus } from '../types/pantry'
-import { Button, EmptyState, Field, Message } from '../components/Visual'
+import { Button, EmptyState, Field, LoadError, Message } from '../components/Visual'
 import { Pagination } from '../components/Pagination'
 import { CalendarDayDialog } from '../components/CalendarDayDialog'
 import { ProductCard } from '../components/ProductCard'
@@ -29,6 +29,7 @@ export function PantryPage() {
   const [items, setItems] = useState<PantryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [expired, setExpired] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [adjusting, setAdjusting] = useState<string | null>(null)
@@ -51,7 +52,7 @@ export function PantryPage() {
     void initial.current.then((result) => {
       if (!active.current) return
       if (result.ok) setItems(result.items)
-      else setError(result.message)
+      else { setError(result.message); setExpired(result.authExpired === true) }
       setLoading(false)
     })
     return () => { active.current = false }
@@ -62,15 +63,20 @@ export function PantryPage() {
     setAdjustError(null)
     setRemovalError(null)
     if (!error) return
+    retry()
+  })
+
+  function retry() {
     setError(null)
+    setExpired(false)
     setLoading(true)
     void listPantry().then((result) => {
       if (!active.current) return
       if (result.ok) setItems(result.items)
-      else setError(result.message)
+      else { setError(result.message); setExpired(result.authExpired === true) }
       setLoading(false)
     })
-  })
+  }
 
   useEffect(() => {
     if (!removed) return undefined
@@ -189,7 +195,7 @@ export function PantryPage() {
       </div>
       <Message>{t('pantry.estimated')}</Message>
       {loading && <Message>{t('pantry.loading')}</Message>}
-      {!loading && error && <Message tone="error">{error}</Message>}
+      {!loading && error && <LoadError message={error} onRetry={retry} canRetry={!expired} />}
       {removed && (
         <div className="pantry-removed" role="status">
           <span>{t('pantry.removed', { name: removed.name })}</span>
