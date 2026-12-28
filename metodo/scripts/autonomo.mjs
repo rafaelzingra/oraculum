@@ -187,7 +187,8 @@ function nextFeature(slot, attempted) {
   // Só PR aberto conta: um PR fechado pelo dono para retomar a feature não trava a branch. Sem o gh, compara pelo commit.
   const hasPr = (branch) => (openPrs ? openPrs.has(branch) : prHeads.has(remote.get(`refs/heads/${branch}`)))
   const toResume = readJson(resumeFile, {})
-  deleteMergedSpecBranches(slot, done, remote)
+  deleteMergedSpecBranches(slot, done, remote, openPrs)
+  deleteMergedBranches(slot, remote, openPrs)
   const skipped = []
   for (const feature of features) {
     if (!feature.status.startsWith('⬜') || attempted.includes(feature.id)) continue
@@ -212,14 +213,38 @@ function nextFeature(slot, attempted) {
 
 // No modo autônomo a spec/* nunca tem PR própria: ela entra na integração pelo PR único da feat/*. Depois que a feature
 // chega a ✅ na integração (merge do dono), a spec/* que sobrou no GitHub é apagada.
-function deleteMergedSpecBranches({ worktree }, done, remote) {
+function deleteMergedSpecBranches({ worktree }, done, remote, openPrs) {
   const file = join(worktree, concluidas)
   const delivered = existsSync(file) ? roadmap(readFileSync(file, 'utf8')) : []
   for (const feature of delivered) {
     const branch = `spec/${feature.slug}`
-    if (!done.has(feature.id) || !remote.has(`refs/heads/${branch}`)) continue
+    if (!done.has(feature.id) || !remote.has(`refs/heads/${branch}`) || openPrs?.has(branch)) continue
     const result = spawnSync('git', ['push', '--quiet', 'origin', '--delete', branch], { cwd: worktree, encoding: 'utf8' })
     log(result.status === 0 ? `apaguei a ${branch}, já entregue na ${integracao}` : `não consegui apagar a ${branch}: ${result.stderr.trim()}`)
+  }
+}
+
+/**
+ * Branches do modo (feat/*, spec/*) que já entraram na integração e podem ser apagadas: [{ branch, sha }].
+ * Branch com PR aberto ou com commit depois do PR mergeado foi reaproveitada, e fica. Sem o gh (openPrs null), nada é apagado.
+ * merged: saída de `gh pr list --state merged --json headRefName,headRefOid`. remote: ref -> commit no GitHub.
+ */
+export function branchesToDelete(merged, remote, openPrs) {
+  if (!openPrs) return []
+  const found = new Map()
+  for (const { headRefName: branch, headRefOid: sha } of merged) {
+    if (/^(feat|spec)\//.test(branch) && !openPrs.has(branch) && remote.get(`refs/heads/${branch}`) === sha) found.set(branch, sha)
+  }
+  return [...found].map(([branch, sha]) => ({ branch, sha }))
+}
+
+function deleteMergedBranches({ worktree }, remote, openPrs) {
+  const list = spawnSync('gh', ['pr', 'list', '--state', 'merged', '--base', integracao, '--limit', '50', '--json', 'headRefName,headRefOid'], { cwd: worktree, encoding: 'utf8' })
+  if (list.error || list.status !== 0) return
+  for (const { branch, sha } of branchesToDelete(JSON.parse(list.stdout || '[]'), remote, openPrs)) {
+    // --force-with-lease: se alguém enviou um commit depois da leitura, o GitHub recusa e a branch fica.
+    const result = spawnSync('git', ['push', '--quiet', `--force-with-lease=refs/heads/${branch}:${sha}`, 'origin', `:refs/heads/${branch}`], { cwd: worktree, encoding: 'utf8' })
+    log(result.status === 0 ? `apaguei a ${branch}, já mergeada na ${integracao}` : `não consegui apagar a ${branch}: ${result.stderr.trim()}`)
   }
 }
 
