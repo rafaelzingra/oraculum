@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dayDialog, openDay, setupCalendar, type MockEvent } from './calendar-support'
+import { applyLanguage } from '../src/i18n/currentLanguage'
+import { productUnits, unitLabel } from '../src/types/product'
 
 // Feature 083: contraste medido nos estilos renderizados, fonte dos selects e letra aumentada.
 const dentist: MockEvent = {
@@ -103,3 +105,15 @@ for (const hash of sections) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 }
+
+// T003: rótulo curto da unidade, só na tela.
+test('unitLabel gives the short label in pt and en and keeps unknown units as they came', () => {
+  const expected = { pt: ['un.', 'g', 'kg', 'ml', 'L'], en: ['ea', 'g', 'kg', 'ml', 'L'] }
+  for (const language of ['pt', 'en'] as const) {
+    applyLanguage(language)
+    expect(productUnits.map(unitLabel)).toEqual(expected[language])
+    expect(unitLabel('caixa')).toBe('caixa')
+    expect(unitLabel('')).toBe('')
+  }
+  applyLanguage('en')
+})

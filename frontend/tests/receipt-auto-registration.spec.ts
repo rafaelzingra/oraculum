@@ -133,9 +133,9 @@ test.describe('US2 — use a similar product instead of creating one', () => {
     })
     const similar = line(page, 0).locator('.receipt-similar button')
     await expect(similar).toHaveText([
-      'Use Leite integral UHT — Other — unidade',
-      'Use Leite Integral — Pantry Staples — unidade',
-      'Use Leite — Dairy, Eggs & Deli — unidade',
+      'Use Leite integral UHT — Other — ea',
+      'Use Leite Integral — Pantry Staples — ea',
+      'Use Leite — Dairy, Eggs & Deli — ea',
     ])
     // Categoria do primeiro parecido existente que não é Other, antes do dicionário.
     await expect(page.getByLabel('Receipt item 1 category for new product')).toHaveValue('pantry_staples')
@@ -145,7 +145,7 @@ test.describe('US2 — use a similar product instead of creating one', () => {
     await expect(page.getByLabel('Receipt item 2 category for new product')).toHaveValue('pantry_staples')
     await expectNoHorizontalScroll(page)
 
-    await line(page, 0).getByRole('button', { name: 'Use Leite Integral — Pantry Staples — unidade' }).click()
+    await line(page, 0).getByRole('button', { name: 'Use Leite Integral — Pantry Staples — ea' }).click()
     await expect(line(page, 0).getByRole('checkbox', { name: 'Create new product' })).not.toBeChecked()
     await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Leite Integral')
     await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')

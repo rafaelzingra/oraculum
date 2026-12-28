@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatPurchaseTotal } from '../services/purchase'
-import type { Product } from '../types/product'
+import { unitLabel, type Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
@@ -121,7 +121,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                     {isOpen(purchase.id) && <div className="purchase-details" id={`purchase-details-${purchase.id}`}>
                     <PagedList items={purchase.items} className="" render={(item) => (
                       <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
-                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: unitLabel(item.product.unit), price: formatMoney(Number(item.unitPrice)) })}
                       </li>
                     )} />
                     {actions && (confirming === purchase.id ? (

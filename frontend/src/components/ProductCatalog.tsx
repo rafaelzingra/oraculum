@@ -9,7 +9,7 @@ import { CategorySelect } from './CategorySelect'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
-import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
+import { categoryLabel, isProductCategory, isProductUnit, productUnits, unitLabel, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
 
@@ -213,7 +213,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
           <span>{t('catalog.unit')}</span>
           <select value={unit} onChange={(event) => setUnit(event.target.value)}>
             <option value="">{t('catalog.select_unit')}</option>
-            {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+            {productUnits.map((item) => <option key={item} value={item}>{unitLabel(item)}</option>)}
           </select>
         </label>
         <div className="form-actions">
@@ -238,7 +238,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
             </ul>
             {openProduct && (
               <ProductActions key={openProduct.id} id="product-actions" name={openProduct.name} onClose={closePanel}>
-                <span>{categoryLabel(openProduct.category)} — {openProduct.unit}</span>
+                <span>{categoryLabel(openProduct.category)} — {unitLabel(openProduct.unit)}</span>
                 {editing?.id === openProduct.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                     <Field label={t('catalog.edit_name')} value={editing.name}
@@ -248,7 +248,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                     <label className="field">
                       <span>{t('catalog.edit_unit')}</span>
                       <select value={editing.unit} onChange={(event) => setEditing({ ...editing, unit: event.target.value })}>
-                        {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+                        {productUnits.map((item) => <option key={item} value={item}>{unitLabel(item)}</option>)}
                       </select>
                     </label>
                     <div className="form-actions">

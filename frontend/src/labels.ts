@@ -1,4 +1,4 @@
-import { categoryLabel, type Product } from './types/product'
+import { categoryLabel, unitLabel, type Product } from './types/product'
 import type { Purchase } from './types/purchase'
 import { formatPurchaseTotal } from './services/purchase'
 import { translate } from './i18n/translate'
@@ -6,7 +6,7 @@ import { formatDate } from './i18n/format'
 
 /** "Nome — Categoria — unidade": o que a pessoa entende, sem ID (Feature 039, Q10). */
 export function productLabel(product: Pick<Product, 'name' | 'category' | 'unit'>): string {
-  return `${product.name} — ${categoryLabel(product.category)} — ${product.unit}`
+  return `${product.name} — ${categoryLabel(product.category)} — ${unitLabel(product.unit)}`
 }
 
 /** "data — mercado — total" para distinguir compras sem mostrar ID. */

@@ -169,7 +169,7 @@ test('lists what is above the usual', async ({ page }) => {
   await open(page, rows)
   const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Above your usual' }) })
   await expect(panel).toContainText('Product 1')
-  await expect(panel).toContainText('3 unidade, usually 1')
+  await expect(panel).toContainText('3 ea, usually 1')
 })
 
 test('a month without purchases shows zeros, a message and no lists', async ({ page }) => {

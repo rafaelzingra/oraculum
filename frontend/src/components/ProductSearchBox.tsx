@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useI18n } from '../i18n/I18nContext'
+import { unitLabel } from '../types/product'
 import { indexFor, searchProducts, type SearchOption } from '../utils/productSearch'
 
 type ProductSearchBoxProps = {
@@ -107,7 +108,7 @@ export function ProductSearchBox({
               onMouseDown={(event) => event.preventDefault()} onClick={() => void choose(option)}>
               <span className="product-search__name">{option.name}</span>
               {(option.category || option.unit) && (
-                <span className="product-search__meta">{[option.category, option.unit].filter(Boolean).join(' — ')}</span>
+                <span className="product-search__meta">{[option.category, option.unit && unitLabel(option.unit)].filter(Boolean).join(' — ')}</span>
               )}
               {option.tag && <span className="product-search__tag">{tagText(option)}</span>}
             </li>
