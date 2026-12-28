@@ -483,16 +483,17 @@ const signalActions: { name: string; run: (page: Page) => Promise<void> }[] = [
   { name: 'remove', run: async (page) => { await openMenu(page, 'Milk'); await page.getByRole('button', { name: 'Remove Milk from shopping list' }).click() } },
   { name: 'mark as fixed', run: async (page) => { await openMenu(page, 'Milk'); await page.getByRole('button', { name: 'Mark as fixed Milk' }).click() } },
   { name: 'finish', run: confirmFinish },
-  { name: 'keep a suggestion', run: async (page) => page.getByRole('button', { name: 'Keep Soap on the list' }).click() },
-  { name: 'keep all suggestions', run: async (page) => page.getByRole('button', { name: 'Keep all suggested items on the list' }).click() },
-  { name: 'remove a suggestion', run: async (page) => page.getByRole('button', { name: 'Remove Soap from suggestions' }).click() },
+  { name: 'keep a suggestion', run: async (page) => page.getByRole('button', { name: 'Add Soap to the list' }).click() },
+  { name: 'keep all suggestions', run: async (page) => page.getByRole('button', { name: 'Add all suggestions to the list' }).click() },
+  { name: 'remove a suggestion', run: async (page) => page.getByRole('button', { name: 'Dismiss Soap from the suggestions' }).click() },
 ]
 for (const action of signalActions) {
   test(`signal drops and the person taps "${action.name}": the list stays and can still be checked`, async ({ page }) => {
     const server = newServer([item(1, 'Milk'), item(2, 'Rice')], [item(4, 'Soap'), item(5, 'Salt')])
     server.suggestions = [suggestion(4, 'Soap'), suggestion(5, 'Salt')]
     await open(page, server)
-    await expect(page.getByRole('button', { name: 'Keep Soap on the list' })).toBeVisible()
+    await page.getByRole('button', { name: /^Suggested \(\d+\)$/ }).click()
+    await expect(page.getByRole('button', { name: 'Add Soap to the list' })).toBeVisible()
     server.down = true
     await action.run(page)
     await expect(notice(page)).toContainText('No signal')
@@ -589,10 +590,11 @@ test('a tap sent while the list is read after an action is not undone by that ol
   const server = newServer([item(1, 'Milk'), item(2, 'Rice')], [item(4, 'Soap')])
   server.suggestions = [suggestion(4, 'Soap')]
   await open(page, server)
+  await page.getByRole('button', { name: /^Suggested \(\d+\)$/ }).click()
   const held = gatePromise()
   server.hold.list = held.promise
   const reads = server.log.filter((line) => line === 'GET list').length
-  await page.getByRole('button', { name: 'Keep Soap on the list' }).click()
+  await page.getByRole('button', { name: 'Add Soap to the list' }).click()
   await expect.poll(() => server.log.filter((line) => line === 'GET list').length).toBeGreaterThan(reads)
   await check(page, 'Milk').click({ timeout: 2000 })
   await expect.poll(async () => (await stored(page))?.queue.length).toBe(0)

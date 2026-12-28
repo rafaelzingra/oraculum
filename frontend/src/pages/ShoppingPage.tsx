@@ -124,7 +124,7 @@ export function ShoppingPage({ familyId, products, onProductsChange, offline = f
             onCatalogRetry={() => { setCatalogState({ loading: true, error: null }); void reloadCatalog() }} />
         </SectionShell>
       )}
-      {!offline && section !== 'receipt' && (
+      {!offline && (section === 'menu' || section === 'history') && (
         <a className="button button--primary receipt-fab" href="#shopping-list/receipt">
           <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
             strokeLinecap="round" strokeLinejoin="round">

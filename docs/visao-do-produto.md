@@ -321,6 +321,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 076 | Live Shopping List | ✅ Concluída | PR #263. |
 | 077 | Offline Shopping List | ✅ Concluída | PR #265. |
 | 078 | Safe Actions and Clear Errors | ✅ Concluída | PR #269. |
+| 079 | Shopping List First | ✅ Concluída | PR #270. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -343,19 +344,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
-
-### Feature 079 - Shopping List First
-
-- **Problema:** no mercado, a lista é o que importa, e ela não aparece ao abrir a tela. Com 7 sugestões, em 360 px, o primeiro item da lista começa a 942 px do topo, mais de uma tela para baixo. O progresso ("3 de 15 no carrinho") também fica escondido. O botão flutuante "Ler cupom" passa por cima dos botões das sugestões. E "Manter", numa sugestão que ainda não está na lista, não deixa claro que o toque adiciona o item.
-- **Resultado esperado:**
-  - Ao abrir a lista no celular, a pessoa vê, sem rolar, o campo de adicionar produto, o progresso e os primeiros itens.
-  - As sugestões viram uma linha recolhida acima dos itens, com a quantidade ("Sugeridos (7)"). Um toque abre a lista de sugestões, com os mesmos botões de hoje.
-  - Os botões passam a dizer "Adicionar", "Adicionar todas" e "Dispensar".
-  - O botão "Ler cupom" não cobre nenhum controle da lista nem da compra manual.
-- **Fora de escopo:** mudar quais produtos são sugeridos (027 e 064); mudar a linha do item, o "⋯" ou o deslizar (058 e 062); agrupar por categoria; mudar a ordem dos itens; mudar o menu de Compras.
-- **Depende de:** 021, 027, 058, 062, 064, 076, 077.
-- **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. As sugestões continuam acima dos itens, como na 027, mas recolhidas; abrem sozinhas quando a lista está vazia, porque aí elas são o ponto de partida. O botão flutuante da 021 fica no menu de Compras e no Histórico, e sai da Lista e da Compra manual, onde cobre controles; "Ler cupom" continua a um toque no menu. É definido no Grill se o app lembra que a pessoa deixou as sugestões abertas (sugestão: não).
-- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com sugestões recolhidas, abertas e com a lista vazia.
 
 ### Feature 080 - Compact Receipt Review
 

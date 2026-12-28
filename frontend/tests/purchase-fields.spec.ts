@@ -65,17 +65,17 @@ test('manual purchase starts today, marks missing fields, focuses the first and 
   await page.screenshot({ path: 'test-results/manual-errors.png' })
 })
 
-test('the focused field and the submit button are not covered by Read receipt on 360 px', async ({ page }) => {
+test('the focused field and the submit button are not covered by the bottom menu on 360 px', async ({ page }) => {
   await setup(page)
   await page.goto('/#shopping-list/manual')
-  const fab = page.locator('.receipt-fab')
-  await expect(fab).toBeVisible()
   await page.getByLabel('Purchase date').fill('')
+  // O botão flutuante "Ler cupom" saiu da compra manual na 079; resta o menu inferior.
+  await expect(page.locator('.receipt-fab')).toHaveCount(0)
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await page.getByLabel('Unit price 1').focus()
   const covered = async (selector: string) => page.evaluate((s) => {
     const a = document.querySelector(s)!.getBoundingClientRect()
-    const b = document.querySelector('.receipt-fab')!.getBoundingClientRect()
+    const b = document.querySelector('nav[aria-label="Main navigation"]')!.getBoundingClientRect()
     return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
   }, selector)
   expect(await covered('[aria-invalid="true"]:focus')).toBe(false)
