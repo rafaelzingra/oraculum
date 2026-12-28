@@ -57,7 +57,7 @@ Como quem vê compras e catálogo, quero "2 g" e "3 kg", para ler rápido.
 - **C1:** teste de contraste cobre, nos dois temas, hora e vencimento sobre o lilás, texto de exemplo dos campos de busca e dia do mês vizinho (todos >= 4,5:1), medindo os estilos reais renderizados.
 - **C2:** com texto em 130%, o nome "Oraculum" e os rótulos da barra inferior ficam visíveis inteiros; com 200%, `scrollWidth` não excede a largura em cada tela principal.
 - **C3:** um `select` renderizado tem a mesma família de fonte do corpo.
-- **C4:** compras e catálogo mostram g, kg, ml, L, un.; a API continua recebendo e devolvendo os valores gravados.
+- **C4:** compras, catálogo (lista, detalhe e selects), busca de produto, Análises e cupom mostram g, kg, ml, L, un.; unidade desconhecida aparece como veio; a API continua recebendo e devolvendo os valores gravados.
 - **C5:** as quatro telas vazias mostram frase e botão, e o botão leva ao passo certo.
 - **C6:** a entrada tem "Entre no Oraculum" e o Google como primeiro botão e principal; e-mail e senha seguem funcionando.
 - **C7:** sem dependência nova, sem mudança em backend ou `infra/`.
