@@ -138,13 +138,14 @@ test.describe('retry only the read that failed', () => {
       purchases: flaky(calls, 'purchases', []),
     })
     await page.goto('/#settings/markets')
-    await expect(tryAgain(page)).toHaveCount(2)
-    // O primeiro botão é o dos mercados: repete só a leitura dos mercados.
-    await tryAgain(page).first().click()
-    await expect(page.getByText('Market', { exact: true }).first()).toBeVisible()
+    // Na página só há a falha dos mercados; a das compras aparece na janela do mercado (Feature 082).
+    await expect(tryAgain(page)).toHaveCount(1)
+    await tryAgain(page).click()
+    await page.getByRole('button', { name: /^Market/ }).click()
     expect(calls.stores).toBe(2)
     expect(calls.purchases).toBe(1)
-    await tryAgain(page).first().click()
+    await expect(tryAgain(page)).toHaveCount(1)
+    await tryAgain(page).click()
     await expect(tryAgain(page)).toHaveCount(0)
     expect(calls.stores).toBe(2)
     expect(calls.purchases).toBe(2)

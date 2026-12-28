@@ -12,21 +12,26 @@ test('creates, lists, updates responsibility and removes a family member', async
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page.getByText('Account created.')).toBeVisible()
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByText('Authenticated')).toBeVisible()
+  await expect(page.getByLabel('Family name')).toBeVisible()
+  await expect(page.getByText('Authenticated')).toHaveCount(0)
 
   await page.getByLabel('Family name').fill(`Family ${unique}`)
   await page.getByRole('button', { name: 'Create family' }).click()
 
-  await page.getByLabel('Member name').fill('Ana Silva')
   await page.getByRole('button', { name: 'Add member' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add member' })
+  await dialog.getByLabel('Member name').fill('Ana Silva')
+  await dialog.getByRole('button', { name: 'Add member' }).click()
+  await expect(dialog).toHaveCount(0)
 
   await expect(page.getByText('Ana Silva')).toBeVisible()
+  await page.getByRole('button', { name: /^Ana Silva/ }).click()
   await page.getByRole('checkbox', { name: 'Ana Silva responsible' }).click()
   await expect(page.getByRole('checkbox', { name: 'Ana Silva responsible' })).toBeChecked()
 
   await page.getByRole('button', { name: 'Remove Ana Silva' }).click()
   await page.getByRole('button', { name: 'Confirm removing Ana Silva' }).click()
-  await expect(page.getByText('Ana Silva')).not.toBeVisible()
+  await expect(page.getByText('Ana Silva')).toHaveCount(0)
 })
 
 test('completes existing family and member actions with keyboard-accessible controls', async ({ page }) => {
@@ -64,9 +69,12 @@ test('completes existing family and member actions with keyboard-accessible cont
   await page.keyboard.press('Enter')
   await expect(page.getByText('Family created.')).toBeVisible()
   await expect(page.getByText('No family members yet.')).toBeVisible()
-  await page.getByLabel('Member name').fill('Ana Silva')
   await page.getByRole('button', { name: 'Add member' }).focus()
   await page.keyboard.press('Enter')
+  await page.getByLabel('Member name').fill('Ana Silva')
+  await page.getByRole('dialog', { name: 'Add member' }).getByRole('button', { name: 'Add member' }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: /^Ana Silva/ }).click()
   const responsible = page.getByRole('checkbox', { name: 'Ana Silva responsible' })
   await expect(responsible).toBeVisible()
   await responsible.focus()

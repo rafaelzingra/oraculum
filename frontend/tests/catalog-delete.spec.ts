@@ -51,7 +51,7 @@ test.describe('US4 — delete products and stores', () => {
     await openProducts(page)
     await openProductCard(page, 'Milk, Dairy, Eggs & Deli, L')
     await page.getByRole('button', { name: `Delete Milk, Dairy, Eggs & Deli, L` }).click()
-    await expect(page.getByRole('dialog', { name: 'Actions for Milk' })).toContainText('Delete Milk?')
+    await expect(page.getByRole('dialog', { name: 'Milk' })).toContainText('Delete Milk?')
     await page.getByRole('button', { name: `Keep Milk, Dairy, Eggs & Deli, L` }).click()
     await expect(page.getByRole('button', { name: `Delete Milk, Dairy, Eggs & Deli, L` })).toBeVisible()
     expect(state.productDeletes).toBe(0)

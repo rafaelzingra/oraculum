@@ -1,6 +1,5 @@
 export const familyPt = {
   'family.title': 'Família',
-  'family.session_state': 'Autenticado',
   'family.loading': 'Carregando a família...',
   'family.edit_name': 'Editar nome da família',
   'family.save_family': 'Salvar família',
@@ -13,9 +12,8 @@ export const familyPt = {
   'family.members_title': 'Membros da família',
   'family.member_name': 'Nome do membro',
   'family.add_member': 'Adicionar membro',
-  'family.primary_is': 'Responsável principal: {name}',
+  'family.add_member_open': 'Adicionar membro',
   'family.remove_primary': 'Remover responsável principal',
-  'family.no_primary': 'Nenhum responsável principal selecionado.',
   'family.members_loading': 'Carregando os membros da família...',
   'family.born': 'Nascimento: {date}',
   'family.role_primary': 'Responsável principal',

@@ -54,8 +54,6 @@ export const catalogEn: Record<keyof typeof catalogPt, string> = {
   'catalog.edit_aria': 'Edit {summary}',
   'catalog.edit': 'Edit',
   'catalog.delete_aria': 'Delete {summary}',
-  'catalog.actions_for': 'Actions for {name}',
-  'catalog.close': 'Close',
   'catalog.load_access': 'Could not load products. Access unavailable.',
   'catalog.load_session': 'Could not load products. Could not verify your session.',
   'catalog.family_missing': 'Family not found.',

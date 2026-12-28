@@ -324,6 +324,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 079 | Shopping List First | ✅ Concluída | PR #270. |
 | 080 | Compact Receipt Review | ✅ Concluída | PR #271. |
 | 081 | Grouped Notifications | ✅ Concluída | PR #272. |
+| 082 | Settings Cleanup | ✅ Concluída | PR #275. |
 | 083 | Readability Polish | ✅ Concluída | PR #273. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
@@ -347,22 +348,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
-
-### Feature 082 - Settings Cleanup
-
-- **Problema:** as abas de Configurações ainda não seguem o que as outras telas já seguem.
-  - **Família:** o formulário de novo membro fica sempre aberto, acima da família. Cada membro é um cartão dentro de outro, com até quatro controles à mostra, e os botões têm 38 px de altura (a regra é 44 px). Os membros aparecem com a inicial do nome, enquanto no Painel são bonequinhos. O selo "Autenticado" não informa nada a quem usa.
-  - **Produtos:** tocar num produto abre as ações num quadro depois da lista, longe do item tocado e às vezes fora da tela. A 072 já proibiu esse padrão.
-  - **Mercados:** a aba mostra todo o histórico de compras, separado por mercado. Com 14 compras, tem 2.900 px no celular, e repete o Histórico de Compras. O botão do formulário diz "Cancelar mercado".
-- **Resultado esperado:**
-  - **Família:** os membros vêm primeiro, uma linha por pessoa, com bonequinho, nome e papel. Tocar na linha abre uma janela com editar, responsável, tornar principal e remover. "Adicionar membro" é um botão que abre o formulário. O selo "Autenticado" sai.
-  - **Produtos:** as ações do produto abrem na janela pequena da 072.
-  - **Mercados:** uma linha por mercado, com a data da última compra e, ao tocar, as ações e as compras daquele mercado. Os blocos "Usados mais recentemente" e "Histórico de compras" saem da aba.
-  - Todo alvo de toque dessas abas tem pelo menos 44 px.
-- **Fora de escopo:** mudar as regras de responsável, de convite ou de exclusão; mudar a aba Infraestrutura; mudar o Histórico em Compras; mudar a ordem das abas.
-- **Depende de:** 016, 053, 055, 058, 067, 069, 072, 078.
-- **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. Revoga, só na aba Mercados, a exibição do histórico completo da 016: as compras continuam acessíveis por mercado e no Histórico. A confirmação de remover membro da 078 passa para dentro da janela.
-- **Interface:** sem protótipo. O PR traz prints de antes e depois das três abas em 360 px e 1440 px e das janelas abertas.
 
 ### Feature 084 - Bills Below Upcoming
 

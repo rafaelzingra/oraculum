@@ -131,6 +131,6 @@ test.describe('compact pantry', () => {
     expect((await cards(page).nth(1).boundingBox())!.height).toBeLessThan(80)
     expect(await noHorizontalScroll(page)).toBe(true)
     await openProductCard(page, /^Produto 02, /)
-    await expect(page.getByRole('dialog', { name: /^Actions for / })).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeVisible()
   })
 })

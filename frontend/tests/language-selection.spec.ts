@@ -107,7 +107,7 @@ test('each screen shows its texts in Portuguese and, after the switch, in Englis
   }
 })
 
-test('switching keeps the typed form and does not reload what already loaded', async ({ page }) => {
+test('switching does not reload what already loaded', async ({ page }) => {
   await signUp(page, 'pt')
   const reads: string[] = []
   page.on('request', (request) => {
@@ -115,10 +115,10 @@ test('switching keeps the typed form and does not reload what already loaded', a
   })
   await page.goto('/#markets')
   await expect(page.getByRole('heading', { name: 'Mercados', exact: true })).toBeVisible()
-  await page.getByLabel('Nome do mercado').fill('Mercado do bairro')
+  await expect(page.getByRole('button', { name: 'Adicionar mercado' })).toBeVisible()
   await expect.poll(() => reads.length).toBe(1)
   await switchTo(page, 'EN')
-  await expect(page.getByLabel('Store name')).toHaveValue('Mercado do bairro')
+  await expect(page.getByRole('button', { name: 'Add store' })).toBeVisible()
   await page.waitForTimeout(300)
   expect(reads.length).toBe(1)
 

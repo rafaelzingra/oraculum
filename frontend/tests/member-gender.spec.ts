@@ -74,12 +74,15 @@ async function openFamily(page: Page, handlers: { onPost?: (body: unknown) => vo
 test('registers a member with a gender', async ({ page }) => {
   const posts: unknown[] = []
   await openFamily(page, { onPost: (body) => posts.push(body) })
+  await page.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByRole('combobox', { name: 'Gender', exact: true })).toHaveValue('UNSPECIFIED')
   await page.getByLabel('Member name').fill('Carlos')
   await page.getByRole('combobox', { name: 'Gender', exact: true }).selectOption('MALE')
-  await page.getByRole('button', { name: 'Add member' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Add member' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Carlos', { exact: true })).toBeVisible()
   expect(posts).toEqual([{ name: 'Carlos', gender: 'MALE' }])
+  await page.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByRole('combobox', { name: 'Gender', exact: true })).toHaveValue('UNSPECIFIED')
 })
 
@@ -93,9 +96,12 @@ test('edits the gender only when it changed and shows the error when saving fail
         : { status: 200, json: { ...base, gender: body.gender } }
     },
   })
+  await page.getByRole('button', { name: /^Ana/ }).click()
   await page.getByRole('button', { name: 'Edit Ana' }).click()
   await page.getByRole('button', { name: 'Save member Ana' }).click()
   expect(patches).toEqual([])
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: /^Ana/ }).click()
   await page.getByRole('button', { name: 'Edit Ana' }).click()
   await page.getByRole('combobox', { name: 'Gender Ana' }).selectOption('FEMALE')
   await page.getByRole('button', { name: 'Save member Ana' }).click()
@@ -129,8 +135,8 @@ test('the Dashboard row uses the right group for each gender', async ({ page }) 
 })
 
 for (const [theme, language, labels] of [
-  ['dark', 'pt', { gender: 'Gênero', none: 'Não informado', male: 'Masculino', female: 'Feminino', edit: 'Editar Ana', gender_ana: 'Gênero Ana' }],
-  ['light', 'pt', { gender: 'Gênero', none: 'Não informado', male: 'Masculino', female: 'Feminino', edit: 'Editar Ana', gender_ana: 'Gênero Ana' }],
+  ['dark', 'pt', { gender: 'Gênero', none: 'Não informado', male: 'Masculino', female: 'Feminino', edit: 'Editar Ana', add: 'Adicionar membro', close: 'Fechar', gender_ana: 'Gênero Ana' }],
+  ['light', 'pt', { gender: 'Gênero', none: 'Não informado', male: 'Masculino', female: 'Feminino', edit: 'Editar Ana', add: 'Adicionar membro', close: 'Fechar', gender_ana: 'Gênero Ana' }],
 ] as const) {
   test(`360 px ${theme} theme in ${language}: gender selects fit and are tappable`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
@@ -140,10 +146,13 @@ for (const [theme, language, labels] of [
     }, [theme, language])
     await openFamily(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await page.getByRole('button', { name: new RegExp(`^${labels.add}`) }).click()
     const create = page.getByRole('combobox', { name: labels.gender, exact: true })
     await expect(create).toBeVisible()
     await expect(create.locator('option')).toHaveText([labels.none, labels.male, labels.female])
     expect((await create.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await page.getByRole('button', { name: labels.close, exact: true }).click()
+    await page.getByRole('button', { name: /^Ana/ }).click()
     await page.getByRole('button', { name: new RegExp(`^${labels.edit}`) }).click()
     const edit = page.getByRole('combobox', { name: labels.gender_ana })
     await expect(edit).toBeVisible()

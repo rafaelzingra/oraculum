@@ -683,3 +683,19 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
 - **Depende de:** 005, 044, 046, 053, 057, 062.
 - **Decisões tomadas:** o contraste segue a regra que já existe em `docs/regras-de-tela.md`. Os dias do mês vizinho continuam mais discretos que os do mês atual, só que legíveis. A verificação automática de contraste da 046 passa a cobrir os casos acima.
 - **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px, nos dois temas, da entrada, do calendário e do cabeçalho com texto em 130%.
+
+### Feature 082 - Settings Cleanup
+
+- **Problema:** as abas de Configurações ainda não seguem o que as outras telas já seguem.
+  - **Família:** o formulário de novo membro fica sempre aberto, acima da família. Cada membro é um cartão dentro de outro, com até quatro controles à mostra, e os botões têm 38 px de altura (a regra é 44 px). Os membros aparecem com a inicial do nome, enquanto no Painel são bonequinhos. O selo "Autenticado" não informa nada a quem usa.
+  - **Produtos:** tocar num produto abre as ações num quadro depois da lista, longe do item tocado e às vezes fora da tela. A 072 já proibiu esse padrão.
+  - **Mercados:** a aba mostra todo o histórico de compras, separado por mercado. Com 14 compras, tem 2.900 px no celular, e repete o Histórico de Compras. O botão do formulário diz "Cancelar mercado".
+- **Resultado esperado:**
+  - **Família:** os membros vêm primeiro, uma linha por pessoa, com bonequinho, nome e papel. Tocar na linha abre uma janela com editar, responsável, tornar principal e remover. "Adicionar membro" é um botão que abre o formulário. O selo "Autenticado" sai.
+  - **Produtos:** as ações do produto abrem na janela pequena da 072.
+  - **Mercados:** uma linha por mercado, com a data da última compra e, ao tocar, as ações e as compras daquele mercado. Os blocos "Usados mais recentemente" e "Histórico de compras" saem da aba.
+  - Todo alvo de toque dessas abas tem pelo menos 44 px.
+- **Fora de escopo:** mudar as regras de responsável, de convite ou de exclusão; mudar a aba Infraestrutura; mudar o Histórico em Compras; mudar a ordem das abas.
+- **Depende de:** 016, 053, 055, 058, 067, 069, 072, 078.
+- **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. Revoga, só na aba Mercados, a exibição do histórico completo da 016: as compras continuam acessíveis por mercado e no Histórico. A confirmação de remover membro da 078 passa para dentro da janela.
+- **Interface:** sem protótipo. O PR traz prints de antes e depois das três abas em 360 px e 1440 px e das janelas abertas.

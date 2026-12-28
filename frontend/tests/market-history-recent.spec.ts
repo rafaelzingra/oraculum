@@ -29,19 +29,20 @@ async function openMarkets(page: Page, purchases: ReturnType<typeof purchase>[],
   await expect(page.getByRole('heading', { name: 'Markets', level: 2 })).toBeVisible()
 }
 
-test('shows every store tied for the most recent recorded purchase date', async ({ page }) => {
+test('each market row shows the date of its last purchase or that it has none, and the old blocks are gone', async ({ page }) => {
   const purchases = [
     purchase('00000000-0000-4000-8000-000000000101', '2026-03-01', stores[0]),
     purchase('00000000-0000-4000-8000-000000000102', '2026-03-03', stores[0]),
-    purchase('00000000-0000-4000-8000-000000000103', '2026-03-03', stores[1]),
     purchase('00000000-0000-4000-8000-000000000104', '2026-03-02', stores[2]),
   ]
   await openMarkets(page, purchases)
 
-  const summary = page.locator('.recent-market')
-  await expect(summary.getByText('Most recent purchase date: 03/03/2026')).toBeVisible()
-  await expect(summary.getByText('Market (1 of 2)', { exact: true })).toBeVisible()
-  await expect(summary.getByText('Market (2 of 2)', { exact: true })).toBeVisible()
-  await expect(summary.getByText('Corner Shop', { exact: true })).toHaveCount(0)
-  await expect(summary.getByText(stores[0].id)).toHaveCount(0)
+  const row = (name: RegExp) => page.getByRole('button', { name })
+  await expect(row(/^Market \(1 of 2\)/)).toContainText('Last purchase on 03/03/2026')
+  await expect(row(/^Market \(2 of 2\)/)).toContainText('No purchases')
+  await expect(row(/^Corner Shop/)).toContainText('Last purchase on 03/02/2026')
+  await expect(page.locator('.recent-market')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Most recently used' })).toHaveCount(0)
+  await expect(page.locator('.market-history-store')).toHaveCount(0)
+  await expect(page.getByText(stores[0].id)).toHaveCount(0)
 })

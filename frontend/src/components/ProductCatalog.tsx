@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Button, EmptyState, Field, LoadError, Message, Panel, type MessageTone } from './Visual'
-import { ProductActions } from './ProductActions'
+import { CalendarDayDialog } from './CalendarDayDialog'
 import { ProductCard } from './ProductCard'
 import { Pagination } from './Pagination'
 import { productLabel } from '../labels'
@@ -238,13 +238,13 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
               {pagination.pageItems.map((product) => (
                 <li key={product.id}>
                   <ProductCard id={`product-card-${product.id}`} name={product.name} category={product.category}
-                    label={productSummary(product)} expanded={openProduct?.id === product.id} controls="product-actions"
+                    label={productSummary(product)} expanded={openProduct?.id === product.id}
                     onSelect={() => openProduct?.id === product.id ? closePanel() : openPanel(product)} />
                 </li>
               ))}
             </ul>
             {openProduct && (
-              <ProductActions key={openProduct.id} id="product-actions" name={openProduct.name} onClose={closePanel}>
+              <CalendarDayDialog key={openProduct.id} title={openProduct.name} compact={editing?.id !== openProduct.id} expanded={editing?.id === openProduct.id} onClose={closePanel}>
                 <span>{categoryLabel(openProduct.category)} — {unitLabel(openProduct.unit)}</span>
                 {editing?.id === openProduct.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
@@ -283,7 +283,7 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
                   </div>
                 )}
                 {itemNotice?.id === openProduct.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
-              </ProductActions>
+              </CalendarDayDialog>
             )}
           </>
           )}
