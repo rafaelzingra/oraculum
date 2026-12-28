@@ -8,6 +8,8 @@ Chame cada subagent em primeiro plano (`run_in_background: false`) e espere a re
 
 O ✅ da feature na tabela de status do `{{VISAO}}` é gravado pelo script depois que você termina. Uma task de status na visão do produto nunca é pendência nem motivo de draft.
 
+Nada de `.agents/` entra em commit: são arquivos de trabalho do modo, que o git ignora.
+
 Antes de cada passo, confira se existe o arquivo `.agents/PARAR`. Se existir, faça commit e push do que houver na branch atual (nunca em {{PROTEGIDAS}}), grave o resultado com status `interrompida` e termine.
 
 ## Passos

@@ -2,6 +2,10 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.2.2
+
+Corrige outra parada à toa do modo autônomo. Se um agente punha em commit um arquivo de `.agents/` (o rascunho do PR, por exemplo) e ele mudava depois, o modo parava por "trabalho não enviado". Agora o script tira `.agents/` do commit da feature e ignora essa pasta ao procurar trabalho não enviado. Os agentes também não podem mais forçar no git um arquivo que o projeto ignora.
+
 ## 1.2.1
 
 Corrige uma parada à toa no merge na integração. Logo depois do push, o GitHub às vezes ainda mostra o commit anterior do PR, e o script tomava isso por um commit de outra pessoa. Agora, se o commit mostrado é anterior ao enviado pelo modo, o script espera o GitHub se atualizar, por até 5 minutos. Commit que o modo não conhece continua deixando o merge com o dono.

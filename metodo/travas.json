@@ -5,6 +5,8 @@
     "Bash(git push * --force*)",
     "Bash(git push * -f*)",
     "Bash(git push * +*)",
+    "Bash(git add -f*)",
+    "Bash(git add --force*)",
     "Bash(git merge *origin/feat*)",
     "Bash(git merge *origin/spec*)",
     "Bash(git rebase *)",
