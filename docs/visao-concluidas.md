@@ -609,3 +609,12 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
   - **Versão nova do app:** com sinal, o app abre sempre a última versão publicada. A cópia guardada só serve quando não há sinal, e publicar uma versão nova não apaga as mudanças por enviar.
   - **Custo:** nenhum serviço novo e nenhuma mudança na AWS.
 - **Interface:** sem mock; mesma tela da 058, com o aviso como linha de texto. Os botões que precisam de sinal ficam desligados, e o aviso diz por quê. O PR traz prints em 360 px, nos dois temas: lista aberta sem sinal, com mudanças por enviar, e outra tela sem sinal. O roteiro "Como validar à mão" inclui abrir em modo avião no celular, marcar, adicionar, fechar o app, abrir de novo e voltar o sinal.
+
+### Feature 081 - Grouped Notifications
+
+- **Problema:** cada produto que o outro adulto põe na lista vira um aviso. Quem adiciona dez itens enche o sino do outro, que passa a mostrar "9+" e empurra para baixo os avisos de compromisso, conta e estoque. Cada aviso começa com o e-mail inteiro da pessoa, que ocupa a maior parte da linha.
+- **Resultado esperado:** os itens adicionados pela mesma pessoa no mesmo dia viram um aviso só, por exemplo "Marina adicionou 8 itens à lista · hoje", que abre a lista. O número do sino conta esse grupo como um. Se a pessoa já leu o grupo e entram itens novos, ele volta a ficar não lido, só com os novos. Quem adicionou aparece por um nome curto, não pelo e-mail inteiro.
+- **Fora de escopo:** aviso no celular (push), e-mail ou tempo real; escolher tipos de aviso; agrupar compromissos, contas ou estoque; mudar quando um aviso é criado ou por quanto tempo fica.
+- **Depende de:** 047, 049, 060.
+- **Decisões tomadas:** revê duas escolhas que os agentes fizeram no Grill da 047 e deixaram marcadas para revisar: Q3 (sem agrupar) e Q6 (mostrar o e-mail). O agrupamento usa os dados que já existem. É definido no Grill de onde sai o nome curto (sugestão: a parte do e-mail antes do "@", que não pede dado novo).
+- **Interface:** sem protótipo. O PR traz prints do sino em 360 px e 1440 px, com um grupo, um compromisso e um produto acabando.
