@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dayDialog, openDay, setupCalendar, type MockEvent } from './calendar-support'
+import { dayDialog, openBills, openDay, setupCalendar, type MockEvent } from './calendar-support'
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { productUnits, unitLabel } from '../src/types/product'
 
@@ -53,12 +53,26 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(dayDialog(page).locator('.calendar-event-time').first()).toBeVisible()
       const count = await page.locator('.calendar-event-time').count()
       for (let nth = 0; nth < count; nth += 1) expect(await contrast(page, '.calendar-event-time', { nth })).toBeGreaterThanOrEqual(4.5)
+      // Vencimento: o rótulo da conta na janela do dia e o texto "vence dia N" na lista de Contas.
+      await expect(dayDialog(page).locator('.calendar-bill .calendar-event-time')).toBeVisible()
+      expect(await contrast(page, '.calendar-bill .calendar-event-time')).toBeGreaterThanOrEqual(4.5)
+      await page.keyboard.press('Escape')
+      await openBills(page)
+      await expect(page.locator('.calendar-bills .calendar-bill > span')).toBeVisible()
+      expect(await contrast(page, '.calendar-bills .calendar-bill > span')).toBeGreaterThanOrEqual(4.5)
     })
 
     test('select uses the body font and the placeholder is at least 4.5:1', async ({ page }) => {
       await setupCalendar(page)
-      await page.goto('/#family')
+      await page.route('**/families/me/products', (r) => r.fulfill({ json: [{ id: '10000000-0000-4000-8000-000000000001', name: 'Milk', category: 'other', unit: 'litro' }] }))
+      await page.goto('/#shopping-list/list')
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      const box = page.getByRole('combobox', { name: 'Product', exact: true })
+      await expect(box).toBeVisible()
+      await expect(box).toHaveAttribute('placeholder', /.+/)
+      expect(await contrast(page, 'input[role="combobox"]', { pseudo: '::placeholder' })).toBeGreaterThanOrEqual(4.5)
+      await page.goto('/#settings/products')
+      await page.getByRole('button', { name: 'Add product' }).click()
       const select = page.locator('select').first()
       await expect(select).toBeVisible()
       const [selectFont, bodyFont] = await Promise.all([
@@ -66,25 +80,28 @@ for (const theme of ['light', 'dark'] as const) {
         page.evaluate(() => getComputedStyle(document.body).fontFamily),
       ])
       expect(selectFont).toBe(bodyFont)
-      const input = page.locator('input[placeholder]').first()
-      if (await input.count()) expect(await contrast(page, 'input[placeholder]', { pseudo: '::placeholder' })).toBeGreaterThanOrEqual(4.5)
     })
   })
 }
 
 // T002: letra aumentada a 360 px.
-const sections = ['#dashboard', '#calendar', '#family', '#shopping', '#pantry', '#settings/family']
+const sections: [string, string][] = [
+  ['#dashboard', 'Good'], ['#shopping-list', 'Shopping'], ['#insights', 'Insights'], ['#recipes', 'Recipes'],
+  ['#calendar', 'Calendar'], ['#pantry', 'Pantry'], ['#settings/products', 'Settings'],
+]
 
-async function zoomed(page: Page, percent: number, hash: string) {
+async function zoomed(page: Page, percent: number, hash: string, title: string) {
   await setupCalendar(page)
   await page.addInitScript((value) => window.localStorage.setItem('oraculum.language', value), 'en')
   await page.goto(`/${hash}`)
   await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` })
   await expect(page.locator('.topbar')).toBeVisible()
+  expect(page.url().endsWith(hash)).toBe(true)
+  await expect(page.locator('main h1').first()).toContainText(title)
 }
 
-test('at 130% the brand is not covered and the bottom bar labels are whole', async ({ page }) => {
-  await zoomed(page, 130, '#dashboard')
+for (const [hash, title] of [sections[0], sections[1], sections[4]]) test(`at 130% ${hash} the brand is not covered and the bottom bar labels are whole`, async ({ page }) => {
+  await zoomed(page, 130, hash, title)
   const logo = (await page.locator('.topbar-brand .oraculum-logo').boundingBox())!
   const actions = (await page.locator('.topbar-actions').boundingBox())!
   expect(logo.x + logo.width <= actions.x + 0.5 || logo.y + logo.height <= actions.y + 0.5).toBe(true)
@@ -98,9 +115,9 @@ test('at 130% the brand is not covered and the bottom bar labels are whole', asy
   expect(bar.y + bar.height).toBeLessThanOrEqual(page.viewportSize()!.height)
 })
 
-for (const hash of sections) {
+for (const [hash, title] of sections) {
   test(`at 200% ${hash} does not scroll sideways`, async ({ page }) => {
-    await zoomed(page, 200, hash)
+    await zoomed(page, 200, hash, title)
     await page.waitForTimeout(300)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
