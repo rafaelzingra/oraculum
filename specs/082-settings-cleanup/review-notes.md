@@ -31,3 +31,12 @@ Status: CONCERNS · etapa: implementacao · commit: 5df629f
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor, todos aceitos: (1) 44 px no `.binary-control` da janela + `expectTargets` estendido (4aa875c); (2) prints "antes" gerados de origin/develop (9ca7c78); (3) `settings-errors.spec.ts` cobre salvar/remover membro e editar/excluir mercado com erro (d541fea), e achou um bug: a janela do membro fechava com resultado incerto, corrigido (888b7e7); (4) janela do mercado `expanded` só ao editar (7101507). Print `mercados-janela-360` não regerado.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 1fb041c
+
+Rodada 2: os 4 achados da rodada 1 estão resolvidos. Restam:
+1. screenshots/mercados-janela-360.png e -1440.png são anteriores ao commit 7101507 (mostram janela expandida; o código abre compacta) → regerar os dois e conferir produtos-janela e familia-membro.
+2. StorePage.tsx:253-256 (`closeAddDialog`) não limpa `notice`: erro ao adicionar + Cancelar deixa a mensagem solta na página → `setNotice(null)` + teste (erro, Cancelar, mensagem some).
+3. FamilyPage.tsx:137-148: `pending.current = 'save'` pode ficar armado → zerar em `closeDialog` e ao cancelar a edição (risco baixo; ou registrar como aceito).
