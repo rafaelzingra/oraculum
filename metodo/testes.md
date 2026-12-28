@@ -37,6 +37,6 @@ Uma feature está pronta quando:
 - o CI do PR está verde;
 - nenhum defeito conhecido ficou para trás. Print desalinhado, teste instável ou suíte não repetida depois da última correção é trabalho, não pendência do dono.
 
-Só ficam para o dono decisões, credenciais e o aceite em ambiente real.
+Só ficam para o dono decisões, credenciais e o aceite em ambiente real. Teste que roda no computador, inclusive com Docker, é de quem implementa.
 
 PR com verificação obrigatória vermelha não é mergeado, mesmo que o GitHub deixe.

@@ -33,6 +33,7 @@ Os comandos rodam `node metodo/scripts/autonomo.mjs liga|desliga|status`. Precis
 - **Decisão pelo recomendado.** Cada pergunta do Grill é decidida pela opção recomendada e registrada como `Decidido no modo autônomo (<data>), revisar`, com as alternativas. O PR lista essas decisões.
 - **Revisão até fechar.** Achado que é trabalho volta até o PASS. Só para antes na 5ª rodada, quando uma rodada repete os achados sem progresso, ou quando só resta decisão do dono.
 - **Pronto é CI verde.** A integração entra na branch, a suíte completa roda e o orquestrador espera o CI, com até 3 correções.
+- **Teste com Docker.** Com `usa_docker` em `"sim"` e um arquivo do Docker Compose no projeto, os agentes sobem o ambiente com um nome próprio, testam a feature nele e o removem.
 - **Tela comparada com o pedido**, print por print.
 - **Decisão pendente não trava.** O PR sai normal, com a decisão no topo. Vira rascunho só com FAIL, trabalho pendente, CI vermelho ou algo que só o dono pode fornecer.
 - **Manutenção dos PRs abertos.** Antes de cada feature nova, o modo tenta destravar um PR dele com conflito ou CI vermelho, uma vez por ligada. Ignora PR com o label `pausado` e branch com commit nas últimas 2 horas.
@@ -44,11 +45,11 @@ Com `"merge_na_integracao": "sim"` no `metodo.config.json`, o PR pronto entra so
 
 Quem faz o merge é o script, nunca um agente, e só quando:
 
-- o resultado é `entregue` e "Precisa do dono" diz "Nenhuma.";
+- o resultado é `entregue` e "Precisa do dono" diz "Nenhuma.". Lá só fica o que impede o merge: decisão que é só do dono, credencial que falta, trabalho ou teste não feito;
 - o PR não é rascunho, não tem conflito nem o label `pausado`, e o último commit é o do modo;
 - o CI desse commit terminou verde. PR sem CI não entra.
 
-Se faltar algo, o PR fica aberto, o relatório diz o motivo, e o modo segue com as features que não dependem dele. Regra de proteção do GitHub que exija aprovação também segura o merge. As decisões tomadas pelo recomendado não seguram: ficam no PR e no relatório, para o dono rever antes de levar a integração para a principal.
+Se faltar algo, o PR fica aberto, o relatório diz o motivo, e o modo segue com as features que não dependem dele. Regra de proteção do GitHub que exija aprovação também segura o merge. Não seguram as decisões tomadas pelo recomendado nem a seção "Para depois" (configuração de produção, aceite em serviço externo, sugestões): ficam no relatório, para o dono ver antes de levar a integração para a principal.
 
 ## O que os agentes nunca fazem
 
@@ -56,4 +57,4 @@ Merge de PR, aprovar ou fechar PR, push na principal ou na integração, force-p
 
 ## Relatório
 
-Sai em `.agents/relatorios/`, fora do git, com: o que precisa do dono, o que foi entregue, a manutenção de PRs, as decisões tomadas e as features puladas.
+Sai em `.agents/relatorios/`, fora do git, com: o que precisa do dono, o que pode ficar para depois, o que foi entregue, a manutenção de PRs, as decisões tomadas e as features puladas.
