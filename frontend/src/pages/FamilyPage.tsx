@@ -123,6 +123,10 @@ export function FamilyPage({
     setBaseline(memberMessage)
     setAdding(true)
   }
+  function cancelEdit() {
+    pending.current = null
+    onCancelMemberEdit()
+  }
   function closeDialog() {
     if (editingMember) onCancelMemberEdit()
     pending.current = null
@@ -257,7 +261,7 @@ export function FamilyPage({
                 <Button type="button" variant="secondary" className="member-birth-clear" disabled={membersMutating || editedBirthDate === ''} aria-label={t('family.reset_birth_date', { label })} onClick={() => onEditedBirthDateChange('')}>{t('family.clear')}</Button>
                 <div className="form-actions">
                   <Button type="submit" disabled={membersMutating} aria-label={t('family.save_member_aria', { label })}>{t('family.save')}</Button>
-                  <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.cancel_edit_aria', { label })} onClick={onCancelMemberEdit}>{t('family.cancel')}</Button>
+                  <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.cancel_edit_aria', { label })} onClick={cancelEdit}>{t('family.cancel')}</Button>
                 </div>
               </form>
             ) : (
@@ -284,7 +288,7 @@ export function FamilyPage({
                   </div>
                 ) : (
                   <Button type="button" variant="danger" disabled={membersMutating} aria-label={t('family.remove_aria', { label })}
-                    onClick={() => { onCancelMemberEdit(); setConfirmingMember(member.id) }}>{t('family.remove')}</Button>
+                    onClick={() => { cancelEdit(); setConfirmingMember(member.id) }}>{t('family.remove')}</Button>
                 )}
               </div>
             )}
