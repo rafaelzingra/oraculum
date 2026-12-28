@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseProduct, openShopping } from './helpers'
+import { chooseProduct, openReceiptItem, openShopping } from './helpers'
 
 // Feature 075: caixa de busca de produto na lista de compras e no cupom.
 const manyProducts = [
@@ -134,14 +134,19 @@ test('receipt items search 1000 products with one results list at a time', async
   await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await expect(page.getByTestId('receipt-line').first()).toBeVisible()
-  await page.getByTestId('receipt-line').first().getByRole('checkbox', { name: 'Create new product' }).uncheck()
-  for (const index of [1, 2]) await page.getByTestId('receipt-line').nth(index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
+  for (const index of [0, 1, 2]) {
+    await openReceiptItem(page, index + 1)
+    await page.locator(`[data-line-id="${index}"]`).getByRole('checkbox', { name: 'Create new product' }).uncheck()
+  }
+
+  await openReceiptItem(page, 1)
 
   const first = page.getByRole('combobox', { name: 'Receipt item 1 product' })
   await first.fill('integral')
   await expect(page.getByRole('listbox')).toHaveCount(1)
   await page.getByRole('option', { name: /Leite integral/ }).click()
   await expect(first).toHaveValue('Leite integral')
+  await openReceiptItem(page, 2)
   const second = page.getByRole('combobox', { name: 'Receipt item 2 product' })
   await second.fill('prod')
   await expect(page.getByRole('listbox')).toHaveCount(1)
@@ -157,8 +162,8 @@ test('receipt items search 1000 products with one results list at a time', async
 
   // Produto criado na linha: o texto digitado cede ao nome do produto novo.
   await second.fill('prod')
-  const secondLine = page.getByTestId('receipt-line').nth(1)
-  await secondLine.getByRole('button', { name: 'Create new product...' }).click()
+  const secondLine = page.locator('[data-line-id="1"]')
+  await secondLine.getByRole('button', { name: 'Create with other data' }).click()
   await page.getByLabel('New product name').fill('Pão novo')
   await page.getByLabel('New product category').selectOption('bakery')
   await page.getByLabel('New product unit').selectOption('unidade')
@@ -166,6 +171,7 @@ test('receipt items search 1000 products with one results list at a time', async
   await expect(second).toHaveValue('Pão novo')
 
   // Produto novo do cupom aparece nas outras linhas com o selo "novo".
+  await openReceiptItem(page, 3)
   const third = page.getByRole('combobox', { name: 'Receipt item 3 product' })
   await third.fill('novo')
   await expect(page.getByRole('option', { name: /Pão novo.*new$/ })).toBeVisible()
@@ -173,9 +179,12 @@ test('receipt items search 1000 products with one results list at a time', async
 
   // Texto sem escolher resultado deixa o item sem produto e o erro de hoje aparece ao confirmar.
   await third.fill('zzz sem escolha')
+  await page.getByLabel('Receipt store').selectOption('s:00000000-0000-4000-8000-000000000001')
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
+  // O texto digitado e não escolhido não sobrevive ao fechamento do item (painel desmontado, Solutions 080, Divergências); só o erro persiste.
+  // Feature 080: a confirmação abre o primeiro item com pendência (o 1, sem quantidade); o 3 continua com o erro.
+  await openReceiptItem(page, 3)
   await expect(third).toHaveAttribute('aria-invalid', 'true')
-  await expect(third).toHaveValue('zzz sem escolha')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

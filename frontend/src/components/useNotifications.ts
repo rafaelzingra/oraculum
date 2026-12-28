@@ -20,6 +20,7 @@ export function useNotifications(hasFamily: boolean) {
   const [localReads, setLocalReads] = useState<ReadonlySet<string>>(new Set())
   const [markFailed, setMarkFailed] = useState(false)
   const latest = useRef(0)
+  const serverReads = useRef(new Set<string>())
   const pending = useRef(new Set<string>())
   /** Gravação em curso de cada chave: um segundo toque espera por ela em vez de dar o aviso como gravado. */
   const saving = useRef(new Map<string, Promise<boolean>>())
@@ -29,6 +30,7 @@ export function useNotifications(hasFamily: boolean) {
     const result = await loadNotificationData(hasFamily)
     if (request !== latest.current) return
     if (result.ok) {
+      serverReads.current = new Set(result.data.readKeys)
       setData(result.data)
       setLocalReads(new Set(pending.current))
       setStatus('ready')
@@ -68,6 +70,8 @@ export function useNotifications(hasFamily: boolean) {
   /** Devolve `true` se todos os lotes gravaram (Feature 060). */
   const markRead = useCallback((keys: string[]): Promise<boolean> => {
     setMarkFailed(false)
+    // Só grava o que ainda não está lido: um grupo parcialmente lido não regrava as chaves antigas.
+    keys = keys.filter((key) => !pending.current.has(key) && !serverReads.current.has(key))
     if (keys.length === 0) return Promise.resolve(true)
     for (const key of keys) pending.current.add(key)
     setLocalReads(new Set(pending.current))
@@ -83,12 +87,14 @@ export function useNotifications(hasFamily: boolean) {
     return result
   }, [])
 
-  /** Toque num aviso: grava o não lido; o que ainda está gravando é esperado. */
-  const markTapped = useCallback((key: string, read: boolean): Promise<boolean> => {
-    const current = saving.current.get(key)
-    if (!current) return markRead(read ? [] : [key])
+  /** Toque num aviso (todas as chaves do grupo): grava as não lidas; o que ainda está gravando é esperado. */
+  const markTapped = useCallback(async (keys: string[], read: boolean): Promise<boolean> => {
+    const running = [...new Set(keys.flatMap((key) => saving.current.get(key) ?? []))]
+    if (running.length === 0) return markRead(read ? [] : keys)
     setMarkFailed(false)
-    return current
+    const done = await Promise.all(running)
+    if (!done.every(Boolean)) return false
+    return markRead(read ? [] : keys)
   }, [markRead])
 
   const unread = items.filter((notice) => !notice.read)

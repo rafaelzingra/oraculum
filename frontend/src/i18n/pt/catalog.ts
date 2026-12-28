@@ -58,7 +58,7 @@ export const catalogPt = {
   'catalog.load_session': 'Não foi possível carregar os produtos. Não foi possível verificar sua sessão.',
   'catalog.family_missing': 'Família não encontrada.',
   'catalog.load_failed': 'Não foi possível carregar os produtos.',
-  'catalog.invalid_response': 'Resposta de produtos inválida.',
+  'catalog.invalid_response': 'Não foi possível ler a resposta. Tente de novo.',
   'usage.purchase_one': '1 compra',
   'usage.purchase_other': '{count} compras',
   'usage.shopping_list': 'a lista de compras',

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { listPantry } from '../services/pantry'
 import { listRecipeSuggestions, RecipeEmoji } from '../services/recipes'
 import type { RecipeSuggestion } from '../types/recipes'
-import { Button, EmptyState, Field, Message } from '../components/Visual'
+import { Button, EmptyState, Field, LoadError, Message } from '../components/Visual'
 import { CalendarDayDialog } from '../components/CalendarDayDialog'
 import { Pagination } from '../components/Pagination'
 import { usePagination } from '../pagination'
@@ -34,6 +34,7 @@ export function RecipesPage() {
   const requestId = useRef(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [expired, setExpired] = useState(false)
   const [emptiness, setEmptiness] = useState<Emptiness>('no-matches')
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
@@ -56,7 +57,7 @@ export function RecipesPage() {
       if (result.ok) {
         setRecipes(result.recipes)
         setEmptiness(kind)
-      } else setError(result.message)
+      } else { setError(result.message); setExpired(result.authExpired === true) }
       setLoading(false)
     })
     return () => { active.current = false }
@@ -69,17 +70,22 @@ export function RecipesPage() {
       setSearchKey((key) => key + 1)
     }
     if (!error) return
+    retry()
+  })
+
+  function retry() {
     setError(null)
+    setExpired(false)
     setLoading(true)
     void load().then(({ result, emptiness: kind }) => {
       if (!active.current) return
       if (result.ok) {
         setRecipes(result.recipes)
         setEmptiness(kind)
-      } else setError(result.message)
+      } else { setError(result.message); setExpired(result.authExpired === true) }
       setLoading(false)
     })
-  })
+  }
 
   const needle = normalize(query)
 
@@ -123,7 +129,7 @@ export function RecipesPage() {
       </div>
       <div className="recipe-note"><Message>{t('recipes.estimated')}</Message></div>
       {loading && <Message>{t('recipes.loading')}</Message>}
-      {!loading && error && <Message tone="error">{error}</Message>}
+      {!loading && error && <LoadError message={error} onRetry={retry} canRetry={!expired} />}
       {!loading && !error && (
         <>
           <Field label={t('recipes.search')} type="search" value={query} maxLength={80}

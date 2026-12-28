@@ -1,7 +1,7 @@
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test, type Page } from '@playwright/test'
 import { setupCalendar } from './calendar-support'
-import { openProducts, openMarkets, openPantry, openShopping, withSummary, openProductCard } from './helpers'
+import { openProducts, openMarkets, openPantry, openShopping, withSummary, openProductCard, itemField, openBulk, openReceiptItem } from './helpers'
 import { clampPage, matchesQuery, PAGE_SIZE, pageCountOf, slicePage } from '../src/pagination'
 import { disambiguate, productLabel, purchaseLabel } from '../src/labels'
 
@@ -88,13 +88,13 @@ test.describe('US1 — receipt with 200 items', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Page 1 of 10' })).toBeVisible()
     await expect(page.getByText('200 items', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Previous page' })).toBeDisabled()
-    await page.getByLabel('Receipt item 1 quantity').fill('7')
+    await (await itemField(page, 1, 'quantity')).fill('7')
     await page.getByRole('button', { name: 'Next page' }).click()
     await expect(page.getByText('Page 2 of 10')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 21 quantity')).toBeVisible()
+    await expect((await itemField(page, 21, 'quantity'))).toBeVisible()
     await expect(page.getByLabel('Receipt item 1 quantity')).toHaveCount(0)
     await page.getByRole('button', { name: 'Previous page' }).click()
-    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('7')
+    await expect((await itemField(page, 1, 'quantity'))).toHaveValue('7')
     await expectNoHorizontalScroll(page)
   })
 
@@ -117,10 +117,10 @@ test.describe('US1 — receipt with 200 items', () => {
       expect(await previous.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
       const nextX = (await box(next)).x
       for (let step = 0; step < 8; step++) await next.click()
-      await expect(page.getByRole('status')).toHaveText(/Page 9 of 10/)
+      await expect(nav.getByRole('status')).toHaveText(/Page 9 of 10/)
       expect((await box(next)).x).toBeCloseTo(nextX, 0)
       await next.click()
-      await expect(page.getByRole('status')).toHaveText(/Page 10 of 10/)
+      await expect(nav.getByRole('status')).toHaveText(/Page 10 of 10/)
       await expect(next).toBeDisabled()
       await expect(nav.locator('.pagination-page-short')).toHaveText('10 of 10')
       await expect(nav.locator('.pagination-total')).toHaveText('200 items')
@@ -169,14 +169,17 @@ test.describe('US1 — receipt with 200 items', () => {
   test('search combined with Other filter and global bulk selection', async ({ page }) => {
     await openReceipt(page, bigReceipt())
     await page.getByRole('button', { name: 'Next page' }).click()
+    await openBulk(page)
     await page.getByLabel('Search receipt items').fill('zzq item 1')
     await expect(page.getByText('Page 1 of 5')).toBeVisible()
     await expect(page.getByText('Showing 100 of 200 items')).toBeVisible()
+    await openBulk(page)
     await page.getByRole('button', { name: 'Select all matching' }).click()
     await expect(page.getByText('100 selected', { exact: true })).toBeVisible()
     await page.getByLabel('Bulk category').selectOption('beverages')
     await page.getByRole('button', { name: 'Apply to 100 selected items' }).click()
     await page.getByLabel('Search receipt items').fill('')
+    await openBulk(page)
     await page.getByLabel('Show only items in Other').check()
     await expect(page.getByText('Showing 100 of 200 items')).toBeVisible()
     await page.getByLabel('Search receipt items').fill('zzq item 099')
@@ -189,13 +192,13 @@ test.describe('US1 — receipt with 200 items', () => {
   test('confirming with an invalid item on another page opens its page and focuses the field', async ({ page }) => {
     await openReceipt(page, bigReceipt())
     for (let step = 0; step < 6; step++) await page.getByRole('button', { name: 'Next page' }).click()
-    await page.getByLabel('Receipt item 121 quantity').fill('')
+    await (await itemField(page, 121, 'quantity')).fill('')
     await page.getByLabel('Search receipt items').fill('zzq item 05')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
     await expect(page.getByText('Page 7 of 10')).toBeVisible()
     await expect(page.getByLabel('Search receipt items')).toHaveValue('')
-    await expect(page.getByLabel('Receipt item 121 quantity')).toBeFocused()
+    await expect((await itemField(page, 121, 'quantity'))).toBeFocused()
   })
 })
 
@@ -205,17 +208,20 @@ test.describe('US1 — grouped new product across pages', () => {
     items[0] = receiptItem('ZZQ GRUPO')
     items[150] = receiptItem('ZZQ GRUPO')
     await openReceipt(page, items)
-    await page.getByLabel('Receipt item 1 name for new product').fill('')
+    await (await itemField(page, 1, 'name for new product')).fill('')
     await page.getByLabel('Search receipt items').fill('zzq grupo')
     await expect(page.getByTestId('receipt-line')).toHaveCount(2)
+    await openBulk(page)
     await page.getByRole('button', { name: 'Select all matching' }).click()
     await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
     await page.getByLabel('Search receipt items').fill('')
-    for (let step = 0; step < 7; step++) await page.getByRole('button', { name: 'Next page' }).click()
+    // A linha repetida do grupo conta como pronta e vai para o fim da lista, na última página.
+    for (let step = 0; step < 9; step++) await page.getByRole('button', { name: 'Next page' }).click()
+    await openReceiptItem(page, 151)
     await expect(page.getByText('Same new product as item 1')).toBeVisible()
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Page 1 of 10')).toBeVisible()
-    await expect(page.getByLabel('Receipt item 1 name for new product')).toBeFocused()
+    await expect((await itemField(page, 1, 'name for new product'))).toBeFocused()
   })
 })
 

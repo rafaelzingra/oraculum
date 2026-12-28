@@ -6,8 +6,8 @@ const item = (n: number) => ({
   unit: 'unidade', status: 'out_of_stock', adjusted: false, lastPurchaseDate: '2026-01-01',
 })
 
-async function setup(page: Page, putStatus = 204) {
-  const state = { putStatus, puts: 0, reads: [] as string[], hold: null as Promise<void> | null }
+async function setup(page: Page, putStatus = 204, list: unknown[] = []) {
+  const state = { putStatus, puts: 0, keys: [] as string[][], reads: [] as string[], hold: null as Promise<void> | null }
   await page.setViewportSize({ width: 360, height: 800 })
   // No contexto, para valer também na aba aberta com Ctrl, Shift ou botão do meio.
   const context = page.context()
@@ -20,17 +20,19 @@ async function setup(page: Page, putStatus = 204) {
   await context.route('**/families/me/bill-reminders', (r) => r.fulfill({ json: [] }))
   await context.route('**/families/me/pantry', (r) => r.fulfill({ json: [item(1), item(2)] }))
   await context.route('**/families/me/shopping-list/suggestions', (r) => r.fulfill({ json: [] }))
-  await context.route('**/families/me/shopping-list', (r) => r.fulfill({ json: [] }))
+  await context.route('**/families/me/shopping-list', (r) => r.fulfill({ json: list }))
   await context.route('**/users/me/notification-reads', async (r) => {
     if (r.request().method() !== 'PUT') return r.fulfill({ json: { keys: state.reads } })
     await state.hold
     state.puts += 1
     if (state.putStatus !== 204) return r.fulfill({ status: state.putStatus, json: {} })
-    state.reads.push(...(r.request().postDataJSON() as { keys: string[] }).keys)
+    const keys = (r.request().postDataJSON() as { keys: string[] }).keys
+    state.keys.push(keys)
+    state.reads.push(...keys)
     return r.fulfill({ status: 204 })
   })
   await page.goto('/#family')
-  await expect(page.getByTestId('notification-badge')).toHaveText('2')
+  await expect(page.getByTestId('notification-badge')).toHaveText(String(2 + (list.length > 0 ? 1 : 0)))
   await bell(page).click()
   return state
 }
@@ -125,3 +127,21 @@ for (const [name, options] of [
     await expect(panel(page)).toBeVisible()
   })
 }
+
+test('tapping a group twice while its keys are saving waits for the same write and saves each key once', async ({ page }) => {
+  const list = [0, 1, 2].map((n) => ({
+    id: `00000000-0000-4000-8000-${String(100 + n).padStart(12, '0')}`, productId: `00000000-0000-4000-8000-${String(200 + n).padStart(12, '0')}`,
+    name: `Product ${n}`, category: 'pantry_staples', unit: 'unidade', status: 'necessary', fixed: false, addedByMe: false,
+    addedByEmail: 'marina@example.com', addedAt: new Date(Date.now() - n * 60000).toISOString(),
+  }))
+  const state = await setup(page, 204, list)
+  const release = hold(state)
+  const group = page.getByRole('link', { name: /Marina added 3 items to the list/ })
+  await group.click()
+  await group.click()
+  await expect(panel(page)).toBeVisible()
+  release()
+  await expect(panel(page)).toHaveCount(0)
+  expect(state.puts).toBe(1)
+  expect(state.keys.flat()).toHaveLength(3)
+})

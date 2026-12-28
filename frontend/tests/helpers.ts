@@ -105,3 +105,21 @@ export async function chooseProduct(box: Locator, name: string, category?: strin
   const options = box.page().getByRole('option').filter({ hasText: name })
   await (category ? options.filter({ hasText: category }) : options).nth(nth).click()
 }
+
+/** Feature 080: a revisão do cupom mostra um item aberto por vez; abre o item `n` (1 a N, número do cupom) se ainda estiver fechado. */
+export async function openReceiptItem(page: Page, n: number) {
+  const row = page.locator(`[data-line-id="${n - 1}"] .receipt-row`)
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click()
+}
+
+/** Campo do item `n` ("quantity", "unit price", "product"...), com o item aberto. */
+export async function itemField(page: Page, n: number, field: string) {
+  await openReceiptItem(page, n)
+  return page.getByLabel(`Receipt item ${n} ${field}`)
+}
+
+/** Feature 080: o bloco "Mudar em lote" começa recolhido; abre se ainda estiver fechado. */
+export async function openBulk(page: Page) {
+  const toggle = page.getByRole('button', { name: /^Change in bulk/ })
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+}

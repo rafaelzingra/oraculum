@@ -64,7 +64,7 @@ test('refreshes after a committed product response is lost without retrying or c
   await page.getByLabel('Product category').selectOption('beverages')
   await page.getByLabel('Product unit').selectOption('litro')
   await page.getByRole('button', { name: 'Create product' }).click()
-  await expect(page.getByText('Outcome unknown.', { exact: true })).toBeVisible()
+  await expect(page.getByText("We don't know if it was saved. Check before trying again.", { exact: true })).toBeVisible()
   await expect(page.getByText('Lost response tea', { exact: true })).toBeVisible()
   await expect(page.getByText('Product created.')).toHaveCount(0)
   expect(submissions).toBe(1)
