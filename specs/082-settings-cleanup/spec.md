@@ -53,5 +53,5 @@ Como adulto da casa, quero ver os membros primeiro, uma linha por pessoa, para a
 - **C2:** "Adicionar membro" abre a janela com o formulário e cria o membro; regras de responsável e principal inalteradas (testes existentes adaptados).
 - **C3:** tocar num produto abre a janela pequena com nome no título; editar e excluir funcionam; não há `.product-actions` no DOM.
 - **C4:** Mercados sem os dois blocos antigos; linha com data da última compra; janela com ações e compras do mercado; botão "Cancelar".
-- **C5:** em 360 px, a altura de cada aba com 14 compras cabe em poucas telas (sem os 2.900 px) e todo alvo de toque mede >= 44 px (Playwright).
+- **C5:** em 360 px, a altura de cada aba com 14 compras fica abaixo de 2 viewports (sem os 2.900 px) e todo alvo de toque mede >= 44 px (Playwright).
 - **C6:** sem dependência nova, sem mudança em backend ou `infra/`.

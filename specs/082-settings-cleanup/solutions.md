@@ -29,4 +29,4 @@ Sem dado novo, rota nova ou permissão nova. Sem dependência nova. Remover memb
 - **Família:** sem selo; lista antes de formulário; linha com bonequinho, nome e papel; janela com as quatro ações; confirmar e manter a remoção dentro dela; "Adicionar membro" cria e fecha; erro mantém a janela. Testes que clicam em "Editar"/"Remover" da lista passam a abrir a janela antes.
 - **Produtos:** janela pequena com nome no título; editar, excluir e Esc; sem `.product-actions`.
 - **Mercados:** linha com data da última compra e "Sem compras"; sem os dois blocos; janela com ações e compras paginadas; erro de compras com "Tentar de novo"; texto "Cancelar".
-- **Playwright (360 e 1440 px):** alvo de toque >= 44 px nas três abas; altura da aba Mercados com 14 compras sem os 2.900 px.
+- **Playwright (360 e 1440 px):** alvo de toque >= 44 px nas três abas; altura da aba Mercados com 14 compras < 2 viewports em 360 px (sem os 2.900 px).

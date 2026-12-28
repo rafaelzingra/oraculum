@@ -53,6 +53,6 @@
 
 ## Riscos
 
-- **K1:** muitos testes existentes procuram botões inline (Editar, Remover) da lista. Mitigação: adaptar para abrir a janela antes; a T006 revisa por busca.
+- **K1:** muitos testes existentes procuram botões inline (Editar, Remover) da lista. Mitigação: adaptar para abrir a janela antes; a T005 revisa por busca.
 - **K2:** janela dentro de janela (editar dentro da janela do membro). Mitigação: editar troca o conteúdo da mesma janela, sem abrir outra.
 - **K3:** o mesmo componente de aba Produtos é usado em outro lugar. Mitigação: conferir usos de `ProductActions`; se só Produtos o usa, remover.
