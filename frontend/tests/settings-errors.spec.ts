@@ -63,3 +63,18 @@ test('a failed market deletion keeps the window open with the message', async ({
   await expect(dialog.getByRole('alert')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Corner Shop/ })).toBeVisible()
 })
+
+test('a failed market add followed by Cancel leaves no message on the page', async ({ page }) => {
+  await base(page)
+  await page.route('**/families/me/stores', (route) => route.request().method() === 'POST'
+    ? route.fulfill(failure) : route.fulfill({ json: stores }))
+  await page.goto('/#markets')
+  await page.getByRole('button', { name: 'Add store' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add store' })
+  await dialog.getByLabel('Store name').fill('New market')
+  await dialog.getByRole('button', { name: 'Add store' }).click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

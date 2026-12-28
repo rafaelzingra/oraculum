@@ -252,6 +252,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   }
   function closeAddDialog() {
     setName('')
+    setNotice(null)
     setAdding(false)
   }
 
