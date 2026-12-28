@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { FamilyAccess } from '../components/FamilyAccess'
-import { BinaryControl, Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
+import { BinaryControl, Button, EmptyState, Field, List, ListItem, LoadError, Message, Panel, type MessageTone } from '../components/Visual'
 import type { Family } from '../types/family'
 import { dayKey } from '../services/calendarDates'
 import type { FamilyMember, MemberGender } from '../types/member'
@@ -18,6 +19,7 @@ export type FamilyPageProps = {
   familyName: string
   familyLoading: boolean
   familyLoadError: string | null
+  familyLoadExpired?: boolean
   familyMessage: Notice | null
   editingFamily: boolean
   editedFamilyName: string
@@ -31,6 +33,7 @@ export type FamilyPageProps = {
   memberMessage: Notice | null
   membersLoading: boolean
   membersLoadError: string | null
+  membersLoadExpired?: boolean
   membersMutating: boolean
   primary: FamilyMember | undefined
   primaryLabel: string | undefined
@@ -52,6 +55,8 @@ export type FamilyPageProps = {
   onResponsibleChange: (member: FamilyMember, responsible: boolean) => void
   onSetPrimary: (memberId?: string) => void
   onRemoveMember: (member: FamilyMember) => void
+  onRetryFamily: () => void
+  onRetryMembers: () => void
 }
 
 export function FamilyPage({
@@ -59,6 +64,7 @@ export function FamilyPage({
   familyName,
   familyLoading,
   familyLoadError,
+  familyLoadExpired = false,
   familyMessage,
   editingFamily,
   editedFamilyName,
@@ -72,6 +78,7 @@ export function FamilyPage({
   memberMessage,
   membersLoading,
   membersLoadError,
+  membersLoadExpired = false,
   membersMutating,
   primary,
   primaryLabel,
@@ -93,9 +100,12 @@ export function FamilyPage({
   onResponsibleChange,
   onSetPrimary,
   onRemoveMember,
+  onRetryFamily,
+  onRetryMembers,
   headingLevel = 1,
 }: FamilyPageProps) {
   const { t } = useI18n()
+  const [confirmingMember, setConfirmingMember] = useState<string | null>(null)
   const Heading = headingLevel === 2 ? 'h2' : 'h1'
   const pagination = usePagination<FamilyMember, HTMLHeadingElement>(members)
   return (
@@ -141,7 +151,7 @@ export function FamilyPage({
             <Button type="button" onClick={onCreateFamily}>{t('family.create')}</Button>
           </form>
         ) : null}
-        {familyLoadError && <Message tone="error">{familyLoadError}</Message>}
+        {familyLoadError && <LoadError message={familyLoadError} onRetry={onRetryFamily} canRetry={!familyLoadExpired} />}
         {familyMessage && <Message tone={familyMessage.tone}>{familyMessage.text}</Message>}
       </Panel>
       {family && (
@@ -194,14 +204,27 @@ export function FamilyPage({
                               <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.cancel_edit_aria', { label })} onClick={onCancelMemberEdit}>{t('family.cancel')}</Button>
                             </>
                           ) : (
-                            <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.edit_aria', { label })} onClick={() => onBeginMemberEdit(member)}>{t('family.edit_short')}</Button>
+                            <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.edit_aria', { label })} onClick={() => { setConfirmingMember(null); onBeginMemberEdit(member) }}>{t('family.edit_short')}</Button>
                           )}
                           <BinaryControl label={t('family.responsible_checkbox')} aria-label={t('family.responsible_aria', { label })} disabled={membersMutating} checked={member.responsible}
                             onChange={(event) => onResponsibleChange(member, event.target.checked)} />
                           {member.responsible && !member.primary && (
                             <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.make_primary_aria', { label })} onClick={() => onSetPrimary(member.id)}>{t('family.make_primary')}</Button>
                           )}
-                          <Button type="button" variant="danger" disabled={membersMutating} aria-label={t('family.remove_aria', { label })} onClick={() => onRemoveMember(member)}>{t('family.remove')}</Button>
+                          {confirmingMember === member.id ? (
+                            <div className="delete-confirmation">
+                              <span>{t('family.remove_question', { name: label })}</span>
+                              <div className="item-actions">
+                                <Button type="button" variant="danger" disabled={membersMutating} aria-label={t('family.remove_confirm_aria', { label })}
+                                  onClick={() => { setConfirmingMember(null); onRemoveMember(member) }}>{t('family.remove_confirm')}</Button>
+                                <Button type="button" variant="secondary" disabled={membersMutating} aria-label={t('family.keep_aria', { label })}
+                                  onClick={() => setConfirmingMember(null)}>{t('family.keep')}</Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <Button type="button" variant="danger" disabled={membersMutating} aria-label={t('family.remove_aria', { label })}
+                              onClick={() => { onCancelMemberEdit(); setConfirmingMember(member.id) }}>{t('family.remove')}</Button>
+                          )}
                         </div>
                       </ListItem>
                     )
@@ -211,7 +234,7 @@ export function FamilyPage({
               {members.length > 0 && !membersLoadError && <Pagination pagination={pagination} />}
             </>
           )}
-          {membersLoadError && <Message tone="error">{membersLoadError}</Message>}
+          {membersLoadError && <LoadError message={membersLoadError} onRetry={onRetryMembers} canRetry={!membersLoadExpired} />}
           {memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
         </Panel>
       )}

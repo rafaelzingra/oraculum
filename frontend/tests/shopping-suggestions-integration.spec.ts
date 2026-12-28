@@ -35,9 +35,9 @@ test('shows the suggestion from real purchases and keeps it on the list', async 
   await openShopping(page, 'Shopping list')
   const section = page.getByRole('region', { name: 'Suggested items' })
   await expect(section.getByRole('listitem')).toHaveCount(2)
-  await expect(section.getByRole('listitem').filter({ hasText: 'Rice' })).toHaveText(/^Rice\s*Keep\s*Remove$/)
+  await expect(section.getByRole('listitem').filter({ hasText: 'Rice' })).toHaveText(/^Rice\s*Add\s*Dismiss$/)
 
-  await page.getByRole('button', { name: 'Keep Rice on the list' }).click()
+  await page.getByRole('button', { name: 'Add Rice to the list' }).click()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Rice')).toBeVisible()
   await expect(section.getByRole('listitem')).toHaveCount(1)
   const list = await (await page.request.get('/families/me/shopping-list')).json()
@@ -49,7 +49,7 @@ test('removes a suggestion and keeps it hidden after reloading', async ({ page }
   await page.goto('/')
   await openShopping(page, 'Shopping list')
   const section = page.getByRole('region', { name: 'Suggested items' })
-  await page.getByRole('button', { name: 'Remove Beans from suggestions' }).click()
+  await page.getByRole('button', { name: 'Dismiss Beans from the suggestions' }).click()
   await expect(page.getByText('Suggestion removed.')).toBeVisible()
   await expect(section.getByRole('listitem')).toHaveCount(1)
 
@@ -79,7 +79,7 @@ test('suggests a regular product from three purchases and brings it back after f
   const section = page.getByRole('region', { name: 'Suggested items' })
   await expect(section.getByRole('listitem').filter({ hasText: 'Milk' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Remove Milk from suggestions' }).click()
+  await page.getByRole('button', { name: 'Dismiss Milk from the suggestions' }).click()
   await expect(section).toHaveCount(0)
   expect((await page.request.post('/families/me/shopping-list/finish')).status()).toBe(200)
   await page.reload()

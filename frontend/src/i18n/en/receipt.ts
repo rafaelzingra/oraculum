@@ -75,7 +75,7 @@ export const receiptEn: Record<keyof typeof receiptPt, string> = {
   'receipt.unit_price': 'Receipt item {n} unit price',
   'receipt.price_hint': 'Use a price with up to 2 decimal places.',
   'receipt.remove_item': 'Remove receipt item {n}',
-  'receipt.uncertain': 'Another submission may create an additional purchase; the previous outcome remains unknown.',
+  'receipt.uncertain': "We don't know if the previous submission was saved. Sending again may create a duplicate purchase; check before sending.",
   'receipt.confirm': 'Confirm purchase',
   'receipt.cancel_import': 'Cancel import',
   'receipt.not_created': 'Purchase was not created. {message}',

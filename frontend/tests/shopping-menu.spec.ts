@@ -135,14 +135,15 @@ test('Add product opens and closes the form', async ({ page }) => {
   await expect(page.getByLabel('Product name')).toHaveCount(0)
 })
 
-test('the Read receipt button is on the menu and the sections, except Read receipt', async ({ page }) => {
+test('the Read receipt button is only on the menu and in the purchase history', async ({ page }) => {
   await setup(page)
   await openShopping(page)
   const fab = page.locator('.receipt-fab')
   await expect(fab).toBeVisible()
   for (const tile of ['Shopping list', 'Manual purchase', 'Purchase history']) {
     await goToShoppingTile(page, tile as 'Manual purchase')
-    await expect(fab).toBeVisible()
+    if (tile === 'Purchase history') await expect(fab).toBeVisible()
+    else await expect(fab).toHaveCount(0)
   }
   await fab.click()
   await expect(page).toHaveURL(/#shopping-list\/receipt$/)

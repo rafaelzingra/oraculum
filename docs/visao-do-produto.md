@@ -320,6 +320,8 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 075 | Product Search Box | ✅ Concluída | PR #253. |
 | 076 | Live Shopping List | ✅ Concluída | PR #263. |
 | 077 | Offline Shopping List | ✅ Concluída | PR #265. |
+| 078 | Safe Actions and Clear Errors | ✅ Concluída | PR #269. |
+| 079 | Shopping List First | ✅ Concluída | PR #270. |
 | 080 | Compact Receipt Review | ✅ Concluída | PR #271. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
@@ -343,36 +345,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
-
-### Feature 078 - Safe Actions and Clear Errors
-
-- **Problema:** alguns erros custam caro ou deixam a pessoa sem saída.
-  - Em Configurações, "Remover" apaga o membro da família no primeiro toque, sem perguntar, junto com o nascimento e o gênero. O botão fica ao lado de "Editar" e do marcador "Responsável". Mercado, produto, compra e finalizar a lista já perguntam antes.
-  - Quando a carga falha, Lista de compras, Histórico, Despensa, Análises e Receitas mostram só a frase de erro, sem "Tentar de novo". Painel e Calendário já têm o botão.
-  - Na compra manual, enviar com algo faltando mostra uma frase única no fim do formulário ("Informe uma data, um mercado, um produto, uma quantidade e um preço unitário válidos"), sem dizer qual campo falta. No celular, o botão "Ler cupom" cobre parte dela.
-  - Há mensagens de sistema na tela: "A requisição do membro falhou.", "API inacessível.", "Resultado desconhecido."
-- **Resultado esperado:**
-  - Remover membro pede confirmação com o nome da pessoa, no mesmo padrão de excluir mercado.
-  - Toda tela que falha ao carregar tem "Tentar de novo", que repete só a carga que falhou.
-  - Na compra manual, cada campo com problema fica marcado, com a sua mensagem embaixo, e o foco vai para o primeiro deles. A data já vem com o dia de hoje.
-  - As mensagens de erro dizem o que aconteceu e o que fazer, em português e em inglês, sem "requisição", "API" ou "resultado desconhecido". Quando não dá para saber se a ação foi gravada, a mensagem diz isso e pede para conferir antes de repetir.
-- **Fora de escopo:** desfazer ações; confirmar a remoção de item da lista ou de sugestão, que são fáceis de pôr de volta; mudar o que o backend valida; mudar o comportamento sem sinal da 077.
-- **Depende de:** 004, 014, 019, 044, 058, 077.
-- **Decisões tomadas:** correção direta, sem mudança de banco nem de API. O aviso continua no formato de linha da 058, com `role="alert"`.
-- **Interface:** sem protótipo. O PR traz prints em 360 px da confirmação do membro, da compra manual com campos faltando e de uma tela com "Tentar de novo".
-
-### Feature 079 - Shopping List First
-
-- **Problema:** no mercado, a lista é o que importa, e ela não aparece ao abrir a tela. Com 7 sugestões, em 360 px, o primeiro item da lista começa a 942 px do topo, mais de uma tela para baixo. O progresso ("3 de 15 no carrinho") também fica escondido. O botão flutuante "Ler cupom" passa por cima dos botões das sugestões. E "Manter", numa sugestão que ainda não está na lista, não deixa claro que o toque adiciona o item.
-- **Resultado esperado:**
-  - Ao abrir a lista no celular, a pessoa vê, sem rolar, o campo de adicionar produto, o progresso e os primeiros itens.
-  - As sugestões viram uma linha recolhida acima dos itens, com a quantidade ("Sugeridos (7)"). Um toque abre a lista de sugestões, com os mesmos botões de hoje.
-  - Os botões passam a dizer "Adicionar", "Adicionar todas" e "Dispensar".
-  - O botão "Ler cupom" não cobre nenhum controle da lista nem da compra manual.
-- **Fora de escopo:** mudar quais produtos são sugeridos (027 e 064); mudar a linha do item, o "⋯" ou o deslizar (058 e 062); agrupar por categoria; mudar a ordem dos itens; mudar o menu de Compras.
-- **Depende de:** 021, 027, 058, 062, 064, 076, 077.
-- **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. As sugestões continuam acima dos itens, como na 027, mas recolhidas; abrem sozinhas quando a lista está vazia, porque aí elas são o ponto de partida. O botão flutuante da 021 fica no menu de Compras e no Histórico, e sai da Lista e da Compra manual, onde cobre controles; "Ler cupom" continua a um toque no menu. É definido no Grill se o app lembra que a pessoa deixou as sugestões abertas (sugestão: não).
-- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com sugestões recolhidas, abertas e com a lista vazia.
 
 ### Feature 081 - Grouped Notifications
 

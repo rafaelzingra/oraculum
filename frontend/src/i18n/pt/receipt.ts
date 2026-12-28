@@ -73,7 +73,7 @@ export const receiptPt = {
   'receipt.unit_price': 'Item do cupom {n}: preço unitário',
   'receipt.price_hint': 'Use um preço com até 2 casas decimais.',
   'receipt.remove_item': 'Remover item do cupom {n}',
-  'receipt.uncertain': 'Outro envio pode criar uma compra adicional; o resultado anterior continua desconhecido.',
+  'receipt.uncertain': 'Não sabemos se o envio anterior foi salvo. Enviar de novo pode criar uma compra repetida; confira antes de enviar.',
   'receipt.confirm': 'Confirmar compra',
   'receipt.cancel_import': 'Cancelar importação',
   'receipt.not_created': 'A compra não foi criada. {message}',
