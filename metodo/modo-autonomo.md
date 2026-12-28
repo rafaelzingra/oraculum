@@ -25,10 +25,11 @@ Os comandos rodam `node metodo/scripts/autonomo.mjs liga|desliga|status`. Precis
 - **Fila:** a primeira feature ⬜ do roadmap com as dependências já ✅ e sem branch no GitHub. A que espera outra é pulada e aparece no relatório.
 - Cada feature roda numa sessão nova: PM escreve os documentos, Arquiteto revisa, Dev implementa, Revisor revisa o código.
 - O script, e não os agentes, marca a feature como ✅ e move o bloco para as concluídas, na branch do PR. Só vale com o merge.
+- **Dependências:** a feature que depende de outra só entra na fila depois do merge dela. Por padrão, quem faz o merge é o dono, e o modo encerra quando todas as que restam esperam um. Para ele seguir sozinho, veja "Merge na integração".
 
 ## O que muda em relação ao fluxo manual
 
-- **PR único**, com documentos e código. A `feat/*` sai da `spec/*` sem esperar merge. O merge do dono aprova tudo.
+- **PR único**, com documentos e código. A `feat/*` sai da `spec/*` sem esperar merge. O merge aprova tudo.
 - **Decisão pelo recomendado.** Cada pergunta do Grill é decidida pela opção recomendada e registrada como `Decidido no modo autônomo (<data>), revisar`, com as alternativas. O PR lista essas decisões.
 - **Revisão até fechar.** Achado que é trabalho volta até o PASS. Só para antes na 5ª rodada, quando uma rodada repete os achados sem progresso, ou quando só resta decisão do dono.
 - **Pronto é CI verde.** A integração entra na branch, a suíte completa roda e o orquestrador espera o CI, com até 3 correções.
@@ -36,6 +37,18 @@ Os comandos rodam `node metodo/scripts/autonomo.mjs liga|desliga|status`. Precis
 - **Decisão pendente não trava.** O PR sai normal, com a decisão no topo. Vira rascunho só com FAIL, trabalho pendente, CI vermelho ou algo que só o dono pode fornecer.
 - **Manutenção dos PRs abertos.** Antes de cada feature nova, o modo tenta destravar um PR dele com conflito ou CI vermelho, uma vez por ligada. Ignora PR com o label `pausado` e branch com commit nas últimas 2 horas.
 - **Caiu, para sem apagar.** Trabalho não enviado fica onde está, e o relatório diz como retomar. Feature interrompida é retomada da branch no próximo liga. À mão: `node metodo/scripts/autonomo.mjs retomar <id>`.
+
+## Merge na integração (opcional)
+
+Com `"merge_na_integracao": "sim"` no `metodo.config.json`, o PR pronto entra sozinho na branch de integração, e o modo segue até a fila acabar ou só restar o que depende do dono. É escolha do dono, projeto a projeto. Exige integração separada da principal, que continua só com ele.
+
+Quem faz o merge é o script, nunca um agente, e só quando:
+
+- o resultado é `entregue` e "Precisa do dono" diz "Nenhuma.";
+- o PR não é rascunho, não tem conflito nem o label `pausado`, e o último commit é o do modo;
+- o CI desse commit terminou verde. PR sem CI não entra.
+
+Se faltar algo, o PR fica aberto, o relatório diz o motivo, e o modo segue com as features que não dependem dele. Regra de proteção do GitHub que exija aprovação também segura o merge. As decisões tomadas pelo recomendado não seguram: ficam no PR e no relatório, para o dono rever antes de levar a integração para a principal.
 
 ## O que os agentes nunca fazem
 

@@ -12,7 +12,7 @@ Cada agente atua só no seu papel e não aprova o próprio trabalho. Esta é a �
 
 ## Modo autônomo (opcional)
 
-Quatro agentes, em `metodo/agentes/`, coordenados pelo `metodo/orquestrador.md`:
+Quatro agentes, em `metodo/agentes/`, coordenados pelo `metodo/orquestrador.md`. O merge é do dono, a não ser que ele ligue o merge na integração (`modo-autonomo.md`):
 
 | Papel | Escreve | Revisa |
 |---|---|---|

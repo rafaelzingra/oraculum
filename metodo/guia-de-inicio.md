@@ -31,7 +31,7 @@ node scripts/iniciar.mjs --destino <pasta do projeto> --projeto "<nome>" --dono 
 
 Opções: `--kit <nome>` usa um dos kits de `kits/`; `--integracao develop` separa integração de produção; `--atualizar não` desliga as atualizações. Arquivo que já existe no projeto não é sobrescrito, e o script lista os que ficaram para você conciliar.
 
-Sugira `develop` só se o merge na principal for publicar em produção. Senão, uma branch basta.
+Sugira `develop` se o merge na principal for publicar em produção, ou se o dono quiser que o modo autônomo siga pela fila sem esperar cada merge (`merge_na_integracao`, em `modo-autonomo.md`). Senão, uma branch basta.
 
 ## 3. Escrever
 
