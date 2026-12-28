@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, EmptyState, Field, List, ListItem, Message, Panel, type MessageTone } from '../components/Visual'
+import { Button, EmptyState, Field, List, ListItem, LoadError, Message, Panel, type MessageTone } from '../components/Visual'
 import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
 import { formatPurchaseTotal, listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
+import { unitLabel } from '../types/product'
 import type { Store } from '../types/store'
 import { PagedList } from '../components/PagedList'
 import { Pagination } from '../components/Pagination'
+import { CalendarDayDialog } from '../components/CalendarDayDialog'
 import { disambiguate } from '../labels'
 import { usePagination } from '../pagination'
 import { useI18n } from '../i18n/I18nContext'
@@ -32,7 +34,7 @@ function MarketPurchase({ purchase }: { purchase: Purchase }) {
           <ul className="purchase-items">
             {purchase.items.map((item, index) => (
               <li key={`${purchase.id}-${index}`}>
-                {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: unitLabel(item.product.unit), price: formatMoney(Number(item.unitPrice)) })}
               </li>
             ))}
           </ul>
@@ -51,6 +53,8 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [purchaseError, setPurchaseError] = useState<string | null>(null)
+  const [storesExpired, setStoresExpired] = useState(false)
+  const [purchaseExpired, setPurchaseExpired] = useState(false)
   const [loading, setLoading] = useState(true)
   const [historyLoading, setHistoryLoading] = useState(true)
   const [busy, setBusy] = useState(true)
@@ -58,6 +62,8 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
   const [itemNotice, setItemNotice] = useState<(Notice & { id: string }) | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [openStore, setOpenStore] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const pending = useRef(true)
   const initialRequest = useRef<Promise<[
     Awaited<ReturnType<typeof listStores>>,
@@ -74,12 +80,14 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         setLoadError(null)
       } else {
         setLoadError(storeResult.message)
+        setStoresExpired(storeResult.authExpired === true)
       }
       if (purchaseResult.ok) {
         setPurchases(purchaseResult.purchases)
         setPurchaseError(null)
       } else {
         setPurchaseError(purchaseResult.message)
+        setPurchaseExpired(purchaseResult.authExpired === true)
       }
       pending.current = false
       setLoading(false)
@@ -93,17 +101,27 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
   useLanguageChange(() => {
     setNotice(null)
     setItemNotice(null)
-    if (loadError || purchaseError) {
-      setLoadError(null)
-      setPurchaseError(null)
-      void Promise.all([listStores(), listPurchases()]).then(([storeResult, purchaseResult]) => {
-        if (storeResult.ok) setStores(storeResult.stores)
-        else setLoadError(storeResult.message)
-        if (purchaseResult.ok) setPurchases(purchaseResult.purchases)
-        else setPurchaseError(purchaseResult.message)
-      })
-    }
+    if (loadError) void retryStores()
+    if (purchaseError) void retryPurchases()
   })
+
+  /** "Tentar de novo" dos mercados: repete só a leitura dos mercados. */
+  async function retryStores() {
+    setLoadError(null)
+    setStoresExpired(false)
+    const result = await listStores()
+    if (result.ok) setStores(result.stores)
+    else { setLoadError(result.message); setStoresExpired(result.authExpired === true) }
+  }
+
+  /** "Tentar de novo" do histórico: repete só a leitura das compras. */
+  async function retryPurchases() {
+    setPurchaseError(null)
+    setPurchaseExpired(false)
+    const result = await listPurchases()
+    if (result.ok) setPurchases(result.purchases)
+    else { setPurchaseError(result.message); setPurchaseExpired(result.authExpired === true) }
+  }
 
   async function submit() {
     if (pending.current) return
@@ -124,6 +142,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
       if (result.outcome === 'success') {
         setStores((current) => [...current, result.value])
         setName('')
+        setAdding(false)
       } else if (result.outcome === 'unknown') {
         setUncertain(true)
         await refresh()
@@ -141,6 +160,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
       setLoadError(null)
     } else {
       setLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+      setStoresExpired(current.authExpired === true)
     }
   }
 
@@ -203,24 +223,38 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
     }
   })
 
-  const historyStores = [...stores]
-  for (const purchase of purchases) {
-    if (!historyStores.some((store) => store.id === purchase.store.id)) historyStores.push(purchase.store)
-  }
-  const historyByStore = historyStores.map((store) => ({
-    store,
-    purchases: purchases.filter((purchase) => purchase.store.id === store.id)
-      .sort((left, right) => right.date.localeCompare(left.date)),
-  }))
   const pagination = usePagination<Store, HTMLHeadingElement>(stores)
-  const mostRecentPurchaseDate = purchases.reduce(
-    (latest, purchase) => purchase.date > latest ? purchase.date : latest,
-    '',
-  )
-  const mostRecentStores = mostRecentPurchaseDate
-    ? historyStores.filter((store) => purchases.some((purchase) =>
-      purchase.store.id === store.id && purchase.date === mostRecentPurchaseDate))
-    : []
+  // A data da última compra sai das compras já carregadas; sem elas (ainda ou com erro) a linha só mostra o nome.
+  const lastPurchase = new Map<string, string>()
+  for (const purchase of purchases) {
+    if ((lastPurchase.get(purchase.store.id) ?? '') < purchase.date) lastPurchase.set(purchase.store.id, purchase.date)
+  }
+  const purchasesKnown = !historyLoading && !purchaseError
+  const opened = openStore ? stores.find((store) => store.id === openStore) : undefined
+  if (openStore && !opened && !loading) setOpenStore(null)
+
+  function openStoreDialog(id: string) {
+    setNotice(null)
+    setItemNotice(null)
+    setEditing(null)
+    setConfirming(null)
+    setOpenStore(id)
+  }
+  function closeStoreDialog() {
+    setOpenStore(null)
+    setEditing(null)
+    setConfirming(null)
+    setItemNotice(null)
+  }
+  function openAddDialog() {
+    setNotice(null)
+    setAdding(true)
+  }
+  function closeAddDialog() {
+    setName('')
+    setNotice(null)
+    setAdding(false)
+  }
 
   return (
     <>
@@ -233,112 +267,93 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         <div className="panel-heading">
           <h2 tabIndex={-1} ref={pagination.headingRef}>{t('store.list_title')}</h2>
         </div>
-        <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
-          <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
-          {uncertain && <Message tone="warning">{t('store.uncertain')}</Message>}
-          <div className="form-actions">
-            <Button type="submit" disabled={busy}>{t('store.add')}</Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => setName('')}>{t('store.cancel_form')}</Button>
-          </div>
-        </form>
         {loading ? <Message>{t('store.loading')}</Message> : (
           <>
-            {loadError && <Message tone="error">{loadError}</Message>}
+            {loadError && <LoadError message={loadError} busy={busy} canRetry={!storesExpired} onRetry={() => void exclusive(retryStores)} />}
             {stores.length === 0 ? !loadError && <EmptyState>{t('store.empty')}</EmptyState> : (
-              <List>
-                {pagination.pageItems.map((store) => (
-                  <ListItem key={store.id} className="catalog-item">
-                    {editing?.id === store.id ? (
-                      <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
-                        <Field label={t('store.edit_name')} value={editing.name}
-                          onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
-                        <div className="form-actions">
-                          <Button type="submit" disabled={busy} aria-label={t('store.save_changes')}>{t('store.save')}</Button>
-                          <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.cancel_changes')}
-                            onClick={() => { setEditing(null); setItemNotice(null) }}>{t('store.cancel')}</Button>
-                        </div>
-                      </form>
-                    ) : (
-                      <>
-                        <strong>{disambiguate(stores, store)}</strong>
-                        {confirming === store.id ? (
-                          <div className="delete-confirmation">
-                            <span>{t('store.delete_question', { name: disambiguate(stores, store) })}</span>
-                            <div className="item-actions">
-                              <Button type="button" variant="danger" disabled={busy} aria-label={t('store.confirm_delete', { name: disambiguate(stores, store) })}
-                                onClick={() => void confirmDelete(store)}>{t('store.delete')}</Button>
-                              <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.keep_aria', { name: disambiguate(stores, store) })}
-                                onClick={() => setConfirming(null)}>{t('store.keep')}</Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="item-actions">
-                            <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.edit_aria', { name: disambiguate(stores, store) })}
-                              onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>{t('store.edit')}</Button>
-                            <Button type="button" variant="danger" disabled={busy} aria-label={t('store.delete_aria', { name: disambiguate(stores, store) })}
-                              onClick={() => { setConfirming(store.id); setItemNotice(null) }}>{t('store.delete')}</Button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    {itemNotice?.id === store.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
-                  </ListItem>
-                ))}
+              <List className="settings-list">
+                {pagination.pageItems.map((store) => {
+                  const last = lastPurchase.get(store.id)
+                  return (
+                    <ListItem key={store.id}>
+                      <button type="button" className="settings-row" aria-haspopup="dialog" onClick={() => openStoreDialog(store.id)}>
+                        <span className="settings-row-copy">
+                          <strong>{disambiguate(stores, store)}</strong>
+                          {purchasesKnown && <span className="settings-row-hint">{last ? t('store.last_purchase', { date: formatDate(last) }) : t('store.no_purchases')}</span>}
+                        </span>
+                      </button>
+                    </ListItem>
+                  )
+                })}
               </List>
             )}
             {stores.length > 0 && <Pagination pagination={pagination} />}
           </>
         )}
-        {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+        <Button type="button" variant="secondary" className="settings-add" disabled={busy} aria-haspopup="dialog" onClick={openAddDialog}>{t('store.add_open')}</Button>
+        {!adding && !opened && notice && <Message tone={notice.tone}>{notice.text}</Message>}
       </Panel>
-      <Panel className="recent-market">
-        <div className="panel-heading">
-          <h2>{t('store.recent_title')}</h2>
-        </div>
-        {historyLoading ? <Message>{t('store.recent_loading')}</Message> : loadError || purchaseError
-          ? <Message tone="error">{t('store.recent_failed')}</Message>
-          : mostRecentPurchaseDate === '' ? <EmptyState>{t('store.recent_empty')}</EmptyState> : (
-            <>
-              <p>{t('store.recent_date', { date: formatDate(mostRecentPurchaseDate) })}</p>
-              <List>
-                {mostRecentStores.map((store) => (
-                  <ListItem key={store.id}>
-                    <strong>{disambiguate(historyStores, store)}</strong>
-                  </ListItem>
-                ))}
-              </List>
-            </>
-          )}
-      </Panel>
-      <Panel>
-        <div className="panel-heading">
-          <h2>{t('store.history_title')}</h2>
-        </div>
-        {historyLoading ? <Message>{t('store.history_loading')}</Message> : (
-          <>
-            {loadError && <Message tone="error">{t('store.history_unavailable')}</Message>}
-            {purchaseError && purchaseError !== loadError && <Message tone="error">{purchaseError}</Message>}
-            {loadError || purchaseError ? null : purchases.length === 0
-              ? <EmptyState>{t('store.history_empty')}</EmptyState>
-              : (
-                <div className="market-history">
-                  {historyByStore.map(({ store, purchases: storePurchases }) => (
-                    <section className="market-history-store" key={store.id}>
-                      <div className="panel-heading">
-                        <h3>{disambiguate(historyStores, store)}</h3>
-                      </div>
-                      {storePurchases.length === 0 ? <EmptyState>{t('store.history_store_empty')}</EmptyState> : (
-                        <PagedList items={storePurchases} render={(purchase) => (
-                            <MarketPurchase key={purchase.id} purchase={purchase} />
-                          )} />
-                      )}
-                    </section>
-                  ))}
+      {adding && (
+        <CalendarDayDialog title={t('store.add_open')} expanded onClose={closeAddDialog}>
+          <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+            <Field label={t('store.name')} value={name} onChange={(event) => setName(event.target.value)} />
+            {uncertain && <Message tone="warning">{t('store.uncertain')}</Message>}
+            <div className="form-actions">
+              <Button type="submit" disabled={busy}>{t('store.add')}</Button>
+              <Button type="button" variant="secondary" disabled={busy} onClick={closeAddDialog}>{t('store.cancel_form')}</Button>
+            </div>
+          </form>
+          {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+        </CalendarDayDialog>
+      )}
+      {opened && (() => {
+        const store = opened
+        const label = disambiguate(stores, store)
+        const storePurchases = purchases.filter((purchase) => purchase.store.id === store.id)
+          .sort((left, right) => right.date.localeCompare(left.date))
+        return (
+          <CalendarDayDialog title={label} expanded={editing?.id === store.id} onClose={closeStoreDialog}>
+            {editing?.id === store.id ? (
+              <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
+                <Field label={t('store.edit_name')} value={editing.name}
+                  onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
+                <div className="form-actions">
+                  <Button type="submit" disabled={busy} aria-label={t('store.save_changes')}>{t('store.save')}</Button>
+                  <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.cancel_changes')}
+                    onClick={() => { setEditing(null); setItemNotice(null) }}>{t('store.cancel')}</Button>
                 </div>
-              )}
-          </>
-        )}
-      </Panel>
+              </form>
+            ) : confirming === store.id ? (
+              <div className="delete-confirmation">
+                <span>{t('store.delete_question', { name: label })}</span>
+                <div className="item-actions">
+                  <Button type="button" variant="danger" disabled={busy} aria-label={t('store.confirm_delete', { name: label })}
+                    onClick={() => void confirmDelete(store)}>{t('store.delete')}</Button>
+                  <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.keep_aria', { name: label })}
+                    onClick={() => setConfirming(null)}>{t('store.keep')}</Button>
+                </div>
+              </div>
+            ) : (
+              <div className="item-actions">
+                <Button type="button" variant="secondary" disabled={busy} aria-label={t('store.edit_aria', { name: label })}
+                  onClick={() => { setEditing({ id: store.id, name: store.name }); setItemNotice(null); setConfirming(null) }}>{t('store.edit')}</Button>
+                <Button type="button" variant="danger" disabled={busy} aria-label={t('store.delete_aria', { name: label })}
+                  onClick={() => { setConfirming(store.id); setItemNotice(null) }}>{t('store.delete')}</Button>
+              </div>
+            )}
+            {itemNotice?.id === store.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
+            {notice && <Message tone={notice.tone}>{notice.text}</Message>}
+            <section className="market-history-store">
+              <h3>{t('store.history_title')}</h3>
+              {historyLoading ? <Message>{t('store.history_loading')}</Message> : purchaseError
+                ? <LoadError message={purchaseError} busy={busy} canRetry={!purchaseExpired} onRetry={() => void exclusive(retryPurchases)} />
+                : storePurchases.length === 0 ? <EmptyState>{t('store.history_store_empty')}</EmptyState> : (
+                  <PagedList items={storePurchases} render={(purchase) => <MarketPurchase key={purchase.id} purchase={purchase} />} />
+                )}
+            </section>
+          </CalendarDayDialog>
+        )
+      })()}
     </>
   )
 }

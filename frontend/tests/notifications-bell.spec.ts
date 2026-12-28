@@ -187,7 +187,7 @@ test('shows the relative date on list notices and a date label on facts, in both
     special: [holiday(0, 'Today fest'), holiday(1, 'Next fest'), holiday(3, 'Later fest')],
   })
   await bell(page).click()
-  await expect(page.getByRole('link', { name: /a@b.c added Milk to the shopping list · [23] days ago/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /A added Milk to the shopping list · [23] days ago/ })).toBeVisible()
   // A data fica na segunda linha (Feature 060); aqui interessa a primeira.
   const titles = await panel(page).getByRole('link').allInnerTexts()
   expect(titles.map((text) => text.replace(/^Unread:\s*/, '').trim().split('\n')[0])).toEqual([
@@ -230,4 +230,85 @@ test('re-reads every 5 minutes only with the tab visible, silently, and keeps th
   await page.clock.runFor(5 * 60 * 1000)
   await page.waitForTimeout(300)
   expect(gets).toBe(before + 2)
+})
+
+// Feature 081: avisos de lista agrupados por pessoa e dia.
+const groupItem = (n: number, email = 'marina.silva@example.com') => ({
+  id: id(100 + n), productId: id(200 + n), name: `Product ${n}`, category: 'pantry_staples', unit: 'unidade', status: 'necessary', fixed: false,
+  addedByMe: false, addedByEmail: email, addedAt: new Date(Date.now() - n * 60 * 1000).toISOString(),
+})
+
+test('a group of eight list items is one unread notice, saves all eight keys and shows no full email', async ({ page }) => {
+  const list = Array.from({ length: 8 }, (_, index) => groupItem(index))
+  const state = await setup(page, { list })
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+  await bell(page).click()
+  const link = page.getByRole('link', { name: /Marina added 8 items to the list/ })
+  await expect(link).toBeVisible()
+  await expect(panel(page)).not.toContainText('marina.silva@example.com')
+  await link.click()
+  await expect.poll(() => state.puts.flat().length).toBe(8)
+  await expect(page).toHaveURL(/#shopping-list/)
+  await expect(page.getByTestId('notification-badge')).toHaveCount(0)
+})
+
+test('mark all saves the keys of every item in the group', async ({ page }) => {
+  const state = await setup(page, { list: [groupItem(0), groupItem(1), groupItem(2)] })
+  await bell(page).click()
+  await page.getByRole('button', { name: /Mark all|Marcar todos/ }).click()
+  await expect.poll(() => state.puts.flat().length).toBe(3)
+  expect(state.puts.flat().every((key) => key.startsWith('list:'))).toBe(true)
+})
+
+const groupKey = (item: ReturnType<typeof groupItem>) => `list:${item.id}:${item.addedAt}`
+
+test('tapping a partly read group saves only the unread keys', async ({ page }) => {
+  const list = Array.from({ length: 8 }, (_, index) => groupItem(index))
+  const state = await setup(page, { list, reads: list.slice(0, 5).map(groupKey) })
+  await bell(page).click()
+  const link = page.getByRole('link', { name: /Marina added 3 items to the list/ })
+  await expect(link).toBeVisible()
+  await link.click()
+  await expect.poll(() => state.puts.flat().length).toBe(3)
+  expect(state.puts.flat().sort()).toEqual(list.slice(5).map(groupKey).sort())
+})
+
+test('mark all does not save the keys of a group that is already partly read', async ({ page }) => {
+  const list = [groupItem(0), groupItem(1), groupItem(2)]
+  const state = await setup(page, { list, reads: list.slice(0, 2).map(groupKey) })
+  await bell(page).click()
+  await page.getByRole('button', { name: /Mark all/ }).click()
+  await expect.poll(() => state.puts.flat().length).toBe(1)
+  expect(state.puts.flat()).toEqual([groupKey(list[2])])
+})
+
+test('new items after a read group bring it back as unread with the count of the new ones', async ({ page }) => {
+  const list = [groupItem(0), groupItem(1), groupItem(2)]
+  await setup(page, { list, reads: list.map(groupKey) })
+  await expect(page.getByTestId('notification-badge')).toHaveCount(0)
+  list.push(groupItem(3), groupItem(4))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+  await bell(page).click()
+  await expect(page.getByRole('link', { name: /Marina added 2 items to the list/ })).toBeVisible()
+})
+
+test('a failed save of a group keeps the panel open and the notice unread', async ({ page }) => {
+  const list = [groupItem(0), groupItem(1)]
+  const state = await setup(page, { list })
+  state.putStatus = 500
+  await bell(page).click()
+  await page.getByRole('link', { name: /Marina added 2 items to the list/ }).click()
+  await expect(panel(page)).toBeVisible()
+  await expect(page).not.toHaveURL(/#shopping-list/)
+  await expect(page.getByTestId('notification-badge')).toHaveText('1')
+})
+
+test('middle click on a group saves every key without navigating', async ({ page }) => {
+  const list = [groupItem(0), groupItem(1), groupItem(2)]
+  const state = await setup(page, { list })
+  await bell(page).click()
+  await page.getByRole('link', { name: /Marina added 3 items to the list/ }).click({ button: 'middle' })
+  await expect.poll(() => state.puts.flat().length).toBe(3)
+  await expect(page).not.toHaveURL(/#shopping-list/)
 })

@@ -19,6 +19,19 @@ test('shows Google login option with local login', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
 })
 
+// Feature 083: título novo, Google primeiro e principal, e-mail e senha embaixo.
+test('the entry screen leads with Google and keeps e-mail and password below', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to Oraculum' })).toBeVisible()
+  const google = page.getByRole('button', { name: 'Sign in with Google' })
+  await expect(google).toHaveClass(/button--primary/)
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveClass(/button--secondary/)
+  const [googleBox, emailBox] = [await google.boundingBox(), await page.getByLabel('Email').boundingBox()]
+  expect(googleBox!.y).toBeLessThan(emailBox!.y)
+  expect(await page.locator('.auth-panel').getByRole('button').first().innerText()).toBe('Sign in with Google')
+})
+
 test('presents the reference shell while keeping future destinations unavailable', async ({ page }) => {
   await page.setViewportSize({ width: 1152, height: 648 })
   const requests: { url: string; method: string }[] = []

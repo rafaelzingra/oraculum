@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconButton } from './IconButton'
 import { ProgressBar } from './ProgressBar'
 import { ProductSearchBox } from './ProductSearchBox'
-import { Button, EmptyState, Message, Panel, type MessageTone } from './Visual'
+import { Button, EmptyState, LoadError, Message, Panel, type MessageTone } from './Visual'
 import { SHOPPING_TIMEOUT_MS, addShoppingListItem, dismissSuggestion, fetchSuggestions, finishShopping, listShoppingList, removeShoppingListItem, updateShoppingListItemFixed, type ShoppingListResult } from '../services/shoppingList'
 import { readOffline, saveList, saveQueue, type QueueEntry } from '../services/offlineStore'
 import type { MutationResult } from '../services/mutation'
 import { enqueue, flush, overlay, prune, sameEntry, type FlushFailure } from '../services/shoppingQueue'
 import { categoryLabel, type Product } from '../types/product'
+import { navigateHash } from '../shoppingRoute'
 import { settingsHash } from '../services/settingsRoute'
 import type { SearchOption } from '../utils/productSearch'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
@@ -52,6 +53,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   /** Sugestões da despensa (Feature 027): a falha da carga só afeta a seção. */
   const [suggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
+  /** Feature 079: sugestões recolhidas; definido uma vez, quando a lista termina de carregar (aberto só com a lista vazia). Não é guardado. */
+  const [suggestionsOpen, setSuggestionsOpen] = useState<boolean | null>(() => stored?.items != null ? stored.items.length === 0 : null)
   /** Erro de sessão (401 ou 403): para a atualização periódica da Feature 076. */
   const [authFailed, setAuthFailed] = useState(false)
   const pending = useRef(false)
@@ -86,8 +89,11 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     if (!initialRequest.current) initialRequest.current = readList()
     void initialRequest.current.then((current) => {
       if (!active) return
-      if (current.ok) applyServer(current.items, current.cycle)
-      else if (current.authExpired || stored?.items == null) {
+      if (current.ok) {
+        applyServer(current.items, current.cycle)
+        setSuggestionsOpen((open) => open ?? current.items.length === 0)
+      } else if (current.authExpired || stored?.items == null) {
+        setSuggestionsOpen((open) => open ?? false)
         // Com a lista guardada na tela, falta de sinal ou demora não troca a lista por um erro.
         if (!current.unreachable || stored?.items == null) setLoadError(current.message)
         if (current.authExpired) setAuthFailed(true)
@@ -245,6 +251,20 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
   }
 
   /** Leitura da lista (inicial e periódica): envia a fila antes e descarta a resposta que um envio deixou velha. */
+  /** "Tentar de novo" da lista sem lista guardada: repete só a leitura da lista. */
+  async function retryList() {
+    setLoadError(null)
+    setLoading(true)
+    const current = await readList()
+    if (!alive.current) return
+    if (current.ok) applyServer(current.items, current.cycle)
+    else {
+      setLoadError(current.message)
+      if (current.authExpired) setAuthFailed(true)
+    }
+    setLoading(false)
+  }
+
   async function readList(signal?: AbortSignal): Promise<ShoppingListResult> {
     const failure = await requestFlush()
     if (failure === 'auth') return { ok: false, message: translate('app.state_unknown_sign_in'), authExpired: true }
@@ -530,29 +550,36 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     if (suggestionError && offline) return null
     if (suggestionError) return <Message tone="error">{suggestionError}</Message>
     if (suggestions.length === 0) return null
+    const open = suggestionsOpen === true
     return (
       <section aria-label={t('shopping.suggested_label')} className="suggestions">
-        <div className="suggestions-header">
-          <h3>{t('shopping.suggested')}</h3>
+        <h3>
+          <Button type="button" variant="secondary" className="suggestions-toggle" aria-expanded={open}
+            aria-controls="suggestions-list" onClick={() => setSuggestionsOpen(!open)}>
+            <span>{t('shopping.suggested_count', { count: suggestions.length })}</span>
+            <span className="suggestions-arrow" aria-hidden="true">▾</span>
+          </Button>
+        </h3>
+        <div id="suggestions-list" className="suggestions-body" hidden={!open}>
+          <p className="subtitle">{t('shopping.suggested_hint')}</p>
           {suggestions.length >= 2 && (
-            <Button type="button" variant="secondary" disabled={blocked} aria-describedby={offlineReason} aria-label={t('shopping.keep_all_aria')}
-              onClick={() => void keepAllSuggestions()}>{t('shopping.keep_all')}</Button>
+            <Button type="button" variant="secondary" disabled={blocked} aria-describedby={offlineReason} aria-label={t('shopping.suggestion_add_all_aria')}
+              onClick={() => void keepAllSuggestions()}>{t('shopping.suggestion_add_all')}</Button>
           )}
+          <ul className="shopping-rows">
+            {suggestions.map((suggestion) => (
+              <li key={suggestion.productId} className="shopping-row shopping-row--suggestion">
+                <span className="shopping-row-text">{suggestion.name}</span>
+                <Button type="button" variant="secondary" disabled={blocked} aria-describedby={offlineReason}
+                  aria-label={t('shopping.suggestion_add_aria', { name: suggestion.name })}
+                  onClick={() => void keepSuggestion(suggestion)}>{t('shopping.suggestion_add')}</Button>
+                <Button type="button" variant="secondary" disabled={blocked} aria-describedby={offlineReason}
+                  aria-label={t('shopping.suggestion_dismiss_aria', { name: suggestion.name })}
+                  onClick={() => void removeSuggestion(suggestion)}>{t('shopping.suggestion_dismiss')}</Button>
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className="subtitle">{t('shopping.suggested_hint')}</p>
-        <ul className="shopping-rows">
-          {suggestions.map((suggestion) => (
-            <li key={suggestion.productId} className="shopping-row shopping-row--suggestion">
-              <span className="shopping-row-text">{suggestion.name}</span>
-              <Button type="button" variant="secondary" disabled={blocked} aria-describedby={offlineReason}
-                aria-label={t('shopping.keep_aria', { name: suggestion.name })}
-                onClick={() => void keepSuggestion(suggestion)}>{t('shopping.keep')}</Button>
-              <Button type="button" variant="secondary" disabled={blocked} aria-describedby={offlineReason}
-                aria-label={t('shopping.remove_suggestion_aria', { name: suggestion.name })}
-                onClick={() => void removeSuggestion(suggestion)}>{t('shopping.remove')}</Button>
-            </li>
-          ))}
-        </ul>
       </section>
     )
   }
@@ -628,13 +655,20 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     )
   }
 
+  const searchArea = useRef<HTMLDivElement>(null)
+  /** Feature 083: o botão da lista vazia foca a busca; sem produtos cadastrados, leva ao cadastro. */
+  function addProduct() {
+    if (products.length === 0) { navigateHash(settingsHash('products')); return }
+    searchArea.current?.querySelector('input')?.focus()
+  }
+
   return (
     <Panel id="shopping-list">
       <div className="panel-heading">
         <h2>{t('shopping.title')}</h2>
       </div>
       {renderNotice()}
-      <div className="form">
+      <div className="form" ref={searchArea}>
         <ProductSearchBox label={t('shopping.product')} value="" options={searchOptions} clearOnSelect
           disabled={loading || products.length === 0} onSelect={pickProduct}
           noResultAction={<a href={settingsHash('products')}>{t('product_search.register')}</a>} />
@@ -642,9 +676,9 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
       {loading ? <Message>{t('shopping.loading')}</Message> : (
         <>
           {renderSuggestions()}
-          {loadError && <Message tone="error">{loadError}</Message>}
+          {loadError && <LoadError message={loadError} canRetry={!authFailed} onRetry={() => void retryList()} />}
           {!loadError && items.length > 0 && renderProgress()}
-          {!loadError && items.length === 0 ? <EmptyState>{t('shopping.empty')}</EmptyState> : (
+          {!loadError && items.length === 0 ? <EmptyState action={<Button type="button" onClick={addProduct}>{t('empty.add_product')}</Button>}>{t('shopping.empty')}</EmptyState> : (
             !loadError && <>{renderItems('necessary', t('shopping.needed'))}{renderItems('completed', t('shopping.completed'))}</>
           )}
           {!loadError && items.length > 0 && (confirmingFinish ? (

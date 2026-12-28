@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { formatPurchaseTotal } from '../services/purchase'
-import type { Product } from '../types/product'
+import { unitLabel, type Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
-import { draftToInput, invalidPurchaseMessage, PurchaseFormFields, type PurchaseDraft } from './PurchaseFormFields'
-import { Button, EmptyState, List, ListItem, Message, Panel, type MessageTone } from './Visual'
+import { PurchaseFormFields, useDraftValidation, type PurchaseDraft } from './PurchaseFormFields'
+import { Button, EmptyState, List, ListItem, LoadError, Message, Panel, type MessageTone } from './Visual'
 import { PagedList } from './PagedList'
 import { Pagination } from './Pagination'
 import { purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
+import { navigateHash } from '../shoppingRoute'
 import { useI18n } from '../i18n/I18nContext'
 import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
@@ -28,7 +29,11 @@ export type PurchaseActions = {
   onItemNotice: (notice: ItemNotice | null) => void
 }
 
-type Props = { purchases: Purchase[]; loading: boolean; error: string | null; actions?: PurchaseActions }
+type Props = {
+  purchases: Purchase[]; loading: boolean; error: string | null; actions?: PurchaseActions
+  /** "Tentar de novo" do erro de carga; sessão vencida (`errorExpired`) mostra só a mensagem. */
+  onRetry?: () => void; errorExpired?: boolean; retryBusy?: boolean
+}
 
 /**
  * Abre a edição com os itens da compra. Item cujo produto mudou de unidade desde o registro volta sem quantidade
@@ -48,11 +53,12 @@ function editDraft(purchase: Purchase, products: Product[]): PurchaseDraft {
   }
 }
 
-export function PurchaseList({ purchases, loading, error, actions }: Props) {
+export function PurchaseList({ purchases, loading, error, actions, onRetry, errorExpired = false, retryBusy = false }: Props) {
   const { t } = useI18n()
   const [editing, setEditing] = useState<{ id: string; draft: PurchaseDraft } | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const busy = actions?.busy ?? false
+  const validation = useDraftValidation(actions?.stores ?? [], actions?.products ?? [])
   const pagination = usePagination<Purchase, HTMLHeadingElement>(purchases)
   // Compras abertas (US3): zeradas só na troca de página; compra nova tem id novo e entra recolhida.
   const [open, setOpen] = useState<{ page: number; ids: Set<string> }>({ page: pagination.page, ids: new Set() })
@@ -70,12 +76,12 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
 
   async function save() {
     if (!actions || !editing || busy) return
-    const input = draftToInput(editing.draft, actions.stores, actions.products)
+    const input = validation.check(editing.draft)
     if (!input) {
-      actions.onItemNotice({ id: editing.id, text: invalidPurchaseMessage(), tone: 'error' })
+      actions.onItemNotice(null)
       return
     }
-    if (await actions.onSave(editing.id, input)) setEditing(null)
+    if (await actions.onSave(editing.id, input)) { setEditing(null); validation.reset() }
   }
 
   const isOpen = (id: string) => openIds.has(id) || editing?.id === id || confirming === id
@@ -92,20 +98,23 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
       {actions?.notice && <Message tone={actions.notice.tone}>{actions.notice.text}</Message>}
       {loading ? <Message>{t('purchase.loading')}</Message> : (
         <>
-          {error && <Message tone="error">{error}</Message>}
-          {purchases.length === 0 ? !error && <EmptyState>{t('purchase.empty')}</EmptyState> : (
+          {error && (onRetry
+            ? <LoadError message={error} onRetry={onRetry} busy={retryBusy} canRetry={!errorExpired} />
+            : <Message tone="error">{error}</Message>)}
+          {purchases.length === 0 ? !error && <EmptyState action={<Button type="button" onClick={() => navigateHash('#shopping-list/receipt')}>{t('empty.read_receipt')}</Button>}>{t('purchase.empty')}</EmptyState> : (
           <List>
             {pagination.pageItems.map((purchase) => (
               <ListItem key={purchase.id} className="catalog-item purchase-item">
                 {actions && editing?.id === purchase.id ? (
-                  <form className="form" aria-label={t('purchase.edit_aria', { label: purchaseLabel(purchase) })}
+                  <form className="form" ref={validation.form} noValidate aria-label={t('purchase.edit_aria', { label: purchaseLabel(purchase) })}
                     onSubmit={(event) => { event.preventDefault(); void save() }}>
                     <PurchaseFormFields editing draft={editing.draft} stores={actions.stores} products={actions.products}
-                      busy={busy} onChange={(draft) => setEditing({ id: purchase.id, draft })} />
+                      busy={busy} errors={validation.errors}
+                      onChange={(draft) => { validation.change(editing.draft, draft); setEditing({ id: purchase.id, draft }) }} />
                     <div className="form-actions">
                       <Button type="submit" disabled={busy} aria-label={t('purchase.save_changes')}>{t('purchase.save')}</Button>
                       <Button type="button" variant="secondary" disabled={busy} aria-label={t('purchase.cancel_changes')}
-                        onClick={() => { setEditing(null); actions.onItemNotice(null) }}>{t('purchase.cancel')}</Button>
+                        onClick={() => { setEditing(null); validation.reset(); actions.onItemNotice(null) }}>{t('purchase.cancel')}</Button>
                     </div>
                   </form>
                 ) : (
@@ -121,7 +130,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                     {isOpen(purchase.id) && <div className="purchase-details" id={`purchase-details-${purchase.id}`}>
                     <PagedList items={purchase.items} className="" render={(item) => (
                       <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
-                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: unitLabel(item.product.unit), price: formatMoney(Number(item.unitPrice)) })}
                       </li>
                     )} />
                     {actions && (confirming === purchase.id ? (
@@ -138,7 +147,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
                       <div className="item-actions">
                         <Button type="button" variant="secondary" disabled={busy} aria-label={t('purchase.edit_aria', { label: purchaseLabel(purchase) })}
                           onClick={() => {
-                            setEditing({ id: purchase.id, draft: editDraft(purchase, actions.products) })
+                            validation.reset(); setEditing({ id: purchase.id, draft: editDraft(purchase, actions.products) })
                             setConfirming(null)
                             actions.onItemNotice(null)
                           }}>{t('purchase.edit')}</Button>

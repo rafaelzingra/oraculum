@@ -21,7 +21,6 @@ import { capturePendingInvite, clearPendingInvite } from './services/invitation'
 import type { AuthUser } from './types/auth'
 import type { Family, FamilyResult } from './types/family'
 import type { FamilyMember, MemberGender } from './types/member'
-import { disambiguate } from './labels'
 import { useI18n } from './i18n/I18nContext'
 import { translate } from './i18n/translate'
 import { getLanguage, isLanguage, type Language } from './i18n/currentLanguage'
@@ -55,6 +54,7 @@ function App() {
   const [familyMessage, setFamilyMessage] = useState<Notice | null>(null)
   const [familyLoading, setFamilyLoading] = useState(false)
   const [familyLoadError, setFamilyLoadError] = useState<string | null>(null)
+  const [familyLoadExpired, setFamilyLoadExpired] = useState(false)
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [memberName, setMemberName] = useState('')
   const [editingMember, setEditingMember] = useState<string | null>(null)
@@ -65,6 +65,7 @@ function App() {
   const [memberMessage, setMemberMessage] = useState<Notice | null>(null)
   const [membersLoading, setMembersLoading] = useState(false)
   const [membersLoadError, setMembersLoadError] = useState<string | null>(null)
+  const [membersLoadExpired, setMembersLoadExpired] = useState(false)
   const [membersMutating, setMembersMutating] = useState(false)
   const memberMutationPending = useRef(false)
   /** Conta da sessão atual, para a identidade guardada da Feature 077. */
@@ -92,6 +93,7 @@ function App() {
     }
     if (!familyStatus.ok) {
       setFamilyLoadError(familyStatus.message)
+      setFamilyLoadExpired(familyStatus.authExpired === true)
       setFamilyLoading(false)
       return
     }
@@ -113,6 +115,7 @@ function App() {
         setMembersLoadError(null)
       } else {
         setMembersLoadError(membersStatus.message)
+        setMembersLoadExpired(membersStatus.authExpired === true)
       }
       setMembersLoading(false)
     }
@@ -336,6 +339,7 @@ function App() {
         if (current.family) await refreshMembers()
       } else {
         setFamilyLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+        setFamilyLoadExpired(current.authExpired === true)
       }
     }
   }
@@ -347,7 +351,32 @@ function App() {
       setMembersLoadError(null)
     } else {
       setMembersLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+      setMembersLoadExpired(current.authExpired === true)
     }
+  }
+
+  /** "Tentar de novo" da família: repete só a leitura da família; os membros só entram se ainda não tinham sido pedidos. */
+  async function retryFamily() {
+    const hadFamily = family !== null
+    setFamilyLoadError(null)
+    setFamilyLoadExpired(false)
+    const current = await getCurrentFamily()
+    if (!current.ok) {
+      setFamilyLoadError(current.message)
+      setFamilyLoadExpired(current.authExpired === true)
+      return
+    }
+    setFamily(current.family ?? null)
+    setFamilyMessage(current.family ? null : { text: current.message, tone: 'info' })
+    if (current.family && !hadFamily) await refreshMembers()
+  }
+
+  async function retryMembers() {
+    setMembersLoadError(null)
+    setMembersLoadExpired(false)
+    setMembersLoading(true)
+    await refreshMembers()
+    setMembersLoading(false)
   }
 
   async function runMemberMutation(action: () => Promise<void>) {
@@ -381,6 +410,7 @@ function App() {
         setFamilyLoadError(null)
       } else {
         setFamilyLoadError(translate(current.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'))
+        setFamilyLoadExpired(current.authExpired === true)
       }
     }
   }
@@ -464,13 +494,11 @@ function App() {
     else if (result.outcome === 'unknown') await refreshMembers()
   }
 
-  const primary = members.find((member) => member.primary)
   const familyId = family?.id
   const updateProducts = useCallback((products: Product[]) => {
     if (familyId) setProductCatalog({ familyId, products })
   }, [familyId])
   const products = familyId && productCatalog?.familyId === familyId ? productCatalog.products : []
-  const primaryLabel = primary && disambiguate(members, primary)
 
   if (pendingInvite && !checkingSession) {
     return (
@@ -501,15 +529,17 @@ function App() {
             <p className="subtitle">{t('login.subtitle')}</p>
           </div>
           {checkingSession ? <Message>{t('login.checking')}</Message> : (
+            <>
+            <Button type="button" className="auth-google" onClick={() => startFederatedLogin('google')}>{t('login.google')}</Button>
             <form className="form" onSubmit={(event) => event.preventDefault()}>
               <Field label={t('login.email')} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
               <Field label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
               <div className="form-actions">
-                <Button type="button" onClick={() => void handleLogin()}>{t('login.sign_in')}</Button>
+                <Button type="button" variant="secondary" onClick={() => void handleLogin()}>{t('login.sign_in')}</Button>
                 <Button type="button" variant="secondary" onClick={() => void handleRegister()}>{t('login.register')}</Button>
               </div>
-              <Button type="button" variant="secondary" onClick={() => startFederatedLogin('google')}>{t('login.google')}</Button>
             </form>
+            </>
           )}
           {message && <Message tone={message.tone}>{message.text}</Message>}
         </Panel>
@@ -544,6 +574,9 @@ function App() {
           familyName={familyName}
           familyLoading={familyLoading}
           familyLoadError={familyLoadError}
+          familyLoadExpired={familyLoadExpired}
+          onRetryFamily={() => void retryFamily()}
+          onRetryMembers={() => void retryMembers()}
           familyMessage={familyMessage}
           editingFamily={editingFamily}
           editedFamilyName={editedFamilyName}
@@ -557,9 +590,8 @@ function App() {
           memberMessage={memberMessage}
           membersLoading={membersLoading}
           membersLoadError={membersLoadError}
+          membersLoadExpired={membersLoadExpired}
           membersMutating={membersMutating}
-          primary={primary}
-          primaryLabel={primaryLabel}
           onFamilyNameChange={setFamilyName}
           onEditedFamilyNameChange={setEditedFamilyName}
           onCreateFamily={() => void handleCreateFamily()}

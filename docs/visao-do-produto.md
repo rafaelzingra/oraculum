@@ -320,10 +320,16 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 075 | Product Search Box | ✅ Concluída | PR #253. |
 | 076 | Live Shopping List | ✅ Concluída | PR #263. |
 | 077 | Offline Shopping List | ✅ Concluída | PR #265. |
+| 078 | Safe Actions and Clear Errors | ✅ Concluída | PR #269. |
+| 079 | Shopping List First | ✅ Concluída | PR #270. |
+| 080 | Compact Receipt Review | ✅ Concluída | PR #271. |
+| 081 | Grouped Notifications | ✅ Concluída | PR #272. |
+| 082 | Settings Cleanup | ✅ Concluída | PR #275. |
+| 083 | Readability Polish | ✅ Concluída | PR #273. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-26.
+Atualizado em 2026-12-27.
 
 ## Limites das features
 
@@ -340,6 +346,20 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 ## Próximas features
 
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
+
+As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
+
+### Feature 084 - Bills Below Upcoming
+
+- **Problema:** no computador (a partir de 1100 px), o "Vem aí" fica na coluna ao lado do mês, mas a lista de contas a pagar fica embaixo do mês, ocupando a largura toda, longe do "Vem aí".
+- **Resultado esperado:** na tela Calendário, a lista de contas fica logo abaixo do "Vem aí".
+  - **No computador, a partir de 1100 px:** as duas ficam na mesma coluna, ao lado do mês, com a mesma largura. O espaço entre elas é o mesmo dos outros painéis da tela, mesmo quando o mês é mais alto que o "Vem aí". Abrir a lista não muda o tamanho do mês.
+  - **No celular e em telas de até 1099 px:** continua a ordem de hoje, uma embaixo da outra: mês, "Vem aí" e contas.
+  - Nomes compridos, os botões de editar e excluir, a confirmação de exclusão e a paginação cabem na coluna, sem rolagem lateral.
+- **Fora de escopo:** mudar o que a lista mostra, os textos ou as ações das contas; mudar o "Vem aí", o mês ou a janela do dia; mudar o Painel.
+- **Depende de:** 030, 057, 061, 066.
+- **Decisões tomadas:** pedido do Rafael (2026-12-27): a lista de contas fica embaixo do "Vem aí". A lista continua abrindo recolhida, como na 057.
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com a lista recolhida e aberta.
 
 ---
 

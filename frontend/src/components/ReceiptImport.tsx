@@ -3,14 +3,15 @@ import { disambiguate } from '../labels'
 import { matchesQuery, PAGE_SIZE, usePagination } from '../pagination'
 import { createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import {
-  equivalentUnit, normalizeReceiptDescription, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
+  equivalentUnit, normalizeReceiptDescription, pendingReason, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
+  type PendingReasonKey,
 } from '../services/receipt'
 import {
   nameKey, similarProducts, suggestCategory, suggestProductName, type SimilarCandidate,
 } from '../services/receiptSuggestions'
 import { normalizeStoreName, validStoreName } from '../services/store'
 import {
-  categoryLabel, isProductCategory, isProductUnit, productUnits, type Product, type ProductCategory, type ProductUnit,
+  categoryLabel, isProductCategory, isProductUnit, productUnits, unitLabel, type Product, type ProductCategory, type ProductUnit,
 } from '../types/product'
 import { CategorySelect } from './CategorySelect'
 import { ProductSearchBox } from './ProductSearchBox'
@@ -98,7 +99,7 @@ function validAuto(product: AutoProduct): boolean {
 }
 
 function describe(name: string, category: string, unit: string): string {
-  return [name.trim() || translate('receipt.unnamed'), categoryLabel(category), unit].filter((part) => part !== '').join(' — ')
+  return [name.trim() || translate('receipt.unnamed'), categoryLabel(category), unitLabel(unit)].filter((part) => part !== '').join(' — ')
 }
 
 export function ReceiptImport({ products, stores, onImported, onUncertain, onManual }: {
@@ -124,8 +125,15 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [onlyOther, setOnlyOther] = useState(false)
   const [query, setQuery] = useState('')
-  /** Linha (índice em lines) cuja página deve abrir depois do erro de confirmação; null quando o erro é de data ou mercado. */
-  const jump = useRef<{ index: number | null } | null>(null)
+  /** Linha (id) a abrir e focar depois do erro de confirmação; null quando o erro é de data ou mercado. */
+  const jump = useRef<{ id: number | null } | null>(null)
+  /** Feature 080, Q1: item aberto, um por vez. */
+  const [openId, setOpenId] = useState<number | null>(null)
+  /** Feature 080, Q2: 0 pendente, 1 pronto; só muda em eventos (fechar item, lote, remover, confirmar, entrar na revisão). */
+  const [rank, setRank] = useState<Map<number, 0 | 1>>(new Map())
+  const [rankDirty, setRankDirty] = useState(false)
+  /** Feature 080, Q4: o bloco de lote começa recolhido. */
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkCategory, setBulkCategory] = useState('')
   const [bulkUnit, setBulkUnit] = useState('')
   const [bulkNotice, setBulkNotice] = useState<string | null>(null)
@@ -154,6 +162,23 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const usedKeys = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef.slice(2)))
     return [...autoProducts, ...localProducts].some((product) => product.key !== ownKey && usedKeys.has(product.key)
       && nameKey(product.name) === key)
+  }
+
+  /** Grupo da linha → produto novo automático e linha dona (primeira do grupo), recalculado a cada renderização. */
+  const autoByGroup = new Map(autoProducts.map((product) => [product.group, product]))
+  const ownerByGroup = new Map<string, number>()
+  for (const line of lines) if (!ownerByGroup.has(groupOf(line))) ownerByGroup.set(groupOf(line), line.id)
+
+  /** Feature 080: motivo da pendência da linha, calculado ao vivo. */
+  function reasonOf(line: Line): { reason: PendingReasonKey | null; blocking: boolean } {
+    const group = groupOf(line)
+    const auto = autoByGroup.get(group)
+    const owns = auto !== undefined && ownerByGroup.get(group) === line.id && line.productRef === `n:${auto.key}`
+    return pendingReason(line, { unitOf, ownedAuto: owns ? auto : null, nameTaken })
+  }
+
+  function rankOf(): Map<number, 0 | 1> {
+    return new Map(lines.map((line) => [line.id, reasonOf(line).reason === null ? 1 : 0]))
   }
 
   /** Feature 075: produtos da família e produtos novos do cupom; uma lista só para todas as linhas. */
@@ -255,6 +280,13 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setSelected(new Set())
     setBulkCategory('')
     setBulkUnit('')
+    setRankDirty(true)
+  }
+
+  /** Feature 080, Q1: abrir outro item troca; tocar no aberto fecha; fechar reordena. */
+  function toggleOpen(id: number) {
+    if (openId !== null) setRankDirty(true)
+    setOpenId(openId === id ? null : id)
   }
 
   function toggleSelected(key: string, checked: boolean) {
@@ -270,6 +302,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const nextLines = lines.filter((entry) => entry.id !== id)
     const orphans = autoProducts.filter((product) => !nextLines.some((entry) => groupOf(entry) === product.group))
     dropAutos(orphans.map((product) => product.key), nextLines)
+    if (openId === id) setOpenId(null)
+    setRankDirty(true)
   }
 
   /** Q1: quantidade e preço vêm do cupom só quando a unidade do cupom equivale à do produto. */
@@ -300,6 +334,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setBulkNotice(null)
     setAttempted(false)
     setUncertain(false)
+    setOpenId(null)
+    setBulkOpen(false)
   }
 
   /** FR-001 e FR-012: itens sem associação vêm marcados, com um produto novo por descrição. */
@@ -347,6 +383,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     }))
     setAutoProducts(autos)
     setDate(draft.issueDate)
+    setOpenId(null)
+    setRankDirty(true)
     setPhase({ name: 'review', draft })
   }
 
@@ -466,20 +504,20 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const storeValid = storeRef === 'new' ? newStoreName !== null : stores.some((store) => `s:${store.id}` === storeRef)
     const usedKeys = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef.slice(2)))
     const usedAutos = autoProducts.filter((product) => usedKeys.has(product.key))
-    const badAuto = (product: AutoProduct) => usedKeys.has(product.key) && (!validAuto(product) || nameTaken(product.key, product.name))
     if (lines.length === 0 || !validPurchaseDate(date) || !storeValid || usedAutos.some((product) => !validAuto(product) || nameTaken(product.key, product.name))
       || parsed.some((entry) => unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null)) {
       setNotice({ text: t('receipt.review_fields'), tone: 'error' })
       // Feature 035: o filtro "Other" esconderia os campos destacados; a busca também (Feature 039).
       changeFilter(false)
       setQuery('')
-      // Feature 039, Q7: leva à página do primeiro campo inválido; produto novo vale na primeira linha do grupo.
-      const firstInvalid = !validPurchaseDate(date) || !storeValid ? -1 : parsed.findIndex((entry, index) => {
-        const auto = autoProducts.find((product) => product.group === groupOf(entry.line))
-        const ownsAuto = auto !== undefined && lines.findIndex((other) => groupOf(other) === auto.group) === index
-        return (ownsAuto && badAuto(auto)) || unitOf(entry.line.productRef) === null || entry.quantity === null || entry.unitPrice === null
-      })
-      jump.current = { index: firstInvalid >= 0 ? firstInvalid : null }
+      // Feature 080: a ordem sai de lines (o estado rank ainda está desatualizado); abre o primeiro item com pendência que bloqueia.
+      const order = rankOf()
+      const sorted = [...lines].sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+      const target = !validPurchaseDate(date) || !storeValid ? undefined : sorted.find((entry) => reasonOf(entry).blocking)
+      setRank(order)
+      setRankDirty(false)
+      setOpenId(target?.id ?? null)
+      jump.current = { id: target?.id ?? null }
       return
     }
     // Produtos novos na ordem em que aparecem nas linhas; os automáticos já foram validados acima (FR-004).
@@ -555,27 +593,62 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   }
 
   const reviewing = phase.name === 'review'
-  const visibleLines = lines.filter(visible)
+  // Estado derivado: o rank é recalculado na renderização seguinte ao evento que o marcou como desatualizado.
+  if (rankDirty) {
+    setRankDirty(false)
+    setRank(rankOf())
+  }
+  const visibleLines = lines.filter(visible).sort((a, b) => (rank.get(a.id) ?? 1) - (rank.get(b.id) ?? 1))
   const visibleCount = visibleLines.length
   const filtering = onlyOther || query.trim() !== ''
   const pagination = usePagination<Line, HTMLHeadingElement>(visibleLines, [onlyOther, query].join('|'))
   const indexById = new Map(lines.map((line, index) => [line.id, index]))
 
-  // Depois do erro de confirmação: abre a página do campo inválido e foca o primeiro campo destacado.
+  // Depois do erro de confirmação: abre a página do item com pendência, com o painel aberto, e foca o primeiro campo destacado.
   useEffect(() => {
     const target = jump.current
     if (!target || filtering) return
-    const page = target.index === null ? pagination.page : Math.floor(target.index / PAGE_SIZE) + 1
+    const position = target.id === null ? -1 : visibleLines.findIndex((line) => line.id === target.id)
+    const page = position < 0 ? pagination.page : Math.floor(position / PAGE_SIZE) + 1
     if (pagination.page !== page) {
       pagination.setPage(page)
       return
     }
+    if (target.id !== null && position >= 0 && openId !== target.id) return
     jump.current = null
-    document.querySelector<HTMLElement>('.receipt-review [aria-invalid="true"]')?.focus()
+    const scope = target.id !== null && position >= 0 ? `[data-line-id="${target.id}"]` : '.receipt-review'
+    document.querySelector<HTMLElement>(`${scope} [aria-invalid="true"]`)?.focus()
   })
+  // Abrir um item o traz para a área visível.
+  useEffect(() => {
+    if (openId !== null) document.querySelector(`[data-line-id="${openId}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [openId])
   const shownAutos = autoProducts.filter((product) => lines.some((line) => visible(line) && groupOf(line) === product.group))
   const selectedCount = autoProducts.filter((product) => selected.has(product.key)).length
   const newProductCount = new Set(lines.filter((line) => line.productRef.startsWith('n:')).map((line) => line.productRef)).size
+  // Feature 080, Q3: resumo do cupom inteiro (não da lista filtrada nem da página).
+  const readyCount = lines.filter((line) => reasonOf(line).reason === null).length
+  const totalValue = lines.reduce((sum, line) => {
+    const quantity = normalizePurchaseDecimal(line.quantityInput, 'quantity')
+    const price = normalizePurchaseDecimal(line.priceInput, 'price')
+    return quantity !== null && price !== null ? sum + Number(quantity) * Number(price) : sum
+  }, 0)
+  const count = (one: 'receipt.summary_items_one' | 'receipt.summary_ready_one' | 'receipt.summary_new_one',
+    other: 'receipt.summary_items_other' | 'receipt.summary_ready_other' | 'receipt.summary_new_other', value: number) =>
+    value === 1 ? t(one) : t(other, { count: value })
+  const summaryText = t('receipt.summary', {
+    items: count('receipt.summary_items_one', 'receipt.summary_items_other', lines.length),
+    ready: count('receipt.summary_ready_one', 'receipt.summary_ready_other', readyCount),
+    new: count('receipt.summary_new_one', 'receipt.summary_new_other', newProductCount),
+    total: formatMoneyPrecise(totalValue),
+  })
+  // O texto visível atualiza a cada mudança; só o anúncio para leitores de tela espera 1 s sem mudanças.
+  const [announced, setAnnounced] = useState('')
+  useEffect(() => {
+    if (!reviewing) return
+    const timer = window.setTimeout(() => setAnnounced(summaryText), 1000)
+    return () => window.clearTimeout(timer)
+  }, [reviewing, summaryText])
 
   return (
     <Panel className="receipt-import" id="receipt-import">
@@ -607,6 +680,8 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       {reviewing && (
         <form className="form receipt-review" onSubmit={(event) => { event.preventDefault(); void confirm() }}>
           <p className="subtitle">{t('receipt.review_intro', { name: phase.draft.issuerName })}</p>
+          <p className="receipt-summary">{summaryText}</p>
+          <span className="visually-hidden" role="status" aria-live="polite" data-testid="receipt-summary-status">{announced}</span>
           {phase.draft.alreadyImported && <Message tone="warning">{t('receipt.already_imported')}</Message>}
           <Field label={t('receipt.date')} type="date" value={date} aria-invalid={attempted && !validPurchaseDate(date)}
             onChange={(event) => setDate(event.target.value)} />
@@ -633,7 +708,17 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
           {lines.length > 0 && <Field label={t('receipt.search')} type="search" value={query}
             onChange={(event) => changeQuery(event.target.value)} />}
           {autoProducts.length > 0 && (
-            <div className="receipt-inline-form receipt-bulk">
+            <Button type="button" variant="secondary" className="receipt-bulk-toggle" aria-expanded={bulkOpen} aria-controls="receipt-bulk"
+              onClick={() => setBulkOpen(!bulkOpen)}>
+              <span aria-hidden="true">{bulkOpen ? '▾' : '▸'}</span>
+              {[t('receipt.bulk_toggle'), ...(bulkOpen ? [] : [
+                ...(selectedCount > 0 ? [t('receipt.bulk_state_selected', { count: selectedCount })] : []),
+                ...(onlyOther ? [t('receipt.bulk_state_filtering')] : []),
+              ])].join(' · ')}
+            </Button>
+          )}
+          {autoProducts.length > 0 && bulkOpen && (
+            <div className="receipt-inline-form receipt-bulk" id="receipt-bulk">
               <label className="receipt-toggle">
                 <input type="checkbox" checked={onlyOther} disabled={busy} onChange={(event) => changeFilter(event.target.checked)} />
                 {t('receipt.only_other')}
@@ -650,7 +735,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               <label className="field"><span>{t('receipt.bulk_unit')}</span>
                 <select value={bulkUnit} onChange={(event) => setBulkUnit(event.target.value)}>
                   <option value="">{t('receipt.select_unit')}</option>
-                  {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                  {productUnits.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                 </select>
               </label>
               <Button type="button" disabled={busy || selectedCount === 0 || (bulkCategory === '' && bulkUnit === '')} onClick={applyBulk}>
@@ -671,17 +756,40 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             const first = lines.findIndex((entry) => groupOf(entry) === group)
             const auto = autoProducts.find((product) => product.group === group)
             const similar = auto && first === index ? similarFor(line, auto.key) : []
+            const open = openId === line.id
+            const { reason } = reasonOf(line)
+            const chosen = line.productRef.startsWith('p:') ? products.find((product) => product.id === line.productRef.slice(2)) : undefined
+            const name = productNameOf(line.productRef) || line.description
+            const rowUnit = unitOf(line.productRef) ?? line.unit
+            const quantityText = line.quantityInput.trim() === '' ? '—' : `${line.quantityInput.trim()} ${unitLabel(rowUnit)}`
+            const unitPriceValue = normalizePurchaseDecimal(line.priceInput, 'price')
+            const priceText = line.priceInput.trim() === '' ? '—' : unitPriceValue === null ? line.priceInput.trim() : formatMoneyPrecise(Number(unitPriceValue))
+            const stateText = reason === null ? t('receipt.ready') : t(reason)
             return (
-              <div className="receipt-line" key={line.id} data-testid="receipt-line">
-                {line.productRef.startsWith('p:') && (() => {
-                  const chosen = products.find((product) => product.id === line.productRef.slice(2))
-                  return chosen ? <ProductThumb category={chosen.category} /> : null
-                })()}
-                <strong>{line.description}</strong>
+              <div className="receipt-line" key={line.id} data-testid="receipt-line" data-line-id={line.id}>
+                <button type="button" className="receipt-row" aria-expanded={open} aria-controls={`receipt-panel-${line.id}`}
+                  aria-label={t('receipt.row_label', { n: itemNumber, name, state: stateText })} onClick={() => toggleOpen(line.id)}>
+                  <span className="receipt-row__main">
+                    {chosen && <ProductThumb category={chosen.category} />}
+                    <span className="receipt-row__name"><span className="receipt-row__n">{itemNumber}</span> {name}</span>
+                    <span className="receipt-row__values">
+                      <span>{quantityText}</span>
+                      <span>{priceText}</span>
+                    </span>
+                  </span>
+                  <span className="receipt-row__meta">
+                    {normalizeReceiptDescription(line.description) !== normalizeReceiptDescription(name)
+                      && <span className="receipt-row__description">{line.description}</span>}
+                    {line.source !== null && <span className="receipt-badge">{t(sourceBadge[line.source])}</span>}
+                    {reason !== null ? <span className="receipt-badge receipt-badge--attention">{t(reason)}</span>
+                      : <span className="receipt-row__ready">{t('receipt.ready')}</span>}
+                  </span>
+                </button>
+                {open && (
+                  <div className="receipt-panel" id={`receipt-panel-${line.id}`}>
                 <span className="receipt-reference">
-                  {t('receipt.reference', { quantity: receiptDecimalToInput(line.quantity), unit: line.unit, price: formatMoneyPrecise(Number(line.unitPrice)) })}
+                  {t('receipt.reference', { quantity: receiptDecimalToInput(line.quantity), unit: unitLabel(line.unit), price: formatMoneyPrecise(Number(line.unitPrice)) })}
                 </span>
-                {line.source !== null && <span className="receipt-badge">{t(sourceBadge[line.source])}</span>}
                 {first === index && (
                   <label className="receipt-toggle">
                     <input type="checkbox" checked={auto !== undefined} disabled={busy}
@@ -692,16 +800,18 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 {auto && first !== index && <span className="receipt-reference">{t('receipt.same_new', { n: first + 1 })}</span>}
                 {auto && first === index && (
                   <div className="receipt-inline-form">
-                    <label className="receipt-toggle">
-                      <input type="checkbox" checked={selected.has(auto.key)} disabled={busy}
-                        onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
-                      {t('receipt.select_item', { n: index + 1 })}
-                    </label>
-                    <Field label={t('receipt.name_for_new', { n: itemNumber })} value={auto.name} aria-invalid={attempted && (!validLength(auto.name) || nameTaken(auto.key, auto.name))}
+                    {bulkOpen && (
+                      <label className="receipt-toggle">
+                        <input type="checkbox" checked={selected.has(auto.key)} disabled={busy}
+                          onChange={(event) => toggleSelected(auto.key, event.target.checked)} />
+                        {t('receipt.select_item', { n: index + 1 })}
+                      </label>
+                    )}
+                    <Field label={t('receipt.field_name')} aria-label={t('receipt.name_for_new', { n: itemNumber })} value={auto.name} aria-invalid={attempted && (!validLength(auto.name) || nameTaken(auto.key, auto.name))}
                       onChange={(event) => updateAuto(auto.key, { name: event.target.value })} />
                     {attempted && !validLength(auto.name) && <span className="field-error">{t('receipt.name_length')}</span>}
                     {attempted && validLength(auto.name) && nameTaken(auto.key, auto.name) && <span className="field-error">{t('receipt.name_taken')}</span>}
-                    <CategorySelect label={t('receipt.category_for_new', { n: itemNumber })} value={auto.category}
+                    <CategorySelect label={t('receipt.field_category')} ariaLabel={t('receipt.category_for_new', { n: itemNumber })} value={auto.category}
                       invalid={attempted && !isProductCategory(auto.category)}
                       onChange={(category) => updateAuto(auto.key, { category })} />
                     {auto.fromAi && <span className="receipt-badge">{t(sourceBadge.ai)}</span>}
@@ -709,11 +819,11 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                       && <span className="receipt-badge">{t('receipt.suggested_category')}</span>}
                     {auto.suggestedCategory === null && auto.category === 'other'
                       && <span className="receipt-badge">{t('receipt.category_unknown')}</span>}
-                    <label className="field"><span>{t('receipt.unit_for_new', { n: itemNumber })}</span>
-                      <select value={auto.unit} aria-invalid={attempted && !isProductUnit(auto.unit)}
+                    <label className="field"><span>{t('receipt.field_unit')}</span>
+                      <select value={auto.unit} aria-label={t('receipt.unit_for_new', { n: itemNumber })} aria-invalid={attempted && !isProductUnit(auto.unit)}
                         onChange={(event) => updateAuto(auto.key, { unit: event.target.value })}>
                         <option value="">{t('receipt.select_unit')}</option>
-                        {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                        {productUnits.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                       </select>
                     </label>
                     {similar.length > 0 && (
@@ -731,12 +841,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 )}
                 {!auto && (
                   <div className="receipt-product-search">
-                    <ProductSearchBox label={t('receipt.product', { n: itemNumber })} options={searchOptions} value={line.productRef}
+                    <ProductSearchBox label={t('receipt.field_product')} ariaLabel={t('receipt.product', { n: itemNumber })} options={searchOptions} value={line.productRef}
                       invalid={attempted && unitOf(line.productRef) === null}
                       onSelect={(option) => selectProduct(line, option.value)}
                       onClear={() => selectProduct(line, '')}
                       extraAction={<Button type="button" variant="secondary" disabled={busy} onClick={() => selectProduct(line, CREATE)}>
-                        {t('receipt.create_product_option')}
+                        {t('receipt.create_with_other')}
                       </Button>} />
                   </div>
                 )}
@@ -749,7 +859,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     <label className="field"><span>{t('receipt.new_product_unit')}</span>
                       <select value={productForm.unit} onChange={(event) => setProductForm({ ...productForm, unit: event.target.value, error: null })}>
                         <option value="">{t('receipt.select_unit')}</option>
-                        {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                        {productUnits.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                       </select>
                     </label>
                     {productForm.error && <Message tone="error">{productForm.error}</Message>}
@@ -759,22 +869,21 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     </div>
                   </div>
                 )}
-                {noEquivalence && <Message>{t('receipt.unit_differs', { unit: line.unit })}</Message>}
-                <Field label={t('receipt.quantity', { n: itemNumber })} inputMode="decimal" value={line.quantityInput} aria-invalid={quantityInvalid}
+                {noEquivalence && <Message>{t('receipt.unit_differs', { unit: unitLabel(line.unit) })}</Message>}
+                <Field label={t('receipt.field_quantity')} aria-label={t('receipt.quantity', { n: itemNumber })} inputMode="decimal" value={line.quantityInput} aria-invalid={quantityInvalid}
                   onChange={(event) => changeLine(line.id, { quantityInput: event.target.value })} />
                 {quantityInvalid && <span className="field-error">{t('receipt.quantity_hint')}</span>}
-                <Field label={t('receipt.unit_price', { n: itemNumber })} inputMode="decimal" value={line.priceInput} aria-invalid={priceInvalid}
+                <Field label={t('receipt.field_price')} aria-label={t('receipt.unit_price', { n: itemNumber })} inputMode="decimal" value={line.priceInput} aria-invalid={priceInvalid}
                   onChange={(event) => changeLine(line.id, { priceInput: event.target.value })} />
                 {priceInvalid && <span className="field-error">{t('receipt.price_hint')}</span>}
                 <Button type="button" variant="secondary" disabled={busy}
                   onClick={() => removeLine(line.id)}>{t('receipt.remove_item', { n: itemNumber })}</Button>
+                  </div>
+                )}
               </div>
             )
           })}
           <Pagination pagination={pagination} showTotal={filtering} />
-          {newProductCount > 0 && <p className="receipt-summary">
-            {newProductCount === 1 ? t('receipt.new_products_one') : t('receipt.new_products_other', { count: newProductCount })}
-          </p>}
           {uncertain && <Message tone="warning">{t('receipt.uncertain')}</Message>}
           <div className="form-actions receipt-confirm">
             <Button type="submit" disabled={busy || lines.length === 0}>{t('receipt.confirm')}</Button>

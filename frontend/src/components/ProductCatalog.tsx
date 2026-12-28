@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Button, EmptyState, Field, Message, Panel, type MessageTone } from './Visual'
-import { ProductActions } from './ProductActions'
+import { Button, EmptyState, Field, LoadError, Message, Panel, type MessageTone } from './Visual'
+import { CalendarDayDialog } from './CalendarDayDialog'
 import { ProductCard } from './ProductCard'
 import { Pagination } from './Pagination'
 import { productLabel } from '../labels'
@@ -9,7 +9,7 @@ import { CategorySelect } from './CategorySelect'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
-import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
+import { categoryLabel, isProductCategory, isProductUnit, productUnits, unitLabel, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
 
@@ -21,11 +21,13 @@ type ProductCatalogProps = {
   products: Product[]
   loading: boolean
   loadError: string | null
+  /** Sessão vencida: o erro não tem "Tentar de novo". */
+  loadExpired?: boolean
   onProductsChange: (products: Product[]) => void
-  onLoadStateChange?: (state: { loading: boolean; error: string | null }) => void
+  onLoadStateChange?: (state: { loading: boolean; error: string | null; expired?: boolean }) => void
 }
 
-export function ProductCatalog({ products, loading, loadError, onProductsChange, onLoadStateChange }: ProductCatalogProps) {
+export function ProductCatalog({ products, loading, loadError, loadExpired = false, onProductsChange, onLoadStateChange }: ProductCatalogProps) {
   const { t } = useI18n()
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
@@ -98,7 +100,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
       const error = current.authExpired
         ? t('app.state_unknown_sign_in')
         : t('app.state_unknown')
-      onLoadStateChange?.({ loading: false, error })
+      onLoadStateChange?.({ loading: false, error, expired: current.authExpired === true })
     }
   }
 
@@ -199,6 +201,11 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     if (id) document.getElementById(`product-card-${id}`)?.focus()
   }
 
+  function openForm() {
+    setShowForm(true)
+    window.setTimeout(() => document.getElementById('product-form')?.querySelector('input')?.focus(), 0)
+  }
+
   return (
     <Panel id="products">
       <div className="panel-heading">
@@ -213,7 +220,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
           <span>{t('catalog.unit')}</span>
           <select value={unit} onChange={(event) => setUnit(event.target.value)}>
             <option value="">{t('catalog.select_unit')}</option>
-            {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+            {productUnits.map((item) => <option key={item} value={item}>{unitLabel(item)}</option>)}
           </select>
         </label>
         <div className="form-actions">
@@ -223,22 +230,22 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
       </form>}
       {loading ? <Message>{t('catalog.loading')}</Message> : (
         <>
-          {loadError && <Message tone="error">{loadError}</Message>}
+          {loadError && <LoadError message={loadError} busy={busy} canRetry={!loadExpired} onRetry={() => void exclusive(refresh)} />}
           {products.length > 0 && <Field label={t('catalog.search')} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}
-          {products.length === 0 ? !loadError && <EmptyState>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
+          {products.length === 0 ? !loadError && <EmptyState action={<Button type="button" onClick={openForm}>{t('empty.register_product')}</Button>}>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
           <>
             <ul className="product-grid">
               {pagination.pageItems.map((product) => (
                 <li key={product.id}>
                   <ProductCard id={`product-card-${product.id}`} name={product.name} category={product.category}
-                    label={productSummary(product)} expanded={openProduct?.id === product.id} controls="product-actions"
+                    label={productSummary(product)} expanded={openProduct?.id === product.id}
                     onSelect={() => openProduct?.id === product.id ? closePanel() : openPanel(product)} />
                 </li>
               ))}
             </ul>
             {openProduct && (
-              <ProductActions key={openProduct.id} id="product-actions" name={openProduct.name} onClose={closePanel}>
-                <span>{categoryLabel(openProduct.category)} — {openProduct.unit}</span>
+              <CalendarDayDialog key={openProduct.id} title={openProduct.name} compact={editing?.id !== openProduct.id} expanded={editing?.id === openProduct.id} onClose={closePanel}>
+                <span>{categoryLabel(openProduct.category)} — {unitLabel(openProduct.unit)}</span>
                 {editing?.id === openProduct.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                     <Field label={t('catalog.edit_name')} value={editing.name}
@@ -248,7 +255,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                     <label className="field">
                       <span>{t('catalog.edit_unit')}</span>
                       <select value={editing.unit} onChange={(event) => setEditing({ ...editing, unit: event.target.value })}>
-                        {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+                        {productUnits.map((item) => <option key={item} value={item}>{unitLabel(item)}</option>)}
                       </select>
                     </label>
                     <div className="form-actions">
@@ -276,7 +283,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
                   </div>
                 )}
                 {itemNotice?.id === openProduct.id && <Message tone={itemNotice.tone}>{itemNotice.text}</Message>}
-              </ProductActions>
+              </CalendarDayDialog>
             )}
           </>
           )}

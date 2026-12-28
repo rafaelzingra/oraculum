@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseProduct, goToShoppingTile, openShopping } from './helpers'
+import { chooseProduct, goToShoppingTile, openShopping, itemField, openReceiptItem } from './helpers'
 
 const accessKey = '35261212345678000195650010000001231123456784'
 
@@ -40,9 +40,13 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await page.getByLabel('New store name').fill('Mercado Exemplo')
   await page.getByRole('button', { name: 'Create store' }).click()
   // Feature 034: os itens vêm marcados para cadastro automático; aqui a associação é manual, como na 017.
-  for (const index of [0, 1]) await page.getByTestId('receipt-line').nth(index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
-  await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
-  await page.getByTestId('receipt-line').nth(1).getByRole('button', { name: 'Create new product...' }).click()
+  for (const index of [0, 1]) {
+    await openReceiptItem(page, index + 1)
+    await page.locator(`[data-line-id="${index}"]`).getByRole('checkbox', { name: 'Create new product' }).uncheck()
+  }
+  await chooseProduct((await itemField(page, 1, 'product')), 'Rice')
+  await openReceiptItem(page, 2)
+  await page.locator('[data-line-id="1"]').getByRole('button', { name: 'Create with other data' }).click()
   await page.getByLabel('New product name').fill('Banana')
   await page.getByLabel('New product category').selectOption('produce')
   await page.getByRole('button', { name: 'Create product' }).click()
@@ -50,8 +54,8 @@ test('confirms an imported purchase and ends the list cycle', async ({ page }) =
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
   await goToShoppingTile(page, 'Purchase history')
   await page.locator('#purchases .purchase-summary').first().click()
-  await expect(page.getByText(/2.000 unidade — R\$ 24.90/)).toBeVisible()
-  await expect(page.getByText(/1.234 quilograma — R\$ 5.99/)).toBeVisible()
+  await expect(page.getByText(/2.000 ea — R\$ 24.90/)).toBeVisible()
+  await expect(page.getByText(/1.234 kg — R\$ 5.99/)).toBeVisible()
 
   const purchases = await (await page.request.get('/families/me/purchases')).json() as { store: { name: string } }[]
   expect(purchases).toHaveLength(1)
@@ -86,12 +90,13 @@ test('creates one product per repeated description and reuses a similar product'
   await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
-  const lines = page.getByTestId('receipt-line')
-  await lines.nth(0).getByRole('button', { name: /^Use Leite Integral/ }).click()
-  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue('Leite Integral')
-  await expect(page.getByLabel('Receipt item 2 category for new product')).toHaveValue('produce')
-  await expect(lines.nth(2).getByText('Same new product as item 2')).toBeVisible()
-  await page.getByLabel('Receipt item 2 name for new product').fill('Banana prata')
+  await openReceiptItem(page, 1)
+  await page.locator('[data-line-id="0"]').getByRole('button', { name: /^Use Leite Integral/ }).click()
+  await expect((await itemField(page, 1, 'product'))).toHaveValue('Leite Integral')
+  await expect((await itemField(page, 2, 'category for new product'))).toHaveValue('produce')
+  await openReceiptItem(page, 3)
+  await expect(page.locator('[data-line-id="2"]').getByText('Same new product as item 2')).toBeVisible()
+  await (await itemField(page, 2, 'name for new product')).fill('Banana prata')
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
 
@@ -123,6 +128,7 @@ test('confirms unknown unit and unidentified description without editing', async
   await openShopping(page, 'Read receipt')
   await page.getByLabel('Take photo').setInputFiles('tests/fixtures/receipt-qr.png')
   await page.getByLabel('Receipt store').selectOption(`s:${storeId}`)
+  await openReceiptItem(page, 1)
   await expect(page.getByText('Category not identified')).toBeVisible()
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
@@ -154,7 +160,7 @@ test('confirms a draft already matched by barcode without a new product and reje
     { description: 'ARROZ TIPO 1 5KG', quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: null, gtin, matchSource: null },
   ] }
   await importReceipt()
-  await page.getByLabel('Receipt item 1 name for new product').fill('Arroz')
+  await (await itemField(page, 1, 'name for new product')).fill('Arroz')
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
   const first = await (await page.request.get('/families/me/products')).json() as { id: string; name: string; category: string; unit: string }[]
@@ -164,7 +170,7 @@ test('confirms a draft already matched by barcode without a new product and reje
     { description: 'ARROZ BRANCO TIO JOAO', quantity: '1', unit: 'UN', unitPrice: '22.90', suggestedProduct: first[0], gtin, matchSource: 'gtin' },
   ] }
   await importReceipt()
-  await expect(page.getByLabel('Receipt item 1 product')).toHaveValue(first[0].name)
+  await expect((await itemField(page, 1, 'product'))).toHaveValue(first[0].name)
   await expect(page.getByText('Matched by barcode')).toBeVisible()
   await page.getByRole('button', { name: 'Confirm purchase' }).click()
   await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()

@@ -40,7 +40,7 @@ test('catalog grid shows the category icon and no Photo button or credit', async
   await setup(page)
   await openProducts(page)
   await expectNoPhotoUi(page)
-  await openProductCard(page, 'Rice, Pantry Staples, unidade')
+  await openProductCard(page, 'Rice, Pantry Staples, ea')
   await expect(page.getByRole('button', { name: /^Edit Rice/ })).toBeVisible()
   await expectNoPhotoUi(page)
 })

@@ -60,6 +60,10 @@ const textPairs: [string, string][] = [
   ['--color-primary-ink', '--bg-cozy'],
   ...['lilac', 'mint', 'peach', 'yellow', 'pink', 'blue'].map((tone): [string, string] => [`--pastel-${tone}-ink`, `--pastel-${tone}`]),
   ['--color-text', '--pastel-lilac'],
+  // Feature 083: texto de exemplo dos campos e tinta sobre o lilás (hora, vencimento).
+  ['--color-placeholder', '--color-surface'],
+  ['--color-placeholder', '--color-background'],
+  ['--color-primary-ink', '--pastel-lilac'],
 ]
 const graphicPairs: [string, string][] = [
   ['--color-primary', '--color-surface'],

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { chooseProduct, openShopping, withSummary } from './helpers'
+import { chooseProduct, itemField, openReceiptItem, openShopping, withSummary } from './helpers'
 
 const qrImage = 'tests/fixtures/receipt-qr.png'
 const thermalQrImage = 'tests/fixtures/receipt-qr-thermal.png'
@@ -79,13 +79,14 @@ async function setup(page: Page, options: { draft?: (route: Route) => Promise<vo
   return { drafts, writes }
 }
 
-function line(page: Page, index: number) {
-  return page.getByTestId('receipt-line').nth(index)
+async function line(page: Page, index: number) {
+  await openReceiptItem(page, index + 1)
+  return page.locator(`[data-line-id="${index}"]`)
 }
 
 /** Feature 034: itens sem associação vêm marcados; estes testes da 017 associam ou criam à mão. */
 async function unmark(page: Page, ...indexes: number[]) {
-  for (const index of indexes) await line(page, index).getByRole('checkbox', { name: 'Create new product' }).uncheck()
+  for (const index of indexes) { await openReceiptItem(page, index + 1); await (await line(page, index)).getByRole('checkbox', { name: 'Create new product' }).uncheck() }
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -104,35 +105,36 @@ test.describe('US1 — import a receipt by its QR code', () => {
 
     await expect(page.getByLabel('Receipt purchase date')).toHaveValue('2026-12-12')
     await page.getByLabel('Receipt store').selectOption(`s:${store.id}`)
-    await expect(line(page, 0).getByText('Receipt: 1 UN × R$ 24.90')).toBeVisible()
+    await openReceiptItem(page, 1)
+    await expect((await line(page, 0)).getByText('Receipt: 1 UN × R$ 24.90')).toBeVisible()
     await unmark(page, 0, 1, 2)
 
     // Unidade equivalente: valores do cupom preenchidos.
-    await chooseProduct(page.getByLabel('Receipt item 1 product'), 'Rice')
-    await expect(page.getByLabel('Receipt item 1 quantity')).toHaveValue('1')
-    await expect(page.getByLabel('Receipt item 1 unit price')).toHaveValue('24,90')
+    await chooseProduct((await itemField(page, 1, 'product')), 'Rice')
+    await expect((await itemField(page, 1, 'quantity'))).toHaveValue('1')
+    await expect((await itemField(page, 1, 'unit price'))).toHaveValue('24,90')
 
     // Casas decimais além do limite: valor exato exibido e marcado inválido, sem arredondar.
-    await chooseProduct(page.getByLabel('Receipt item 2 product'), 'Banana')
-    await expect(page.getByLabel('Receipt item 2 quantity')).toHaveValue('1,2345')
-    await expect(page.getByLabel('Receipt item 2 quantity')).toHaveAttribute('aria-invalid', 'true')
+    await chooseProduct((await itemField(page, 2, 'product')), 'Banana')
+    await expect((await itemField(page, 2, 'quantity'))).toHaveValue('1,2345')
+    await expect((await itemField(page, 2, 'quantity'))).toHaveAttribute('aria-invalid', 'true')
 
     // Unidade não equivalente: campos vazios e o cupom como referência.
-    await chooseProduct(page.getByLabel('Receipt item 3 product'), 'Coffee')
-    await expect(page.getByLabel('Receipt item 3 quantity')).toHaveValue('')
-    await expect(page.getByLabel('Receipt item 3 unit price')).toHaveValue('')
-    await expect(line(page, 2).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
-    await expect(line(page, 2).getByText('Receipt: 2 PCT × R$ 18.4567')).toBeVisible()
+    await chooseProduct((await itemField(page, 3, 'product')), 'Coffee')
+    await expect((await itemField(page, 3, 'quantity'))).toHaveValue('')
+    await expect((await itemField(page, 3, 'unit price'))).toHaveValue('')
+    await expect((await line(page, 2)).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
+    await expect((await line(page, 2)).getByText('Receipt: 2 PCT × R$ 18.4567')).toBeVisible()
 
     // Linha repetida continua como item separado; a confirmação não sai com campos inválidos.
-    await chooseProduct(page.getByLabel('Receipt item 4 product'), 'Rice')
+    await chooseProduct((await itemField(page, 4, 'product')), 'Rice')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Review the highlighted fields before confirming.')).toBeVisible()
     expect(writes).toHaveLength(0)
 
-    await page.getByLabel('Receipt item 2 quantity').fill('1,234')
-    await page.getByLabel('Receipt item 3 quantity').fill('2')
-    await page.getByLabel('Receipt item 3 unit price').fill('18,45')
+    await (await itemField(page, 2, 'quantity')).fill('1,234')
+    await (await itemField(page, 3, 'quantity')).fill('2')
+    await (await itemField(page, 3, 'unit price')).fill('18,45')
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
     expect(writes).toEqual([{

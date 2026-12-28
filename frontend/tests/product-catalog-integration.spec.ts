@@ -32,10 +32,10 @@ test('persists every unit and duplicates without sharing between families', asyn
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(6)
   await page.reload()
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(6)
-  for (const unit of ['unidade', 'grama', 'quilograma', 'mililitro']) {
+  for (const unit of ['ea', 'g', 'kg', 'ml']) {
     await expect(page.getByRole('button', { name: `Tea, Pantry Staples, ${unit}`, exact: true })).toBeVisible()
   }
-  await expect(page.getByRole('button', { name: 'Tea, Beverages, litro', exact: true })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Tea, Beverages, L', exact: true })).toHaveCount(2)
 
   const otherContext = await browser.newContext({ baseURL })
   try {
@@ -64,7 +64,7 @@ test('refreshes after a committed product response is lost without retrying or c
   await page.getByLabel('Product category').selectOption('beverages')
   await page.getByLabel('Product unit').selectOption('litro')
   await page.getByRole('button', { name: 'Create product' }).click()
-  await expect(page.getByText('Outcome unknown.', { exact: true })).toBeVisible()
+  await expect(page.getByText("We don't know if it was saved. Check before trying again.", { exact: true })).toBeVisible()
   await expect(page.getByText('Lost response tea', { exact: true })).toBeVisible()
   await expect(page.getByText('Product created.')).toHaveCount(0)
   expect(submissions).toBe(1)

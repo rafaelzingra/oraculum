@@ -18,8 +18,8 @@ test('shows every product and retains identical entries', async ({ page }) => {
   await page.goto('/')
   await openProducts(page)
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(2)
-  await expect(page.getByRole('button', { name: 'Tea, Beverages, litro', exact: true })).toHaveCount(2)
-  await expect(page.getByRole('button', { name: 'Rice, Pantry Staples, quilograma', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Tea, Beverages, L', exact: true })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Rice, Pantry Staples, kg', exact: true })).toHaveCount(1)
 })
 
 test('keeps the existing family creation flow when no family exists', async ({ page }) => {
