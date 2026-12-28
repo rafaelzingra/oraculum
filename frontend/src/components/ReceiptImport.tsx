@@ -11,7 +11,7 @@ import {
 } from '../services/receiptSuggestions'
 import { normalizeStoreName, validStoreName } from '../services/store'
 import {
-  categoryLabel, isProductCategory, isProductUnit, productUnits, type Product, type ProductCategory, type ProductUnit,
+  categoryLabel, isProductCategory, isProductUnit, productUnits, unitLabel, type Product, type ProductCategory, type ProductUnit,
 } from '../types/product'
 import { CategorySelect } from './CategorySelect'
 import { ProductSearchBox } from './ProductSearchBox'
@@ -99,7 +99,7 @@ function validAuto(product: AutoProduct): boolean {
 }
 
 function describe(name: string, category: string, unit: string): string {
-  return [name.trim() || translate('receipt.unnamed'), categoryLabel(category), unit].filter((part) => part !== '').join(' — ')
+  return [name.trim() || translate('receipt.unnamed'), categoryLabel(category), unitLabel(unit)].filter((part) => part !== '').join(' — ')
 }
 
 export function ReceiptImport({ products, stores, onImported, onUncertain, onManual }: {
@@ -735,7 +735,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
               <label className="field"><span>{t('receipt.bulk_unit')}</span>
                 <select value={bulkUnit} onChange={(event) => setBulkUnit(event.target.value)}>
                   <option value="">{t('receipt.select_unit')}</option>
-                  {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                  {productUnits.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                 </select>
               </label>
               <Button type="button" disabled={busy || selectedCount === 0 || (bulkCategory === '' && bulkUnit === '')} onClick={applyBulk}>
@@ -761,7 +761,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
             const chosen = line.productRef.startsWith('p:') ? products.find((product) => product.id === line.productRef.slice(2)) : undefined
             const name = productNameOf(line.productRef) || line.description
             const rowUnit = unitOf(line.productRef) ?? line.unit
-            const quantityText = line.quantityInput.trim() === '' ? '—' : `${line.quantityInput.trim()} ${rowUnit}`
+            const quantityText = line.quantityInput.trim() === '' ? '—' : `${line.quantityInput.trim()} ${unitLabel(rowUnit)}`
             const unitPriceValue = normalizePurchaseDecimal(line.priceInput, 'price')
             const priceText = line.priceInput.trim() === '' ? '—' : unitPriceValue === null ? line.priceInput.trim() : formatMoneyPrecise(Number(unitPriceValue))
             const stateText = reason === null ? t('receipt.ready') : t(reason)
@@ -788,7 +788,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                 {open && (
                   <div className="receipt-panel" id={`receipt-panel-${line.id}`}>
                 <span className="receipt-reference">
-                  {t('receipt.reference', { quantity: receiptDecimalToInput(line.quantity), unit: line.unit, price: formatMoneyPrecise(Number(line.unitPrice)) })}
+                  {t('receipt.reference', { quantity: receiptDecimalToInput(line.quantity), unit: unitLabel(line.unit), price: formatMoneyPrecise(Number(line.unitPrice)) })}
                 </span>
                 {first === index && (
                   <label className="receipt-toggle">
@@ -823,7 +823,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                       <select value={auto.unit} aria-label={t('receipt.unit_for_new', { n: itemNumber })} aria-invalid={attempted && !isProductUnit(auto.unit)}
                         onChange={(event) => updateAuto(auto.key, { unit: event.target.value })}>
                         <option value="">{t('receipt.select_unit')}</option>
-                        {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                        {productUnits.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                       </select>
                     </label>
                     {similar.length > 0 && (
@@ -859,7 +859,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     <label className="field"><span>{t('receipt.new_product_unit')}</span>
                       <select value={productForm.unit} onChange={(event) => setProductForm({ ...productForm, unit: event.target.value, error: null })}>
                         <option value="">{t('receipt.select_unit')}</option>
-                        {productUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                        {productUnits.map((unit) => <option key={unit} value={unit}>{unitLabel(unit)}</option>)}
                       </select>
                     </label>
                     {productForm.error && <Message tone="error">{productForm.error}</Message>}
@@ -869,7 +869,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
                     </div>
                   </div>
                 )}
-                {noEquivalence && <Message>{t('receipt.unit_differs', { unit: line.unit })}</Message>}
+                {noEquivalence && <Message>{t('receipt.unit_differs', { unit: unitLabel(line.unit) })}</Message>}
                 <Field label={t('receipt.field_quantity')} aria-label={t('receipt.quantity', { n: itemNumber })} inputMode="decimal" value={line.quantityInput} aria-invalid={quantityInvalid}
                   onChange={(event) => changeLine(line.id, { quantityInput: event.target.value })} />
                 {quantityInvalid && <span className="field-error">{t('receipt.quantity_hint')}</span>}

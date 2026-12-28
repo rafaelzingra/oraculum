@@ -24,15 +24,15 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
   await page.goto('/')
 
   await openProducts(page)
-  await openProductCard(page, 'Milk, Other, litro')
-  await page.getByRole('button', { name: 'Edit Milk, Other, litro' }).click()
+  await openProductCard(page, 'Milk, Other, L')
+  await page.getByRole('button', { name: 'Edit Milk, Other, L' }).click()
   await page.getByLabel('Edit product name').fill('Whole milk')
   await page.getByLabel('Edit product category').selectOption({ label: 'Dairy, Eggs & Deli' })
   await page.getByRole('button', { name: 'Save product changes' }).click()
   await expect(page.getByText('Product updated.')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Delete Whole milk, Dairy, Eggs & Deli, litro' }).click()
-  await page.getByRole('button', { name: `Confirm delete Whole milk, Dairy, Eggs & Deli, litro` }).click()
+  await page.getByRole('button', { name: 'Delete Whole milk, Dairy, Eggs & Deli, L' }).click()
+  await page.getByRole('button', { name: `Confirm delete Whole milk, Dairy, Eggs & Deli, L` }).click()
   await expect(page.getByText('Used in 1 purchase and the shopping list. It cannot be deleted.')).toBeVisible()
 
   await page.reload()
@@ -59,9 +59,9 @@ test('edits shown everywhere, deletion refused while in use and allowed when unu
     { data: { name: 'Unused', category: 'cleaning', unit: 'unidade' } })).json() as { id: string }
   await page.reload()
   await openProducts(page)
-  await openProductCard(page, 'Unused, Cleaning, unidade')
-  await page.getByRole('button', { name: 'Delete Unused, Cleaning, unidade' }).click()
-  await page.getByRole('button', { name: `Confirm delete Unused, Cleaning, unidade` }).click()
+  await openProductCard(page, 'Unused, Cleaning, ea')
+  await page.getByRole('button', { name: 'Delete Unused, Cleaning, ea' }).click()
+  await page.getByRole('button', { name: `Confirm delete Unused, Cleaning, ea` }).click()
   await expect(page.getByText('Product deleted.')).toBeVisible()
   await openShopping(page, 'Shopping list')
   await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Unused')

@@ -9,7 +9,7 @@ import { CategorySelect } from './CategorySelect'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/product'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
-import { categoryLabel, isProductCategory, isProductUnit, productUnits, type Product } from '../types/product'
+import { categoryLabel, isProductCategory, isProductUnit, productUnits, unitLabel, type Product } from '../types/product'
 
 type Notice = { text: string; tone: MessageTone }
 
@@ -201,6 +201,11 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
     if (id) document.getElementById(`product-card-${id}`)?.focus()
   }
 
+  function openForm() {
+    setShowForm(true)
+    window.setTimeout(() => document.getElementById('product-form')?.querySelector('input')?.focus(), 0)
+  }
+
   return (
     <Panel id="products">
       <div className="panel-heading">
@@ -215,7 +220,7 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
           <span>{t('catalog.unit')}</span>
           <select value={unit} onChange={(event) => setUnit(event.target.value)}>
             <option value="">{t('catalog.select_unit')}</option>
-            {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+            {productUnits.map((item) => <option key={item} value={item}>{unitLabel(item)}</option>)}
           </select>
         </label>
         <div className="form-actions">
@@ -227,7 +232,7 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
         <>
           {loadError && <LoadError message={loadError} busy={busy} canRetry={!loadExpired} onRetry={() => void exclusive(refresh)} />}
           {products.length > 0 && <Field label={t('catalog.search')} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}
-          {products.length === 0 ? !loadError && <EmptyState>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
+          {products.length === 0 ? !loadError && <EmptyState action={<Button type="button" onClick={openForm}>{t('empty.register_product')}</Button>}>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
           <>
             <ul className="product-grid">
               {pagination.pageItems.map((product) => (
@@ -240,7 +245,7 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
             </ul>
             {openProduct && (
               <ProductActions key={openProduct.id} id="product-actions" name={openProduct.name} onClose={closePanel}>
-                <span>{categoryLabel(openProduct.category)} — {openProduct.unit}</span>
+                <span>{categoryLabel(openProduct.category)} — {unitLabel(openProduct.unit)}</span>
                 {editing?.id === openProduct.id ? (
                   <form className="form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                     <Field label={t('catalog.edit_name')} value={editing.name}
@@ -250,7 +255,7 @@ export function ProductCatalog({ products, loading, loadError, loadExpired = fal
                     <label className="field">
                       <span>{t('catalog.edit_unit')}</span>
                       <select value={editing.unit} onChange={(event) => setEditing({ ...editing, unit: event.target.value })}>
-                        {productUnits.map((item) => <option key={item} value={item}>{item}</option>)}
+                        {productUnits.map((item) => <option key={item} value={item}>{unitLabel(item)}</option>)}
                       </select>
                     </label>
                     <div className="form-actions">

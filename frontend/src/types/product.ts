@@ -14,6 +14,11 @@ export function isProductUnit(value: string): value is ProductUnit {
   return productUnits.some((unit) => unit === value)
 }
 
+/** Feature 083: rótulo curto da unidade (g, kg, ml, L, un.); o valor gravado não muda e uma unidade desconhecida volta como veio. */
+export function unitLabel(unit: string): string {
+  return isProductUnit(unit) ? translate(`unit.${unit}`) : unit
+}
+
 /** Feature 019, Grill Q1: o backend guarda o código; a tela mostra o rótulo do idioma atual (Feature 044). Other fica por último. */
 export const productCategories = [
   { code: 'produce', labelKey: 'category.produce' },

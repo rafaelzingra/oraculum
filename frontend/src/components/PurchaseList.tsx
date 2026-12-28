@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatPurchaseTotal } from '../services/purchase'
-import type { Product } from '../types/product'
+import { unitLabel, type Product } from '../types/product'
 import type { Purchase, PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
 import { PurchaseFormFields, useDraftValidation, type PurchaseDraft } from './PurchaseFormFields'
@@ -9,6 +9,7 @@ import { PagedList } from './PagedList'
 import { Pagination } from './Pagination'
 import { purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
+import { navigateHash } from '../shoppingRoute'
 import { useI18n } from '../i18n/I18nContext'
 import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
@@ -100,7 +101,7 @@ export function PurchaseList({ purchases, loading, error, actions, onRetry, erro
           {error && (onRetry
             ? <LoadError message={error} onRetry={onRetry} busy={retryBusy} canRetry={!errorExpired} />
             : <Message tone="error">{error}</Message>)}
-          {purchases.length === 0 ? !error && <EmptyState>{t('purchase.empty')}</EmptyState> : (
+          {purchases.length === 0 ? !error && <EmptyState action={<Button type="button" onClick={() => navigateHash('#shopping-list/receipt')}>{t('empty.read_receipt')}</Button>}>{t('purchase.empty')}</EmptyState> : (
           <List>
             {pagination.pageItems.map((purchase) => (
               <ListItem key={purchase.id} className="catalog-item purchase-item">
@@ -129,7 +130,7 @@ export function PurchaseList({ purchases, loading, error, actions, onRetry, erro
                     {isOpen(purchase.id) && <div className="purchase-details" id={`purchase-details-${purchase.id}`}>
                     <PagedList items={purchase.items} className="" render={(item) => (
                       <li key={`${purchase.id}-${purchase.items.indexOf(item)}`}>
-                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                        {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: unitLabel(item.product.unit), price: formatMoney(Number(item.unitPrice)) })}
                       </li>
                     )} />
                     {actions && (confirming === purchase.id ? (

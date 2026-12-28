@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { formatNumber } from '../i18n/format'
 import { monthName } from '../services/calendarDates'
 import { formatCents, monthLabel, sameText, type CategoryShare, type Insights, type MarketShare, type ProductRow } from '../services/insights'
-import { categoryEmoji } from '../types/product'
+import { categoryEmoji, unitLabel } from '../types/product'
 
 const VISIBLE_CATEGORIES = 5
 
@@ -138,7 +138,7 @@ export function AboveUsual({ insights }: { insights: Insights }) {
           {insights.aboveUsual.map((entry) => (
             <li key={entry.id} className="insight-row insight-row--line">
               <span className="insight-row-name">{entry.name}</span>
-              <span className="insight-note">{t('insights.above_note', { quantity: entry.quantity, unit: entry.unit, average: entry.average })}</span>
+              <span className="insight-note">{t('insights.above_note', { quantity: entry.quantity, unit: unitLabel(entry.unit), average: entry.average })}</span>
             </li>
           ))}
         </ul>

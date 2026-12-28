@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import { disambiguate } from '../labels'
 import { settingsHash } from '../services/settingsRoute'
-import { categoryLabel, type Product } from '../types/product'
+import { categoryLabel, unitLabel, type Product } from '../types/product'
 import { ProductSearchBox } from './ProductSearchBox'
 import type { SearchOption } from '../utils/productSearch'
 import type { PurchaseInput } from '../types/purchase'
@@ -158,7 +158,7 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
             onClear={() => changeItem(index, { productId: '', unitChangedTo: undefined })}
             noResultAction={<a href={settingsHash('products')} target="_blank" rel="noopener">{t('product_search.register')}</a>} />
           {entry.unitChangedTo && (
-            <Message tone="warning">{t('purchase.unit_changed', { unit: entry.unitChangedTo })}</Message>
+            <Message tone="warning">{t('purchase.unit_changed', { unit: unitLabel(entry.unitChangedTo) })}</Message>
           )}
           <Field label={t(editing ? 'purchase.quantity_edit' : 'purchase.quantity', { n: index + 1 })} inputMode="decimal" value={entry.quantity}
             error={errors?.items[index]?.quantity ? t(errors.items[index].quantity!) : undefined} errorAlert={alertAt(itemPosition(index, 1))}

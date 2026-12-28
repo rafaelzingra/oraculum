@@ -532,15 +532,17 @@ function App() {
             <p className="subtitle">{t('login.subtitle')}</p>
           </div>
           {checkingSession ? <Message>{t('login.checking')}</Message> : (
+            <>
+            <Button type="button" className="auth-google" onClick={() => startFederatedLogin('google')}>{t('login.google')}</Button>
             <form className="form" onSubmit={(event) => event.preventDefault()}>
               <Field label={t('login.email')} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
               <Field label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
               <div className="form-actions">
-                <Button type="button" onClick={() => void handleLogin()}>{t('login.sign_in')}</Button>
+                <Button type="button" variant="secondary" onClick={() => void handleLogin()}>{t('login.sign_in')}</Button>
                 <Button type="button" variant="secondary" onClick={() => void handleRegister()}>{t('login.register')}</Button>
               </div>
-              <Button type="button" variant="secondary" onClick={() => startFederatedLogin('google')}>{t('login.google')}</Button>
             </form>
+            </>
           )}
           {message && <Message tone={message.tone}>{message.text}</Message>}
         </Panel>

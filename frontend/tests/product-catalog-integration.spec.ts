@@ -32,10 +32,10 @@ test('persists every unit and duplicates without sharing between families', asyn
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(6)
   await page.reload()
   await expect(page.getByRole('listitem').filter({ hasText: 'Tea' })).toHaveCount(6)
-  for (const unit of ['unidade', 'grama', 'quilograma', 'mililitro']) {
+  for (const unit of ['ea', 'g', 'kg', 'ml']) {
     await expect(page.getByRole('button', { name: `Tea, Pantry Staples, ${unit}`, exact: true })).toBeVisible()
   }
-  await expect(page.getByRole('button', { name: 'Tea, Beverages, litro', exact: true })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Tea, Beverages, L', exact: true })).toHaveCount(2)
 
   const otherContext = await browser.newContext({ baseURL })
   try {

@@ -3,6 +3,7 @@ import { Button, EmptyState, Field, List, ListItem, LoadError, Message, Panel, t
 import { createStore, deleteStore, listStores, normalizeStoreName, updateStore, validStoreName } from '../services/store'
 import { formatPurchaseTotal, listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
+import { unitLabel } from '../types/product'
 import type { Store } from '../types/store'
 import { PagedList } from '../components/PagedList'
 import { Pagination } from '../components/Pagination'
@@ -32,7 +33,7 @@ function MarketPurchase({ purchase }: { purchase: Purchase }) {
           <ul className="purchase-items">
             {purchase.items.map((item, index) => (
               <li key={`${purchase.id}-${index}`}>
-                {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: item.product.unit, price: formatMoney(Number(item.unitPrice)) })}
+                {t('purchase.item_line', { name: item.product.name, quantity: formatDecimalText(item.quantity), unit: unitLabel(item.product.unit), price: formatMoney(Number(item.unitPrice)) })}
               </li>
             ))}
           </ul>
