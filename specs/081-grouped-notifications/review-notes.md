@@ -27,3 +27,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: f156e0c
 Respondendo à rodada 2 (CONCERNS).
 
 1. Corrigido. Mantido o passo 4 do Solutions e registrado como Q7 no Grill (decidido no modo autônomo, alternativa "sempre '1 item'"). Regra acrescentada à US2 (cenário 1b), ao FR-002 e ao SC-002 da spec. "8 itens com 1 novo" entrou nos unitários de `buildNotifications`.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 15065ca
+
+Achados das rodadas 1 e 2 resolvidos (fallback do nome curto, assinatura do hook e do sino, regra do Q7). Sem novos achados.
