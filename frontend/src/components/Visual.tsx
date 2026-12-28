@@ -33,8 +33,9 @@ export function Message({ children, tone = 'info' }: { children: ReactNode; tone
   )
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
-  return <div className="empty-state" role="status">{children}</div>
+/** Feature 083: `action` é o botão do próximo passo, dentro do mesmo quadro tracejado. */
+export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return <div className="empty-state" role="status">{children}{action && <div className="empty-state-action">{action}</div>}</div>
 }
 
 export function List({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {

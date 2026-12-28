@@ -9,6 +9,7 @@ import { PagedList } from './PagedList'
 import { Pagination } from './Pagination'
 import { purchaseLabel } from '../labels'
 import { usePagination } from '../pagination'
+import { navigateHash } from '../shoppingRoute'
 import { useI18n } from '../i18n/I18nContext'
 import { formatDate, formatDecimalText, formatMoney } from '../i18n/format'
 
@@ -93,7 +94,7 @@ export function PurchaseList({ purchases, loading, error, actions }: Props) {
       {loading ? <Message>{t('purchase.loading')}</Message> : (
         <>
           {error && <Message tone="error">{error}</Message>}
-          {purchases.length === 0 ? !error && <EmptyState>{t('purchase.empty')}</EmptyState> : (
+          {purchases.length === 0 ? !error && <EmptyState action={<Button type="button" onClick={() => navigateHash('#shopping-list/receipt')}>{t('empty.read_receipt')}</Button>}>{t('purchase.empty')}</EmptyState> : (
           <List>
             {pagination.pageItems.map((purchase) => (
               <ListItem key={purchase.id} className="catalog-item purchase-item">

@@ -199,6 +199,11 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
     if (id) document.getElementById(`product-card-${id}`)?.focus()
   }
 
+  function openForm() {
+    setShowForm(true)
+    window.setTimeout(() => document.getElementById('product-form')?.querySelector('input')?.focus(), 0)
+  }
+
   return (
     <Panel id="products">
       <div className="panel-heading">
@@ -225,7 +230,7 @@ export function ProductCatalog({ products, loading, loadError, onProductsChange,
         <>
           {loadError && <Message tone="error">{loadError}</Message>}
           {products.length > 0 && <Field label={t('catalog.search')} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}
-          {products.length === 0 ? !loadError && <EmptyState>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
+          {products.length === 0 ? !loadError && <EmptyState action={<Button type="button" onClick={openForm}>{t('empty.register_product')}</Button>}>{t('catalog.empty')}</EmptyState> : shown.length === 0 ? <EmptyState>{t('catalog.no_match')}</EmptyState> : (
           <>
             <ul className="product-grid">
               {pagination.pageItems.map((product) => (

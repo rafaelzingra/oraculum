@@ -8,6 +8,7 @@ import { readOffline, saveList, saveQueue, type QueueEntry } from '../services/o
 import type { MutationResult } from '../services/mutation'
 import { enqueue, flush, overlay, prune, sameEntry, type FlushFailure } from '../services/shoppingQueue'
 import { categoryLabel, type Product } from '../types/product'
+import { navigateHash } from '../shoppingRoute'
 import { settingsHash } from '../services/settingsRoute'
 import type { SearchOption } from '../utils/productSearch'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
@@ -628,13 +629,20 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     )
   }
 
+  const searchArea = useRef<HTMLDivElement>(null)
+  /** Feature 083: o botão da lista vazia foca a busca; sem produtos cadastrados, leva ao cadastro. */
+  function addProduct() {
+    if (products.length === 0) { navigateHash(settingsHash('products')); return }
+    searchArea.current?.querySelector('input')?.focus()
+  }
+
   return (
     <Panel id="shopping-list">
       <div className="panel-heading">
         <h2>{t('shopping.title')}</h2>
       </div>
       {renderNotice()}
-      <div className="form">
+      <div className="form" ref={searchArea}>
         <ProductSearchBox label={t('shopping.product')} value="" options={searchOptions} clearOnSelect
           disabled={loading || products.length === 0} onSelect={pickProduct}
           noResultAction={<a href={settingsHash('products')}>{t('product_search.register')}</a>} />
@@ -644,7 +652,7 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
           {renderSuggestions()}
           {loadError && <Message tone="error">{loadError}</Message>}
           {!loadError && items.length > 0 && renderProgress()}
-          {!loadError && items.length === 0 ? <EmptyState>{t('shopping.empty')}</EmptyState> : (
+          {!loadError && items.length === 0 ? <EmptyState action={<Button type="button" onClick={addProduct}>{t('empty.add_product')}</Button>}>{t('shopping.empty')}</EmptyState> : (
             !loadError && <>{renderItems('necessary', t('shopping.needed'))}{renderItems('completed', t('shopping.completed'))}</>
           )}
           {!loadError && items.length > 0 && (confirmingFinish ? (

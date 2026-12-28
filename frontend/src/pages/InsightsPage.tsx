@@ -6,6 +6,7 @@ import { monthName } from '../services/calendarDates'
 import { buildInsights, currentMonth, formatCents, monthLabel, monthOf, sameText, shiftMonth, variationText } from '../services/insights'
 import { listPurchases } from '../services/purchase'
 import type { Purchase } from '../types/purchase'
+import { navigateHash } from '../shoppingRoute'
 import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 
@@ -67,7 +68,7 @@ export function InsightsPage() {
         </div>
       </div>
       {loading ? <Message>{t('insights.loading')}</Message> : error ? <Message tone="error">{error}</Message> : purchases.length === 0 ? (
-        <EmptyState>{t('insights.empty')}</EmptyState>
+        <EmptyState action={<Button type="button" onClick={() => navigateHash('#shopping-list/receipt')}>{t('empty.read_receipt')}</Button>}>{t('insights.empty')}</EmptyState>
       ) : (
         <>
           <div className="month-selector" role="group" aria-label={t('insights.month')}>

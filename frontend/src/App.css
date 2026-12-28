@@ -79,6 +79,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .message--warning { color: var(--color-warning-ink); }
 /* Avisos seguidos ficam juntos, apesar do espaçamento do painel. */
 .panel > .message + .message, .form > .message + .message { margin-top: -.8rem; }
+.empty-state-action { display: flex; justify-content: center; margin-top: .75rem; }
 .empty-state { padding: 1.15rem; border: 1px dashed var(--color-border); border-radius: 16px; color: var(--color-muted); text-align: center; }
 .family-details { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; }
 .family-symbol { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 10px; background: var(--color-primary-soft); color: var(--color-primary-ink); }
