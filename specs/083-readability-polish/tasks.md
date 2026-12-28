@@ -7,7 +7,7 @@ Feitas na `feat/083-readability-polish`, criada a partir da `spec/083-readabilit
 - [x] T003 [US2] **Unidades curtas**: `unitLabel` com chaves pt e en, usado em todos os pontos listados no Solutions (compras, catálogo e seus selects, busca de produto, Análises, cupom, rótulos), com busca final por unidade crua; testes antigos atualizados ([Solutions](solutions.md#componentes))
 - [x] T004 [US3] **Telas vazias com próximo passo**: frase e botão em Análises, Histórico, Produtos e Lista, textos pt e en ([Solutions](solutions.md#componentes))
 - [x] T005 [US4] **Entrada pelo Google**: título "Entre no Oraculum", Google primeiro e principal, e-mail e senha embaixo ([Solutions](solutions.md#componentes))
-- [ ] T006 [US1] [US2] [US3] [US4] **Gates e prints**: `tsc`, lint e suítes; prints de antes e depois em 360 px nos dois temas (entrada, calendário, cabeçalho a 130%) no PR
+- [x] T006 [US1] [US2] [US3] [US4] **Gates e prints**: `tsc`, lint e suítes; prints de antes e depois em 360 px nos dois temas (entrada, calendário, cabeçalho a 130%) no PR
 
 ## Ordem
 
