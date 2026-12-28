@@ -192,7 +192,11 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 
 @media (max-width: 720px) {
   html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .topbar-brand { display: block; grid-column: 1; }
+  .topbar-brand { display: block; grid-column: 1; min-width: 0; }
+  /* Feature 083: com letra aumentada o cabeçalho quebra em duas linhas em vez de cobrir o nome. */
+  .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .65rem; }
+  .topbar-brand { flex: 1 1 auto; }
+  .topbar-actions { flex: 0 1 auto; flex-wrap: wrap; }
   .topbar-icon, .button.menu-toggle { display: none; }
   .topbar-actions { grid-column: 2; grid-row: 1; }
   .sidebar { position: fixed; inset: auto .2rem calc(.6rem + env(safe-area-inset-bottom)) .2rem; z-index: 10; display: block; height: auto; max-height: none; margin: 0; overflow: visible; padding: 0; border: 0; border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-soft); }
@@ -202,7 +206,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
   .sidebar nav.nav--more-start { mask-image: linear-gradient(to right, transparent, #000 16px); }
   .sidebar nav.nav--more-end { mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
   .sidebar nav.nav--more-start.nav--more-end { mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
-  .sidebar nav a { flex: 0 0 72px; min-width: 72px; flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .35rem 0; border-radius: 18px; font-size: .6875rem; letter-spacing: -.03em; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; scroll-snap-align: center; }
+  .sidebar nav a { flex: 0 0 72px; min-width: 72px; flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .35rem .2rem; border-radius: 18px; font-size: .6875rem; letter-spacing: -.03em; line-height: 1.15; text-align: center; overflow-wrap: anywhere; scroll-snap-align: center; }
   .sidebar nav a[aria-current="page"] { background: var(--color-primary-dark); color: var(--color-on-primary); }
   .application-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .receipt-confirm { bottom: calc(80px + env(safe-area-inset-bottom)); }

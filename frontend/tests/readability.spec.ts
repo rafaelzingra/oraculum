@@ -69,3 +69,37 @@ for (const theme of ['light', 'dark'] as const) {
     })
   })
 }
+
+// T002: letra aumentada a 360 px.
+const sections = ['#dashboard', '#calendar', '#family', '#shopping', '#pantry', '#settings/family']
+
+async function zoomed(page: Page, percent: number, hash: string) {
+  await setupCalendar(page)
+  await page.addInitScript((value) => window.localStorage.setItem('oraculum.language', value), 'en')
+  await page.goto(`/${hash}`)
+  await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` })
+  await expect(page.locator('.topbar')).toBeVisible()
+}
+
+test('at 130% the brand is not covered and the bottom bar labels are whole', async ({ page }) => {
+  await zoomed(page, 130, '#dashboard')
+  const logo = (await page.locator('.topbar-brand .oraculum-logo').boundingBox())!
+  const actions = (await page.locator('.topbar-actions').boundingBox())!
+  expect(logo.x + logo.width <= actions.x + 0.5 || logo.y + logo.height <= actions.y + 0.5).toBe(true)
+  const brandCut = await page.locator('.topbar-brand').evaluate((el) => el.scrollWidth <= el.clientWidth)
+  expect(brandCut).toBe(true)
+  for (const link of await page.locator('.sidebar nav a').all()) {
+    const whole = await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)
+    expect(whole, await link.innerText()).toBe(true)
+  }
+  const bar = (await page.locator('.sidebar').boundingBox())!
+  expect(bar.y + bar.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+})
+
+for (const hash of sections) {
+  test(`at 200% ${hash} does not scroll sideways`, async ({ page }) => {
+    await zoomed(page, 200, hash)
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
