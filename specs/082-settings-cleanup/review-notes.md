@@ -12,3 +12,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 56d7ee2
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1: (1) "poucas telas" virou "altura da aba Mercados com 14 compras < 2 viewports em 360 px" na spec (C5), no Solutions e na T005. (2) Grill K1: T006 → T005. Ambos aceitos.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: f0d747f
+
+Rodada 2: os dois achados da rodada 1 estão resolvidos (C5 numérico em spec, Solutions e T005; K1 aponta para T005). Nada novo.
