@@ -52,8 +52,6 @@ export const catalogPt = {
   'catalog.edit_aria': 'Editar {summary}',
   'catalog.edit': 'Editar',
   'catalog.delete_aria': 'Excluir {summary}',
-  'catalog.actions_for': 'Ações de {name}',
-  'catalog.close': 'Fechar',
   'catalog.load_access': 'Não foi possível carregar os produtos. Acesso indisponível.',
   'catalog.load_session': 'Não foi possível carregar os produtos. Não foi possível verificar sua sessão.',
   'catalog.family_missing': 'Família não encontrada.',

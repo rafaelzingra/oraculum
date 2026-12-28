@@ -533,10 +533,6 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .product-card-text { display: grid; justify-items: start; gap: .1rem; min-width: 0; flex: 1 1 auto; }
 .product-card[aria-expanded='true'] { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-soft); }
 .product-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; min-width: 0; overflow: hidden; overflow-wrap: anywhere; font-size: .85rem; font-weight: 700; line-height: 1.2; }
-.product-actions { display: grid; gap: .6rem; width: 100%; box-sizing: border-box; padding: .8rem; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-background); overflow-wrap: anywhere; }
-.product-actions h3 { margin: 0; }
-.product-actions .form { width: 100%; }
-.product-actions .button, .product-actions .item-actions button { min-height: 44px; }
 
 /* Feature 044: seletor de idioma "PT | EN" (alvos de 44 px; o aviso de falha flutua para não empurrar o cabeçalho). */
 .public-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }

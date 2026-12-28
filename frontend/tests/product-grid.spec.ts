@@ -39,7 +39,7 @@ async function setup(page: Page, options: { removalStatus?: number; adjustStatus
 }
 
 const grid = (page: Page) => page.locator('.product-grid')
-const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
+const panel = (page: Page) => page.getByRole('dialog')
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
 /** Colunas da primeira linha da grade: quantos cartões compartilham a mesma posição vertical. */
@@ -63,7 +63,7 @@ test.describe('catalog grid', () => {
     expect(await columns(cards)).toBeGreaterThan(2)
   })
 
-  test('opens, switches and closes the panel with Close and Escape, returning focus to the card', async ({ page }) => {
+  test('opens and closes the small window with the X and Escape, returning focus to the card', async ({ page }) => {
     await setup(page)
     await openProducts(page)
     const first = page.getByRole('button', { name: 'Item 01, Pantry Staples, ea', exact: true })
@@ -71,21 +71,16 @@ test.describe('catalog grid', () => {
     await expect(first).toHaveAttribute('aria-expanded', 'true')
     await expect(panel(page)).toBeVisible()
     await expect(panel(page).getByRole('heading', { name: 'Item 01' })).toBeFocused()
-    for (const name of ['Edit Item 01, Pantry Staples, ea', 'Delete Item 01, Pantry Staples, ea', 'Close']) {
+    for (const name of ['Edit Item 01, Pantry Staples, ea', 'Delete Item 01, Pantry Staples, ea']) {
       expect((await panel(page).getByRole('button', { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
     expect(await noHorizontalScroll(page)).toBe(true)
 
-    const second = page.getByRole('button', { name: 'Item 02, Pantry Staples, ea', exact: true })
-    await second.click()
-    await expect(first).toHaveAttribute('aria-expanded', 'false')
-    await expect(second).toHaveAttribute('aria-expanded', 'true')
-    await expect(panel(page)).toHaveCount(1)
-    await expect(panel(page)).toHaveAccessibleName('Actions for Item 02')
-
+    await expect(page.locator('.day-dialog--compact')).toHaveCount(1)
+    await expect(page.locator('.product-actions')).toHaveCount(0)
     await panel(page).getByRole('button', { name: 'Close', exact: true }).click()
     await expect(panel(page)).toHaveCount(0)
-    await expect(second).toBeFocused()
+    await expect(first).toBeFocused()
 
     await first.click()
     await page.keyboard.press('Escape')
@@ -93,17 +88,20 @@ test.describe('catalog grid', () => {
     await expect(first).toBeFocused()
   })
 
-  test('closes the panel when the search or the page changes and keeps search and pagination working', async ({ page }) => {
+  test('keeps search and pagination working', async ({ page }) => {
     await setup(page)
     await openProducts(page)
     await expect(page.getByText('Page 1 of 2')).toBeVisible()
     await openProductCard(page, 'Item 01, Pantry Staples, ea')
+    await expect(panel(page)).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.getByLabel('Search products').fill('item 0')
     await expect(panel(page)).toHaveCount(0)
     await expect(grid(page).getByRole('button')).toHaveCount(9)
     await page.getByLabel('Search products').fill('')
 
     await openProductCard(page, 'Item 02, Pantry Staples, ea')
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Next page' }).click()
     await expect(panel(page)).toHaveCount(0)
     await expect(grid(page).getByRole('button')).toHaveCount(5)

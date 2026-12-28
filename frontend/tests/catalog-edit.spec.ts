@@ -45,7 +45,7 @@ async function setup(page: Page, options: Options = {}) {
   return state
 }
 
-const panel = (page: Page) => page.getByRole('dialog', { name: /^Actions for / })
+const panel = (page: Page) => page.getByRole('dialog')
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
 test.describe('US1 — fix a product', () => {
@@ -71,6 +71,7 @@ test.describe('US1 — fix a product', () => {
     await expect(page.getByText('Product updated.')).toBeVisible()
     await expect(panel(page)).toContainText('Dairy, Eggs & Deli — ml')
     expect(state.productPuts).toEqual([{ name: 'Whole milk', category: 'dairy_eggs_deli', unit: 'mililitro' }])
+    await page.keyboard.press('Escape')
     await openShopping(page, 'Shopping list')
     await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Whole milk')
   await expect(page.getByRole('option').filter({ hasText: 'Whole milk' })).toHaveCount(1)

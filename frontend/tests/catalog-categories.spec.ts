@@ -32,6 +32,7 @@ test('shows the category label in the catalog, the shopping list and the pantry'
   await openProducts(page)
   await openProductCard(page, 'Soap, Cleaning, ea')
   await expect(page.locator('#products').getByRole('dialog').getByText('Cleaning — ea')).toBeVisible()
+  await page.keyboard.press('Escape')
   await openShopping(page, 'Shopping list')
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Soap')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Needed items' }).getByText('Cleaning — ea')).toHaveCount(0)
