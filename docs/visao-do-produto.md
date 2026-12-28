@@ -364,6 +364,18 @@ As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-2
 - **Decisões tomadas:** propostas da revisão, que passam a valer com o merge deste bloco. Revoga, só na aba Mercados, a exibição do histórico completo da 016: as compras continuam acessíveis por mercado e no Histórico. A confirmação de remover membro da 078 passa para dentro da janela.
 - **Interface:** sem protótipo. O PR traz prints de antes e depois das três abas em 360 px e 1440 px e das janelas abertas.
 
+### Feature 084 - Bills Below Upcoming
+
+- **Problema:** no computador (a partir de 1100 px), o "Vem aí" fica na coluna ao lado do mês, mas a lista de contas a pagar fica embaixo do mês, ocupando a largura toda, longe do "Vem aí".
+- **Resultado esperado:** na tela Calendário, a lista de contas fica logo abaixo do "Vem aí".
+  - **No computador, a partir de 1100 px:** as duas ficam na mesma coluna, ao lado do mês, com a mesma largura. O espaço entre elas é o mesmo dos outros painéis da tela, mesmo quando o mês é mais alto que o "Vem aí". Abrir a lista não muda o tamanho do mês.
+  - **No celular e em telas de até 1099 px:** continua a ordem de hoje, uma embaixo da outra: mês, "Vem aí" e contas.
+  - Nomes compridos, os botões de editar e excluir, a confirmação de exclusão e a paginação cabem na coluna, sem rolagem lateral.
+- **Fora de escopo:** mudar o que a lista mostra, os textos ou as ações das contas; mudar o "Vem aí", o mês ou a janela do dia; mudar o Painel.
+- **Depende de:** 030, 057, 061, 066.
+- **Decisões tomadas:** pedido do Rafael (2026-12-27): a lista de contas fica embaixo do "Vem aí". A lista continua abrindo recolhida, como na 057.
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com a lista recolhida e aberta.
+
 ---
 
 ## A decidir
