@@ -609,3 +609,24 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
   - **Versão nova do app:** com sinal, o app abre sempre a última versão publicada. A cópia guardada só serve quando não há sinal, e publicar uma versão nova não apaga as mudanças por enviar.
   - **Custo:** nenhum serviço novo e nenhuma mudança na AWS.
 - **Interface:** sem mock; mesma tela da 058, com o aviso como linha de texto. Os botões que precisam de sinal ficam desligados, e o aviso diz por quê. O PR traz prints em 360 px, nos dois temas: lista aberta sem sinal, com mudanças por enviar, e outra tela sem sinal. O roteiro "Como validar à mão" inclui abrir em modo avião no celular, marcar, adicionar, fechar o app, abrir de novo e voltar o sinal.
+
+### Feature 083 - Readability Polish
+
+- **Problema:** defeitos pequenos de leitura, medidos na revisão:
+  - **Contraste abaixo de 4,5:1:** hora e vencimento sobre o lilás na janela do dia e em Contas (4,4:1, tema claro); texto de exemplo dos campos de busca (3,8:1, tema escuro); dias do mês vizinho no calendário (2,4:1 no claro e 3,4:1 no escuro).
+  - **Letra aumentada:** com o texto em 130%, os botões do cabeçalho cobrem o nome "Oraculum" e os rótulos da barra inferior são cortados. Com 200%, várias telas ganham rolagem horizontal.
+  - **Fonte:** os campos de seleção usam Arial, e o resto do app usa Nunito.
+  - **Unidades:** as compras mostram "2 grama" e "3 quilograma".
+  - **Telas vazias:** Análises, Histórico, Produtos e a Lista dizem que não há nada, sem dizer como começar.
+  - **Entrada:** a família entra com o Google, mas o botão do Google é o último e o menos destacado. O título convida a criar conta, e o acesso é restrito.
+- **Resultado esperado:**
+  - Todo texto que informa passa em 4,5:1 nos dois temas.
+  - Com o texto em 130%, nada fica coberto nem cortado; com 200%, a página não rola para os lados.
+  - Os campos de seleção usam a fonte do app.
+  - Unidades aparecem abreviadas (g, kg, ml, L, un.) nas compras e no catálogo.
+  - Cada tela vazia tem uma frase e um botão para o próximo passo, como "Ler cupom" em Análises.
+  - Na entrada, "Entrar com o Google" é o primeiro botão e o principal; e-mail e senha continuam embaixo. O título passa a ser "Entre no Oraculum".
+- **Fora de escopo:** mudar cores, emojis ou o estilo da 053; remover o login local; mudar quem pode entrar; mudar as unidades gravadas; converter unidades.
+- **Depende de:** 005, 044, 046, 053, 057, 062.
+- **Decisões tomadas:** o contraste segue a regra que já existe em `docs/regras-de-tela.md`. Os dias do mês vizinho continuam mais discretos que os do mês atual, só que legíveis. A verificação automática de contraste da 046 passa a cobrir os casos acima.
+- **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px, nos dois temas, da entrada, do calendário e do cabeçalho com texto em 130%.
