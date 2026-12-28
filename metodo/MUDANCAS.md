@@ -2,6 +2,10 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.2.1
+
+Corrige uma parada à toa no merge na integração. Logo depois do push, o GitHub às vezes ainda mostra o commit anterior do PR, e o script tomava isso por um commit de outra pessoa. Agora, se o commit mostrado é anterior ao enviado pelo modo, o script espera o GitHub se atualizar, por até 5 minutos. Commit que o modo não conhece continua deixando o merge com o dono.
+
 ## 1.2.0
 
 O merge na integração não para mais por pendência que não o impede. No resultado da feature, "Precisa do dono" passa a ter só o que impede o merge. Configuração de produção, aceite em serviço externo e sugestões vão para a seção nova "Para depois", que aparece no relatório e não segura a fila. Decisão tomada pelo recomendado fica só em "Decisões". Risco de segurança, mudança de escopo e trabalho não testado continuam segurando. Com `usa_docker` em `"sim"` e um arquivo do Docker Compose no projeto, os agentes sobem o ambiente e testam a feature antes de entregar, em vez de pedir isso ao dono.

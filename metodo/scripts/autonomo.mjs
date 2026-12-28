@@ -285,7 +285,7 @@ const passed = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED'])
 const isNone = (text) => /^-?\s*nenhuma?\.?$/i.test((text ?? '').trim())
 // Só os testes mudam o intervalo entre as consultas ao GitHub.
 const mergePollMs = Number(process.env.METODO_INTERVALO_MERGE_MS ?? 30000)
-const noChecksLimitMs = mergePollMs * 10
+const shortLimitMs = mergePollMs * 10
 const mergeLimitMs = mergePollMs * 120
 
 /** Com a chave ligada, a integração tem de ser separada: o merge na principal é sempre do dono. */
@@ -305,16 +305,18 @@ export function resultHold(result) {
 }
 
 /**
- * O que fazer com o PR agora: { acao: 'mergear' | 'esperar' | 'sem-ci' | 'parar', motivo }.
+ * O que fazer com o PR agora: { acao: 'mergear' | 'esperar' | 'esperar-pouco' | 'parar', motivo }.
  * pr: saída de `gh pr view --json state,isDraft,baseRefName,headRefOid,labels,mergeable,statusCheckRollup`.
  * sha: o commit que o script enviou. Commit de outra pessoa na branch deixa o merge com o dono.
+ * isOlder: diz se um commit é anterior ao enviado. Logo depois do push, o GitHub ainda pode mostrar o commit de antes.
  */
-export function mergeStep(pr, { base, sha }) {
+export function mergeStep(pr, { base, sha, isOlder = () => false }) {
   const stop = (motivo) => ({ acao: 'parar', motivo })
   if (pr.state !== 'OPEN') return stop('o PR não está aberto')
   if (pr.isDraft) return stop('o PR é um rascunho')
   if (pr.baseRefName !== base) return stop(`o PR não aponta para a ${base}`)
   if ((pr.labels ?? []).some((label) => label.name === pauseLabel)) return stop(`o PR tem o label ${pauseLabel}`)
+  if (pr.headRefOid !== sha && isOlder(pr.headRefOid)) return { acao: 'esperar-pouco', motivo: 'o GitHub ainda não mostra o último commit do modo no PR' }
   if (pr.headRefOid !== sha) return stop('a branch tem um commit que não é o último do modo')
   if (pr.mergeable === 'CONFLICTING') return stop(`conflito com a ${base}`)
   const checks = (pr.statusCheckRollup ?? []).map((check) => {
@@ -323,7 +325,7 @@ export function mergeStep(pr, { base, sha }) {
   })
   if (checks.some((c) => !passed.has(c) && c !== 'PENDING' && c !== 'EXPECTED')) return stop('CI vermelho')
   if (checks.some((c) => !passed.has(c))) return { acao: 'esperar', motivo: 'o CI não terminou' }
-  if (!checks.includes('SUCCESS')) return { acao: 'sem-ci', motivo: 'o PR não tem CI' }
+  if (!checks.includes('SUCCESS')) return { acao: 'esperar-pouco', motivo: 'o PR não tem CI' }
   if (pr.mergeable !== 'MERGEABLE') return { acao: 'esperar', motivo: 'o GitHub não disse se o PR pode ser mergeado' }
   return { acao: 'mergear', motivo: '' }
 }
@@ -344,18 +346,20 @@ async function mergeDelivered(feature, sha) {
   if (hold) return hold
   if (!sha) return 'o script não conseguiu marcar a feature como concluída'
   const branch = `feat/${feature.slug}`
+  // Commit que esta cópia não conhece dá erro no git, e conta como de outra pessoa.
+  const isOlder = (commit) => spawnSync('git', ['merge-base', '--is-ancestor', commit, sha], { cwd: worktree }).status === 0
   const start = Date.now()
   let green = 0
   for (;;) {
     if (existsSync(join(work, 'PARAR'))) return 'o modo foi desligado antes do merge'
     const pr = viewPr(branch)
-    const step = pr.error ? { acao: 'esperar', motivo: `o gh não leu o PR: ${pr.error}` } : mergeStep(pr, { base: integracao, sha })
+    const step = pr.error ? { acao: 'esperar', motivo: `o gh não leu o PR: ${pr.error}` } : mergeStep(pr, { base: integracao, sha, isOlder })
     if (step.acao === 'parar') return step.motivo
     // Duas leituras verdes seguidas: logo depois do push, parte dos checks ainda pode não ter aparecido.
     green = step.acao === 'mergear' ? green + 1 : 0
     if (green >= 2) return mergePr(pr.number, branch, sha)
     const waited = Date.now() - start
-    if (waited > mergeLimitMs || (step.acao === 'sem-ci' && waited > noChecksLimitMs)) return step.motivo
+    if (waited > mergeLimitMs || (step.acao === 'esperar-pouco' && waited > shortLimitMs)) return step.motivo
     await new Promise((done) => setTimeout(done, mergePollMs))
   }
 }
