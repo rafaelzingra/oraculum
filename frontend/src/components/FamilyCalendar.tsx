@@ -387,16 +387,20 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
           </div>
         )}
       </section>
-      {!loading && (
-        <section ref={upcomingSection} className="panel calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
-          <h3 ref={upcomingTitle} tabIndex={-1}>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
-          {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
-            <ul className="calendar-upcoming-list">
-              {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} onSelect={openUpcoming} />)}
-            </ul>
-          )}
-        </section>
-      )}
+      <div className="calendar-side">
+        {!loading && (
+          <section ref={upcomingSection} className="panel calendar-upcoming" aria-label={t('calendar.upcoming_title')}>
+            <h3 ref={upcomingTitle} tabIndex={-1}>{t('calendar.upcoming_title')} <span aria-hidden="true">✨</span></h3>
+            {upcoming.length === 0 ? <EmptyState>{t('calendar.upcoming_empty')}</EmptyState> : (
+              <ul className="calendar-upcoming-list">
+                {upcoming.map((item) => <AgendaItem key={item.id} item={item} whenLabel={dayLabelFor(item.day, today)} onSelect={openUpcoming} />)}
+              </ul>
+            )}
+          </section>
+        )}
+        <BillReminderList bills={bills} error={billsError} onRetry={retryBills}
+          onEdit={(bill) => { upcomingOpened.current = null; setForm({ kind: 'bill', bill }); setDayOpen(true) }} onDeleted={billGone} />
+      </div>
       {dayOpen && (
         <CalendarDayDialog title={dayLabel(selected)} onClose={closeDay} expanded={form !== null} returnFocus={returnFocus}>
           {form === null && (
@@ -435,8 +439,6 @@ export function FamilyCalendar({ onReconnect, destination, onDestinationClosed }
           )}
         </CalendarDayDialog>
       )}
-      <BillReminderList bills={bills} error={billsError} onRetry={retryBills}
-        onEdit={(bill) => { upcomingOpened.current = null; setForm({ kind: 'bill', bill }); setDayOpen(true) }} onDeleted={billGone} />
     </div>
   )
 }

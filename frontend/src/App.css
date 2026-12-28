@@ -376,7 +376,11 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .calendar-day-heading h2 { margin: 0; font-size: 1.05rem; }
 .calendar-day-heading .button, .calendar-form .button, .calendar-connection .button, .calendar-bill .button { min-height: 44px; }
 .calendar-day-actions { display: flex; gap: .5rem; }
-.calendar-bills { grid-column: 1 / -1; gap: .8rem; }
+.calendar-side { display: grid; gap: .9rem; min-width: 0; }
+.calendar-bills { gap: .8rem; min-width: 0; }
+.calendar-bills .calendar-event, .calendar-bills .calendar-bill { min-width: 0; overflow-wrap: anywhere; }
+.calendar-bills .calendar-form-actions, .calendar-bills .bill-actions { flex-wrap: wrap; }
+.calendar-bills .calendar-form-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 .calendar-bills h2 { margin: 0; font-size: 1.05rem; }
 .calendar-bill { border-left-color: var(--color-warning); }
 .calendar-bill .calendar-form-actions { margin-top: .4rem; }
@@ -441,6 +445,7 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 }
 @media (min-width: 1100px) {
   .calendar-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .calendar-side { align-self: start; }
 }
 
 /* Feature 061: mês grande no computador, com os nomes dos itens dentro do dia. */
