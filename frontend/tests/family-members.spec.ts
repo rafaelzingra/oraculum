@@ -25,6 +25,7 @@ test('creates, lists, updates responsibility and removes a family member', async
   await expect(page.getByRole('checkbox', { name: 'Ana Silva responsible' })).toBeChecked()
 
   await page.getByRole('button', { name: 'Remove Ana Silva' }).click()
+  await page.getByRole('button', { name: 'Confirm removing Ana Silva' }).click()
   await expect(page.getByText('Ana Silva')).not.toBeVisible()
 })
 
@@ -72,6 +73,8 @@ test('completes existing family and member actions with keyboard-accessible cont
   await page.keyboard.press('Space')
   await expect(responsible).toBeChecked()
   await page.getByRole('button', { name: 'Remove Ana Silva' }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Confirm removing Ana Silva' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByText('Member removed.')).toBeVisible()
   await expect(page.getByText('No family members yet.')).toBeVisible()

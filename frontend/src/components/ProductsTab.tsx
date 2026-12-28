@@ -12,7 +12,7 @@ type ProductsTabProps = {
 
 /** Feature 069: catálogo de produtos como aba de Configurações; carrega ao montar e relê na troca de idioma com erro. */
 export function ProductsTab({ products, onProductsChange }: ProductsTabProps) {
-  const [state, setState] = useState<{ loading: boolean; error: string | null }>({ loading: true, error: null })
+  const [state, setState] = useState<{ loading: boolean; error: string | null; expired?: boolean }>({ loading: true, error: null })
   const initialRequest = useRef<ReturnType<typeof listProducts> | null>(null)
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function ProductsTab({ products, onProductsChange }: ProductsTabProps) {
     void initialRequest.current.then((result) => {
       if (!active) return
       if (result.ok) onProductsChange(result.products)
-      setState({ loading: false, error: result.ok ? null : result.message })
+      setState({ loading: false, error: result.ok ? null : result.message, expired: !result.ok && result.authExpired === true })
     })
     return () => { active = false }
   }, [onProductsChange])
@@ -36,13 +36,13 @@ export function ProductsTab({ products, onProductsChange }: ProductsTabProps) {
       onProductsChange(result.products)
       setState({ loading: false, error: null })
     } else {
-      setState({ loading: false, error: translate(result.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown') })
+      setState({ loading: false, error: translate(result.authExpired ? 'app.state_unknown_sign_in' : 'app.state_unknown'), expired: result.authExpired === true })
     }
   }
 
   return (
-    <ProductCatalog products={products} loading={state.loading} loadError={state.error}
+    <ProductCatalog products={products} loading={state.loading} loadError={state.error} loadExpired={state.expired}
       onProductsChange={onProductsChange}
-      onLoadStateChange={(next) => setState({ loading: next.loading, error: next.error })} />
+      onLoadStateChange={(next) => setState({ loading: next.loading, error: next.error, expired: next.expired })} />
   )
 }

@@ -56,7 +56,7 @@ export const shoppingPt = {
   'store.title': 'Mercados',
   'store.list_title': 'Mercados cadastrados',
   'store.name': 'Nome do mercado',
-  'store.uncertain': 'Outro envio pode criar um mercado adicional; o resultado anterior continua desconhecido.',
+  'store.uncertain': 'Não sabemos se o envio anterior foi salvo. Enviar de novo pode criar um mercado repetido; confira antes de enviar.',
   'store.add': 'Adicionar mercado',
   'store.cancel_form': 'Cancelar mercado',
   'store.loading': 'Carregando os mercados...',
