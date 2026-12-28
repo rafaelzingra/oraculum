@@ -289,7 +289,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
             {stores.length > 0 && <Pagination pagination={pagination} />}
           </>
         )}
-        <Button type="button" variant="secondary" disabled={busy} aria-haspopup="dialog" onClick={openAddDialog}>{t('store.add_open')}</Button>
+        <Button type="button" variant="secondary" className="settings-add" disabled={busy} aria-haspopup="dialog" onClick={openAddDialog}>{t('store.add_open')}</Button>
         {!adding && !opened && notice && <Message tone={notice.tone}>{notice.text}</Message>}
       </Panel>
       {adding && (

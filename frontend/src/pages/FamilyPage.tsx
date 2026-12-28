@@ -225,7 +225,7 @@ export function FamilyPage({
             </>
           )}
           {membersLoadError && <LoadError message={membersLoadError} onRetry={onRetryMembers} canRetry={!membersLoadExpired} />}
-          <Button type="button" variant="secondary" disabled={membersLoading} aria-haspopup="dialog" onClick={openAddDialog}>{t('family.add_member_open')}</Button>
+          <Button type="button" variant="secondary" className="settings-add" disabled={membersLoading} aria-haspopup="dialog" onClick={openAddDialog}>{t('family.add_member_open')}</Button>
           {!dialogOpen && memberMessage && <Message tone={memberMessage.tone}>{memberMessage.text}</Message>}
         </Panel>
       )}

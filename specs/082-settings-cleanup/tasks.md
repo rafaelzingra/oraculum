@@ -6,7 +6,7 @@ Feitas na `feat/082-settings-cleanup`, criada a partir da `spec/082-settings-cle
 - [x] T002 [US2] **Produtos na janela pequena**: `ProductCatalog` usa `CalendarDayDialog`; remove `ProductActions` se sem outro uso; testes adaptados ([Solutions](solutions.md#componentes))
 - [x] T003 [US1] **Família em linhas**: sem selo, membros primeiro, linha com bonequinho, nome e papel, janela do membro (editar, responsável, principal, remover com confirmação) e janela "Adicionar membro"; testes adaptados ([Solutions](solutions.md#componentes))
 - [x] T004 [US3] **Mercados em linhas**: linha com última compra, janela com ações e compras do mercado, "Adicionar mercado" em janela, "Cancelar", sem os dois blocos antigos; testes adaptados ([Solutions](solutions.md#componentes))
-- [ ] T005 [US1] [US2] [US3] **Gates e prints**: Playwright de alvos >= 44 px e altura da aba Mercados com 14 compras < 2 viewports em 360 px; `tsc`, lint e suítes; busca por textos e seletores antigos em `frontend/tests`; prints de antes e depois das três abas e das janelas em 360 px e 1440 px no PR
+- [x] T005 [US1] [US2] [US3] **Gates e prints**: Playwright de alvos >= 44 px e altura da aba Mercados com 14 compras < 2 viewports em 360 px; `tsc`, lint e suítes; busca por textos e seletores antigos em `frontend/tests`; prints de antes e depois das três abas e das janelas em 360 px e 1440 px no PR
 
 ## Ordem
 
