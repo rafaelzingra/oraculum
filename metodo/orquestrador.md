@@ -20,6 +20,7 @@ Antes de cada passo, confira se existe o arquivo `.agents/PARAR`. Se existir, fa
 6. Chame o `dev`: "Implemente specs/{{SLUG}}/tasks.md na branch atual e rode os gates locais (build, lint e só os testes afetados; a suíte completa roda no passo 7b)." Se ele devolver `BLOQUEIO` (gate vermelho depois de 3 tentativas, ambiente, algo que só o dono resolve), a feature vai como draft.
 7. Revisão de código. Chame o `revisor`: "Revise o código da Feature {{ID}} (rodada N)." Registre no `review-notes.md` como no passo 3, assinando `Revisor (agente, modo autônomo)` e com `etapa: implementacao`. Se não for PASS, mande os achados ao `dev` e registre a resposta dele. Repita até PASS (veja "Rodadas"). Faça commit das entradas do review-notes (`docs: review-notes da feature {{ID}}`). A última entrada do review-notes deve ser do Arquiteto ou do Revisor, com o status final.
 7b. Integração com a `{{INTEGRACAO}}` (outras features podem ter entrado enquanto você trabalhava). `git fetch origin {{INTEGRACAO}}` e `git merge --no-edit origin/{{INTEGRACAO}}`. Se houver conflito, chame o `dev`: "Resolva os conflitos do merge da {{INTEGRACAO}} na branch atual, mantendo o comportamento das duas partes, faça o commit do merge e rode os gates locais completos." Com ou sem conflito, chame o `dev` para rodar a suíte completa (`{{TESTE_COMPLETO}}`) e corrigir o que quebrou (por exemplo, testes de outra feature que precisam conhecer as rotas novas). Esta é a execução completa da feature: as anteriores rodam só os testes afetados. Nunca use `git merge --abort` para fugir do conflito.
+{{TESTE_DOCKER}}
 8. Abrir o PR:
    - Limpeza: se o `gh` existir, liste `gh pr list --state merged --base {{INTEGRACAO}} --limit 50 --json headRefName` e apague com `git push origin --delete <branch>` cada uma que ainda existir no GitHub (`git ls-remote --heads origin <branch>`), nunca {{PROTEGIDAS}}. Sem `gh`, pule.
    - `git push -u origin <branch>`.
@@ -37,7 +38,7 @@ Ao parar, achado pendente que é só decisão do dono não vira draft se o resto
 
 ## Pronto
 
-A feature só está entregue quando: tasks marcadas, revisões em PASS (ou só com decisão do dono pendente), `{{INTEGRACAO}}` integrada, gates locais verdes depois do merge e CI do PR verde. Sem PR ou sem CI no projeto, o status também é `entregue`, com isso dito em "Precisa do dono". "Precisa do dono" nunca lista defeito que um agente viu e dá para corrigir (print desalinhado, texto colado, suíte não repetida depois da última correção, teste instável): mande o `dev` corrigir antes de abrir o PR. Lá só entram decisões, credenciais e o aceite em ambiente real (contas e serviços externos) que nenhum agente consegue fazer.
+A feature só está entregue quando: tasks marcadas, revisões em PASS (ou só com decisão do dono pendente), `{{INTEGRACAO}}` integrada, gates locais verdes depois do merge e CI do PR verde. Sem PR ou sem CI no projeto, o status também é `entregue`, com isso dito em "Precisa do dono". "Precisa do dono" nunca lista defeito que um agente viu e dá para corrigir (print desalinhado, texto colado, suíte não repetida depois da última correção, teste instável): mande o `dev` corrigir antes de abrir o PR. Teste que um agente consegue rodar também não vai para lá: rode-o.
 
 9. Grave `.agents/resultados/{{ID}}.md` exatamente com estas seções (o relatório do dono é montado a partir delas):
 
@@ -59,9 +60,17 @@ entregue | draft | travada | interrompida (uma palavra, depois uma frase)
 
 ## Precisa do dono
 
-- <o que ele precisa decidir, fornecer ou revisar com atenção; só "Nenhuma." se só precisar mergear>
+- <só o que impede o merge na `{{INTEGRACAO}}`; só "Nenhuma." se nada impede>
+
+## Para depois
+
+- <o que ele precisa fazer ou saber, mas não impede o merge; "Nenhuma." se não houver>
 ```
 
-Em "Precisa do dono", qualquer item segura o merge do PR. Decisão já tomada pelo recomendado, que ele só vai rever, fica em "Decisões". O que falta decidir, fornecer ou conferir fica sempre em "Precisa do dono", mesmo que atrase a fila.
+Onde vai cada item (qualquer item em "Precisa do dono" segura o merge do PR):
+
+- **Precisa do dono:** decisão que só ele pode tomar (aceitar um risco de segurança, mudar o objetivo ou o escopo), credencial ou dado real sem o qual a feature não funciona na `{{INTEGRACAO}}`, trabalho ou teste que ficou sem fazer, PR sem CI. Nunca mude um destes de lugar para o merge andar. Na dúvida, é aqui.
+- **Decisões:** o que já foi decidido pelo recomendado. Não repita em outra seção nem peça para ele rever.
+- **Para depois:** configuração e segredos do ambiente de produção, aceite que depende de conta ou serviço externo real e já foi testado com simulação, sugestão de melhoria.
 
 Termine depois de gravar o resultado. Não comece outra feature: o script escolhe a próxima.

@@ -2,6 +2,10 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.2.0
+
+O merge na integração não para mais por pendência que não o impede. No resultado da feature, "Precisa do dono" passa a ter só o que impede o merge. Configuração de produção, aceite em serviço externo e sugestões vão para a seção nova "Para depois", que aparece no relatório e não segura a fila. Decisão tomada pelo recomendado fica só em "Decisões". Risco de segurança, mudança de escopo e trabalho não testado continuam segurando. Com `usa_docker` em `"sim"` e um arquivo do Docker Compose no projeto, os agentes sobem o ambiente e testam a feature antes de entregar, em vez de pedir isso ao dono.
+
 ## 1.1.0
 
 O modo autônomo pode seguir pela fila sem parar na primeira feature. Antes, as que dependiam dela esperavam o merge do dono, e o modo encerrava. Com a chave nova `merge_na_integracao` em `"sim"`, o script faz o merge na branch de integração do PR entregue, com CI verde e sem nada para o dono decidir, e passa para a próxima. A principal continua só com o dono, e os agentes continuam sem poder fazer merge. A chave vem desligada: sem ela, nada muda. O relatório também deixa de listar como pulada a feature que saiu da espera.

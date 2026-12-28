@@ -232,6 +232,12 @@ export function moveDelivered(text, doneText, id) {
   return { text: text.replace(block, () => ''), doneText: `${doneText.trimEnd()}\n\n${block.trim()}\n` }
 }
 
+/** Acrescenta um item em "Precisa do dono" no resultado da feature, no lugar do "Nenhuma.". */
+export function addOwnerItem(text, item) {
+  const title = /^(## Precisa do dono[ \t]*\r?\n)\s*(?:-?[ \t]*nenhuma?\.?[ \t]*(?:\r?\n|$))?/im
+  return title.test(text) ? text.replace(title, (_, head) => `${head}\n${item}\n`) : `${text.trimEnd()}\n\n## Precisa do dono\n\n${item}\n`
+}
+
 // Feature com código (entregue ou draft): o script, e não os agentes, acrescenta o ✅ na branch do PR. A linha só vale
 // com o merge do PR, então marcar também o draft não tem risco. PR só de docs (sem feat/*) fica sem ✅.
 // Devolve o commit enviado com o ✅, ou null se não marcou.
@@ -267,7 +273,8 @@ function markDelivered(feature) {
     const undo = (args) => spawnSync('git', args, { cwd: worktree })
     if (committed) undo(['reset', '--quiet', '--soft', 'HEAD~1'])
     if (wrote) undo(['restore', '--staged', '--worktree', visao, concluidas])
-    appendFileSync(resultFile, `\n- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status da visão do produto (o script não conseguiu: ${error.message}).\n`)
+    const item = `- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status da visão do produto (o script não conseguiu: ${error.message}).`
+    writeFileSync(resultFile, addOwnerItem(readFileSync(resultFile, 'utf8'), item))
     return null
   }
 }
@@ -388,6 +395,9 @@ export function fillPrompt(text, values) {
 
 const protectedBranches = (cfg) => [...new Set([cfg.branch_principal, cfg.branch_integracao])]
 
+// Passo do orquestrador nos projetos com "usa_docker": "sim". O nome próprio (-p) separa os contêineres e os volumes dos do dono.
+const dockerTest = `7c. Teste com Docker. Se o projeto não tem arquivo do Docker Compose, siga. Se tem, chame o \`dev\`: "Suba o projeto como o dono faria, com \`docker compose -p autonomo-teste up --build -d --wait\`, e passe pelos critérios de aceitação da feature e pelo caminho principal do que já existia, com requisições ou pelo navegador, contra o ambiente que subiu. Variável obrigatória recebe valor inventado só nesse comando, sem ir para o git. Corrija o que falhar e repita. No fim, mesmo com falha, rode \`docker compose -p autonomo-teste down -v\`. Não pare nem apague contêiner ou volume que não seja do \`autonomo-teste\`; se uma porta estiver ocupada, use outra só nesse teste. Diga o que testou e o resultado." Registre o resultado na seção "Testes" do PR. Se houve correção, rode a suíte completa de novo. Se o ambiente impediu o teste, diga isso em "Precisa do dono".`
+
 export function promptValues(cfg) {
   const names = {
     preparar: 'Preparar (só se ainda não estiver preparado)', formatar: 'Formatar', lint: 'Lint', build: 'Build',
@@ -398,6 +408,7 @@ export function promptValues(cfg) {
     PROTEGIDAS: protectedBranches(cfg).map((b) => `\`${b}\``).join(' ou '),
     LIMITE_DE_DADOS: cfg.limite_de_dados || 'o descrito em `docs/arquitetura.md`.',
     TESTE_COMPLETO: cfg.comandos.teste_completo ?? '',
+    TESTE_DOCKER: ligado(cfg.usa_docker ?? 'não', 'usa_docker') ? dockerTest : '7c. Este projeto não usa Docker: siga.',
     TESTE_AFETADO: [cfg.comandos.teste_afetado ?? []].flat().filter(Boolean).map((c) => `\`${c}\``).join(' ou ') || 'o do projeto, com um arquivo só',
     // Cada comando é um texto ou uma lista (por exemplo, o teste afetado do servidor e o da tela).
     COMANDOS: Object.entries(names).flatMap(([key, name]) => {
@@ -706,6 +717,10 @@ function writeReport(state) {
     '',
     [state.pendente ? `- ${state.pendente}` : '', pick('precisa do dono'), mergeNeeds, maintenanceNeeds].filter(Boolean).join('\n\n')
       || (allMerged ? `Nada. Os PRs abaixo já estão na ${integracao}.` : 'Nada além de revisar e mergear os PRs abaixo.'),
+    '',
+    '## Para depois',
+    '',
+    pick('para depois') || 'Nada.',
     '',
     '## Entregue',
     '',
