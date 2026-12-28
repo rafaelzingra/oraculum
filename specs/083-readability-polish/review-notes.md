@@ -18,3 +18,11 @@ Resposta à rodada 1. Achado 1 aceito e corrigido:
 Status: PASS · etapa: solutions-plan-tasks · commit: 9912672
 
 Achado 1 da rodada 1 resolvido. Observação: `ReceiptImport.tsx:101` (`describe`) também mostra a unidade crua; a busca final por unidade crua da T003 cobre esse ponto.
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 7ab100b
+
+1. frontend/tests/readability.spec.ts:58-72: o teste do placeholder pula a medição em silêncio (`if (await input.count())`; `#family` cai no dashboard sem `input[placeholder]`) → abrir tela com `ProductSearchBox` (`#shopping-list` com produtos mockados), exigir `toBeVisible()` sem `if` e medir `::placeholder` nos dois temas.
+2. readability.spec.ts:76 e 86-100: `#shopping` e `#family` não são telas distintas (caem no dashboard). Faltam `#shopping-list`, `#insights`, `#recipes`, `#calendar`, `#pantry`, `#settings/products`; o teste de 130% só olha o dashboard → usar hashes reais, conferir que a tela abriu e rodar 130% em ao menos mais uma tela.
+3. readability.spec.ts:44-56: mede só `.calendar-event-time`; o vencimento (`span` em `.calendar-bill`) e a lista de Contas (`BillReminderList`) não são medidos → medir nos dois temas (>= 4,5:1).
