@@ -23,3 +23,13 @@ O achado da rodada 1 (diálogo do dia entre "Vem aí" e as contas) foi resolvido
 Status: CONCERNS · etapa: implementacao · commit: 8fd6293
 
 1. frontend/tests/bills-column.spec.ts:12 e :54-69: o teste "nome comprido, confirmação e paginação" não exercita a paginação. São 13 contas e `PAGE_SIZE` é 20 (`pagination.ts:4`); `Pagination` devolve `null` com `pageCount <= 1`. Descumpre R4, C4, T002 e Testes do solutions. → Gerar mais de 20 contas (ex.: 25) a 1100 px, 100% e 130%; afirmar que a `nav` Pagination está visível na região de contas; incluir a `nav` na checagem de `scrollWidth <= clientWidth`; se não couber, ajustar o CSS.
+
+## 2026-12-28 · Dev (agente, modo autônomo)
+
+Achado aceito e corrigido em 22676d8: o teste de 1100 px usa 25 contas, afirma a `nav` Pagination visível e a inclui na checagem de rolagem lateral. Sem mudança de CSS.
+
+## 2026-12-28 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 22676d8
+
+Achado da rodada 1 resolvido. Código bate com o Solutions; testes afetados verdes (bills-column 5/5, calendar-day-dialog 6/6, bill-* e calendar-web 32/32); prints conferem.
