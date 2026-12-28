@@ -10,7 +10,8 @@
 // No Claude Code, os comandos /autonomo-liga e /autonomo-desliga (ou "liga/desliga o modo autônomo") rodam este script.
 // Os agentes trabalham num worktree separado (../<pasta>-autonomo), nunca na sua cópia do repo.
 // Antes de cada feature nova, o modo tenta deixar mergeável um PR aberto dele que esteja em conflito ou com CI vermelho
-// (label "pausado" no GitHub faz o PR ser ignorado). Regras do modo: metodo/modo-autonomo.md.
+// (label "pausado" no GitHub faz o PR ser ignorado). Com "merge_na_integracao": "sim", o script faz o merge do PR pronto
+// na branch de integração e a fila segue para as features que dependem dele. Regras do modo: metodo/modo-autonomo.md.
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync, appendFileSync, openSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -207,7 +208,7 @@ function markResume(id, resume) {
 // ---------- status na visão do produto ----------
 
 // Grava a feature como "✅ Concluída" na tabela de status, na ordem do número. A linha vai no PR da feature, então só
-// chega à integração com o merge do dono; sem ela, a feature voltaria à fila quando a branch fosse apagada.
+// chega à integração com o merge do PR; sem ela, a feature voltaria à fila quando a branch fosse apagada.
 export function markDone(text, id, name, note) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const row = `| ${id} | ${name} | ✅ Concluída | ${note} |`
@@ -232,13 +233,14 @@ export function moveDelivered(text, doneText, id) {
 }
 
 // Feature com código (entregue ou draft): o script, e não os agentes, acrescenta o ✅ na branch do PR. A linha só vale
-// com o merge do dono, então marcar também o draft não tem risco. PR só de docs (sem feat/*) fica sem ✅.
+// com o merge do PR, então marcar também o draft não tem risco. PR só de docs (sem feat/*) fica sem ✅.
+// Devolve o commit enviado com o ✅, ou null se não marcou.
 function markDelivered(feature) {
   const resultFile = join(work, 'resultados', `${feature.id}.md`)
   const result = sections(readFileSync(resultFile, 'utf8'))
-  if (!/^(entregue|draft)/i.test(result.status ?? '')) return
+  if (!/^(entregue|draft)/i.test(result.status ?? '')) return null
   const branch = `feat/${feature.slug}`
-  if (!git(['ls-remote', '--heads', 'origin', branch], worktree)) return
+  if (!git(['ls-remote', '--heads', 'origin', branch], worktree)) return null
   let wrote = false
   let committed = false
   try {
@@ -257,6 +259,7 @@ function markDelivered(feature) {
     committed = true
     git(['push', '--quiet', 'origin', branch], worktree)
     log(`${feature.id} marcada como concluída na visão do produto, na ${branch}`)
+    return git(['rev-parse', 'HEAD'], worktree)
   } catch (error) {
     log(`não consegui marcar a ${feature.id} como concluída: ${error.message}`)
     // Desfaz só o que esta função fez (o aviso vai para o resultado), senão a próxima volta pararia por trabalho
@@ -265,7 +268,101 @@ function markDelivered(feature) {
     if (committed) undo(['reset', '--quiet', '--soft', 'HEAD~1'])
     if (wrote) undo(['restore', '--staged', '--worktree', visao, concluidas])
     appendFileSync(resultFile, `\n- Antes do merge, marcar a ${feature.id} como ✅ Concluída na tabela de status da visão do produto (o script não conseguiu: ${error.message}).\n`)
+    return null
   }
+}
+
+// ---------- merge na branch de integração (opcional) ----------
+
+const passed = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED'])
+const isNone = (text) => /^-?\s*nenhuma?\.?$/i.test((text ?? '').trim())
+// Só os testes mudam o intervalo entre as consultas ao GitHub.
+const mergePollMs = Number(process.env.METODO_INTERVALO_MERGE_MS ?? 30000)
+const noChecksLimitMs = mergePollMs * 10
+const mergeLimitMs = mergePollMs * 120
+
+/** Com a chave ligada, a integração tem de ser separada: o merge na principal é sempre do dono. */
+export function mergeEnabled(cfg) {
+  if (!ligado(cfg.merge_na_integracao, 'merge_na_integracao')) return false
+  if (cfg.branch_integracao === cfg.branch_principal) {
+    throw new Error('metodo.config.json: "merge_na_integracao" só pode ser "sim" com uma branch de integração separada da principal.')
+  }
+  return true
+}
+
+/** Por que o resultado da feature não permite o merge sem o dono, ou null se permite. */
+export function resultHold(result) {
+  if (!/^entregue\b/i.test(result.status ?? '')) return 'a feature não terminou como entregue'
+  if (!isNone(result['precisa do dono'])) return 'há algo para você decidir ou conferir antes'
+  return null
+}
+
+/**
+ * O que fazer com o PR agora: { acao: 'mergear' | 'esperar' | 'sem-ci' | 'parar', motivo }.
+ * pr: saída de `gh pr view --json state,isDraft,baseRefName,headRefOid,labels,mergeable,statusCheckRollup`.
+ * sha: o commit que o script enviou. Commit de outra pessoa na branch deixa o merge com o dono.
+ */
+export function mergeStep(pr, { base, sha }) {
+  const stop = (motivo) => ({ acao: 'parar', motivo })
+  if (pr.state !== 'OPEN') return stop('o PR não está aberto')
+  if (pr.isDraft) return stop('o PR é um rascunho')
+  if (pr.baseRefName !== base) return stop(`o PR não aponta para a ${base}`)
+  if ((pr.labels ?? []).some((label) => label.name === pauseLabel)) return stop(`o PR tem o label ${pauseLabel}`)
+  if (pr.headRefOid !== sha) return stop('a branch tem um commit que não é o último do modo')
+  if (pr.mergeable === 'CONFLICTING') return stop(`conflito com a ${base}`)
+  const checks = (pr.statusCheckRollup ?? []).map((check) => {
+    if (check.state) return check.state // status de serviço externo
+    return check.status === 'COMPLETED' ? check.conclusion : 'PENDING'
+  })
+  if (checks.some((c) => !passed.has(c) && c !== 'PENDING' && c !== 'EXPECTED')) return stop('CI vermelho')
+  if (checks.some((c) => !passed.has(c))) return { acao: 'esperar', motivo: 'o CI não terminou' }
+  if (!checks.includes('SUCCESS')) return { acao: 'sem-ci', motivo: 'o PR não tem CI' }
+  if (pr.mergeable !== 'MERGEABLE') return { acao: 'esperar', motivo: 'o GitHub não disse se o PR pode ser mergeado' }
+  return { acao: 'mergear', motivo: '' }
+}
+
+function viewPr(branch) {
+  const fields = 'number,state,isDraft,baseRefName,headRefOid,labels,mergeable,statusCheckRollup'
+  const result = spawnSync('gh', ['pr', 'view', branch, '--json', fields], { cwd: worktree, encoding: 'utf8' })
+  if (result.error || result.status !== 0) return { error: (result.stderr || result.error?.message || 'sem mensagem').trim() }
+  return JSON.parse(result.stdout)
+}
+
+/**
+ * Faz o merge do PR da feature na integração quando o CI do último commit fica verde. Quem faz é o script: os agentes
+ * continuam com o merge travado. Devolve null se mergeou, ou o motivo de ter deixado para o dono.
+ */
+async function mergeDelivered(feature, sha) {
+  const hold = resultHold(sections(readFileSync(join(work, 'resultados', `${feature.id}.md`), 'utf8')))
+  if (hold) return hold
+  if (!sha) return 'o script não conseguiu marcar a feature como concluída'
+  const branch = `feat/${feature.slug}`
+  const start = Date.now()
+  let green = 0
+  for (;;) {
+    if (existsSync(join(work, 'PARAR'))) return 'o modo foi desligado antes do merge'
+    const pr = viewPr(branch)
+    const step = pr.error ? { acao: 'esperar', motivo: `o gh não leu o PR: ${pr.error}` } : mergeStep(pr, { base: integracao, sha })
+    if (step.acao === 'parar') return step.motivo
+    // Duas leituras verdes seguidas: logo depois do push, parte dos checks ainda pode não ter aparecido.
+    green = step.acao === 'mergear' ? green + 1 : 0
+    if (green >= 2) return mergePr(pr.number, branch, sha)
+    const waited = Date.now() - start
+    if (waited > mergeLimitMs || (step.acao === 'sem-ci' && waited > noChecksLimitMs)) return step.motivo
+    await new Promise((done) => setTimeout(done, mergePollMs))
+  }
+}
+
+function mergePr(number, branch, sha) {
+  let error = ''
+  // Há projeto que só aceita squash. Sem --admin: regra de proteção do GitHub que recusar o merge vale.
+  for (const method of ['--merge', '--squash']) {
+    const result = spawnSync('gh', ['pr', 'merge', String(number), method, '--match-head-commit', sha], { cwd: worktree, encoding: 'utf8' })
+    if (result.status === 0) break
+    error ||= (result.stderr || result.error?.message || 'sem mensagem').trim()
+  }
+  // O estado no GitHub é o que vale: o merge pode ter entrado com erro de rede na resposta, ou só ido para uma fila.
+  return viewPr(branch).state === 'MERGED' ? null : `o GitHub não concluiu o merge${error ? `: ${error}` : ''}`
 }
 
 // ---------- preparação do worktree ----------
@@ -489,6 +586,7 @@ function kill(pid) {
 async function loop() {
   const state = readJson(stateFile, {})
   state.pid = process.pid
+  state.merges ??= {}
   let failures = 0
   try {
     while (!existsSync(join(work, 'PARAR'))) {
@@ -520,9 +618,8 @@ async function loop() {
       }
       const { feature, skipped } = nextFeature(state.tentadas)
       if (feature?.resume) git(['checkout', '--quiet', '-B', feature.resume, `origin/${feature.resume}`], worktree)
-      for (const item of skipped) {
-        if (!state.puladas.some((p) => p.id === item.id)) state.puladas.push(item)
-      }
+      // Só a leitura mais nova vale: quem esperava um merge pode já ter saído da espera.
+      state.puladas = skipped
       if (!feature) {
         state.fim = 'Fila vazia: nenhuma feature planejada com dependências já mergeadas.'
         break
@@ -537,7 +634,14 @@ async function loop() {
       const resultFile = join(work, 'resultados', `${feature.id}.md`)
       const hasResult = existsSync(resultFile)
       log(`fim da ${feature.id} (saída ${code}, resultado ${hasResult ? 'gravado' : 'ausente'})`)
-      if (hasResult) markDelivered(feature)
+      if (hasResult) {
+        const sha = markDelivered(feature)
+        if (mergeEnabled(config)) {
+          const motivo = await mergeDelivered(feature, sha)
+          state.merges[feature.id] = motivo
+          log(motivo ? `${feature.id} sem merge na ${integracao}: ${motivo}` : `${feature.id} mergeada na ${integracao}`)
+        }
+      }
       if (!hasResult) {
         writeFileSync(resultFile, `# ${feature.id} ${feature.name}\n\n## Status\n\ntravada\n\n## Precisa do dono\n\n- A execução terminou sem resultado (código ${code}). ${sessionEnd(feature)} O que já tinha sido enviado é retomado da branch no próximo liga. Log em \`${join(work, 'logs')}\`.\n`)
         failures += 1
@@ -583,9 +687,15 @@ function writeReport(state) {
     const file = join(dir, `manutencao-${m.pr}.md`)
     return { ...m, ...(existsSync(file) ? sections(readFileSync(file, 'utf8')) : { status: 'sem resultado (a sessão caiu ou foi interrompida)' }) }
   })
-  const maintenanceNeeds = maintenance.filter((m) => m['precisa do dono'] && !/^-?\s*nenhum[a]?\.?$/i.test(m['precisa do dono']))
+  const maintenanceNeeds = maintenance.filter((m) => m['precisa do dono'] && !isNone(m['precisa do dono']))
     .map((m) => `### PR #${m.pr}\n\n${m['precisa do dono']}`).join('\n\n')
-  const pick = (key) => results.filter((r) => r[key] && !/^-?\s*nenhum[a]?\.?$/i.test(r[key])).map((r) => `### ${r.id}\n\n${r[key]}`).join('\n\n')
+  const pick = (key) => results.filter((r) => r[key] && !isNone(r[key])).map((r) => `### ${r.id}\n\n${r[key]}`).join('\n\n')
+  // id -> null (mergeado) ou o motivo de não ter entrado. Vazio com a chave desligada.
+  const merges = state.merges ?? {}
+  const mergeNote = (id) => (id in merges ? (merges[id] ? ` Sem merge: ${merges[id].split('\n')[0]}.` : ` Mergeado na ${integracao}.`) : '')
+  const mergeNeeds = results.filter((r) => merges[r.id] && !resultHold(r))
+    .map((r) => `### ${r.id}\n\n- O PR não entrou sozinho na ${integracao}: ${merges[r.id]}.`).join('\n\n')
+  const allMerged = results.length > 0 && results.every((r) => merges[r.id] === null)
   const lines = [
     `# Relatório do modo autônomo`,
     '',
@@ -594,12 +704,12 @@ function writeReport(state) {
     '',
     '## Precisa de você',
     '',
-    [state.pendente ? `- ${state.pendente}` : '', pick('precisa do dono'), maintenanceNeeds].filter(Boolean).join('\n\n')
-      || 'Nada além de revisar e mergear os PRs abaixo.',
+    [state.pendente ? `- ${state.pendente}` : '', pick('precisa do dono'), mergeNeeds, maintenanceNeeds].filter(Boolean).join('\n\n')
+      || (allMerged ? `Nada. Os PRs abaixo já estão na ${integracao}.` : 'Nada além de revisar e mergear os PRs abaixo.'),
     '',
     '## Entregue',
     '',
-    results.length ? results.map((r) => `- **${r.id}**: ${(r.status ?? '?').split('\n')[0].replace(/\.$/, '')}. ${(r.pr ?? 'sem PR').split('\n').join(' ')}`).join('\n') : 'Nenhuma feature terminou.',
+    results.length ? results.map((r) => `- **${r.id}**: ${(r.status ?? '?').split('\n')[0].replace(/\.$/, '')}. ${(r.pr ?? 'sem PR').split('\n').join(' ')}${mergeNote(r.id)}`).join('\n') : 'Nenhuma feature terminou.',
     '',
     '## Manutenção de PRs',
     '',
@@ -645,12 +755,13 @@ function liga() {
     console.error('Falta "comandos.teste_completo" no metodo.config.json: sem testes, os agentes não sabem quando uma feature está pronta.')
     process.exit(1)
   }
+  const merges = mergeEnabled(config)
   prepareWorktree()
   rmSync(join(work, 'PARAR'), { force: true })
   rmSync(join(work, 'resultados'), { recursive: true, force: true })
   mkdirSync(join(work, 'resultados'), { recursive: true })
   mkdirSync(stateDir, { recursive: true })
-  const fresh = { ativo: true, inicio: now(), worktree, tentadas: [], puladas: [], mantidos: [], atual: null }
+  const fresh = { ativo: true, inicio: now(), worktree, tentadas: [], puladas: [], mantidos: [], merges: {}, atual: null }
   writeJson(stateFile, fresh)
   const out = openSync(join(stateDir, 'modo.log'), 'a')
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '_loop'], {
@@ -660,6 +771,7 @@ function liga() {
   fresh.pid = child.pid
   writeJson(stateFile, fresh)
   console.log(`Modo autônomo LIGADO. Os agentes trabalham em ${worktree}, a partir da próxima feature planejada do roadmap.`)
+  if (merges) console.log(`PR pronto, com CI verde e sem nada para você decidir, entra sozinho na ${integracao}. A ${config.branch_principal} continua só com você.`)
   console.log('Deixe o computador ligado, sem suspender. Para desligar: /autonomo-desliga.')
 }
 

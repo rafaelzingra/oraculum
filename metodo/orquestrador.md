@@ -59,7 +59,9 @@ entregue | draft | travada | interrompida (uma palavra, depois uma frase)
 
 ## Precisa do dono
 
-- <o que ele precisa decidir, fornecer ou revisar com atenção; "Nenhuma." se só precisar mergear>
+- <o que ele precisa decidir, fornecer ou revisar com atenção; só "Nenhuma." se só precisar mergear>
 ```
+
+Em "Precisa do dono", qualquer item segura o merge do PR. Decisão já tomada pelo recomendado, que ele só vai rever, fica em "Decisões". O que falta decidir, fornecer ou conferir fica sempre em "Precisa do dono", mesmo que atrase a fila.
 
 Termine depois de gravar o resultado. Não comece outra feature: o script escolhe a próxima.

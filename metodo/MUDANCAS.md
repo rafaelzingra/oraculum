@@ -2,6 +2,12 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.1.0
+
+O modo autônomo pode seguir pela fila sem parar na primeira feature. Antes, as que dependiam dela esperavam o merge do dono, e o modo encerrava. Com a chave nova `merge_na_integracao` em `"sim"`, o script faz o merge na branch de integração do PR entregue, com CI verde e sem nada para o dono decidir, e passa para a próxima. A principal continua só com o dono, e os agentes continuam sem poder fazer merge. A chave vem desligada: sem ela, nada muda. O relatório também deixa de listar como pulada a feature que saiu da espera.
+
+Ação no projeto: opcional. Para ligar, acrescente `"merge_na_integracao": "sim"` ao `metodo.config.json`. Exige `branch_integracao` diferente da `branch_principal` e CI nos PRs para a integração.
+
 ## 1.0.2
 
 Correções achadas no primeiro uso real do modo autônomo: os agentes rodam sem os conectores da conta do dono e sem ferramentas que publicam ou avisam fora do computador; os documentos são commitados antes de cada revisão, para o veredito apontar para o commit certo; o Revisor usa o comando de testes afetados, e não a suíte completa; a data é a do computador, e não UTC; e o status sem PR ou sem CI ficou definido.
