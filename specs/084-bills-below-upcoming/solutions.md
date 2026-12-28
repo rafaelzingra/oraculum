@@ -18,7 +18,7 @@ Sem dado, rota, permissão ou dependência novos.
 
 ## Componentes
 
-- **`FamilyCalendar.tsx`:** dentro de `calendar-layout`, depois do mês, um `<div className="calendar-side">` envolve a seção "Vem aí" (ainda condicionada a `!loading`) e o `BillReminderList`. A janela do dia e os formulários continuam fora do contêiner. A ordem no DOM é mês, "Vem aí", contas.
+- **`FamilyCalendar.tsx`:** dentro de `calendar-layout`, depois do mês, um `<div className="calendar-side">` envolve a seção "Vem aí" (ainda condicionada a `!loading`) e o `BillReminderList`. O `<CalendarDayDialog>` (hoje entre "Vem aí" e contas) vira irmão do `calendar-side`, depois dele; é `position: fixed` com foco preso, então o visual e o foco não mudam. A ordem no DOM é mês, "Vem aí", contas, diálogo.
 - **`BillReminderList.tsx`:** sem mudança.
 - **`App.css`:**
   - `.calendar-side { display: grid; gap: .9rem; min-width: 0; }` (mesmo `gap` de `.calendar-layout`).

@@ -36,5 +36,5 @@
 ## Riscos
 
 - **K1:** o "Vem aí" só renderiza com `!loading`; o contêiner deve existir sempre (as contas aparecem sem ele). Mitigação: o contêiner é incondicional.
-- **K2:** `.calendar-form { grid-column: 1 / -1 }` e a janela do dia (`position: fixed`) não são filhos da coluna e seguem fora dela. Mitigação: manter o diálogo fora do contêiner.
+- **K2:** o diálogo do dia (`position: fixed`, foco preso) ficava entre "Vem aí" e contas e passa a ser irmão do contêiner, depois dele. Mitigação: testes de diálogo, foco e retorno de foco seguem passando.
 - **K3:** conteúdo largo estourar a coluna de 320 px. Mitigação: `min-width: 0` e `overflow-wrap: anywhere`; C4 testa.

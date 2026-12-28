@@ -27,7 +27,7 @@ Como pessoa da família, quero a lista de contas colada abaixo do "Vem aí", par
 - **R2:** o espaçamento entre painéis da coluna é o `gap` do `calendar-layout`, sem folga extra.
 - **R3:** a altura do mês não depende da coluna ao lado: o mês fica no topo da sua célula e a coluna cresce para baixo.
 - **R4:** nomes compridos, botões de editar e excluir, confirmação de exclusão e paginação cabem na coluna de 320 px sem rolagem lateral (quebra de linha e `min-width: 0`), também com texto em 130%.
-- **R5:** a ordem de leitura e de foco no DOM é mês, "Vem aí", contas, igual à de hoje. O comportamento de foco do "Vem aí" e da lista não muda.
+- **R5:** a ordem no DOM é mês, "Vem aí", contas; o diálogo do dia é fixo e fica fora da coluna. O comportamento de foco do "Vem aí", da lista e do diálogo não muda.
 
 ## Interface
 
