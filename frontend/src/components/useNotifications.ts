@@ -83,12 +83,14 @@ export function useNotifications(hasFamily: boolean) {
     return result
   }, [])
 
-  /** Toque num aviso: grava o não lido; o que ainda está gravando é esperado. */
-  const markTapped = useCallback((key: string, read: boolean): Promise<boolean> => {
-    const current = saving.current.get(key)
-    if (!current) return markRead(read ? [] : [key])
+  /** Toque num aviso (todas as chaves do grupo): grava as não lidas; o que ainda está gravando é esperado. */
+  const markTapped = useCallback(async (keys: string[], read: boolean): Promise<boolean> => {
+    const running = [...new Set(keys.flatMap((key) => saving.current.get(key) ?? []))]
+    if (running.length === 0) return markRead(read ? [] : keys.filter((key) => !pending.current.has(key)))
     setMarkFailed(false)
-    return current
+    const done = await Promise.all(running)
+    if (!done.every(Boolean)) return false
+    return markRead(read ? [] : keys.filter((key) => !pending.current.has(key)))
   }, [markRead])
 
   const unread = items.filter((notice) => !notice.read)
