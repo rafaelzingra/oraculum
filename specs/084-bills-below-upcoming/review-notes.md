@@ -17,3 +17,9 @@ Os quatro pontos foram aceitos e corrigidos: o diálogo vira irmão do `calendar
 Status: PASS · etapa: solutions-plan-tasks · commit: f6cdb6d
 
 O achado da rodada 1 (diálogo do dia entre "Vem aí" e as contas) foi resolvido; spec, grill, solutions e tasks coerem entre si e com o código atual. Sem novos achados.
+
+## 2026-12-28 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 8fd6293
+
+1. frontend/tests/bills-column.spec.ts:12 e :54-69: o teste "nome comprido, confirmação e paginação" não exercita a paginação. São 13 contas e `PAGE_SIZE` é 20 (`pagination.ts:4`); `Pagination` devolve `null` com `pageCount <= 1`. Descumpre R4, C4, T002 e Testes do solutions. → Gerar mais de 20 contas (ex.: 25) a 1100 px, 100% e 130%; afirmar que a `nav` Pagination está visível na região de contas; incluir a `nav` na checagem de `scrollWidth <= clientWidth`; se não couber, ajustar o CSS.
