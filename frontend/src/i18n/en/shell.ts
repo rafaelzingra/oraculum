@@ -15,7 +15,7 @@ export const shellEn: Record<keyof typeof shellPt, string> = {
   'auth.sign_out_failed': 'Could not sign out.',
   'login.welcome': 'Welcome to Oraculum',
   'login.checking_title': 'Checking session',
-  'login.title': 'Create or sign in',
+  'login.title': 'Sign in to Oraculum',
   'empty.read_receipt': 'Read receipt',
   'empty.register_product': 'Register product',
   'empty.add_product': 'Add product',

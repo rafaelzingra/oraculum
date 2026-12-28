@@ -13,7 +13,7 @@ export const shellPt = {
   'auth.sign_out_failed': 'Não foi possível sair.',
   'login.welcome': 'Bem-vindo ao Oraculum',
   'login.checking_title': 'Verificando a sessão',
-  'login.title': 'Crie uma conta ou entre',
+  'login.title': 'Entre no Oraculum',
   'empty.read_receipt': 'Ler cupom',
   'empty.register_product': 'Cadastrar produto',
   'empty.add_product': 'Adicionar produto',
