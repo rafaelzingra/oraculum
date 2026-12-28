@@ -261,6 +261,8 @@ function markDelivered(feature) {
     writeFileSync(file, moved.text)
     writeFileSync(doneFile, moved.doneText)
     git(['add', visao, concluidas], worktree)
+    // Arquivo de trabalho do modo que um agente tenha posto no git sai do PR e continua no disco.
+    git(['rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '.agents'], worktree)
     git(['commit', '--quiet', '-m', `docs: feature ${feature.id} concluída na visão do produto`], worktree)
     committed = true
     git(['push', '--quiet', 'origin', branch], worktree)
@@ -459,7 +461,8 @@ function prepareWorktree() {
  */
 function unsavedWork() {
   if (!existsSync(worktree)) return null
-  const dirty = git(['status', '--porcelain'], worktree).split('\n').filter(Boolean).length
+  // .agents/ é do próprio modo e não conta, mesmo que um agente a tenha posto no git.
+  const dirty = git(['status', '--porcelain', '--', '.', ':(exclude).agents'], worktree).split('\n').filter(Boolean).length
   const branch = git(['branch', '--show-current'], worktree)
   // Commits que não estão em nenhuma ref do GitHub. As refs dos PRs entram na conta: depois de um merge squash com a
   // branch apagada, os commits da feature continuam na ref do PR, e não contam como "sem push".
@@ -502,7 +505,8 @@ function ensureDocker() {
 
 function resetWorktree() {
   git(['fetch', '--quiet', 'origin'], worktree)
-  git(['checkout', '--quiet', '--detach', `origin/${integracao}`], worktree)
+  // --force: unsavedWork() já conferiu que só .agents/ pode ter mudança, e ela não pode impedir a troca.
+  git(['checkout', '--quiet', '--force', '--detach', `origin/${integracao}`], worktree)
   git(['reset', '--quiet', '--hard', `origin/${integracao}`], worktree)
   git(['clean', '-fdq', '-e', '.agents', '-e', 'node_modules'], worktree)
 }
