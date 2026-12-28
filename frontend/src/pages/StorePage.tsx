@@ -311,7 +311,7 @@ export function StorePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
         const storePurchases = purchases.filter((purchase) => purchase.store.id === store.id)
           .sort((left, right) => right.date.localeCompare(left.date))
         return (
-          <CalendarDayDialog title={label} expanded onClose={closeStoreDialog}>
+          <CalendarDayDialog title={label} expanded={editing?.id === store.id} onClose={closeStoreDialog}>
             {editing?.id === store.id ? (
               <form className="form store-form" onSubmit={(event) => { event.preventDefault(); void saveEdit(editing) }}>
                 <Field label={t('store.edit_name')} value={editing.name}
