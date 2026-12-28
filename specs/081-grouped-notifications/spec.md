@@ -34,6 +34,7 @@ Como pessoa da família, quero um aviso só para os itens que o outro adulto adi
 **Acceptance Scenarios**:
 
 1. **Given** um grupo lido, **When** entram itens novos da mesma pessoa no mesmo dia, **Then** o grupo volta a não lido e mostra só a quantidade dos novos.
+1b. **Given** um grupo lido de 8 itens e 1 item novo, **Then** o grupo volta a não lido e o aviso diz o nome do produto novo, como no aviso de um item.
 2. **Given** "Marcar todos como lidos" ou o toque no grupo, **Then** todos os itens do grupo ficam lidos, e continuam lidos ao recarregar (060).
 3. **Given** um grupo todo lido, **Then** mostra o total de itens, no visual de lido de hoje.
 
@@ -56,7 +57,7 @@ Como pessoa da família, quero um aviso só para os itens que o outro adulto adi
 ## Requirements *(mandatory)*
 
 - **FR-001**: itens da lista adicionados pela mesma pessoa (mesmo e-mail) no mesmo dia (America/Sao_Paulo) viram um aviso; o selo conta um por grupo.
-- **FR-002**: o grupo está não lido se algum item dele não foi lido; mostra a quantidade de itens não lidos, ou o total se todos estão lidos.
+- **FR-002**: o grupo está não lido se algum item dele não foi lido; mostra a quantidade de itens não lidos, ou o total se todos estão lidos; com contagem 1, mostra o nome do produto (Q5, Q7).
 - **FR-003**: tocar no grupo ou "Marcar todos" grava a leitura de todos os itens do grupo.
 - **FR-004**: o aviso mostra o nome curto (regra no [Solutions](solutions.md#nome-curto)), nunca o e-mail inteiro, salvo o fallback sem nome utilizável.
 - **FR-005**: sem endpoint, migration ou dado novo; leituras gravadas continuam valendo.
@@ -64,4 +65,4 @@ Como pessoa da família, quero um aviso só para os itens que o outro adulto adi
 ## Success Criteria
 
 - **SC-001**: 10 itens adicionados de uma vez ocupam uma linha e um no selo.
-- **SC-002**: itens novos num grupo lido trazem o aviso de volta com a contagem só dos novos.
+- **SC-002**: itens novos num grupo lido trazem o aviso de volta com a contagem só dos novos (ou o nome do produto, se for um só).

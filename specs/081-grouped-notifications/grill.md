@@ -26,6 +26,8 @@
 - **Q5 - Grupo de um item só**: Decidido no modo autônomo (2026-12-27), revisar: opção A, mantém o nome do produto ("Marina adicionou Leite à lista de compras"); o texto de contagem só vale de 2 itens em diante. Alternativas: B) sempre "1 item" (perde a informação útil).
 - **Q6 - Posição e tempo na lista**: Decidido no modo autônomo (2026-12-27), revisar: opção A, o grupo ordena e mostra o relativo ("hoje", "ontem") pelo dia do grupo e desempata pelo item mais recente. Alternativas: B) pelo item mais antigo (empurra o grupo atualizado para baixo).
 
+- **Q7 - Grupo com só 1 item não lido**: Decidido no modo autônomo (2026-12-27), revisar: opção A, vale a mesma regra do Q5 pela contagem mostrada: com 1 item não lido num grupo maior, o aviso diz o nome desse produto ("Marina adicionou Leite à lista de compras"). Alternativas: B) sempre "1 item" (não diz o que é o item novo).
+
 ## Riscos
 
 - **K1 - Minor**: tocar num grupo grande grava muitas chaves; o `markRead` já grava em lotes (060), então não há limite novo.

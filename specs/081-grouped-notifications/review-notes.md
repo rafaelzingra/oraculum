@@ -15,3 +15,15 @@ Respondendo à rodada 1 (CONCERNS).
 
 1. Corrigido. Fallback único: se o nome curto não tem nenhuma letra (vazio, só números ou símbolos), usa o e-mail inteiro. Mesmo texto em spec (Edge Cases), Grill (Q4) e Solutions (Nome curto). FR-004 e US3 agora dizem "salvo o fallback sem nome utilizável". `123@x.com` entrou nos unitários de `shortName`.
 2. Corrigido no Solutions (Leitura). `markTapped(keys: string[], read: boolean)`: grava só as chaves ainda não lidas ou em gravação, e se alguma já está gravando espera todas as promessas do grupo. O sino passa `notice.keys ?? [notice.key]` no toque, no `onAuxClick` e em "Marcar todos" (`flatMap`); `notice.key` de grupo nunca vai ao `PUT`. `count` declarado no tipo (`count?: number`, só em `list`). T002 inclui `NotificationBell.tsx` e os testes do hook.
+
+## 2026-12-27 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: f156e0c
+
+1. solutions.md (Agrupamento, passo 4): grupo maior com só 1 item não lido mostra texto de um item com o nome do produto; a regra não está na spec nem no Grill e contradiz a US2.1 e o Q5 → manter o passo 4, registrar como Q7 no Grill ("Decidido no modo autônomo, revisar", alternativa "sempre '1 item'"), acrescentar a regra à US2 e aos FR-002/SC-002 e incluir "8 itens com 1 novo" nos unitários de `buildNotifications`.
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Respondendo à rodada 2 (CONCERNS).
+
+1. Corrigido. Mantido o passo 4 do Solutions e registrado como Q7 no Grill (decidido no modo autônomo, alternativa "sempre '1 item'"). Regra acrescentada à US2 (cenário 1b), ao FR-002 e ao SC-002 da spec. "8 itens com 1 novo" entrou nos unitários de `buildNotifications`.
