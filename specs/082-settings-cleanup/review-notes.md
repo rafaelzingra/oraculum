@@ -40,3 +40,7 @@ Rodada 2: os 4 achados da rodada 1 estão resolvidos. Restam:
 1. screenshots/mercados-janela-360.png e -1440.png são anteriores ao commit 7101507 (mostram janela expandida; o código abre compacta) → regerar os dois e conferir produtos-janela e familia-membro.
 2. StorePage.tsx:253-256 (`closeAddDialog`) não limpa `notice`: erro ao adicionar + Cancelar deixa a mensagem solta na página → `setNotice(null)` + teste (erro, Cancelar, mensagem some).
 3. FamilyPage.tsx:137-148: `pending.current = 'save'` pode ficar armado → zerar em `closeDialog` e ao cancelar a edição (risco baixo; ou registrar como aceito).
+
+## 2026-12-27 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 do Revisor, todos aceitos: (1) prints de mercados-janela, familia-membro e produtos-janela regerados (1802eb3); (2) `closeAddDialog` limpa `notice` + teste (04609a4); (3) `cancelEdit()` zera `pending` na FamilyPage (0a38354).
