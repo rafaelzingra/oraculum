@@ -34,7 +34,7 @@ test.describe('theme choice', () => {
 
   test('toggle switches, names the action and keeps the typed field and scroll', async ({ page }) => {
     await setup(page)
-    await page.goto('/#family')
+    await page.goto('/#recipes')
     const button = toggle(page)
     await expect(button).toHaveAccessibleName('Use dark theme')
     const field = page.locator('main input').first()

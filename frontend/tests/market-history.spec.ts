@@ -61,18 +61,21 @@ test('groups purchases by store identity and preserves purchase and item multipl
 
   await openMarkets(page)
 
-  const market = (name: string) => page.locator('.market-history-store').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  const firstMarket = market('Market (1 of 2)')
-  const homonymousMarket = market('Market (2 of 2)')
-  const emptyMarket = market('Corner Shop')
-  await expect(firstMarket).toHaveCount(1)
-  await expect(homonymousMarket).toHaveCount(1)
-  await expect(emptyMarket).toHaveCount(1)
-  await expect(firstMarket.locator('.purchase-entry')).toHaveCount(3)
-  await expect(homonymousMarket.locator('.purchase-entry')).toHaveCount(1)
+  // As compras de cada mercado ficam na janela dele (Feature 082).
+  const market = (name: RegExp) => ({ open: () => page.getByRole('button', { name }).click() })
+  const dialog = page.getByRole('dialog')
+  await market(/^Market \(2 of 2\)/).open()
+  await expect(dialog.locator('.purchase-entry')).toHaveCount(1)
+  await expect(dialog.getByRole('button', { name: /03\/02\/2026/ })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await market(/^Corner Shop/).open()
+  await expect(dialog.getByText('No purchases recorded for this store.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await market(/^Market \(1 of 2\)/).open()
+  const firstMarket = dialog
+    await expect(firstMarket.locator('.purchase-entry')).toHaveCount(3)
   // Recolhidas: só data e total; os itens só aparecem ao abrir.
   await expect(firstMarket.locator('.purchase-items')).toHaveCount(0)
-  await expect(homonymousMarket.getByRole('button', { name: /03\/02\/2026/ })).toBeVisible()
   await expect(firstMarket.getByRole('button', { name: /03\/02\/2026/ })).toHaveCount(0)
 
   const repeatedPurchase = firstMarket.locator('.purchase-entry').filter({ hasText: '03/01/2026' })
@@ -86,7 +89,6 @@ test('groups purchases by store identity and preserves purchase and item multipl
   await repeatedPurchase.getByRole('button', { name: /^Hide details/ }).click()
   await expect(repeatedPurchase.locator('.purchase-items')).toHaveCount(0)
   await expect(firstMarket.getByRole('button', { name: /03\/03\/2026/ })).toHaveCount(2)
-  await expect(emptyMarket.getByText('No purchases recorded for this store.')).toBeVisible()
   await expect(page.getByText(stores[0].id)).toHaveCount(0)
 
   const historyText = await firstMarket.innerText()
@@ -105,7 +107,8 @@ test('purchases return collapsed when the page changes', async ({ page }) => {
   await page.route('**/families/me/stores', (route) => route.fulfill({ json: stores }))
   await page.route('**/families/me/purchases', (route) => route.fulfill({ json: many }))
   await openMarkets(page)
-  const shop = page.locator('.market-history-store').filter({ has: page.getByRole('heading', { name: 'Corner Shop', exact: true }) })
+  await page.getByRole('button', { name: /^Corner Shop/ }).click()
+  const shop = page.getByRole('dialog')
   await shop.getByRole('button', { name: /^Show details/ }).first().click()
   await expect(shop.locator('.purchase-items')).toHaveCount(1)
   await shop.getByRole('button', { name: 'Next page' }).click()

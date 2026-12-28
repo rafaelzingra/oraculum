@@ -12,12 +12,18 @@ async function createFamily(page: Page) {
   await page.getByRole('tab', { name: 'Markets' }).click()
 }
 
+async function addStore(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Add store' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add store' })
+  await dialog.getByLabel('Store name').fill(name)
+  await dialog.getByRole('button', { name: 'Add store' }).click()
+}
+
 test('persists duplicate stores independently and isolates families', async ({ page, browser, baseURL }) => {
   await createFamily(page)
   await expect(page.getByText('No stores yet.')).toBeVisible()
   for (let count = 1; count <= 2; count++) {
-    await page.getByLabel('Store name').fill('  Market  ')
-    await page.getByRole('button', { name: 'Add store' }).click()
+    await addStore(page, '  Market  ')
     await expect(page.getByText('Store created.')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Market' })).toHaveCount(count)
   }
@@ -50,8 +56,7 @@ test('recovers a committed lost response without repeating or claiming success',
     expect(response.status()).toBe(201)
     await route.abort()
   })
-  await page.getByLabel('Store name').fill('Lost response market')
-  await page.getByRole('button', { name: 'Add store' }).click()
+  await addStore(page, 'Lost response market')
   await expect(page.getByText("We don't know if it was saved. Check before trying again.", { exact: true })).toBeVisible()
   await expect(page.getByText('Lost response market', { exact: true })).toBeVisible()
   await expect(page.getByText('Store created.')).toHaveCount(0)
