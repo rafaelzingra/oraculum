@@ -44,3 +44,9 @@ Rodada 2: os 4 achados da rodada 1 estão resolvidos. Restam:
 ## 2026-12-27 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2 do Revisor, todos aceitos: (1) prints de mercados-janela, familia-membro e produtos-janela regerados (1802eb3); (2) `closeAddDialog` limpa `notice` + teste (04609a4); (3) `cancelEdit()` zera `pending` na FamilyPage (0a38354).
+
+## 2026-12-27 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 99b5435
+
+Rodada 3: os 3 achados da rodada 2 estão resolvidos (prints regerados, `closeAddDialog` limpa `notice`, `cancelEdit()` zera `pending`). Nada novo.
