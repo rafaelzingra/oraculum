@@ -1,6 +1,6 @@
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
-import { buildNotifications, loadNotifications } from '../src/services/notifications'
+import { buildNotifications, loadNotifications, shortName } from '../src/services/notifications'
 import { chunk, markReadInBatches } from '../src/services/notificationReads'
 import type { CalendarEvent } from '../src/types/calendar'
 import type { PantryItem } from '../src/types/pantry'
@@ -48,12 +48,12 @@ test('orders by distance from today, ties by type, then the newest list item', (
   const sources = {
     events: [allDay('later', '2026-12-20', '2026-12-21'), allDay('soon', '2026-12-14', '2026-12-15'), allDay('now', '2026-12-13', '2026-12-14')],
     bills: [{ id: 'b', name: 'Rent', dueDay: 18 }],
-    list: [listItem('milk', { addedAt: '2026-12-13T12:00:00Z' }), listItem('eggs', { addedAt: '2026-12-13T13:00:00Z' })],
+    list: [listItem('milk', { addedAt: '2026-12-13T12:00:00Z', addedByEmail: 'x@b.c' }), listItem('eggs', { addedAt: '2026-12-13T13:00:00Z' })],
     pantry: [pantryItem('rice', 'out_of_stock')],
   }
   const result = buildNotifications(sources, none, now)
   expect(result.map((notice) => notice.title)).toEqual([
-    'now', 'a@b.c added eggs to the shopping list', 'a@b.c added milk to the shopping list', 'rice ran out',
+    'now', 'A added eggs to the shopping list', 'X added milk to the shopping list', 'rice ran out',
     'soon', 'Bill Rent: due', 'later',
   ])
   expect(result[0].day).toBe('2026-12-13')
@@ -109,8 +109,9 @@ test('list notices skip own, old and unknown-author items', () => {
     listItem('ok', {}),
   ]
   const result = buildNotifications({ list: items }, none, now)
-  expect(result.map((notice) => notice.title)).toEqual(['a@b.c added ok to the shopping list'])
-  expect(result[0].key).toBe('list:ok:2026-12-12T10:00:00Z')
+  expect(result.map((notice) => notice.title)).toEqual(['A added ok to the shopping list'])
+  expect(result[0].key).toBe('list-group:a@b.c:2026-12-12')
+  expect(result[0].keys).toEqual(['list:ok:2026-12-12T10:00:00Z'])
 })
 
 test('a suggestion with a pantry notice is merged into it', () => {
@@ -170,7 +171,7 @@ test('a list notice carries the relative date it was added: today, yesterday, N 
     listItem('b', { addedAt: '2026-12-12T20:00:00-03:00' }),
     listItem('c', { addedAt: '2026-12-10T10:00:00-03:00' }),
   ]
-  const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.key.split(':')[1], notice.when]))
+  const ago = Object.fromEntries(buildNotifications({ list }, none, now).map((notice) => [notice.keys?.[0].split(':')[1], notice.when]))
   expect(ago).toEqual({ a: 'today', b: 'yesterday', c: '3 days ago' })
 })
 
@@ -183,4 +184,56 @@ test('a done event produces no notification', () => {
 test('a recurring suggestion creates no bell notice', () => {
   const suggestion = { productId: 'milk', name: 'milk', category: 'x', unit: 'litro' as const, reason: 'recurring' as const }
   expect(buildNotifications({ suggestions: [suggestion] }, none, now)).toEqual([])
+})
+
+const many = (n: number, extra: Partial<ShoppingListItem> = {}) =>
+  Array.from({ length: n }, (_, index) => listItem(`i${index}`, { addedAt: `2026-12-13T1${index}:00:00Z`, ...extra }))
+const keysOf = (n: number) => many(n).map((item) => `list:${item.id}:${item.addedAt}`)
+
+test('eight items from the same person and day become one notice with eight keys', () => {
+  const result = buildNotifications({ list: many(8) }, none, now)
+  expect(result).toHaveLength(1)
+  expect(result[0].keys).toEqual(keysOf(8))
+  expect(result[0].title).toBe('A added 8 items to the list')
+  expect(result[0].read).toBe(false)
+})
+
+test('other people and other days make separate notices', () => {
+  const list = [listItem('a', {}), listItem('b', { addedByEmail: 'z@b.c' }), listItem('c', { addedAt: '2026-12-11T10:00:00Z' })]
+  expect(buildNotifications({ list }, none, now)).toHaveLength(3)
+})
+
+test('a fully read group shows the total and is read', () => {
+  const result = buildNotifications({ list: many(8) }, new Set(keysOf(8)), now)
+  expect(result[0].read).toBe(true)
+  expect(result[0].count).toBe(8)
+  expect(result[0].title).toBe('A added 8 items to the list')
+})
+
+test('a partly read group counts only the new items and stays unread', () => {
+  const result = buildNotifications({ list: many(8) }, new Set(keysOf(5)), now)
+  expect(result[0].read).toBe(false)
+  expect(result[0].count).toBe(3)
+  expect(result[0].title).toBe('A added 3 items to the list')
+})
+
+test('a group with a single new item names that product', () => {
+  const result = buildNotifications({ list: many(8) }, new Set(keysOf(7)), now)
+  expect(result[0].read).toBe(false)
+  expect(result[0].title).toBe('A added i7 to the shopping list')
+})
+
+test('a group keeps one entry per person case-insensitively', () => {
+  const list = [listItem('a', {}), listItem('b', { addedByEmail: 'A@B.C' })]
+  expect(buildNotifications({ list }, none, now)).toHaveLength(1)
+})
+
+test('shortName takes the first name part and falls back to the full email', () => {
+  expect(shortName('marina.silva@x.com')).toBe('Marina')
+  expect(shortName('joao_pedro@x.com')).toBe('Joao')
+  expect(shortName('ana+tag@x.com')).toBe('Ana')
+  expect(shortName('maria-clara@x.com')).toBe('Maria')
+  expect(shortName('+@x.com')).toBe('+@x.com')
+  expect(shortName('123@x.com')).toBe('123@x.com')
+  expect(shortName('@x.com')).toBe('@x.com')
 })
