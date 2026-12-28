@@ -734,3 +734,4 @@ select, option { font: inherit; }
 .settings-actions .button { min-height: 44px; }
 .member-birth-clear { min-height: 44px; }
 .day-dialog .button, .settings-add { min-height: 44px; }
+.day-dialog .binary-control { min-height: 44px; }

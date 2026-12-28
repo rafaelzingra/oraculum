@@ -44,6 +44,9 @@ for (const width of [360, 1440]) {
     await expectTargets(page, '.settings-add')
     await page.getByRole('button', { name: /^Bia/ }).click()
     await expectTargets(page, '.day-dialog .button')
+    await expectTargets(page, '.day-dialog .binary-control')
+    await page.getByRole('button', { name: 'Edit Bia' }).click()
+    await expectTargets(page, '.day-dialog .field input, .day-dialog .field select')
   })
 
   test(`Markets: touch targets are at least 44 px high (${width} px)`, async ({ page }) => {
@@ -54,6 +57,8 @@ for (const width of [360, 1440]) {
     await expectTargets(page, '.settings-add')
     await page.getByRole('button', { name: /^Corner Shop/ }).click()
     await expectTargets(page, '.day-dialog .button')
+    await page.getByRole('button', { name: 'Edit Corner Shop' }).click()
+    await expectTargets(page, '.day-dialog .field input')
   })
 
   test(`Products: touch targets are at least 44 px high (${width} px)`, async ({ page }) => {
