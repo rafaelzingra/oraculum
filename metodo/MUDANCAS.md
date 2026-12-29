@@ -2,6 +2,10 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.3.2
+
+Corrige uma parada à toa do modo autônomo. Quando outra feature entrava na integração durante a espera do CI e causava conflito, o GitHub não rodava o CI, e o agente concluía que o projeto não tinha CI e deixava o merge com o dono. Agora, sem checks, ele olha primeiro se o PR está em conflito, traz a integração, resolve e espera de novo.
+
 ## 1.3.1
 
 A limpeza de branches do modo autônomo não apaga mais branch com PR aberto. Antes, um agente apagava toda branch com o nome de um PR já mergeado. Se ela tivesse sido reaproveitada, o GitHub fechava o PR novo. Agora quem limpa é o script, só em `feat/*` e `spec/*`, quando a branch não tem PR aberto e está no mesmo commit do PR mergeado. Os agentes não podem mais apagar branch no GitHub.
