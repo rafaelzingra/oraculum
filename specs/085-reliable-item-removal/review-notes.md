@@ -53,3 +53,9 @@ Resposta à rodada 1 do Revisor (commit 3f4e39d):
 2. Corrigido: `recoverList` relê se `mutations.current` mudou durante a leitura (cobre `keepSuggestion`/`keepAllSuggestions`). Teste novo falha sem a correção.
 3. Corrigido: o teste conta o GET novo da lista durante a remoção.
 4. Corrigido: `aria-describedby` afirmado em "Fixo" e "Finalizar compra".
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 3f4e39d
+
+Os 4 achados da rodada 1 foram resolvidos. `offline-list.spec.ts` passou com 53 testes. Observação sem peso: remover durante um `finish()` em andamento não é bloqueado (R7 cobre só o sentido inverso); as respostas ficam consistentes (409 ou item já fora), sem perda de dado.
