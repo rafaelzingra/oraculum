@@ -33,6 +33,9 @@ type Server = {
   fail: Partial<Record<RouteName, Failure>>
   /** Segura a resposta já calculada (o servidor executou, a resposta demora). */
   hold: Partial<Record<RouteName, Promise<void>>>
+  /** Feature 085: o DELETE responde com este status (o item já saiu do servidor) e, se houver, depois deste atraso. */
+  removeStatus?: 401 | 403 | 409
+  removeDelayMs?: number
 }
 const newServer = (items: Item[], extra: Item[] = []): Server => ({
   items, catalog: catalogOf(...items, ...extra), cycle: 0, down: false, hang: false, patchGate: null, session: 'ok',
@@ -66,13 +69,22 @@ async function mock(page: Page, server: Server) {
   await page.route('**/families/me/shopping-list/items/*', async (r) => {
     if (!(await gate(r, 'remove'))) return
     const id = r.request().url().split('/items/')[1]
+    server.log.push(`DELETE ${id}`)
+    if (server.removeDelayMs) await new Promise((resolve) => setTimeout(resolve, server.removeDelayMs))
+    await server.hold.remove
+    if (server.removeStatus === 409) {
+      server.items = server.items.filter((entry) => entry.id !== id)
+      return rejected(r, 'Item not found.')
+    }
+    if (server.removeStatus) return r.fulfill({ status: server.removeStatus, body: '' })
     server.items = server.items.filter((entry) => entry.id !== id)
     await r.fulfill({ json: { id, deleted: true } })
   })
   await page.route('**/families/me/shopping-list/items/*/fixed', async (r) => {
     if (!(await gate(r, 'fixed'))) return
     const id = r.request().url().split('/items/')[1].split('/')[0]
-    const found = server.items.find((entry) => entry.id === id)!
+    const found = server.items.find((entry) => entry.id === id)
+    if (!found) return rejected(r, 'Item not found.')
     found.fixed = (r.request().postDataJSON() as { fixed: boolean }).fixed
     const answer = { ...found }
     await server.hold.fixed
@@ -510,7 +522,8 @@ test('an action and the read after it that fail with 500 keep the list on the sc
   await open(page, server)
   server.fail = { remove: 'error', list: 'error' }
   await signalActions[0].run(page)
-  await expect(page.getByText("We don't know if it was saved. Check before trying again.")).toBeVisible()
+  // Feature 085: a remoção não trava a tela; o item volta com a mensagem do nome.
+  await expect(page.getByText('Could not remove "Milk". Tap Remove to try again.')).toBeVisible()
   await expect(needed(page)).toContainText('Milk')
   await expect(page.getByText('Current state is unknown')).toHaveCount(0)
 })
@@ -521,7 +534,9 @@ test('C10: a removal without answer does not lock checking or adding, and gives 
   await open(page, server)
   server.fail = { remove: 'hang', list: 'hang' }
   await signalActions[0].run(page)
+  // C6 / R7: "Finalizar compra" fica desligado durante a remoção, com o motivo na faixa.
   await expect(finishButton(page)).toBeDisabled()
+  await expect(notice(page)).toContainText('Wait for the removals to finish.')
   await check(page, 'Rice').click({ timeout: 2000 })
   await expect(needed(page)).not.toContainText('Rice')
   await chooseProduct(page.getByRole('combobox', { name: 'Product', exact: true }), 'beans')
@@ -666,3 +681,115 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
   })
 }
+
+// Feature 085: remoção confiável.
+const removeButton = (page: Page, name: string) => page.getByRole('button', { name: `Remove ${name} from shopping list` })
+async function removeItemNamed(page: Page, name: string) {
+  await openMenu(page, name)
+  await removeButton(page, name).click()
+}
+const fourItems = () => newServer([item(1, 'Milk'), item(2, 'Rice'), item(3, 'Beans'), item(4, 'Soap')])
+
+for (const mode of ['normal', 'slow', '409'] as const) {
+  test(`085: four removals in a row leave the list empty without errors (${mode})`, async ({ page }) => {
+    const server = fourItems()
+    if (mode === 'slow') server.removeDelayMs = 1000
+    if (mode === '409') server.removeStatus = 409
+    await open(page, server)
+    for (const name of ['Milk', 'Rice', 'Beans', 'Soap']) {
+      await removeItemNamed(page, name)
+      await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+    }
+    await expect(page.getByText('No shopping list items yet.')).toBeVisible()
+    await expect(page.getByText('Could not remove')).toHaveCount(0)
+    await expect(page.getByText("We don't know if it was saved")).toHaveCount(0)
+    await expect.poll(() => server.log.filter((line) => line.startsWith('DELETE')).length).toBe(4)
+  })
+}
+
+test('085: while a removal waits, the other remove buttons stay on and Fixed and Finish are off with the reason', async ({ page }) => {
+  const server = fourItems()
+  const held = gatePromise()
+  server.hold.remove = held.promise
+  await open(page, server)
+  await removeItemNamed(page, 'Milk')
+  await openMenu(page, 'Rice')
+  await expect(removeButton(page, 'Rice')).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Mark as fixed Rice' })).toBeDisabled()
+  await expect(finishButton(page)).toBeDisabled()
+  await expect(notice(page)).toContainText('Wait for the removals to finish.')
+  held.release()
+  await expect(finishButton(page)).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Mark as fixed Rice' })).toBeEnabled()
+})
+
+for (const failure of ['error', 'down'] as const) {
+  test(`085: a removal that fails (${failure}) brings the item back with its name in the message`, async ({ page }) => {
+    const server = fourItems()
+    await open(page, server)
+    server.fail = { remove: failure }
+    await removeItemNamed(page, 'Milk')
+    await expect(needed(page)).toContainText('Milk')
+    await expect(page.getByText('Could not remove "Milk". Tap Remove to try again.')).toBeVisible()
+  })
+}
+
+test('085: a failed removal whose read shows the item gone ends without error', async ({ page }) => {
+  const server = fourItems()
+  await open(page, server)
+  server.fail = { remove: 'error' }
+  const original = server.items.slice()
+  server.items = original.filter((entry) => entry.name !== 'Milk')
+  await removeItemNamed(page, 'Milk')
+  await expect(needed(page)).not.toContainText('Milk')
+  await expect(page.getByText('Could not remove')).toHaveCount(0)
+})
+
+for (const status of [401, 403] as const) {
+  test(`085: a removal answered with ${status} brings the item back and asks to sign in again`, async ({ page }) => {
+    const server = fourItems()
+    await open(page, server)
+    server.removeStatus = status
+    await removeItemNamed(page, 'Milk')
+    await expect(needed(page)).toContainText('Milk')
+    await expect(page.getByText(/sign in again/i).first()).toBeVisible()
+    await expect(page.getByText('Tap Remove to try again')).toHaveCount(0)
+  })
+}
+
+test('085: fixing an item that is already gone (409) takes it off without error', async ({ page }) => {
+  const server = fourItems()
+  await open(page, server)
+  server.items = server.items.filter((entry) => entry.name !== 'Milk')
+  await openMenu(page, 'Milk')
+  await page.getByRole('button', { name: 'Mark as fixed Milk' }).click()
+  await expect(needed(page)).not.toContainText('Milk')
+  await expect(page.getByText('Item not found.')).toHaveCount(0)
+})
+
+test('085: a removed product does not come back in Suggested until the purchase is finished', async ({ page }) => {
+  const server = newServer([item(1, 'Milk'), item(2, 'Rice')])
+  server.suggestions = [suggestion(1, 'Milk')]
+  await open(page, server)
+  await removeItemNamed(page, 'Milk')
+  await expect(needed(page)).not.toContainText('Milk')
+  await expect(page.getByRole('button', { name: 'Add Milk to the list' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Suggested \(\d+\)$/ })).toHaveCount(0)
+  await confirmFinish(page)
+  await expect.poll(() => server.log.includes('FINISH')).toBe(true)
+  await expect(page.getByRole('button', { name: /^Suggested \(1\)$/ })).toBeVisible()
+})
+
+test('085: the automatic read in the middle of removals does not bring the item back', async ({ page }) => {
+  const server = fourItems()
+  const held = gatePromise()
+  server.hold.remove = held.promise
+  await open(page, server)
+  await removeItemNamed(page, 'Milk')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(500)
+  await expect(needed(page)).not.toContainText('Milk')
+  held.release()
+  await expect(needed(page)).not.toContainText('Milk')
+  await expect(page.getByText('Could not remove')).toHaveCount(0)
+})
