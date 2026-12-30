@@ -17,3 +17,9 @@ Resposta à rodada 1: achado 1 aceito. `solutions.md` (Testes) e `tasks.md` (T00
 Status: PASS · etapa: solutions-plan-tasks · commit: f289354
 
 Rodada 2: achado 1 resolvido. Nada mais mudou nos docs.
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 805f8fc
+
+Rodada 1: nenhum achado. Critérios C1 a C6 e regras R1 a R6 cobertos; consultas filtram por família; falha na busca vira `null`.
