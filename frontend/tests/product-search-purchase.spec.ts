@@ -64,6 +64,8 @@ test('typing after a choice clears the product and registering is blocked', asyn
   await box.fill('mil')
   await page.getByRole('button', { name: 'Register purchase' }).click()
   await expect(page.getByText('Purchase registered.')).toHaveCount(0)
+  // Com o texto digitado sem produto igual, a opção "Adicionar «mil»" (Feature 088) vem depois do resultado: duas setas voltam ao primeiro.
+  await box.press('ArrowDown')
   await box.press('ArrowDown')
   await box.press('Enter')
   await expect(box).toHaveValue('Milk')

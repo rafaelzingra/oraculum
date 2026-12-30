@@ -122,6 +122,11 @@ export function ShoppingPage({ familyId, products, onProductsChange, offline = f
         <SectionShell section={section}>
           <PurchaseRegistration key={`purchases-${familyId}-${section}`} section={section} catalogProducts={products} catalogState={catalogState}
             onCatalogChanged={() => void reloadCatalog()}
+            onProductCreated={(product) => {
+              const next = [...products.filter((entry) => entry.id !== product.id), product]
+              onProductsChange(next)
+              saveProducts(next)
+            }}
             onCatalogRetry={() => { setCatalogState({ loading: true, error: null }); void reloadCatalog() }} />
         </SectionShell>
       )}

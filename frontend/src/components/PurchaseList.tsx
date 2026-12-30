@@ -27,6 +27,7 @@ export type PurchaseActions = {
   onSave: (id: string, input: PurchaseInput) => Promise<boolean>
   onDelete: (id: string) => Promise<void>
   onItemNotice: (notice: ItemNotice | null) => void
+  onProductCreated?: (product: Product) => void
 }
 
 type Props = {
@@ -109,7 +110,7 @@ export function PurchaseList({ purchases, loading, error, actions, onRetry, erro
                   <form className="form" ref={validation.form} noValidate aria-label={t('purchase.edit_aria', { label: purchaseLabel(purchase) })}
                     onSubmit={(event) => { event.preventDefault(); void save() }}>
                     <PurchaseFormFields editing draft={editing.draft} stores={actions.stores} products={actions.products}
-                      busy={busy} errors={validation.errors}
+                      busy={busy} errors={validation.errors} onProductCreated={actions.onProductCreated}
                       onChange={(draft) => { validation.change(editing.draft, draft); setEditing({ id: purchase.id, draft }) }} />
                     <div className="form-actions">
                       <Button type="submit" disabled={busy} aria-label={t('purchase.save_changes')}>{t('purchase.save')}</Button>
