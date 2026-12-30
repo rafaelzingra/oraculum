@@ -11,3 +11,13 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: ba6eb42
 3. solutions.md (grupos e exclusões) e spec.md (R2): fechar a lista de exclusão com pratos prontos (pizza, lasanha, pastel, torta, empada, coxinha, salgado); tirar COXINHA da lista de Frango; trocar "e afins" por lista exata testada por tabela.
 4. solutions.md (`nameFor`, `genericName`) e spec.md (C2): definir a caixa (1ª maiúscula, resto minúsculo) em `stripPackaging` e `nameFor`; definir se `genericName` vem só de grupo ou também com embalagem retirada; testar C2 com texto exato.
 5. solutions.md (Backend e Frontend): categoria `meat_seafood` no `newAuto` — mandar `genericCategory` no contrato ou documentar a regra do frontend; declarar `isExcluded(description)` em `GenericName`.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (docs corrigidos pelo PM):
+
+1. `genericName` ausente vale `null` na leitura; só tipo errado ou tamanho fora de 2 a 50 invalida. Mocks existentes não mudam.
+2. `stripPackaging` remove só quantidade de embalagem e palavras de embalagem; "1KG", "1L", "tipo 1" ficam. Casos listados em `GenericNameTest`.
+3. Lista de exclusão exata (sem "e afins"), com pizza, lasanha, pastel, torta, empada, coxinha, salgado; COXINHA fora da lista de Frango; um caso de teste por palavra.
+4. Caixa: 1ª maiúscula, resto minúsculo. `genericName` = nome do grupo ou descrição sem embalagem; menos de 2 caracteres vira `null`. C2 testa "Pack de refrigerante" → "Refrigerante".
+5. Contrato ganhou `genericCategory`; `newAuto` usa categoria da IA, depois `genericCategory`, depois `suggestCategory`. `isExcluded(description)` público em `GenericName`. Escolhas registradas no Grill Q6.

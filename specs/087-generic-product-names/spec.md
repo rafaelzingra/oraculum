@@ -51,8 +51,8 @@ Como quem importa, quero que o item em unidade de um produto em quilo traga valo
 ## Regras
 
 - **R1:** o grupo vem das palavras inteiras da descrição, sem acento e em maiúsculas, em ordem: frango, porco, peixe, carne. Palavras: [Solutions](solutions.md#regra-de-nome).
-- **R2:** descrição com palavra de exclusão (caldo, tempero, sabor, ração, empanado, hambúrguer, linguiça e afins) não recebe grupo, não liga por semelhança a produto de nome genérico e perde sugestão da IA igual a nome genérico.
-- **R3:** palavras de embalagem e trechos com número ("12X350ML", "C/6") nunca ficam no nome sugerido, venha ele da IA ou da descrição.
+- **R2:** descrição com palavra de exclusão (lista exata no Solutions: caldo, tempero, sabor, ração, empanado, hambúrguer, linguiça, pizza, lasanha, pastel, torta, empada, coxinha, salgado e as demais listadas) não recebe grupo, não liga por semelhança a produto de nome genérico e perde sugestão da IA igual a nome genérico.
+- **R3:** palavras de embalagem e quantidade de embalagem ("12X350ML", "C/6", "12UN") nunca ficam no nome sugerido, venha ele da IA ou da descrição. Medidas do produto ("1KG", "1L") e números do nome ("tipo 1") ficam. O nome sai com a primeira letra maiúscula e o resto minúsculo.
 - **R4:** o nome genérico dá a categoria "Carnes e peixes" quando a IA não traz outra.
 - **R5:** item com unidade do produto diferente da do cupom vem com quantidade 1 e preço igual ao total do item (quantidade x preço do cupom, 2 casas); a pessoa pode corrigir.
 - **R6:** a regra nunca altera produto já cadastrado nem a descrição, quantidade e preço do cupom.
@@ -67,7 +67,7 @@ Como quem importa, quero que o item em unidade de um produto em quilo traga valo
 ## Como saber que ficou certo
 
 - **C1:** os exemplos de US1 e US2 geram os nomes e a ligação descritos, com IA simulada e sem IA.
-- **C2:** "Pack de refrigerante" devolvido pela IA chega como "Refrigerante".
+- **C2:** a IA devolvendo exatamente "Pack de refrigerante" chega como "Refrigerante".
 - **C3:** os exemplos de US3 não ligam a "Frango" nem a "Carne".
 - **C4:** o item de US4 abre com valores preenchidos e confirma sem digitar.
 - **C5:** a confirmação cria um produto novo só para itens de mesmo nome.
