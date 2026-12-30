@@ -699,6 +699,8 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .product-search__name { font-weight: 600; }
 .product-search__meta { color: var(--color-muted); font-size: .8125rem; }
 .product-search__tag { margin-left: auto; padding: .1rem .55rem; border-radius: 999px; background: var(--color-neutral-bg); color: var(--color-neutral); font-size: .75rem; font-weight: 600; }
+.product-search__create .product-search__name { color: var(--color-primary-ink); }
+.product-search__option.is-disabled { opacity: .6; cursor: not-allowed; }
 .product-search__more { padding: .3rem .8rem; color: var(--color-muted); font-size: .8125rem; }
 .product-search__none { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; min-height: 44px; padding: .5rem .8rem; border: 1px dashed var(--color-border); border-radius: 14px; color: var(--color-muted); }
 .product-search__none a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary-ink); font-weight: 600; }

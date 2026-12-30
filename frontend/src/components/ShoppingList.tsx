@@ -11,6 +11,8 @@ import { categoryLabel, type Product } from '../types/product'
 import { navigateHash } from '../shoppingRoute'
 import { settingsHash } from '../services/settingsRoute'
 import type { SearchOption } from '../utils/productSearch'
+import { initialCategory } from '../utils/quickProduct'
+import { quickCreateProduct } from '../services/product'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
 import { mergeItems } from '../utils/mergeItems'
 import { LIVE_LIST_TIMEOUT_MS, useLiveList } from './useLiveList'
@@ -19,7 +21,7 @@ import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
 
 type Notice = { text: string; tone: MessageTone }
-type ShoppingListProps = { products: Product[]; familyId: string }
+type ShoppingListProps = { products: Product[]; familyId: string; onProductsChange: (products: Product[]) => void }
 /** Arrasto mínimo, só na horizontal, para abrir o menu do item (como na agenda da 057). */
 const SWIPE_PX = 56
 
@@ -29,7 +31,7 @@ function storedFor(familyId: string) {
   return stored && stored.familyId === familyId ? stored : null
 }
 
-export function ShoppingList({ products, familyId }: ShoppingListProps) {
+export function ShoppingList({ products, familyId, onProductsChange }: ShoppingListProps) {
   const { t } = useI18n()
   const [stored] = useState(() => storedFor(familyId))
   /** Lista como o servidor a mostrou da última vez; o que a pessoa fez e ainda não foi enviado fica na fila, por cima (R8). */
@@ -437,6 +439,20 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     return true
   }
 
+  /** Feature 088: cria o produto pelo nome e põe na lista; devolve `true` ou o texto do erro. */
+  async function createAndAdd(name: string): Promise<true | string> {
+    const result = await quickCreateProduct(name, initialCategory(name))
+    noteSignal(result)
+    if (result.outcome !== 'success') return result.outcome === 'rejected' ? result.message : translate('product_search.quick_failed')
+    const product = result.value
+    onProductsChange([...products.filter((entry) => entry.id !== product.id), product])
+    const listed = items.find((item) => item.productId === product.id)
+    if (!(listed && listed.status !== 'completed' && !finishing.current)) {
+      applyChange(product.id, 'necessary', translate(listed ? 'shopping.svc_status' : 'shopping.svc_added'), finishing.current)
+    }
+    return true
+  }
+
   function changeStatus(item: ShoppingListItem, status: ShoppingListStatus) {
     applyChange(item.productId, status, translate('shopping.svc_status'))
   }
@@ -670,7 +686,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
       {renderNotice()}
       <div className="form" ref={searchArea}>
         <ProductSearchBox label={t('shopping.product')} value="" options={searchOptions} clearOnSelect
-          disabled={loading || products.length === 0} onSelect={pickProduct}
+          disabled={loading} onSelect={pickProduct}
+          createOption={{ onCreate: createAndAdd, disabled: offline, describedBy: offlineReason }}
           noResultAction={<a href={settingsHash('products')}>{t('product_search.register')}</a>} />
       </div>
       {loading ? <Message>{t('shopping.loading')}</Message> : (

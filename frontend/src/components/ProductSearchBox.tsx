@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { useI18n } from '../i18n/I18nContext'
 import { unitLabel } from '../types/product'
 import { indexFor, searchProducts, type SearchOption } from '../utils/productSearch'
+import { canQuickAdd } from '../utils/quickProduct'
 
 type ProductSearchBoxProps = {
   label: string
@@ -21,11 +22,16 @@ type ProductSearchBoxProps = {
   noResultAction?: ReactNode
   /** Ação fixa logo abaixo da caixa, antes dos resultados (cupom: cadastrar produto); fica no lugar quando a lista abre ou fecha. */
   extraAction?: ReactNode
+  /**
+   * Feature 088: opção "Adicionar «nome»" depois dos resultados, para criar o produto pelo nome digitado.
+   * `onCreate` devolve `true` quando deu certo (a caixa limpa como numa escolha) ou o texto do erro (a caixa o mostra e mantém o nome).
+   */
+  createOption?: { onCreate: (name: string) => Promise<true | string>; disabled?: boolean; describedBy?: string }
 }
 
 /** Caixa de busca de produto (Feature 075): substitui os menus de produto; busca local no navegador. */
 export function ProductSearchBox({
-  label, options, value, onSelect, onClear, clearOnSelect = false, disabled = false, invalid = false, ariaLabel, error, errorAlert = false, noResultAction, extraAction,
+  label, options, value, onSelect, onClear, clearOnSelect = false, disabled = false, invalid = false, ariaLabel, error, errorAlert = false, noResultAction, extraAction, createOption,
 }: ProductSearchBoxProps) {
   const { t } = useI18n()
   const id = useId()
@@ -47,7 +53,11 @@ export function ProductSearchBox({
     () => showing ? searchProducts(indexFor(options), typed ?? '') : { results: [], hasMore: false },
     [showing, options, typed],
   )
-  const safeActive = Math.min(active, Math.max(results.length - 1, 0))
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const canCreate = showing && createOption !== undefined && canQuickAdd(typed ?? '', options)
+  const total = results.length + (canCreate ? 1 : 0)
+  const safeActive = Math.min(active, Math.max(total - 1, 0))
   const optionId = (position: number) => `${id}-option-${position}`
 
   async function choose(option: SearchOption) {
@@ -61,15 +71,39 @@ export function ProductSearchBox({
     if (clearOnSelect) input.current?.focus()
   }
 
+  async function create() {
+    if (!createOption || creating || createOption.disabled) return
+    const name = (typed ?? '').trim()
+    setCreating(true)
+    setCreateError(null)
+    try {
+      const outcome = await createOption.onCreate(name)
+      if (outcome === true) {
+        setOpen(false)
+        setTyped(clearOnSelect ? '' : null)
+        if (clearOnSelect) input.current?.focus()
+      } else {
+        setCreateError(outcome)
+      }
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  function activate(position: number) {
+    if (position < results.length) void choose(results[position])
+    else void create()
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (results.length === 0) return
+      if (total === 0) return
       event.preventDefault()
-      const step = event.key === 'ArrowDown' ? 1 : results.length - 1
-      setActive((safeActive + step) % results.length)
+      const step = event.key === 'ArrowDown' ? 1 : total - 1
+      setActive((safeActive + step) % total)
     } else if (event.key === 'Enter' && showing) {
       event.preventDefault()
-      if (results[safeActive]) void choose(results[safeActive])
+      if (safeActive < total) activate(safeActive)
     } else if (event.key === 'Escape' && showing) {
       event.preventDefault()
       setOpen(false)
@@ -79,6 +113,7 @@ export function ProductSearchBox({
   const tagText = (option: SearchOption) => option.tag === 'in_list' ? t('product_search.in_list')
     : option.tag === 'in_list_done' ? t('product_search.in_list_done')
       : option.tag === 'new' ? t('product_search.new') : ''
+  const createLabel = creating ? t('product_search.quick_adding') : t('product_search.quick_add', { name: (typed ?? '').trim() })
   const status = !showing ? '' : results.length === 0 ? t('product_search.none')
     : results.length === 1 && !hasMore ? t('product_search.results_one') : t('product_search.results', { count: results.length })
 
@@ -89,11 +124,12 @@ export function ProductSearchBox({
         <input ref={input} type="text" role="combobox" autoComplete="off" value={text} disabled={disabled}
           placeholder={t('product_search.placeholder')} aria-invalid={invalid || error !== undefined || undefined} aria-label={ariaLabel} aria-describedby={error ? `${id}-error` : undefined}
           aria-expanded={showing} aria-controls={listId} aria-autocomplete="list"
-          aria-activedescendant={showing && results.length > 0 ? optionId(safeActive) : undefined}
+          aria-activedescendant={showing && total > 0 ? optionId(safeActive) : undefined}
           onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest' }); if (typed !== null) setOpen(true) }}
           onChange={(event) => {
             if (value !== '') onClear?.()
             setTyped(event.target.value)
+            setCreateError(null)
             setOpen(true)
             setActive(0)
           }}
@@ -106,7 +142,8 @@ export function ProductSearchBox({
         </div>
       )}
       <span className="visually-hidden" role="status">{status}</span>
-      {showing && results.length > 0 && (
+      {createError && <span className="field-error" role="alert">{createError}</span>}
+      {showing && total > 0 && (
         <ul className="product-search__list" role="listbox" id={listId}>
           {results.map((option, position) => (
             <li key={option.value} id={optionId(position)} role="option" aria-selected={position === safeActive}
@@ -120,6 +157,14 @@ export function ProductSearchBox({
             </li>
           ))}
           {hasMore && <li className="product-search__more" aria-hidden="true">{t('product_search.more')}</li>}
+          {canCreate && (
+            <li id={optionId(results.length)} role="option" aria-selected={results.length === safeActive}
+              aria-disabled={createOption?.disabled || creating || undefined} aria-describedby={createOption?.describedBy}
+              className={`product-search__option product-search__create${results.length === safeActive ? ' is-active' : ''}${createOption?.disabled ? ' is-disabled' : ''}`}
+              onMouseDown={(event) => event.preventDefault()} onClick={() => void create()}>
+              <span className="product-search__name">{createLabel}</span>
+            </li>
+          )}
         </ul>
       )}
       {showing && results.length === 0 && (
