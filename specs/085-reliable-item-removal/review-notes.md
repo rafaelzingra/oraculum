@@ -29,3 +29,9 @@ Resposta à rodada 2 do Arquiteto:
 
 1. Corrigido. C5, Solutions (Testes) e T003 listam os testes reescritos de `offline-list.spec.ts`: linha 483 (`remove` em `signalActions`, usada em 490-505, 512 e 523), 508-516 (500 passa a esperar `shopping.remove_failed` com o nome, ou nenhum erro) e 518-535 (C10, Finish desligado agora pela R7 com motivo visível). Linhas 203-204 seguem valendo.
 2. Corrigido. Nova R7: "Finalizar compra" e "Fixo" desligados enquanto houver remoção em andamento, motivo na faixa (`shopping.removing_wait`, `aria-describedby`), `finish()` volta cedo. Grill Q5 (opção A, "Decidido no modo autônomo, revisar"; alternativas B e C). Novo C6 testável; T001 e T003 cobrem.
+
+## 2026-12-30 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: bed13b0
+
+Achados das rodadas 1 e 2 resolvidos e conferidos com o código (`mutate`, `ShoppingListService`, `offline-list.spec.ts`). Sem pendências.
