@@ -61,4 +61,34 @@ test.describe('draft reading with AI fields', () => {
       expect(result.ok, JSON.stringify(extra)).toBe(false)
     }
   })
+
+  // Feature 087: nome e categoria da regra local; ausentes valem nulo.
+  test('reads the generic name and category, absent ones as null', async () => {
+    const result = await read([
+      item({ genericName: 'Frango', genericCategory: 'meat_seafood' }),
+      item({ genericName: 'Refrigerante', genericCategory: null }),
+      item({}),
+    ])
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.draft.items[0].genericName).toBe('Frango')
+    expect(result.draft.items[0].genericCategory).toBe('meat_seafood')
+    expect(result.draft.items[1].genericCategory).toBeNull()
+    expect(result.draft.items[2].genericName).toBeNull()
+    expect(result.draft.items[2].genericCategory).toBeNull()
+  })
+
+  test('rejects an invalid generic name or category', async () => {
+    const invalid = [
+      { genericName: 'A' },
+      { genericName: 'x'.repeat(51) },
+      { genericName: 7 },
+      { genericCategory: 'produce' },
+      { genericCategory: 1 },
+    ]
+    for (const extra of invalid) {
+      const result = await read([item(extra)])
+      expect(result.ok, JSON.stringify(extra)).toBe(false)
+    }
+  })
 })

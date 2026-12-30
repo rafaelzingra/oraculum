@@ -115,9 +115,16 @@ function isDraftItem(value: unknown): value is ReceiptDraftItem {
   if (source !== null && value.suggestedProduct === null) return false
   const ai = value.aiSuggestion ?? null
   if (!isAiSuggestion(ai) || (ai !== null && value.suggestedProduct !== null)) return false
+  // Feature 087: campos ausentes valem nulo; nome fora de 2 a 50 caracteres ou categoria diferente de meat_seafood invalida.
+  const genericName = value.genericName ?? null
+  if (genericName !== null && (typeof genericName !== 'string' || [...genericName].length < 2 || [...genericName].length > 50)) return false
+  const genericCategory = value.genericCategory ?? null
+  if (genericCategory !== null && genericCategory !== 'meat_seafood') return false
   value.gtin = gtin
   value.matchSource = source
   value.aiSuggestion = ai
+  value.genericName = genericName
+  value.genericCategory = genericCategory
   return true
 }
 
