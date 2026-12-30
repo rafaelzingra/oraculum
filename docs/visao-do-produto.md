@@ -327,6 +327,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 082 | Settings Cleanup | ✅ Concluída | PR #275. |
 | 083 | Readability Polish | ✅ Concluída | PR #273. |
 | 084 | Bills Below Upcoming | ✅ Concluída | PR #278. |
+| 087 | Generic Product Names | ✅ Concluída | PR #290. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -370,18 +371,6 @@ As features 085 a 089 vêm do uso real, relatado pelo Rafael em 2026-12-30.
 - **Depende de:** 013, 017, 019, 080.
 - **Decisões tomadas:** pedido do Rafael (2026-12-30), que substitui a Q5 da 017. A chave de acesso, já gravada em cada compra importada, contém o CNPJ de quem emitiu a nota (posições 7 a 20). Com ela dá para reconhecer o mercado pelas compras que já existem, sem pedir nada à pessoa. Vale a escolha mais recente da família para aquele CNPJ. A busca é só dentro da família. É definido no Grill se outra loja da mesma rede (mesma raiz de CNPJ, filial diferente) também vem preenchida (sugestão: sim, quando a rede aponta para um mercado só).
 - **Interface:** sem protótipo; tela de revisão da 080. O PR traz prints em 360 px com mercado reconhecido e com mercado novo.
-
-### Feature 087 - Generic Product Names
-
-- **Problema:** a importação cria produtos específicos demais. Asinha de frango virou "Asinha de frango" em vez de "Frango", e um pack de refrigerante virou "Pack de refrigerante" em vez de "Refrigerante". O Rafael removeu os dois da nota, e o gasto sumiu das Análises. A instrução enviada à IA (037) manda tirar marca, tamanho e embalagem, mas não fala do corte da carne. O pack deveria ter saído sem a embalagem, e nada confere isso depois da resposta. Quando a IA não responde, o nome vem da própria descrição da nota.
-- **Resultado esperado:** ao ler uma nota, peito, asa, coxa e bandeja de frango viram "Frango", e os cortes de carne bovina viram "Carne". Embalagem e quantidade (pack, fardo, caixa, bandeja) nunca entram no nome. Vários itens da mesma nota que viram o mesmo produto ficam ligados a um produto só, cada um com sua quantidade e seu preço. A pessoa continua podendo trocar o produto antes de confirmar.
-- **Fora de escopo:** juntar ou renomear produtos já cadastrados; multiplicar a quantidade do pack pelas unidades de dentro; mudar o cadastro manual; IA paga.
-- **Depende de:** 035, 036, 037, 080.
-- **Decisões tomadas:** pedido do Rafael (2026-12-30): "carne é carne, frango é frango", sem registro de corte. Na hora de comprar, ele sabe o que é. A regra vale também quando a IA não responde, pelo menos para carnes e embalagens. São definidos no Grill:
-  - Até onde vai o genérico fora de frango e carne bovina: porco, peixe, linguiça, queijo e leite. A 037 usou "Linguiça toscana" e "Queijo coalho" como exemplos aceitos (sugestão: porco e peixe viram "Carne de porco" e "Peixe", e os exemplos da 037 continuam).
-  - O que fazer quando o produto é em quilo e a nota traz a bandeja por unidade. Hoje a quantidade e o preço vêm vazios e a pessoa precisa digitar; com nomes genéricos isso fica mais comum (sugestão: não perder o valor pago nem travar a confirmação).
-  - Como evitar ligação errada por uma palavra só, como "Caldo de frango" ou "Ração sabor carne" virando "Frango" ou "Carne" pela semelhança da 036.
-- **Interface:** sem protótipo; a tela de revisão da 080 não muda de desenho.
 
 ### Feature 088 - Quick Product by Name
 

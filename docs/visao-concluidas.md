@@ -711,3 +711,15 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
 - **Depende de:** 030, 057, 061, 066.
 - **Decisões tomadas:** pedido do Rafael (2026-12-27): a lista de contas fica embaixo do "Vem aí". A lista continua abrindo recolhida, como na 057.
 - **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com a lista recolhida e aberta.
+
+### Feature 087 - Generic Product Names
+
+- **Problema:** a importação cria produtos específicos demais. Asinha de frango virou "Asinha de frango" em vez de "Frango", e um pack de refrigerante virou "Pack de refrigerante" em vez de "Refrigerante". O Rafael removeu os dois da nota, e o gasto sumiu das Análises. A instrução enviada à IA (037) manda tirar marca, tamanho e embalagem, mas não fala do corte da carne. O pack deveria ter saído sem a embalagem, e nada confere isso depois da resposta. Quando a IA não responde, o nome vem da própria descrição da nota.
+- **Resultado esperado:** ao ler uma nota, peito, asa, coxa e bandeja de frango viram "Frango", e os cortes de carne bovina viram "Carne". Embalagem e quantidade (pack, fardo, caixa, bandeja) nunca entram no nome. Vários itens da mesma nota que viram o mesmo produto ficam ligados a um produto só, cada um com sua quantidade e seu preço. A pessoa continua podendo trocar o produto antes de confirmar.
+- **Fora de escopo:** juntar ou renomear produtos já cadastrados; multiplicar a quantidade do pack pelas unidades de dentro; mudar o cadastro manual; IA paga.
+- **Depende de:** 035, 036, 037, 080.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30): "carne é carne, frango é frango", sem registro de corte. Na hora de comprar, ele sabe o que é. A regra vale também quando a IA não responde, pelo menos para carnes e embalagens. São definidos no Grill:
+  - Até onde vai o genérico fora de frango e carne bovina: porco, peixe, linguiça, queijo e leite. A 037 usou "Linguiça toscana" e "Queijo coalho" como exemplos aceitos (sugestão: porco e peixe viram "Carne de porco" e "Peixe", e os exemplos da 037 continuam).
+  - O que fazer quando o produto é em quilo e a nota traz a bandeja por unidade. Hoje a quantidade e o preço vêm vazios e a pessoa precisa digitar; com nomes genéricos isso fica mais comum (sugestão: não perder o valor pago nem travar a confirmação).
+  - Como evitar ligação errada por uma palavra só, como "Caldo de frango" ou "Ração sabor carne" virando "Frango" ou "Carne" pela semelhança da 036.
+- **Interface:** sem protótipo; a tela de revisão da 080 não muda de desenho.
