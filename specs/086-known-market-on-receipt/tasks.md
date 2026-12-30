@@ -4,7 +4,7 @@ Feitas na `feat/086-known-market-on-receipt`, criada a partir da `spec/086-known
 
 - [ ] T001 [US1, US3] **Mercado sugerido no servidor**: `AccessKey.cnpj/cnpjRoot`, consultas no `PurchaseRepository`, campo `suggestedStore` no rascunho (exato, depois rede; falha vira `null`) e testes de integração e unitários ([Solutions](solutions.md#dados))
 - [ ] T002 [US1, US2] **Tela preenche o mercado**: tipo e guarda do campo, mercado selecionado na entrada da revisão e "criar mercado" aberto com o nome da nota quando não há sugestão ([Solutions](solutions.md#componentes))
-- [ ] T003 [US1, US2] **Testes de tela**: Playwright dos casos do Solutions; ajuste, sem enfraquecer, dos specs `receipt-*` que presumiam seletor vazio ([Solutions](solutions.md#testes))
+- [ ] T003 [US1, US2] **Testes de tela**: Playwright dos casos do Solutions; ajuste, sem enfraquecer, de todos os specs do Playwright que mockam `receipt-imports` e presumiam seletor vazio ([Solutions](solutions.md#testes))
 - [ ] T004 [US1, US2] **Gates e prints**: `tsc`, lint e suítes; prints em 360 px com mercado reconhecido e com mercado novo, no PR
 
 ## Ordem
