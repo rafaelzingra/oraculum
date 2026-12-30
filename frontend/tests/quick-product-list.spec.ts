@@ -116,3 +116,41 @@ test('a name the dictionary recognizes does not call the AI, and a failed AI cal
   await expect(page.getByRole('region', { name: 'Needed items' })).toContainText('Tomate')
   expect(calls.suggest).toHaveLength(0)
 })
+
+test('a failed quick call keeps the text, shows the message with Try again, and the retry adds the item', async ({ page }) => {
+  const calls = await setup(page)
+  let attempts = 0
+  await page.route('**/families/me/products/quick', (route) => {
+    attempts += 1
+    calls.quick.push(route.request().postDataJSON())
+    if (attempts === 1) return route.fulfill({ status: 500, json: { error: 'x', code: 'ERROR' } })
+    return route.fulfill({ status: 201, json: { id: tomatoId, name: 'Tomate', category: 'produce', unit: 'unidade', provisional: true } })
+  })
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  const box = page.getByRole('combobox', { name: 'Product', exact: true })
+  await box.fill('Tomate')
+  await page.getByRole('option', { name: 'Add «Tomate»' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not add right now' })).toBeVisible()
+  await expect(box).toHaveValue('Tomate')
+  expect(calls.items).toHaveLength(0)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('region', { name: 'Needed items' })).toContainText('Tomate')
+  await expect(box).toHaveValue('')
+  expect(calls.items).toHaveLength(1)
+})
+
+test('when the product already exists on the server (200) it is reused and added once', async ({ page }) => {
+  const calls = await setup(page)
+  await page.route('**/families/me/products/quick', (route) => {
+    calls.quick.push(route.request().postDataJSON())
+    return route.fulfill({ status: 200, json: { id: tomatoId, name: 'Tomate', category: 'produce', unit: 'unidade', provisional: true } })
+  })
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  await page.getByRole('combobox', { name: 'Product', exact: true }).fill('tomate')
+  await page.getByRole('option', { name: 'Add «tomate»' }).click()
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await expect(needed.getByRole('listitem')).toHaveCount(1)
+  expect(calls.items).toHaveLength(1)
+})

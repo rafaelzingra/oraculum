@@ -76,3 +76,23 @@ test('two lines with different units for the same provisional product warn on th
   await expect(page.getByText(/receipt unit \(UN\) differs/)).toBeVisible()
   await expect(page.getByText(/receipt unit \(KG\) differs/)).toHaveCount(0)
 })
+
+test('a description the dictionary does not recognize sends only the unit', async ({ page }) => {
+  const completes = await setup(page, [
+    { description: 'XYZQW KG', quantity: '1.5', unit: 'KG', unitPrice: '5.99', suggestedProduct: null },
+  ])
+  await chooseProduct(await itemField(page, 1, 'product'), 'Tomate')
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  expect(completes).toEqual([{ id: tomato.id, body: { unit: 'quilograma' } }])
+})
+
+test('an already edited product is never sent to complete', async ({ page }) => {
+  const completes = await setup(page, [
+    { description: 'CEBOLA UN', quantity: '2', unit: 'UN', unitPrice: '4.00', suggestedProduct: null },
+  ])
+  await chooseProduct(await itemField(page, 1, 'product'), 'Cebola')
+  await page.getByRole('button', { name: 'Confirm purchase' }).click()
+  await expect(page.getByText('Purchase imported from the receipt.')).toBeVisible()
+  expect(completes).toEqual([])
+})
