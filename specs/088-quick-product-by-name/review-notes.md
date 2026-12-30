@@ -43,3 +43,9 @@ Resposta à rodada 1 do Revisor:
 1. Link removido do estado sem resultado na lista de compras, print refeito; botão "Tentar de novo" na falha do quick (commit 4fa2e6c). O formulário de compra manual mantém o link.
 2. Testes Playwright: falha do quick com "Tentar de novo", quick com 200 reaproveita o produto, atalho na edição de compra (commit 692f860). O caso "criado mas pôr na lista falhou" não se reproduz (a fila local não falha na hora); coberto pelo efeito equivalente (200 para produto existente).
 3. Testes de nota: só `{unit}` quando o dicionário não reconhece; produto editado nunca é enviado a `complete`. O lado servidor já estava coberto por `ProductServiceTest` e `ProductQuickIntegrationTest`.
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 31656de
+
+Os três achados da rodada 1 foram resolvidos. Sem achado novo. O caso "criado mas pôr na lista falhou" não tem teste; aceita a justificativa (fila local), coberto pelo efeito equivalente (200 para produto existente).
