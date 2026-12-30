@@ -3,7 +3,7 @@ import { disambiguate } from '../labels'
 import { matchesQuery, PAGE_SIZE, usePagination } from '../pagination'
 import { createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import {
-  equivalentUnit, normalizeReceiptDescription, pendingReason, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
+  equivalentUnit, normalizeReceiptDescription, pendingReason, readReceiptQr, receiptDecimalToInput, receiptItemTotalInput, requestReceiptDraft,
   type PendingReasonKey,
 } from '../services/receipt'
 import {
@@ -309,13 +309,17 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setRankDirty(true)
   }
 
-  /** Q1: quantidade e preço vêm do cupom só quando a unidade do cupom equivale à do produto. */
+  /**
+   * Q1: quantidade e preço vêm do cupom quando a unidade do cupom equivale à do produto. Feature 087: com unidade
+   * diferente, vêm quantidade 1 e o total do item, que a pessoa pode corrigir.
+   */
   function withProduct(line: Line, ref: string, unit: ProductUnit | null): Line {
     const same = unit !== null && equivalentUnit(line.unit) === unit
+    const total = unit !== null && !same ? receiptItemTotalInput(line.quantity, line.unitPrice) : null
     return {
       ...line, productRef: ref, source: null,
-      quantityInput: same ? receiptDecimalToInput(line.quantity) : '',
-      priceInput: same ? receiptDecimalToInput(line.unitPrice) : '',
+      quantityInput: same ? receiptDecimalToInput(line.quantity) : total !== null ? '1' : '',
+      priceInput: same ? receiptDecimalToInput(line.unitPrice) : total ?? '',
     }
   }
 

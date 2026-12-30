@@ -69,7 +69,7 @@ export const receiptEn: Record<keyof typeof receiptPt, string> = {
   'receipt.new_product_unit': 'New product unit',
   'receipt.create_product_button': 'Create product',
   'receipt.cancel_product': 'Cancel product',
-  'receipt.unit_differs': 'The receipt unit ({unit}) differs from the product unit. Enter quantity and unit price in the product unit.',
+  'receipt.unit_differs': 'The receipt unit ({unit}) differs from the product unit. Quantity 1 and the item total were filled in; correct them if needed.',
   'receipt.quantity': 'Receipt item {n} quantity',
   'receipt.quantity_hint': 'Use a number greater than zero with up to 3 decimal places.',
   'receipt.unit_price': 'Receipt item {n} unit price',

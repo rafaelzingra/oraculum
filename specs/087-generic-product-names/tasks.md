@@ -6,7 +6,7 @@ Feitas na `feat/087-generic-product-names`, criada a partir da `spec/087-generic
 - [x] T002 [US1] **Regra de nome**: `GenericName` (grupo, exclusão, `stripPackaging`, `nameFor`, `isGeneric`) com `GenericNameTest` ([Solutions](solutions.md#regra-de-nome))
 - [x] T003 [US1] [US3] **Rascunho**: `genericName` e `genericCategory` no item, correção do nome da IA, descarte por exclusão, guarda no `ProductMatcher` e instrução da IA; testes de integração e do matcher ([Solutions](solutions.md#backend))
 - [x] T004 [US1] [US2] **Nome no frontend**: leitura de `genericName` e uso em `startReview` com categoria; unitários e ajuste dos specs da 037 e 080 ([Solutions](solutions.md#frontend))
-- [ ] T005 [US4] **Valor com unidade diferente**: `receiptItemTotalInput`, `withProduct` e texto pt/en do aviso ([Solutions](solutions.md#frontend))
+- [x] T005 [US4] **Valor com unidade diferente**: `receiptItemTotalInput`, `withProduct` e texto pt/en do aviso ([Solutions](solutions.md#frontend))
 - [ ] T006 [US1] [US2] [US4] **Testes de tela e gates**: `receipt-generic-names.spec.ts`; paridade pt/en, `no-literal-text`, `tsc`, lint e suítes; prints de depois nos cenários da T001
 
 ## Ordem

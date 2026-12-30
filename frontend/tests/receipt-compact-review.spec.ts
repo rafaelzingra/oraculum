@@ -12,10 +12,10 @@ type Item = { description: string; quantity: string; unit: string; unitPrice: st
 const riceItem = (n: number): Item => ({
   description: `ARROZ TIPO ${n} 5KG`, quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: rice, matchSource: 'description',
 })
-/** 14 itens: o 4 (café, unidade sem equivalência) e o 8 (queijo, sem produto na família) ficam pendentes. */
+/** 14 itens: o 4 (café, quantidade do cupom com 4 casas que a revisão não aceita) e o 8 (queijo, sem produto na família) ficam pendentes. */
 function fourteen(): Item[] {
   return Array.from({ length: 14 }, (_, i) => {
-    if (i === 3) return { description: 'CAFE TORRADO 500G', quantity: '1', unit: 'UN', unitPrice: '18.40', suggestedProduct: coffee, matchSource: 'description' as const }
+    if (i === 3) return { description: 'CAFE TORRADO 500G', quantity: '1.2345', unit: 'G', unitPrice: '18.40', suggestedProduct: coffee, matchSource: 'description' as const }
     if (i === 7) return { description: 'ZZ ALPHA ITEM', quantity: '1', unit: 'UN', unitPrice: '9.90', suggestedProduct: null }
     return riceItem(i + 1)
   })
