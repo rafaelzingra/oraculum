@@ -35,3 +35,12 @@ Resposta à rodada 2 do Arquiteto:
 Status: PASS · etapa: solutions-plan-tasks · commit: bed13b0
 
 Achados das rodadas 1 e 2 resolvidos e conferidos com o código (`mutate`, `ShoppingListService`, `offline-list.spec.ts`). Sem pendências.
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 871b9df
+
+1. offline-list.spec.ts:694-723: nenhum teste prova que o pedido de remoção sai sem esperar o anterior (US1.2, C1). O código antigo também passaria. → Com `hold.remove` retido, clicar em "Remove Rice" e afirmar que o log tem os dois DELETE antes de `held.release()`; no modo `slow`, afirmar que os 4 DELETE saem antes da primeira resposta ou bem abaixo de 4 s.
+2. ShoppingList.tsx (`removeItem`, ramo de falha, e `recoverList`): `recoverList` não tem a proteção de `mutations`/`converge`; leitura iniciada antes de outro DELETE terminar pode trazer o item removido de volta (também com `keepSuggestion`/`keepAllSuggestions`). → Descartar a resposta se `mutations.current` mudou durante a leitura, ou filtrar ids removidos durante a leitura; se aceitar o risco, registrar no Solutions.
+3. offline-list.spec.ts:783-795: o teste de leitura automática não afirma que houve GET da lista durante a remoção. → Contar leituras no log antes e depois do `visibilitychange` e afirmar pelo menos uma com o DELETE retido.
+4. offline-list.spec.ts:710-723: a R7 exige `aria-describedby`, mas o teste só confere o texto. → Afirmar `aria-describedby` = `shopping-offline-notice` em "Fixo" e "Finalizar compra".
