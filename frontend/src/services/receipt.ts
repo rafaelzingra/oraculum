@@ -121,8 +121,13 @@ function isDraftItem(value: unknown): value is ReceiptDraftItem {
   return true
 }
 
+function isSuggestedStore(value: unknown): boolean {
+  return value === null || (record(value) && typeof value.id === 'string' && uuid.test(value.id) && typeof value.name === 'string')
+}
+
 function isDraft(value: unknown): value is ReceiptDraft {
-  return record(value) && typeof value.accessKey === 'string' && /^[0-9]{44}$/.test(value.accessKey)
+  if (record(value) && value.suggestedStore === undefined) value.suggestedStore = null
+  return record(value) && isSuggestedStore(value.suggestedStore) && typeof value.accessKey === 'string' && /^[0-9]{44}$/.test(value.accessKey)
     && typeof value.issueDate === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value.issueDate)
     && typeof value.issuerName === 'string' && typeof value.alreadyImported === 'boolean'
     && Array.isArray(value.items) && value.items.length > 0 && value.items.every(isDraftItem)
