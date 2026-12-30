@@ -236,6 +236,67 @@ class ReceiptImportIntegrationTest {
                 .andExpect(jsonPath("$.items[2].aiSuggestion.name").value("Café"));
     }
 
+    private void respondWithDescriptions(String second, String third) {
+        String html = new String(SefazStub.fixture(), StandardCharsets.UTF_8)
+                .replace("BANANA PRATA KG", second).replace("CAFE   TORRADO 500G", third);
+        STUB.respondHtml(SefazStub.PAGE_PATH, html.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void chickenCutsGetTheGenericNameEvenWithoutTheAi() throws Exception {
+        respondWithDescriptions("PEITO FRANGO KG", "ASA DE FRANGO");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].genericName").value("Frango"))
+                .andExpect(jsonPath("$.items[1].genericCategory").value("meat_seafood"))
+                .andExpect(jsonPath("$.items[2].genericName").value("Frango"))
+                .andExpect(jsonPath("$.items[2].genericCategory").value("meat_seafood"))
+                .andExpect(jsonPath("$.items[1].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[0].genericName").isEmpty())
+                .andExpect(jsonPath("$.items[0].genericCategory").isEmpty())
+                .andExpect(jsonPath("$.items[0].suggestedProduct.id").value(rice.toString()));
+    }
+
+    @Test
+    void theAiNameIsCorrectedByTheLocalRule() throws Exception {
+        respondWithDescriptions("PACK REFRIGERANTE 12X350ML", "ASINHA CONG");
+        when(normalizer.normalize(any(), any())).thenReturn(Map.of(
+                "PACK REFRIGERANTE 12X350ML", new DescriptionNormalizer.Normalized("Pack de refrigerante", "beverages"),
+                "ASINHA CONG", new DescriptionNormalizer.Normalized("Asinha de frango", null)));
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].aiSuggestion.name").value("Refrigerante"))
+                .andExpect(jsonPath("$.items[1].aiSuggestion.category").value("beverages"))
+                .andExpect(jsonPath("$.items[1].genericName").value("Refrigerante"))
+                .andExpect(jsonPath("$.items[1].genericCategory").isEmpty())
+                .andExpect(jsonPath("$.items[2].aiSuggestion.name").value("Frango"))
+                .andExpect(jsonPath("$.items[2].aiSuggestion.category").value("meat_seafood"));
+    }
+
+    @Test
+    void anExcludedDescriptionDiscardsAGenericAiName() throws Exception {
+        respondWithDescriptions("CALDO DE FRANGO KNORR", "FARDO");
+        when(normalizer.normalize(any(), any())).thenReturn(Map.of(
+                "CALDO DE FRANGO KNORR", new DescriptionNormalizer.Normalized("Frango", "meat_seafood"),
+                "FARDO", new DescriptionNormalizer.Normalized("Pack", "other")));
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[1].genericName").value("Caldo de frango knorr"))
+                .andExpect(jsonPath("$.items[1].genericCategory").isEmpty())
+                .andExpect(jsonPath("$.items[2].aiSuggestion").isEmpty())
+                .andExpect(jsonPath("$.items[2].genericName").isEmpty());
+    }
+
+    @Test
+    void aLinkedItemHasNoGenericName() throws Exception {
+        UUID chicken = UUID.randomUUID();
+        jdbc.update("INSERT INTO product (id, family_id, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+                chicken, family, "Frango", "meat_seafood", "quilograma");
+        respondWithDescriptions("PEITO FRANGO KG", "CAFE TORRADO 500G");
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].suggestedProduct.id").value(chicken.toString()))
+                .andExpect(jsonPath("$.items[1].genericName").isEmpty())
+                .andExpect(jsonPath("$.items[1].genericCategory").isEmpty());
+    }
+
     @Test
     void anAiFailureLeavesTheDraftAsInTheMatchingFeature() throws Exception {
         when(normalizer.normalize(any(), any())).thenThrow(new IllegalStateException("boom"));
