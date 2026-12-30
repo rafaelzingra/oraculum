@@ -2,9 +2,9 @@
 
 Feitas na `feat/088-quick-product-by-name`, criada a partir da `spec/088-quick-product-by-name` sem esperar merge, com PR único de docs e código (`metodo/modo-autonomo.md`), um commit por task com o ID. As regras ficam na spec e o desenho no Solutions.
 
-- [ ] T001 [US1] **Dados e `ProductResponse`**: migration V25 (`provisional`), `Product`, `ProductRepository`, `update` zerando a marca e `provisional` nas respostas ([Solutions](solutions.md#dados))
-- [ ] T002 [US1] **`POST /products/quick`**: cria ou reaproveita por `NameKey`, com trava da família (vale só entre chamadas `quick`) e testes de unidade e integração, incluindo o cenário concorrente 201/200 com o mesmo `id` ([Solutions](solutions.md#contrato-de-api))
-- [ ] T003 [US2] **`suggest-category` e `complete`**: endpoints, `ai_tried` (uma consulta por produto), `complete` como atalho filtrado por `family_id`, falha da IA ignorada, com testes ([Solutions](solutions.md#contrato-de-api))
+- [x] T001 [US1] **Dados e `ProductResponse`**: migration V25 (`provisional`), `Product`, `ProductRepository`, `update` zerando a marca e `provisional` nas respostas ([Solutions](solutions.md#dados))
+- [x] T002 [US1] **`POST /products/quick`**: cria ou reaproveita por `NameKey`, com trava da família (vale só entre chamadas `quick`) e testes de unidade e integração, incluindo o cenário concorrente 201/200 com o mesmo `id` ([Solutions](solutions.md#contrato-de-api))
+- [x] T003 [US2] **`suggest-category` e `complete`**: endpoints, `ai_tried` (uma consulta por produto), `complete` como atalho filtrado por `family_id`, falha da IA ignorada, com testes ([Solutions](solutions.md#contrato-de-api))
 - [ ] T004 [US1] **Cliente e função pura**: `services/product.ts`, `utils/quickProduct.ts` e testes de unidade ([Solutions](solutions.md#componentes))
 - [ ] T005 [US1] **Opção "Adicionar «nome»" na lista**: `ProductSearchBox` com `createOption`, ligação a `addShoppingListItem`, sem sinal desligado, catálogo vazio ativo, textos pt e en ([Solutions](solutions.md#componentes))
 - [ ] T006 [US2] **IA em segundo plano**: `suggestProductCategory` depois de pôr na lista, sem atrasar o item ([Solutions](solutions.md#componentes))

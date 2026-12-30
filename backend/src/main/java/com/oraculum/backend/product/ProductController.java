@@ -49,6 +49,75 @@ public class ProductController {
         }
     }
 
+    @PostMapping("/quick")
+    public ResponseEntity<?> quick(Authentication authentication, HttpServletRequest httpRequest,
+                                   @RequestBody(required = false) JsonNode request) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty() || !optionalStrings(request, "name", "category")
+                || !request.has("name")) {
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
+        }
+        try {
+            var result = products.quick(userId, request.get("name").stringValue(),
+                    request.has("category") ? request.get("category").stringValue() : null);
+            return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                    .body(response(result.product()));
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
+    }
+
+    @PostMapping("/{productId}/suggest-category")
+    public ResponseEntity<?> suggestCategory(Authentication authentication, HttpServletRequest httpRequest,
+                                             @PathVariable String productId) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty()) return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
+        try {
+            return ResponseEntity.ok(response(products.suggestCategory(userId, productUuid(productId))));
+        } catch (CatalogException exception) {
+            return exception.response();
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
+    }
+
+    @PostMapping("/{productId}/complete")
+    public ResponseEntity<?> complete(Authentication authentication, HttpServletRequest httpRequest,
+                                      @PathVariable String productId, @RequestBody(required = false) JsonNode request) {
+        UUID userId = authenticatedUserId(authentication);
+        if (userId == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (!httpRequest.getParameterMap().isEmpty() || !optionalStrings(request, "unit", "category")) {
+            return rejected(HttpStatus.BAD_REQUEST, "product.invalid");
+        }
+        try {
+            Product product = products.complete(userId, productUuid(productId),
+                    request.has("unit") ? request.get("unit").stringValue() : null,
+                    request.has("category") ? request.get("category").stringValue() : null);
+            return ResponseEntity.ok(response(product));
+        } catch (CatalogException exception) {
+            return exception.response();
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                    exception.getMessage());
+        }
+    }
+
+    /** Objeto só com as chaves permitidas e, se presentes, todas texto. */
+    private static boolean optionalStrings(JsonNode request, String... keys) {
+        if (request == null || !request.isObject()) return false;
+        int known = 0;
+        for (String key : keys) {
+            if (!request.has(key)) continue;
+            if (!request.get(key).isString()) return false;
+            known++;
+        }
+        return known == request.size();
+    }
+
     @PutMapping("/{productId}")
     public ResponseEntity<?> update(Authentication authentication, HttpServletRequest httpRequest,
                                     @PathVariable String productId, @RequestBody(required = false) JsonNode request) {
@@ -133,6 +202,6 @@ public class ProductController {
 
     private ProductDtos.ProductResponse response(Product product) {
         return new ProductDtos.ProductResponse(product.id().toString(), product.name(), product.category(),
-                product.unit());
+                product.unit(), product.provisional());
     }
 }
