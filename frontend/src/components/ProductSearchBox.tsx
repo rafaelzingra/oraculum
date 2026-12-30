@@ -142,7 +142,12 @@ export function ProductSearchBox({
         </div>
       )}
       <span className="visually-hidden" role="status">{status}</span>
-      {createError && <span className="field-error" role="alert">{createError}</span>}
+      {createError && (
+        <div className="product-search__retry">
+          <span className="field-error" role="alert">{createError}</span>
+          <button type="button" className="button button--secondary" disabled={creating || createOption?.disabled} onClick={() => void create()}>{t('product_search.retry')}</button>
+        </div>
+      )}
       {showing && total > 0 && (
         <ul className="product-search__list" role="listbox" id={listId}>
           {results.map((option, position) => (

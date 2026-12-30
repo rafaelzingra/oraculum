@@ -702,8 +702,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
       <div className="form" ref={searchArea}>
         <ProductSearchBox label={t('shopping.product')} value="" options={searchOptions} clearOnSelect
           disabled={loading} onSelect={pickProduct}
-          createOption={{ onCreate: createAndAdd, disabled: offline, describedBy: offlineReason }}
-          noResultAction={<a href={settingsHash('products')}>{t('product_search.register')}</a>} />
+          createOption={{ onCreate: createAndAdd, disabled: offline, describedBy: offlineReason }} />
       </div>
       {loading ? <Message>{t('shopping.loading')}</Message> : (
         <>
