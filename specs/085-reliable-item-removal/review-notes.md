@@ -44,3 +44,12 @@ Status: CONCERNS · etapa: implementacao · commit: 871b9df
 2. ShoppingList.tsx (`removeItem`, ramo de falha, e `recoverList`): `recoverList` não tem a proteção de `mutations`/`converge`; leitura iniciada antes de outro DELETE terminar pode trazer o item removido de volta (também com `keepSuggestion`/`keepAllSuggestions`). → Descartar a resposta se `mutations.current` mudou durante a leitura, ou filtrar ids removidos durante a leitura; se aceitar o risco, registrar no Solutions.
 3. offline-list.spec.ts:783-795: o teste de leitura automática não afirma que houve GET da lista durante a remoção. → Contar leituras no log antes e depois do `visibilitychange` e afirmar pelo menos uma com o DELETE retido.
 4. offline-list.spec.ts:710-723: a R7 exige `aria-describedby`, mas o teste só confere o texto. → Afirmar `aria-describedby` = `shopping-offline-notice` em "Fixo" e "Finalizar compra".
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor (commit 3f4e39d):
+
+1. Corrigido: testes novos provam que os DELETE saem sem esperar (retido: os dois DELETE antes de `held.release()`; slow: 4 DELETE em menos de 3,5 s).
+2. Corrigido: `recoverList` relê se `mutations.current` mudou durante a leitura (cobre `keepSuggestion`/`keepAllSuggestions`). Teste novo falha sem a correção.
+3. Corrigido: o teste conta o GET novo da lista durante a remoção.
+4. Corrigido: `aria-describedby` afirmado em "Fixo" e "Finalizar compra".
