@@ -11,3 +11,13 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: 3fc41e8
 3. solutions.md (`suggest-category`): endpoint chama a IA gratuita a pedido do cliente sem limite → registrar limite (só consultar se ainda não houve tentativa, ou reaproveitar a cota da 037) e declarar que a família vem da sessão.
 4. solutions.md (`complete`, R5): aceita unidade e categoria em qualquer provisório, sem ligação com compra → declarar que é atalho do próprio cliente da família (filtro por `family_id`), ou exigir ligação com item de compra; dizer o que acontece quando os valores enviados são iguais aos atuais.
 5. solutions.md (`quick`) e tasks.md: a trava `FOR UPDATE` só protege chamadas ao `quick`; `ProductService.create` e a criação na importação não travam → declarar que a garantia vale só entre chamadas `quick`, ou usar a mesma trava; pôr o cenário concorrente 201/200 no Solutions e na T002.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 (PM, todos os achados corrigidos):
+
+1. Unidade: produto provisório escolhido na revisão adota a unidade da linha (quantidade e preço preenchidos, sem aviso). Com duas unidades para o mesmo provisório vale a primeira linha. Gravação ao confirmar a compra. Spec US2.4/US2.5, R6, C4; Solutions ReceiptImport; T008; Grill Q7 (decidido no modo autônomo, revisar).
+2. Categoria: vem de `suggestCategory` (034) sobre a descrição do primeiro item ligado ao produto; se não reconhecer, só a unidade muda. R6, C4, T008; Grill Q8 (decidido no modo autônomo, revisar).
+3. IA: consultada uma vez por provisório, com coluna `ai_tried` (V25, fora da API), marcada antes da consulta; segunda chamada devolve 200 sem mudança; família vem da sessão. R4, Contrato, Dados, testes, T003.
+4. `complete`: atalho do cliente da própria família (filtro por `family_id`, sem exigir compra); valores iguais também desligam a marca; não provisório devolve 200 sem mudança.
+5. Trava: garantia vale só entre chamadas `quick` (declarado no Solutions e K1); cenário concorrente 201/200 com mesmo id entrou no Solutions e na T002.

@@ -45,8 +45,20 @@
 - **B:** mudar o contrato da compra para trazer unidade e categoria por item. Altera um contrato estável por pouco ganho.
 - **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
 
+### Q7 - Na revisão da nota, o produto provisório adota a unidade da linha?
+
+- **A (recomendada):** sim, ao ser escolhido ele passa a ter a unidade da linha na revisão (a gravação ocorre ao confirmar). Sem isso, a linha em kg ou l chegaria sem quantidade e preço e com aviso, por causa do "unidade" provisório. Com duas linhas de unidades diferentes, vale a primeira e a outra mostra o aviso de sempre.
+- **B:** manter a unidade provisória e pedir à pessoa que corrija. Contraria o objetivo de não perguntar.
+- **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
+
+### Q8 - De onde vem a categoria da nota e quantas vezes a IA é consultada?
+
+- **A (recomendada):** a categoria da nota vem de `suggestCategory` (034) sobre a descrição do item; sem reconhecimento, não troca. A IA do `suggest-category` é consultada uma vez por produto provisório (tentativa registrada em `ai_tried`), limitando o uso da cota gratuita da 037.
+- **B:** reaproveitar a resposta da IA da revisão da nota (037) e permitir novas consultas. Mais acerto, mais uso da cota e acoplamento.
+- **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
+
 ## Riscos
 
-- **K1:** dois toques simultâneos criarem duplicata (não há índice único por nome). Mitigação: a criação trava a família com `SELECT ... FOR UPDATE` na linha da família na transação e compara a chave antes de inserir.
+- **K1:** dois toques simultâneos criarem duplicata (não há índice único por nome). Mitigação: o `quick` trava a linha da família com `SELECT ... FOR UPDATE` e compara a chave antes de inserir. A garantia vale só entre chamadas `quick`: `POST /products` e a criação na importação da nota não travam e podem duplicar como hoje.
 - **K2:** a IA trocar uma categoria que a pessoa acabou de editar. Mitigação: o `UPDATE` só vale com `provisional = true AND category = 'other'`.
 - **K3:** unidade da nota trocar a unidade de produto que a pessoa gostou. Mitigação: só vale para provisório; a primeira nota é de propósito.

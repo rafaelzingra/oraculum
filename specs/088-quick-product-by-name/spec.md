@@ -29,8 +29,9 @@ Como quem não quer escolher categoria nem unidade, quero que o sistema escolha 
 1. **Dado** "Queijo coalho" (palavra no dicionário da 034), **quando** o produto é criado, **então** a categoria é "Laticínios, ovos e frios" e a unidade é "unidade".
 2. **Dado** um nome fora do dicionário, **quando** o produto é criado, **então** entra na lista como "Outros" e, em seguida, a IA gratuita da 037 pode trocar para a categoria que achar; o item não espera por isso.
 3. **Dado** que a IA falhou ou não soube, **então** a categoria segue "Outros", sem aviso.
-4. **Dado** um produto criado assim e ainda nunca comprado por nota, **quando** importo uma nota com esse produto e confirmo a compra, **então** a unidade e a categoria da nota substituem as provisórias.
-5. **Dado** que editei o produto em Produtos, **quando** importo uma nota com ele, **então** nada é trocado.
+4. **Dado** um produto criado assim e ainda nunca comprado por nota, **quando** escolho esse produto numa linha da revisão da nota, **então** a linha já adota a unidade da nota (kg, l...), com quantidade e preço preenchidos e sem aviso de unidade; ao confirmar a compra, a unidade e a categoria da nota substituem as provisórias.
+5. **Dado** dois itens da mesma nota com unidades diferentes para o mesmo produto provisório, **quando** reviso, **então** o primeiro define a unidade e o segundo mostra o aviso de unidade de sempre, para a pessoa corrigir.
+6. **Dado** que editei o produto em Produtos, **quando** importo uma nota com ele, **então** nada é trocado.
 
 ### US3 - Atalho ao registrar compra (P2)
 
@@ -44,7 +45,7 @@ Como quem registra uma compra à mão, quero o mesmo atalho na busca do item, pa
 - Sem sinal ou com falha: a opção fica desligada com o aviso de que precisa de sinal; se a chamada falhar, o texto digitado fica na caixa e aparece mensagem com "Tentar de novo" pela mesma tela.
 - Produto criado, mas a chamada de pôr na lista falhou: o produto fica no catálogo; tocar de novo reaproveita o produto e põe na lista.
 - Produto já na lista ao reaproveitar: segue "já na lista", sem duplicar.
-- Nota importada com produto provisório mas sem categoria identificada: só a unidade é trocada; a categoria fica como está.
+- Nota importada com produto provisório cuja descrição o dicionário não reconhece: só a unidade é trocada; a categoria fica como está.
 - A chamada da IA chega depois de a pessoa ter editado o produto: não troca nada.
 
 ## Regras
@@ -52,9 +53,9 @@ Como quem registra uma compra à mão, quero o mesmo atalho na busca do item, pa
 - **R1:** o nome é comparado sem acento, sem diferenciar maiúscula e com espaços unidos (mesma chave da 036). Se já existe, o produto existente é usado; senão, é criado com o nome como digitado, sem espaços nas pontas.
 - **R2:** categoria inicial: a do dicionário da 034, avaliado no navegador; sem palavra reconhecida, "Outros". Unidade inicial: "unidade".
 - **R3:** produto criado pelo atalho nasce "provisório". Só o servidor guarda e decide isso; a pessoa não vê o marcador.
-- **R4:** a IA só é consultada para produto provisório com categoria "Outros", só com o nome do produto (nada de dados da família além disso, como na 037), e só troca a categoria se a resposta for válida e diferente de "Outros".
+- **R4:** a IA só é consultada para produto provisório com categoria "Outros", uma única vez por produto (a tentativa fica registrada, com ou sem resposta), só com o nome do produto (nada de dados da família além disso, como na 037), e só troca a categoria se a resposta for válida e diferente de "Outros".
 - **R5:** editar o produto em Produtos (nome, categoria ou unidade) deixa de ser provisório; nada mais troca seus campos.
-- **R6:** ao confirmar uma compra de nota, cada produto provisório ligado a um item recebe a unidade da nota (equivalência da 017) e, se houver, a categoria sugerida (IA ou dicionário, como na revisão da 034/037); deixa de ser provisório. Compra manual não altera o produto.
+- **R6:** na revisão da nota, produto provisório escolhido numa linha adota a unidade da linha (equivalência da 017), e assim quantidade e preço são preenchidos. Ao confirmar a compra, cada produto provisório ligado a itens recebe essa unidade e a categoria de `suggestCategory` (034) sobre a descrição do primeiro item ligado, se o dicionário reconhecer; sem reconhecimento, a categoria fica como está. Depois disso deixa de ser provisório. Compra manual não altera o produto.
 - **R7:** nenhuma falha da IA ou do ajuste pós-nota impede criar produto, pôr na lista ou salvar a compra.
 - **R8:** só entra dado da própria família.
 
@@ -70,7 +71,7 @@ Como quem registra uma compra à mão, quero o mesmo atalho na busca do item, pa
 - **C1:** digitar um nome sem produto igual mostra a opção; com igual (acento e maiúscula ignorados), não mostra.
 - **C2:** um toque cria o produto e o item aparece na lista sem outra pergunta; repetir não duplica nem o produto nem o item.
 - **C3:** "Queijo coalho" nasce em laticínios; nome desconhecido nasce em "Outros" e a IA, quando responde, muda a categoria sem atrasar o item.
-- **C4:** após confirmar nota com o produto, unidade e categoria vêm da nota; produto editado à mão não muda.
+- **C4:** ao escolher o produto provisório numa linha em kg ou l, a linha vem com quantidade e preço e sem aviso; após confirmar, unidade e categoria (quando o dicionário reconhece a descrição) vêm da nota; dois itens com unidades diferentes mostram o aviso no segundo; produto editado à mão não muda.
 - **C5:** a opção fica desligada sem sinal; a lista offline da 077 segue como antes.
 - **C6:** o atalho também funciona no registro de compra, sem pôr na lista.
 - **C7:** sem dependência nova e sem mudança na AWS.
