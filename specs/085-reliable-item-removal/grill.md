@@ -34,6 +34,13 @@
 - **C:** deixar como está (reaparece), o que parece que não saiu.
 - **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B, C.
 
+### Q5 - "Finalizar compra" e "Fixo" durante uma remoção em andamento?
+
+- **A (recomendada):** ficam desligados até a última remoção terminar, com o motivo na faixa de aviso (R7). Conservador: finalizar e fixar dependem da lista já ter assentado.
+- **B:** Finalizar roda junto com as remoções. Pode finalizar uma lista que ainda vai mudar e o item removido pode voltar.
+- **C:** Finalizar espera as remoções terminarem sozinho depois do toque. Mais código e a espera pode chegar a 8 s sem aviso.
+- **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B, C.
+
 ## Riscos
 
 - **K1:** a leitura automática ou a releitura de uma recuperação trazer o item de volta no meio da remoção. Mitigação: o contador de remoções pausa a leitura e invalida a que já estava em voo (`mutations`).

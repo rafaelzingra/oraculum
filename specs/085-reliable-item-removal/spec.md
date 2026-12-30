@@ -42,6 +42,7 @@ Como pessoa da família, quero tocar em "Remover" em vários itens seguidos sem 
 - **R4:** enquanto houver remoção em andamento, a leitura automática (076) espera e a resposta velha de uma leitura não traz de volta o item removido.
 - **R5:** a releitura das sugestões após remover não bloqueia nada.
 - **R6:** textos novos em pt e en.
+- **R7:** enquanto houver remoção em andamento, "Finalizar compra" e "Fixo" ficam desligados, com o motivo na faixa de aviso ("Aguarde as remoções terminarem."), ligado por `aria-describedby`. Finalizar com remoção no ar apagaria ou fixaria uma lista que ainda vai mudar, e a fila do 077 só enxerga o que já foi aplicado; "Fixo" entra pelo mesmo motivo e porque o finalizar depende dele. Voltam sozinhos quando a última remoção termina.
 
 ## Interface
 
@@ -56,4 +57,5 @@ Como pessoa da família, quero tocar em "Remover" em vários itens seguidos sem 
 - **C2:** remoção com erro 500 ou sem resposta: o item volta, a mensagem traz o nome do item. Com 401/403: o item volta e a mensagem é a de entrar de novo.
 - **C3:** "Marcar como fixo" num item inexistente (409): o item sai, sem erro.
 - **C4:** produto removido não aparece em "Sugeridos" até finalizar a compra ou recarregar.
-- **C5:** sem backend, `infra/` ou dependência nova; testes existentes da lista (077, 076, 027, 064) seguem passando, exceto os que afirmam "Remover" desligado por `busy`, reescritos para R1.
+- **C5:** sem backend, `infra/` ou dependência nova; testes existentes da lista (077, 076, 027, 064) seguem passando, exceto os reescritos para os novos comportamentos, listados no [Solutions](solutions.md#testes) e no T003.
+- **C6:** com uma remoção sem resposta, "Finalizar compra" e "Fixo" ficam desligados com o motivo visível, e voltam a ligar quando a remoção termina (sucesso, 409 ou falha).

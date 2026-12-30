@@ -15,3 +15,17 @@ Resposta à rodada 1 do Arquiteto:
 
 1. Corrigido. US3.1 cobre rede, tempo esgotado, 5xx e 4xx diferente de 409 (mensagem com nome do item e "Toque em Remover para tentar de novo"). Nova US3.2: 401/403 devolve o item com a mensagem de entrar de novo (`result.message`, `mutation.unknown_sign_in`); a antiga US3.2 virou US3.3. Grill Q3, Solutions, C2 e T003 seguem a divisão e incluem o caso 401/403.
 2. Corrigido. C5 passa a dizer que os testes seguem passando, exceto os que afirmam "Remover" desligado por `busy`, reescritos para R1. T003 manda buscar esses testes; a busca do PM não achou nenhum (o `offline-list.spec.ts:204` é "desligado sem sinal" e continua valendo).
+
+## 2026-12-30 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: bececa1
+
+1. spec.md (C5), solutions.md (Testes), tasks.md (T003): a exceção do C5 só cobre "Remover" desligado por `busy`. `frontend/tests/offline-list.spec.ts:508-516` (remover com 500 espera `mutation.unknown`), `:518-529` (C10, "Finish shopping" desligado após remover sem resposta) e a linha `remove` de `signalActions` em `:483` também quebram. → Listar esses testes em C5 e T003 como reescritos para os novos comportamentos.
+2. spec.md (Regras) e solutions.md (Componentes): falta regra para "Finalizar compra" e "Fixo" durante remoção em andamento; o Finalizar poderia rodar junto e a remoção falhar numa lista já finalizada. → Nova R7: "Finalizar compra" desligado enquanto `removingRef.current.size > 0`, motivo visível; marcar no Grill como "Decidido no modo autônomo, revisar" com alternativas; cobrir em T001 e T003.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2 do Arquiteto:
+
+1. Corrigido. C5, Solutions (Testes) e T003 listam os testes reescritos de `offline-list.spec.ts`: linha 483 (`remove` em `signalActions`, usada em 490-505, 512 e 523), 508-516 (500 passa a esperar `shopping.remove_failed` com o nome, ou nenhum erro) e 518-535 (C10, Finish desligado agora pela R7 com motivo visível). Linhas 203-204 seguem valendo.
+2. Corrigido. Nova R7: "Finalizar compra" e "Fixo" desligados enquanto houver remoção em andamento, motivo na faixa (`shopping.removing_wait`, `aria-describedby`), `finish()` volta cedo. Grill Q5 (opção A, "Decidido no modo autônomo, revisar"; alternativas B e C). Novo C6 testável; T001 e T003 cobrem.

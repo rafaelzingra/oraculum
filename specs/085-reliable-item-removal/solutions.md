@@ -25,9 +25,10 @@ Sem dado, rota, permissão ou dependência novos.
     - `authExpired` (401/403): o item volta e `setNotice` usa `result.message` (entrar de novo), tom de erro; sem `shopping.remove_failed`.
     - qualquer outro (rede, tempo esgotado, 5xx, 4xx diferente de 409): o item volta, `recoverList()` relê a lista e, se o item ainda existir, `setNotice` com `shopping.remove_failed` (`{name}`), tom de erro.
   - `changeFixed`: continua em `runMutation`; resposta `rejected` com `status === 409` faz `patchServer` tirar o item e não mostra erro.
-  - Botão "Remover": `disabled={offline || local}` (sem `busy`); "Fixo" mantém `blocked || local`.
+  - Botão "Remover": `disabled={offline || local}` (sem `busy`).
+  - R7: `removingCount = removing.size` (estado, para renderizar). "Fixo" e "Finalizar compra" (e o "Finalizar" da confirmação) ganham `|| removingCount > 0`; `renderNotice` mostra `shopping.removing_wait` quando `removingCount > 0` (e `aria-describedby` desses botões aponta para a faixa), e `finish()` volta cedo se houver remoção.
   - Sugestões exibidas filtram `removedProducts`; `finish()` com sucesso limpa o conjunto.
-- **i18n (`i18n/pt/shopping.ts`, `i18n/en/shopping.ts`):** `shopping.remove_failed`: "Não foi possível remover «{name}». Toque em Remover para tentar de novo." / "Could not remove "{name}". Tap Remove to try again."
+- **i18n (`i18n/pt/shopping.ts`, `i18n/en/shopping.ts`):** `shopping.remove_failed`: "Não foi possível remover «{name}». Toque em Remover para tentar de novo." / "Could not remove "{name}". Tap Remove to try again."; `shopping.removing_wait`: "Aguarde as remoções terminarem." / "Wait for the removals to finish."
 - **`services/shoppingList.ts`, `mutation.ts`, backend:** sem mudança.
 
 ## Testes
@@ -40,4 +41,9 @@ Playwright com rota simulada (padrão de `shopping-live.spec.ts` e `shopping-men
 - Fixar com 409: item sai sem erro.
 - Removido não reaparece em "Sugeridos" mesmo que o mock o devolva; volta após finalizar a compra.
 - Leitura automática no meio das remoções não traz o item de volta.
-- Testes existentes seguem passando, exceto os que afirmam "Remover" desligado por `busy`, reescritos para R1 (ver T003). O `offline-list.spec.ts:204` (desligado sem sinal) não muda.
+- Com remoção sem resposta, "Finalizar compra" e "Fixo" desligados com o motivo visível e ligados de novo ao terminar (C6).
+- Testes existentes seguem passando, exceto estes, reescritos (todos em `frontend/tests/offline-list.spec.ts`; conferido no arquivo; nenhum outro `shopping-*.spec.ts` tem asserção de "Remover" desligado):
+  - linha 483, ação `remove` de `signalActions`, usada no laço das linhas 490-505 e nos testes de 512 e 523: a remoção sem sinal agora esconde o item e o devolve; o laço espera "No signal" e o item de volta antes de checar "Rice".
+  - 508-516: remoção com 500 não espera mais "We don't know if it was saved" (`mutation.unknown`); passa a esperar `shopping.remove_failed` com o nome, ou, se a leitura mostra o item ausente, nenhum erro.
+  - 518-535 (C10): "Finish shopping" desligado após remoção sem resposta segue valendo, agora pela R7 (assertiva do motivo visível); o resto (marcar e adicionar sem travar, "No signal" em até 20 s, item de volta, botão ligado de novo) segue.
+  - O `offline-list.spec.ts:203-204` (desligados sem sinal) não muda.
