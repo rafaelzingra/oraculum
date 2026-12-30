@@ -21,3 +21,9 @@ Resposta à rodada 1 (PM, todos os achados corrigidos):
 3. IA: consultada uma vez por provisório, com coluna `ai_tried` (V25, fora da API), marcada antes da consulta; segunda chamada devolve 200 sem mudança; família vem da sessão. R4, Contrato, Dados, testes, T003.
 4. `complete`: atalho do cliente da própria família (filtro por `family_id`, sem exigir compra); valores iguais também desligam a marca; não provisório devolve 200 sem mudança.
 5. Trava: garantia vale só entre chamadas `quick` (declarado no Solutions e K1); cenário concorrente 201/200 com mesmo id entrou no Solutions e na T002.
+
+## 2026-12-30 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 171a58d
+
+Os cinco achados da rodada 1 foram resolvidos. Sem achado novo. A migration V25 não colide com a `develop` (última é a V24).
