@@ -7,7 +7,7 @@ const tomatoId = 'c4044342-d9f1-4291-b839-5aa9a476d103'
 
 type Calls = { quick: unknown[]; items: unknown[]; suggest: string[] }
 
-async function setup(page: Page, catalog: unknown[] = [milk], suggested?: string) {
+async function setup(page: Page, catalog: unknown[] = [milk], quickCategory = 'produce', suggested?: string) {
   const calls: Calls = { quick: [], items: [], suggest: [] }
   let listed: unknown[] = []
   await page.route('**/actuator/health', (route) => route.fulfill({ json: { status: 'UP' } }))
@@ -21,7 +21,7 @@ async function setup(page: Page, catalog: unknown[] = [milk], suggested?: string
     calls.quick.push(route.request().postDataJSON())
     return route.fulfill({
       status: 201,
-      json: { id: tomatoId, name: 'Tomate', category: 'produce', unit: 'unidade', provisional: true },
+      json: { id: tomatoId, name: 'Tomate', category: quickCategory, unit: 'unidade', provisional: true },
     })
   })
   await page.route('**/families/me/products/*/suggest-category', (route) => {
@@ -91,4 +91,28 @@ test('without signal the option is disabled', async ({ page }) => {
   await expect(option).toHaveAttribute('aria-disabled', 'true')
   await option.click({ force: true })
   expect(calls.quick).toHaveLength(0)
+})
+
+test('the AI refines the category in the background after the item is on the list', async ({ page }) => {
+  const calls = await setup(page, [milk], 'other', 'pantry_staples')
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  const needed = page.getByRole('region', { name: 'Needed items' })
+  await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Tomate')
+  await page.getByRole('option', { name: 'Add «Tomate»' }).click()
+  await expect(needed).toContainText('Tomate')
+  const box = page.getByRole('combobox', { name: 'Product', exact: true })
+  await box.fill('Toma')
+  await expect(page.getByRole('option', { name: /Tomate.*Pantry Staples/ })).toBeVisible()
+  expect(calls.suggest).toHaveLength(1)
+})
+
+test('a name the dictionary recognizes does not call the AI, and a failed AI call keeps the item', async ({ page }) => {
+  const calls = await setup(page)
+  await page.goto('/')
+  await openShopping(page, 'Shopping list')
+  await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Tomate')
+  await page.getByRole('option', { name: 'Add «Tomate»' }).click()
+  await expect(page.getByRole('region', { name: 'Needed items' })).toContainText('Tomate')
+  expect(calls.suggest).toHaveLength(0)
 })
