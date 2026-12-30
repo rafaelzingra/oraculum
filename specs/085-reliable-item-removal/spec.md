@@ -26,8 +26,9 @@ Como pessoa da família, quero tocar em "Remover" em vários itens seguidos sem 
 
 ### US3 - Falha de verdade devolve o item (P1)
 
-1. **Dado** uma remoção sem resposta, com erro do servidor ou sessão expirada, **então** o item volta à lista e aparece uma mensagem com o nome dele e o que fazer ("Não foi possível remover «Leite». Toque em Remover para tentar de novo.").
-2. **Dado** que o item já tinha sido removido de fato (a resposta se perdeu), **então** a releitura o mostra ausente e não há erro.
+1. **Dado** uma remoção sem resposta, com tempo esgotado, erro 5xx ou 4xx diferente de 409, **então** o item volta à lista e aparece uma mensagem com o nome dele e o que fazer ("Não foi possível remover «Leite». Toque em Remover para tentar de novo.").
+2. **Dado** sessão expirada (401/403), **então** o item volta e a mensagem é a de entrar de novo que o `mutate` já devolve, não a de tentar de novo.
+3. **Dado** que o item já tinha sido removido de fato (a resposta se perdeu), **então** a releitura o mostra ausente e não há erro.
 
 ### US4 - Removido não reaparece em "Sugeridos" na hora (P2)
 
@@ -52,7 +53,7 @@ Como pessoa da família, quero tocar em "Remover" em vários itens seguidos sem 
 ## Como saber que ficou certo
 
 - **C1:** com mocks, quatro remoções seguidas com resposta normal, lenta (cada uma com atraso) e 409: nos três casos a lista termina vazia e sem mensagem de erro; as lentas partem sem esperar umas às outras.
-- **C2:** remoção com erro 500 ou sem resposta: o item volta, a mensagem traz o nome do item.
+- **C2:** remoção com erro 500 ou sem resposta: o item volta, a mensagem traz o nome do item. Com 401/403: o item volta e a mensagem é a de entrar de novo.
 - **C3:** "Marcar como fixo" num item inexistente (409): o item sai, sem erro.
 - **C4:** produto removido não aparece em "Sugeridos" até finalizar a compra ou recarregar.
-- **C5:** sem backend, `infra/` ou dependência nova; testes existentes da lista (077, 076, 027, 064) seguem passando.
+- **C5:** sem backend, `infra/` ou dependência nova; testes existentes da lista (077, 076, 027, 064) seguem passando, exceto os que afirmam "Remover" desligado por `busy`, reescritos para R1.

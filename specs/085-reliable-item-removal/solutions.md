@@ -22,7 +22,8 @@ Sem dado, rota, permissão ou dependência novos.
   - Estado `removing` (conjunto de ids escondidos) e um `removingRef` com a contagem; `items` exclui os ids em `removing`. A leitura automática usa `busy: () => pending.current || removingRef.current.size > 0`.
   - `removeItem(item)`: não chama `runMutation`. Esconde o item, `mutations.current += 1`, `removeShoppingListItem(item.id)`, `noteSignal`, e ao fim `mutations.current += 1` e tira o id de `removing`. Resultado:
     - `success` ou `rejected` com `status === 409`: `patchServer` tira o item; sem mensagem de erro (em `success`, `shopping.svc_removed`); guarda `productId` em `removedProducts` (ref/estado) e relê as sugestões em segundo plano, filtrando esses produtos.
-    - qualquer outro: o item volta, `recoverList()` relê a lista e, se o item ainda existir, `setNotice` com `shopping.remove_failed` (`{name}`), tom de erro.
+    - `authExpired` (401/403): o item volta e `setNotice` usa `result.message` (entrar de novo), tom de erro; sem `shopping.remove_failed`.
+    - qualquer outro (rede, tempo esgotado, 5xx, 4xx diferente de 409): o item volta, `recoverList()` relê a lista e, se o item ainda existir, `setNotice` com `shopping.remove_failed` (`{name}`), tom de erro.
   - `changeFixed`: continua em `runMutation`; resposta `rejected` com `status === 409` faz `patchServer` tirar o item e não mostra erro.
   - Botão "Remover": `disabled={offline || local}` (sem `busy`); "Fixo" mantém `blocked || local`.
   - Sugestões exibidas filtram `removedProducts`; `finish()` com sucesso limpa o conjunto.
@@ -35,7 +36,8 @@ Playwright com rota simulada (padrão de `shopping-live.spec.ts` e `shopping-men
 
 - Quatro itens removidos em sequência com resposta normal, com atraso de 1 s por pedido (os quatro pedidos saem sem esperar) e com 409 em todos; lista vazia e sem mensagem de erro; botões de remover habilitados durante a espera.
 - Falha 500 e sem resposta: item volta, mensagem com o nome; se a releitura não o traz, some sem erro.
+- 401 e 403: item volta e a mensagem é a de entrar de novo, sem "Toque em Remover".
 - Fixar com 409: item sai sem erro.
 - Removido não reaparece em "Sugeridos" mesmo que o mock o devolva; volta após finalizar a compra.
 - Leitura automática no meio das remoções não traz o item de volta.
-- Ajuste dos testes antigos que dependam de remover desligar botões por `busy`.
+- Testes existentes seguem passando, exceto os que afirmam "Remover" desligado por `busy`, reescritos para R1 (ver T003). O `offline-list.spec.ts:204` (desligado sem sinal) não muda.

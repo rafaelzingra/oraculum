@@ -23,7 +23,7 @@
 
 ### Q3 - Falha de verdade: como recuperar?
 
-- **A (recomendada):** o item volta, a tela relê a lista (se o item já não existe no servidor, some sem erro) e a mensagem diz o nome e "Toque em Remover para tentar de novo". Com várias falhas, vale a última mensagem.
+- **A (recomendada):** o item volta e a tela relê a lista (se o item já não existe no servidor, some sem erro). Para rede, tempo esgotado, 5xx e 4xx diferente de 409, a mensagem diz o nome e "Toque em Remover para tentar de novo". Com sessão expirada (401/403), a mensagem é a de entrar de novo do `mutate` (`authExpired`), pois tocar de novo não resolve. Com várias falhas, vale a última mensagem.
 - **B:** repetir o envio sozinho. Esconde o problema e foge da regra de "precisa de sinal" (077).
 - **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
 
