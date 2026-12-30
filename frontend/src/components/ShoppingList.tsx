@@ -141,12 +141,14 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
 
   async function recoverList() {
     let version: number
+    let changes: number
     let current: ShoppingListResult
     do {
-      // Um envio que resolveu entradas durante a leitura a deixou velha: lê de novo, para não desfazer o toque.
+      // Um envio que resolveu entradas (ou uma remoção que terminou) durante a leitura a deixou velha: lê de novo, para não desfazer o toque.
       version = settledVersion.current
+      changes = mutations.current
       current = await listShoppingList()
-    } while (current.ok && version !== settledVersion.current)
+    } while (current.ok && (version !== settledVersion.current || changes !== mutations.current))
     if (current.ok) {
       applyServer(current.items, current.cycle)
       setLoadError(null)

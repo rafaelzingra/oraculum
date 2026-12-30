@@ -707,6 +707,44 @@ for (const mode of ['normal', 'slow', '409'] as const) {
   })
 }
 
+test('085: removals leave without waiting for the previous answer', async ({ page }) => {
+  const server = fourItems()
+  const held = gatePromise()
+  server.hold.remove = held.promise
+  await open(page, server)
+  await removeItemNamed(page, 'Milk')
+  await removeItemNamed(page, 'Rice')
+  // Os dois pedidos saíram com a resposta do primeiro ainda retida.
+  await expect.poll(() => server.log.filter((line) => line.startsWith('DELETE')).length).toBe(2)
+  held.release()
+})
+
+test('085: in slow mode the four DELETE leave before the first answer', async ({ page }) => {
+  const server = fourItems()
+  server.removeDelayMs = 1000
+  await open(page, server)
+  const started = Date.now()
+  for (const name of ['Milk', 'Rice', 'Beans', 'Soap']) await removeItemNamed(page, name)
+  await expect.poll(() => server.log.filter((line) => line.startsWith('DELETE')).length, { timeout: 3000 }).toBe(4)
+  expect(Date.now() - started).toBeLessThan(3500)
+})
+
+test('085: a read started before another DELETE ends does not bring the removed item back', async ({ page }) => {
+  const server = fourItems()
+  await open(page, server)
+  const held = gatePromise()
+  server.hold.list = held.promise
+  server.fail = { remove: 'error' }
+  await removeItemNamed(page, 'Milk')
+  await expect.poll(() => server.log.filter((line) => line === 'GET list').length).toBeGreaterThan(1)
+  server.fail = {}
+  server.hold.remove = undefined
+  await removeItemNamed(page, 'Rice')
+  await expect.poll(() => server.log.filter((line) => line.startsWith('DELETE')).length).toBe(1)
+  held.release()
+  await expect(page.getByRole('button', { name: 'Rice', exact: true })).toHaveCount(0)
+})
+
 test('085: while a removal waits, the other remove buttons stay on and Fixed and Finish are off with the reason', async ({ page }) => {
   const server = fourItems()
   const held = gatePromise()
@@ -718,6 +756,8 @@ test('085: while a removal waits, the other remove buttons stay on and Fixed and
   await expect(page.getByRole('button', { name: 'Mark as fixed Rice' })).toBeDisabled()
   await expect(finishButton(page)).toBeDisabled()
   await expect(notice(page)).toContainText('Wait for the removals to finish.')
+  await expect(page.getByRole('button', { name: 'Mark as fixed Rice' })).toHaveAttribute('aria-describedby', 'shopping-offline-notice')
+  await expect(finishButton(page)).toHaveAttribute('aria-describedby', 'shopping-offline-notice')
   held.release()
   await expect(finishButton(page)).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Mark as fixed Rice' })).toBeEnabled()
@@ -786,8 +826,11 @@ test('085: the automatic read in the middle of removals does not bring the item 
   server.hold.remove = held.promise
   await open(page, server)
   await removeItemNamed(page, 'Milk')
+  const readsBefore = server.log.filter((line) => line === 'GET list').length
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await page.waitForTimeout(500)
+  // A leitura automática pode rodar, mas o item escondido não volta.
+  expect(server.log.filter((line) => line === 'GET list').length).toBeGreaterThan(readsBefore)
   await expect(needed(page)).not.toContainText('Milk')
   held.release()
   await expect(needed(page)).not.toContainText('Milk')
