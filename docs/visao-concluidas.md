@@ -711,3 +711,12 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
 - **Depende de:** 030, 057, 061, 066.
 - **Decisões tomadas:** pedido do Rafael (2026-12-27): a lista de contas fica embaixo do "Vem aí". A lista continua abrindo recolhida, como na 057.
 - **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com a lista recolhida e aberta.
+
+### Feature 086 - Known Market on Receipt
+
+- **Problema:** ao ler uma nota de um mercado onde a família já comprou umas três vezes, a tela ainda pede para escolher o mercado. Não é defeito: na 017 ficou decidido que a pessoa sempre escolhe ou cria o mercado, sem preenchimento automático (Grill, Q5).
+- **Resultado esperado:** quando a nota é de um mercado que a família já usou numa nota importada, ele já vem escolhido no formulário, e a pessoa pode trocar. Vale também para as notas importadas antes desta feature. Se o mercado é novo, a tela já vem com "criar mercado" e o nome da nota preenchido, pronto para ajustar.
+- **Fora de escopo:** consultar CNPJ em serviço externo; endereço ou dados fiscais no cadastro do mercado; juntar mercados repetidos; reconhecer o mercado na compra manual.
+- **Depende de:** 013, 017, 019, 080.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30), que substitui a Q5 da 017. A chave de acesso, já gravada em cada compra importada, contém o CNPJ de quem emitiu a nota (posições 7 a 20). Com ela dá para reconhecer o mercado pelas compras que já existem, sem pedir nada à pessoa. Vale a escolha mais recente da família para aquele CNPJ. A busca é só dentro da família. É definido no Grill se outra loja da mesma rede (mesma raiz de CNPJ, filial diferente) também vem preenchida (sugestão: sim, quando a rede aponta para um mercado só).
+- **Interface:** sem protótipo; tela de revisão da 080. O PR traz prints em 360 px com mercado reconhecido e com mercado novo.
