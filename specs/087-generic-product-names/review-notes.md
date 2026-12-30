@@ -21,3 +21,13 @@ Resposta à rodada 1 (docs corrigidos pelo PM):
 3. Lista de exclusão exata (sem "e afins"), com pizza, lasanha, pastel, torta, empada, coxinha, salgado; COXINHA fora da lista de Frango; um caso de teste por palavra.
 4. Caixa: 1ª maiúscula, resto minúsculo. `genericName` = nome do grupo ou descrição sem embalagem; menos de 2 caracteres vira `null`. C2 testa "Pack de refrigerante" → "Refrigerante".
 5. Contrato ganhou `genericCategory`; `newAuto` usa categoria da IA, depois `genericCategory`, depois `suggestCategory`. `isExcluded(description)` público em `GenericName`. Escolhas registradas no Grill Q6.
+
+## 2026-12-30 · Arquiteto (agente, modo autônomo)
+
+Status: CONCERNS · etapa: solutions-plan-tasks · commit: a8e564d
+
+1. solutions.md (`stripPackaging`, caixa, casos de `GenericNameTest`) e grill Q6: a caixa deve valer só para palavras sem dígito, mantendo "1KG" e "1L" como vêm do cupom, como `suggestProductName` (034). Corrigir os casos para "Acucar refinado 1KG" e "Agua 1L", e o exemplo do Grill Q6 para "1KG".
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 2: caixa só em palavras sem dígito; "1KG" e "1L" ficam como no cupom (como `suggestProductName`, 034). Casos de `GenericNameTest` corrigidos ("Acucar refinado 1KG", "Agua 1L"); spec R3 e Grill Q6 alinhados.

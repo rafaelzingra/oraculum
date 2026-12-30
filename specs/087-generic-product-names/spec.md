@@ -52,7 +52,7 @@ Como quem importa, quero que o item em unidade de um produto em quilo traga valo
 
 - **R1:** o grupo vem das palavras inteiras da descrição, sem acento e em maiúsculas, em ordem: frango, porco, peixe, carne. Palavras: [Solutions](solutions.md#regra-de-nome).
 - **R2:** descrição com palavra de exclusão (lista exata no Solutions: caldo, tempero, sabor, ração, empanado, hambúrguer, linguiça, pizza, lasanha, pastel, torta, empada, coxinha, salgado e as demais listadas) não recebe grupo, não liga por semelhança a produto de nome genérico e perde sugestão da IA igual a nome genérico.
-- **R3:** palavras de embalagem e quantidade de embalagem ("12X350ML", "C/6", "12UN") nunca ficam no nome sugerido, venha ele da IA ou da descrição. Medidas do produto ("1KG", "1L") e números do nome ("tipo 1") ficam. O nome sai com a primeira letra maiúscula e o resto minúsculo.
+- **R3:** palavras de embalagem e quantidade de embalagem ("12X350ML", "C/6", "12UN") nunca ficam no nome sugerido, venha ele da IA ou da descrição. Medidas do produto ("1KG", "1L") e números do nome ("tipo 1") ficam. O nome sai com a primeira letra maiúscula e as palavras sem número em minúsculas; palavras com número ("1KG") ficam como no cupom.
 - **R4:** o nome genérico dá a categoria "Carnes e peixes" quando a IA não traz outra.
 - **R5:** item com unidade do produto diferente da do cupom vem com quantidade 1 e preço igual ao total do item (quantidade x preço do cupom, 2 casas); a pessoa pode corrigir.
 - **R6:** a regra nunca altera produto já cadastrado nem a descrição, quantidade e preço do cupom.

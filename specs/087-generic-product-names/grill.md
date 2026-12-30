@@ -44,8 +44,8 @@
 
 ### Q6 - Como tratar números na limpeza e pratos prontos (revisão do Arquiteto)?
 
-- **A (recomendada):** tirar só quantidade de embalagem (`12X350ML`, `C/6`, `12UN`), manter medidas do produto ("1KG", "tipo 1"); incluir pratos prontos (pizza, lasanha, pastel, torta, empada, coxinha, salgado) na exclusão; caixa com primeira letra maiúscula; `genericCategory` vem do backend.
-- **B:** tirar toda palavra com dígito. Quebra "Açúcar refinado 1kg" (034).
+- **A (recomendada):** tirar só quantidade de embalagem (`12X350ML`, `C/6`, `12UN`), manter medidas do produto ("1KG", "tipo 1"); incluir pratos prontos (pizza, lasanha, pastel, torta, empada, coxinha, salgado) na exclusão; caixa como a 034 (primeira letra maiúscula, palavras sem número em minúsculas, "1KG" como vem do cupom); `genericCategory` vem do backend.
+- **B:** tirar toda palavra com dígito. Quebra "Açúcar refinado 1KG" (034).
 - **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
 
 ## Riscos
