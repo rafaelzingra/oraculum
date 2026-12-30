@@ -10,7 +10,7 @@ Feitas na `feat/088-quick-product-by-name`, criada a partir da `spec/088-quick-p
 - [x] T006 [US2] **IA em segundo plano**: `suggestProductCategory` depois de pôr na lista, sem atrasar o item ([Solutions](solutions.md#componentes))
 - [x] T007 [US3] **Atalho no registro e edição de compra**: `PurchaseFormFields` cria e escolhe o produto ([Solutions](solutions.md#componentes))
 - [x] T008 [US2] **Correção pela nota**: na revisão, o provisório adota a unidade da linha (dois itens com unidades diferentes mostram o aviso no segundo); depois de salvar, `ReceiptImport` chama `completeProduct` com a unidade e a categoria de `suggestCategory` (034) ([Solutions](solutions.md#componentes))
-- [ ] T009 [US1] **Testes de tela, gates e prints**: Playwright dos fluxos, `tsc`, lint e suítes; prints em 360 px da busca sem resultado e do item na lista, no PR ([Solutions](solutions.md#testes))
+- [x] T009 [US1] **Testes de tela, gates e prints**: Playwright dos fluxos, `tsc`, lint e suítes; prints em 360 px da busca sem resultado e do item na lista, no PR ([Solutions](solutions.md#testes))
 
 ## Ordem
 
