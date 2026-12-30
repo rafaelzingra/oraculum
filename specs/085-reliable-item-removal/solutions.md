@@ -1,0 +1,41 @@
+# Solutions: 085 - Reliable Item Removal
+
+## Decisão
+
+Mudança só de front-end em `ShoppingList.tsx` e nos textos. A remoção deixa a trava `runMutation` e passa a ser um pedido independente, com o item escondido na hora (Grill Q1). Descartado manter a trava (Q1-B) e gravar dispensa no servidor (Q4-B).
+
+## Contrato de API
+
+Sem mudança. Usa `DELETE /families/me/shopping-list/items/{id}` e `PATCH .../{id}/fixed` como estão; ambos respondem 409 `MUTATION_REJECTED` (`shopping.item_not_found`) quando o item não existe.
+
+## Dados
+
+Sem mudança.
+
+## Segurança
+
+Sem dado, rota, permissão ou dependência novos.
+
+## Componentes
+
+- **`ShoppingList.tsx`:**
+  - Estado `removing` (conjunto de ids escondidos) e um `removingRef` com a contagem; `items` exclui os ids em `removing`. A leitura automática usa `busy: () => pending.current || removingRef.current.size > 0`.
+  - `removeItem(item)`: não chama `runMutation`. Esconde o item, `mutations.current += 1`, `removeShoppingListItem(item.id)`, `noteSignal`, e ao fim `mutations.current += 1` e tira o id de `removing`. Resultado:
+    - `success` ou `rejected` com `status === 409`: `patchServer` tira o item; sem mensagem de erro (em `success`, `shopping.svc_removed`); guarda `productId` em `removedProducts` (ref/estado) e relê as sugestões em segundo plano, filtrando esses produtos.
+    - qualquer outro: o item volta, `recoverList()` relê a lista e, se o item ainda existir, `setNotice` com `shopping.remove_failed` (`{name}`), tom de erro.
+  - `changeFixed`: continua em `runMutation`; resposta `rejected` com `status === 409` faz `patchServer` tirar o item e não mostra erro.
+  - Botão "Remover": `disabled={offline || local}` (sem `busy`); "Fixo" mantém `blocked || local`.
+  - Sugestões exibidas filtram `removedProducts`; `finish()` com sucesso limpa o conjunto.
+- **i18n (`i18n/pt/shopping.ts`, `i18n/en/shopping.ts`):** `shopping.remove_failed`: "Não foi possível remover «{name}». Toque em Remover para tentar de novo." / "Could not remove "{name}". Tap Remove to try again."
+- **`services/shoppingList.ts`, `mutation.ts`, backend:** sem mudança.
+
+## Testes
+
+Playwright com rota simulada (padrão de `shopping-live.spec.ts` e `shopping-menu.spec.ts`):
+
+- Quatro itens removidos em sequência com resposta normal, com atraso de 1 s por pedido (os quatro pedidos saem sem esperar) e com 409 em todos; lista vazia e sem mensagem de erro; botões de remover habilitados durante a espera.
+- Falha 500 e sem resposta: item volta, mensagem com o nome; se a releitura não o traz, some sem erro.
+- Fixar com 409: item sai sem erro.
+- Removido não reaparece em "Sugeridos" mesmo que o mock o devolva; volta após finalizar a compra.
+- Leitura automática no meio das remoções não traz o item de volta.
+- Ajuste dos testes antigos que dependam de remover desligar botões por `busy`.
