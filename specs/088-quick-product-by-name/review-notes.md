@@ -35,3 +35,11 @@ Status: CONCERNS · etapa: implementacao · commit: 294427e
 1. frontend/src/components/ShoppingList.tsx (~703), print busca-sem-resultado-360.png: spec e Solutions dizem que o botão "Adicionar «nome»" fica no lugar do link de sem resultado; o código manteve o link "Cadastrar em Produtos" abaixo do botão (dois caminhos concorrentes) → tirar o link do estado sem resultado na lista de compras (ou corrigir spec e Solutions) e refazer o print.
 2. frontend/tests/quick-product-list.spec.ts e quick-product-purchase.spec.ts: faltam testes para (a) falha da chamada quick (texto mantido e mensagem com "Tentar de novo"), (b) atalho na edição de compra (US3/Q1), (c) produto criado mas pôr na lista falhou, tocar de novo reaproveita (200) → adicionar os testes Playwright; se "Tentar de novo" não for botão, ajustar a spec.
 3. frontend/tests/quick-product-receipt.spec.ts:51-65: o teste "não mexe no editado" não prova o caso; falta teste de nota com produto cuja descrição o dicionário não reconhece enviando só a unidade (sem category) → adicionar o caso e o teste de integração/ProductServiceTest do editado sem troca.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor:
+
+1. Link removido do estado sem resultado na lista de compras, print refeito; botão "Tentar de novo" na falha do quick (commit 4fa2e6c). O formulário de compra manual mantém o link.
+2. Testes Playwright: falha do quick com "Tentar de novo", quick com 200 reaproveita o produto, atalho na edição de compra (commit 692f860). O caso "criado mas pôr na lista falhou" não se reproduz (a fila local não falha na hora); coberto pelo efeito equivalente (200 para produto existente).
+3. Testes de nota: só `{unit}` quando o dicionário não reconhece; produto editado nunca é enviado a `complete`. O lado servidor já estava coberto por `ProductServiceTest` e `ProductQuickIntegrationTest`.
