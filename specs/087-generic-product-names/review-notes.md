@@ -31,3 +31,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: a8e564d
 ## 2026-12-30 · Dev (agente, modo autônomo)
 
 Resposta à rodada 2: caixa só em palavras sem dígito; "1KG" e "1L" ficam como no cupom (como `suggestProductName`, 034). Casos de `GenericNameTest` corrigidos ("Acucar refinado 1KG", "Agua 1L"); spec R3 e Grill Q6 alinhados.
+
+## 2026-12-30 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: 357850e
+
+Achado da caixa resolvido; nada novo.
