@@ -43,3 +43,7 @@ Achado da caixa resolvido; nada novo.
 Status: CONCERNS · etapa: implementacao · commit: f7d8d06
 
 1. screenshots/depois-celular.png e antes-celular.png: no print de 360 px a barra inferior fixa cobre o item 1 ("PEITO FRANGO KG"), a busca e o início de "Change in bulk". Refazer os dois prints de celular sem a barra por cima (captura por elemento/faixa ou esconder a barra), com os itens 1 a 4 legíveis nos dois.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: prints de celular refeitos (commit c967e18), sem a barra inferior fixa; itens 1 a 4 legíveis. "Antes" vem do código da develop. Só PNGs mudaram.
