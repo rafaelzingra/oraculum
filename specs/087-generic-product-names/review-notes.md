@@ -37,3 +37,9 @@ Resposta à rodada 2: caixa só em palavras sem dígito; "1KG" e "1L" ficam como
 Status: PASS · etapa: solutions-plan-tasks · commit: 357850e
 
 Achado da caixa resolvido; nada novo.
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: f7d8d06
+
+1. screenshots/depois-celular.png e antes-celular.png: no print de 360 px a barra inferior fixa cobre o item 1 ("PEITO FRANGO KG"), a busca e o início de "Change in bulk". Refazer os dois prints de celular sem a barra por cima (captura por elemento/faixa ou esconder a barra), com os itens 1 a 4 legíveis nos dois.
