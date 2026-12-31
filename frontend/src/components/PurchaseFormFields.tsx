@@ -4,6 +4,9 @@ import { disambiguate } from '../labels'
 import { settingsHash } from '../services/settingsRoute'
 import { categoryLabel, unitLabel, type Product } from '../types/product'
 import { ProductSearchBox } from './ProductSearchBox'
+import { quickCreateProduct } from '../services/product'
+import { initialCategory } from '../utils/quickProduct'
+import { translate } from '../i18n/translate'
 import type { SearchOption } from '../utils/productSearch'
 import type { PurchaseInput } from '../types/purchase'
 import type { Store } from '../types/store'
@@ -106,7 +109,7 @@ export function useDraftValidation(stores: Store[], products: Product[]) {
  * Campos de data, mercado e itens do registro (Feature 014) e da edição (Feature 020). A edição usa rótulos com
  * o prefixo "Edit" para os dois formulários serem distinguíveis na tela.
  */
-export function PurchaseFormFields({ draft, onChange, stores, products, busy, editing = false, errors }: {
+export function PurchaseFormFields({ draft, onChange, stores, products, busy, editing = false, errors, onProductCreated }: {
   draft: PurchaseDraft
   onChange: (draft: PurchaseDraft) => void
   stores: Store[]
@@ -115,8 +118,19 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
   editing?: boolean
   /** Erros por campo depois de uma tentativa de envio (Feature 078). */
   errors?: DraftErrors
+  /** Feature 088: sem este retorno a opção "Adicionar «nome»" não aparece; ele põe o produto novo no catálogo da tela. */
+  onProductCreated?: (product: Product) => void
 }) {
   const { t } = useI18n()
+
+  /** Feature 088: cria o produto pelo nome e o escolhe no item; devolve `true` ou o texto do erro. */
+  async function createProduct(index: number, name: string): Promise<true | string> {
+    const result = await quickCreateProduct(name, initialCategory(name))
+    if (result.outcome !== 'success') return result.outcome === 'rejected' ? result.message : translate('product_search.quick_failed')
+    onProductCreated?.(result.value)
+    changeItem(index, { productId: result.value.id, unitChangedTo: undefined })
+    return true
+  }
 
   const options = useMemo<SearchOption[]>(() => products.map((product) => ({
     value: product.id, name: product.name, category: categoryLabel(product.category), unit: product.unit,
@@ -156,6 +170,7 @@ export function PurchaseFormFields({ draft, onChange, stores, products, busy, ed
             error={errors?.items[index]?.product ? t(errors.items[index].product!) : undefined} errorAlert={alertAt(itemPosition(index, 0))}
             onSelect={(option) => changeItem(index, { productId: option.value, unitChangedTo: undefined })}
             onClear={() => changeItem(index, { productId: '', unitChangedTo: undefined })}
+            createOption={onProductCreated ? { onCreate: (name) => createProduct(index, name), disabled: busy } : undefined}
             noResultAction={<a href={settingsHash('products')} target="_blank" rel="noopener">{t('product_search.register')}</a>} />
           {entry.unitChangedTo && (
             <Message tone="warning">{t('purchase.unit_changed', { unit: unitLabel(entry.unitChangedTo) })}</Message>

@@ -63,7 +63,7 @@ test.describe('US4 — delete products and stores', () => {
     await expect(productItem(page, 'Milk')).toHaveCount(0)
     await openShopping(page, 'Shopping list')
     await page.getByRole('combobox', { name: 'Product', exact: true }).fill('Milk')
-    await expect(page.getByRole('option').filter({ hasText: 'Milk' })).toHaveCount(0)
+    await expect(page.getByRole('option').filter({ hasText: 'Milk' }).filter({ hasNotText: 'Add «' })).toHaveCount(0)
     expect(state.productDeletes).toBe(1)
   })
 })

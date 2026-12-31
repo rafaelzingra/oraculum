@@ -8,6 +8,8 @@ export type Product = {
   name: string
   category: string
   unit: ProductUnit
+  /** Feature 088: criado só pelo nome; a unidade e a categoria ainda não foram confirmadas. */
+  provisional?: boolean
 }
 
 export function isProductUnit(value: string): value is ProductUnit {

@@ -42,6 +42,9 @@ public class SecurityConfig {
                         .requestMatchers("/auth/register", "/auth/login", "/auth/logout", "/auth/federated/**", "/actuator/health", "/families/invitations/lookup").permitAll()
                         .requestMatchers("/auth/me", "/families", "/families/me", "/families/me/primary-responsible", "/families/me/invitations", "/families/me/invitations/active", "/families/me/users", "/families/invitations/accept", "/families/me/members", "/families/me/members/**", "/families/me/products", "/families/me/stores", "/families/me/purchases", "/families/me/receipt-imports", "/families/me/pantry", "/families/me/pantry/**", "/families/me/recipes/suggestions", "/families/me/shopping-list", "/families/me/shopping-list/**").authenticated()
                         // Feature 019: só PUT e DELETE em /{id}; outros métodos nesses caminhos continuam negados.
+                        // Feature 088: produto rápido pelo nome.
+                        .requestMatchers(HttpMethod.POST, "/families/me/products/quick", "/families/me/products/*/suggest-category",
+                                "/families/me/products/*/complete").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/families/me/products/*", "/families/me/stores/*",
                                 "/families/me/purchases/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*",

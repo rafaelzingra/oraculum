@@ -11,6 +11,8 @@ import { categoryLabel, type Product } from '../types/product'
 import { navigateHash } from '../shoppingRoute'
 import { settingsHash } from '../services/settingsRoute'
 import type { SearchOption } from '../utils/productSearch'
+import { initialCategory } from '../utils/quickProduct'
+import { quickCreateProduct, suggestProductCategory } from '../services/product'
 import type { ShoppingListItem, ShoppingListStatus, ShoppingSuggestion } from '../types/shoppingList'
 import { mergeItems } from '../utils/mergeItems'
 import { LIVE_LIST_TIMEOUT_MS, useLiveList } from './useLiveList'
@@ -19,7 +21,7 @@ import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate } from '../i18n/translate'
 
 type Notice = { text: string; tone: MessageTone }
-type ShoppingListProps = { products: Product[]; familyId: string }
+type ShoppingListProps = { products: Product[]; familyId: string; onProductsChange: (products: Product[]) => void }
 /** Arrasto mínimo, só na horizontal, para abrir o menu do item (como na agenda da 057). */
 const SWIPE_PX = 56
 
@@ -29,8 +31,10 @@ function storedFor(familyId: string) {
   return stored && stored.familyId === familyId ? stored : null
 }
 
-export function ShoppingList({ products, familyId }: ShoppingListProps) {
+export function ShoppingList({ products, familyId, onProductsChange }: ShoppingListProps) {
   const { t } = useI18n()
+  const productsRef = useRef(products)
+  productsRef.current = products
   const [stored] = useState(() => storedFor(familyId))
   /** Lista como o servidor a mostrou da última vez; o que a pessoa fez e ainda não foi enviado fica na fila, por cima (R8). */
   const [server, setServer] = useState<ShoppingListItem[]>(() => stored?.items ?? [])
@@ -446,6 +450,33 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
     return true
   }
 
+  /** Feature 088: a IA sugere a categoria depois de o item entrar na lista; a falha é ignorada e nada espera por ela. */
+  async function refineCategory(id: string) {
+    const result = await suggestProductCategory(id)
+    if (result.outcome !== 'success') return
+    const refined = result.value
+    const current = productsRef.current
+    if (!current.some((entry) => entry.id === id && entry.category !== refined.category)) return
+    onProductsChange(current.map((entry) => entry.id === id ? refined : entry))
+  }
+
+  /** Feature 088: cria o produto pelo nome e põe na lista; devolve `true` ou o texto do erro. */
+  async function createAndAdd(name: string): Promise<true | string> {
+    const result = await quickCreateProduct(name, initialCategory(name))
+    noteSignal(result)
+    if (result.outcome !== 'success') return result.outcome === 'rejected' ? result.message : translate('product_search.quick_failed')
+    const product = result.value
+    const next = [...productsRef.current.filter((entry) => entry.id !== product.id), product]
+    productsRef.current = next
+    onProductsChange(next)
+    const listed = items.find((item) => item.productId === product.id)
+    if (!(listed && listed.status !== 'completed' && !finishing.current)) {
+      applyChange(product.id, 'necessary', translate(listed ? 'shopping.svc_status' : 'shopping.svc_added'), finishing.current)
+    }
+    if (result.status === 201 && product.category === 'other') void refineCategory(product.id)
+    return true
+  }
+
   function changeStatus(item: ShoppingListItem, status: ShoppingListStatus) {
     applyChange(item.productId, status, translate('shopping.svc_status'))
   }
@@ -710,8 +741,8 @@ export function ShoppingList({ products, familyId }: ShoppingListProps) {
       {renderNotice()}
       <div className="form" ref={searchArea}>
         <ProductSearchBox label={t('shopping.product')} value="" options={searchOptions} clearOnSelect
-          disabled={loading || products.length === 0} onSelect={pickProduct}
-          noResultAction={<a href={settingsHash('products')}>{t('product_search.register')}</a>} />
+          disabled={loading} onSelect={pickProduct}
+          createOption={{ onCreate: createAndAdd, disabled: offline, describedBy: offlineReason }} />
       </div>
       {loading ? <Message>{t('shopping.loading')}</Message> : (
         <>

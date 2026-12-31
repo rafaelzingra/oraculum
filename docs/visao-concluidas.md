@@ -744,3 +744,12 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
   - O que fazer quando o produto é em quilo e a nota traz a bandeja por unidade. Hoje a quantidade e o preço vêm vazios e a pessoa precisa digitar; com nomes genéricos isso fica mais comum (sugestão: não perder o valor pago nem travar a confirmação).
   - Como evitar ligação errada por uma palavra só, como "Caldo de frango" ou "Ração sabor carne" virando "Frango" ou "Carne" pela semelhança da 036.
 - **Interface:** sem protótipo; a tela de revisão da 080 não muda de desenho.
+
+### Feature 088 - Quick Product by Name
+
+- **Problema:** para pôr na lista de compras algo que ainda não está no catálogo, a pessoa precisa ir a Produtos e informar nome, categoria e unidade. O Rafael acha isso muito chato e não quer informar categoria nem unidade em lugar nenhum desse caminho.
+- **Resultado esperado:** na busca da lista de compras, quando o nome digitado não existe, aparece "Adicionar «nome»". Um toque cria o produto e o põe na lista. Nada mais é perguntado. O sistema escolhe categoria e unidade, e a primeira nota importada com esse produto acerta as duas, se estiverem diferentes.
+- **Fora de escopo:** criar produto sem sinal (077); tirar categoria e unidade da tela de Produtos, onde continuam editáveis; busca com erro de digitação; IA paga.
+- **Depende de:** 034, 035, 037, 075, 077.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30): informar só o nome; ele deu dois caminhos, o sistema identificar sozinho ou completar na importação da nota. Sugestão do Claude: usar os dois. Na hora, a categoria sai do dicionário de palavras da 034, que já existe; se ele não achar, da IA gratuita da 037; se nenhum dos dois souber, fica "Outros". A unidade começa em "unidade". O produto entra na lista sem esperar a IA. Na primeira compra importada, a unidade e a categoria da nota substituem as provisórias. O que a pessoa editou à mão nunca é trocado. Nome que já existe, sem diferenciar acento nem maiúscula, usa o produto que existe. É definido no Grill se o atalho também aparece no registro de compra manual (sugestão: sim).
+- **Interface:** sem protótipo; caixa de busca da 075. O PR traz prints em 360 px da busca sem resultado e do item já na lista.

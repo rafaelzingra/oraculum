@@ -330,6 +330,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 085 | Reliable Item Removal | ✅ Concluída | PR #288. |
 | 086 | Known Market on Receipt | ✅ Concluída | PR #289. |
 | 087 | Generic Product Names | ✅ Concluída | PR #290. |
+| 088 | Quick Product by Name | ✅ Concluída | PR #292. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -352,15 +353,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 085 a 089 vêm do uso real, relatado pelo Rafael em 2026-12-30.
-
-### Feature 088 - Quick Product by Name
-
-- **Problema:** para pôr na lista de compras algo que ainda não está no catálogo, a pessoa precisa ir a Produtos e informar nome, categoria e unidade. O Rafael acha isso muito chato e não quer informar categoria nem unidade em lugar nenhum desse caminho.
-- **Resultado esperado:** na busca da lista de compras, quando o nome digitado não existe, aparece "Adicionar «nome»". Um toque cria o produto e o põe na lista. Nada mais é perguntado. O sistema escolhe categoria e unidade, e a primeira nota importada com esse produto acerta as duas, se estiverem diferentes.
-- **Fora de escopo:** criar produto sem sinal (077); tirar categoria e unidade da tela de Produtos, onde continuam editáveis; busca com erro de digitação; IA paga.
-- **Depende de:** 034, 035, 037, 075, 077.
-- **Decisões tomadas:** pedido do Rafael (2026-12-30): informar só o nome; ele deu dois caminhos, o sistema identificar sozinho ou completar na importação da nota. Sugestão do Claude: usar os dois. Na hora, a categoria sai do dicionário de palavras da 034, que já existe; se ele não achar, da IA gratuita da 037; se nenhum dos dois souber, fica "Outros". A unidade começa em "unidade". O produto entra na lista sem esperar a IA. Na primeira compra importada, a unidade e a categoria da nota substituem as provisórias. O que a pessoa editou à mão nunca é trocado. Nome que já existe, sem diferenciar acento nem maiúscula, usa o produto que existe. É definido no Grill se o atalho também aparece no registro de compra manual (sugestão: sim).
-- **Interface:** sem protótipo; caixa de busca da 075. O PR traz prints em 360 px da busca sem resultado e do item já na lista.
 
 ### Feature 089 - Receipt Total in Spending
 
