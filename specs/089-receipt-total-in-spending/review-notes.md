@@ -11,3 +11,9 @@ Status: CONCERNS · etapa: solutions-plan-tasks · commit: afb7a7f
 ## 2026-12-30 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1: regra da chave repetida definida (Grill Q8, opção A: completa a compra mais antiga sem total, 409 se todas já têm, `completable` pela mesma regra). Spec R6 e C5 (caso com duas compras), Solutions (contrato, testes) e T003 (`findByAccessKey` como método novo) atualizados.
+
+## 2026-12-30 · Arquiteto (agente, modo autônomo)
+
+Status: PASS · etapa: solutions-plan-tasks · commit: b1fb3f6
+
+Achado da rodada 1 (chave de acesso repetida) resolvido: regra consistente no Grill Q8, spec R6/C5, Solutions e T003; `findByAccessKey` marcado como novo; V25 é a próxima migration. Sem achados novos.
