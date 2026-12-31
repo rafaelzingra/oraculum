@@ -52,7 +52,7 @@ Como pessoa da família, quero ler de novo uma nota que já importei antes desta
 - **R3:** gasto do mês, comparação entre meses, média dos meses, barras dos seis meses, valor por compra e gasto por mercado, no Painel e em Análises, usam o total da compra. Categorias, produtos e "acima do habitual" continuam só dos itens.
 - **R4:** Análises soma o sem detalhe do mês numa linha final das categorias: "Não detalhado" se a soma for positiva, "Desconto da nota" se negativa, nenhuma se zero. As categorias mais essa linha somam o total do mês.
 - **R5:** o valor lido é o "Valor a pagar" da página da SEFAZ-SP. Se não puder ser lido, a importação segue com a soma de todos os itens da nota, inclusive os removidos, e a revisão indica isso. A leitura do valor nunca invalida a página.
-- **R6:** completar o total de nota já importada só vale para compra sem `receiptTotal`; nunca sobrescreve.
+- **R6:** completar o total de nota já importada só vale para compra sem `receiptTotal`; nunca sobrescreve. Com a mesma chave em mais de uma compra da família, completa a mais antiga sem total (data da compra, depois id); se todas já têm, recusa.
 - **R7:** a regra vale para toda nota importada; não há escolha por nota.
 
 ## Interface
@@ -68,7 +68,7 @@ Como pessoa da família, quero ler de novo uma nota que já importei antes desta
 - **C2:** nota com desconto: total = valor a pagar; linha "Desconto da nota" negativa.
 - **C3:** página sem o valor: total gravado = soma de todos os itens da nota e a revisão avisa.
 - **C4:** compra manual e compra antiga: números idênticos aos de antes.
-- **C5:** reler nota já importada sem total: completa a mesma compra (contagem de compras igual); com total, não oferece; entre famílias, nunca acha a compra de outra.
+- **C5:** reler nota já importada sem total: completa a mesma compra (contagem de compras igual); com total, não oferece; com duas compras da mesma chave, completa só a mais antiga sem total, a segunda chamada completa a outra e a terceira é recusada; entre famílias, nunca acha a compra de outra.
 - **C6:** editar a compra importada mantém `receiptTotal`.
 - **C7:** item removido segue fora de catálogo, despensa e sugestões.
 - **C8:** `tsc`, lint, Checkstyle e suítes verdes; paridade pt/en.

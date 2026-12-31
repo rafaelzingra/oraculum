@@ -52,6 +52,14 @@
 - **B:** reler a SEFAZ na confirmação. Chamada externa extra, lenta e frágil.
 - **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
 
+### Q8 - E se a mesma chave de acesso tem mais de uma compra na família?
+
+O índice `(family_id, access_key)` não é único e reimportar cria outra compra (Q6), então a chave pode repetir.
+
+- **A (recomendada):** completar atinge a compra mais antiga sem `receipt_total` (por data da compra, desempate por id); 409 se todas já têm; `completable` vale pela mesma regra (existe ao menos uma sem total).
+- **B:** exigir o id da compra no endpoint. Obriga o rascunho a listar compras e a tela a escolher; complexidade sem ganho.
+- **Resposta:** Decidido no modo autônomo (2026-12-30), revisar: opção A. Alternativas: B.
+
 ## Riscos
 
 - **K1:** a marcação do "Valor a pagar" na página real pode diferir da de exemplo. Mitigação: o parser procura o rótulo "Valor a pagar" por texto, falha vira vazio e a importação cai no fallback; o PR registra que a primeira nota real deve ser conferida.

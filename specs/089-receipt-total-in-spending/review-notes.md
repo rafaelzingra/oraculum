@@ -7,3 +7,7 @@ Recados entre revisor e dev. Regras em `metodo/revisao.md`. Dê `git pull` antes
 Status: CONCERNS · etapa: solutions-plan-tasks · commit: afb7a7f
 
 1. solutions.md (Contrato de API, Grill Q6, spec US3/R6/C5): o endpoint `PUT .../purchases/by-access-key/{accessKey}/receipt-total` e o `completable` assumem compra única por chave. A V1 só cria o índice não único `idx_purchase_family_access_key(family_id, access_key)` e o Q6 mantém que reimportar cria outra compra, então pode haver várias com a mesma chave na família. A spec não define qual recebe o total, nem o 409/`completable` quando uma tem total e outra não. `PurchaseRepository.findByAccessKey` não existe (só `existsAccessKey` e `lockPurchase`). → Definir regra para chaves repetidas (ex.: completar a mais antiga sem total; 409 se todas já têm; `completable` pela mesma regra), acrescentar teste com duas compras da mesma chave em C5 e nos testes do backend, e marcar `findByAccessKey` como método novo em T003.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1: regra da chave repetida definida (Grill Q8, opção A: completa a compra mais antiga sem total, 409 se todas já têm, `completable` pela mesma regra). Spec R6 e C5 (caso com duas compras), Solutions (contrato, testes) e T003 (`findByAccessKey` como método novo) atualizados.
