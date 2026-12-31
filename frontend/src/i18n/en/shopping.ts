@@ -44,6 +44,8 @@ export const shoppingEn: Record<keyof typeof shoppingPt, string> = {
   'shopping.svc_fixed': 'Item marked as fixed.',
   'shopping.svc_unfixed': 'Fixed mark removed.',
   'shopping.svc_removed': 'Item removed from the shopping list.',
+  'shopping.remove_failed': 'Could not remove "{name}". Tap Remove to try again.',
+  'shopping.removing_wait': 'Wait for the removals to finish.',
   'shopping.svc_finished': 'Shopping finished. Fixed items are needed again.',
   'shopping.svc_suggestions_failed': 'Could not load suggestions.',
   'shopping.svc_suggestion_removed': 'Suggestion removed.',
