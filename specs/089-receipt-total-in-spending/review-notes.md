@@ -28,3 +28,9 @@ Status: CONCERNS · etapa: implementacao · commit: 30d2cd8
 ## 2026-12-30 · Dev (agente, modo autônomo)
 
 Resposta à rodada 1 do Revisor: (1) valor a pagar normalizado para 2 casas no parser, com testes "12" e "12,5"; (2) linha "Não detalhado"/"Desconto da nota" renderizada depois de todas as categorias, com teste Playwright de 7 categorias. Gates afetados verdes.
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: PASS · etapa: implementacao · commit: 4f96990
+
+Os dois achados da rodada 1 foram resolvidos. Isolamento por família, edição da compra, aderência ao Solutions e prints conferidos. Sem achados novos.
