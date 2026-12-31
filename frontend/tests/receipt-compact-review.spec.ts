@@ -12,10 +12,10 @@ type Item = { description: string; quantity: string; unit: string; unitPrice: st
 const riceItem = (n: number): Item => ({
   description: `ARROZ TIPO ${n} 5KG`, quantity: '1', unit: 'UN', unitPrice: '24.90', suggestedProduct: rice, matchSource: 'description',
 })
-/** 14 itens: o 4 (café, unidade sem equivalência) e o 8 (queijo, sem produto na família) ficam pendentes. */
+/** 14 itens: o 4 (café, quantidade do cupom com 4 casas que a revisão não aceita) e o 8 (queijo, sem produto na família) ficam pendentes. */
 function fourteen(): Item[] {
   return Array.from({ length: 14 }, (_, i) => {
-    if (i === 3) return { description: 'CAFE TORRADO 500G', quantity: '1', unit: 'UN', unitPrice: '18.40', suggestedProduct: coffee, matchSource: 'description' as const }
+    if (i === 3) return { description: 'CAFE TORRADO 500G', quantity: '1.2345', unit: 'G', unitPrice: '18.40', suggestedProduct: coffee, matchSource: 'description' as const }
     if (i === 7) return { description: 'ZZ ALPHA ITEM', quantity: '1', unit: 'UN', unitPrice: '9.90', suggestedProduct: null }
     return riceItem(i + 1)
   })
@@ -25,7 +25,7 @@ type Body = { date: string; storeId?: string; newProducts?: { key: string; name:
 
 const milk = { id: '00000000-0000-4000-8000-000000000014', name: 'Leite Integral', category: 'dairy_eggs_deli', unit: 'unidade' }
 
-async function open(page: Page, items: Item[], width = 360, options: { language?: 'pt' | 'en'; theme?: 'light' | 'dark'; withMilk?: boolean } = {}) {
+async function open(page: Page, items: Item[], width = 360, options: { language?: 'pt' | 'en'; theme?: 'light' | 'dark'; withMilk?: boolean; unknownStore?: boolean } = {}) {
   await page.setViewportSize({ width, height: 740 })
   await page.addInitScript(([language, theme]) => {
     if (language) window.localStorage.setItem('oraculum.language', language)
@@ -57,7 +57,7 @@ async function open(page: Page, items: Item[], width = 360, options: { language?
     }) })
   })
   await page.route('**/families/me/receipt-imports', (r) => r.fulfill({ json: {
-    accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false, items } }))
+    accessKey, issueDate: '2026-12-12', issuerName: 'MERCADO EXEMPLO LTDA', alreadyImported: false, items, suggestedStore: options.unknownStore ? null : store } }))
   if (options.language) {
     await page.goto('/#shopping-list/receipt')
     await page.locator('input[type=file]').nth(1).setInputFiles('tests/fixtures/receipt-qr.png')
@@ -186,7 +186,7 @@ test.describe('US2 — open item', () => {
   })
 
   test('invalid date or store focuses the top field and opens no item', async ({ page }) => {
-    await open(page, fourteen())
+    await open(page, fourteen(), 360, { unknownStore: true })
     await openReceiptItem(page, 4)
     await page.getByRole('button', { name: 'Confirm purchase' }).click()
     await expect(page.getByLabel('Receipt store')).toBeFocused()

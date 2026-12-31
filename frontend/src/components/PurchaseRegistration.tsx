@@ -16,7 +16,7 @@ import { translate } from '../i18n/translate'
 
 const blankDraft = (): PurchaseDraft => ({ date: dayKey(new Date()), storeId: '', items: [blankItem()] })
 
-export function PurchaseRegistration({ section, catalogProducts: products, catalogState, onCatalogChanged, onCatalogRetry, onListChanged }: {
+export function PurchaseRegistration({ section, catalogProducts: products, catalogState, onCatalogChanged, onCatalogRetry, onListChanged, onProductCreated }: {
   /** Feature 038: cada seção do menu mostra só o seu bloco. */
   section: 'receipt' | 'manual' | 'history'
   catalogProducts: Product[]
@@ -26,6 +26,8 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
   onCatalogRetry?: () => void
   /** Criar compra encerra o ciclo da lista de compras (Feature 025): quem exibe a lista deve recarregá-la. */
   onListChanged?: () => void
+  /** Feature 088: produto criado pelo nome no formulário; o catálogo da tela passa a tê-lo. */
+  onProductCreated?: (product: Product) => void
 }) {
   const { t } = useI18n()
   const [stores, setStores] = useState<Store[]>([])
@@ -228,7 +230,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
       <PurchaseList purchases={purchases} loading={loading} error={purchaseError} errorExpired={purchaseExpired} retryBusy={busy}
         onRetry={() => void exclusive(reloadPurchases, undefined)}
         actions={ready ? { products, stores, busy, notice: listNotice, itemNotice, onSave: save, onDelete: remove,
-          onItemNotice: setItemNotice } : undefined} />
+          onItemNotice: setItemNotice, onProductCreated } : undefined} />
     )
   }
 
@@ -241,7 +243,7 @@ export function PurchaseRegistration({ section, catalogProducts: products, catal
       {!loading && !dependencyError && stores.length === 0 && <Message>{t('purchase.need_store')}</Message>}
       <form className="form" ref={validation.form} noValidate onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <PurchaseFormFields draft={draft} onChange={(next) => { validation.change(draft, next); setDraft(next) }} stores={stores} products={products}
-          busy={busy} errors={validation.errors} />
+          busy={busy} errors={validation.errors} onProductCreated={onProductCreated} />
         {uncertain && <Message tone="warning">{t('purchase.uncertain')}</Message>}
         <div className="form-actions">
           <Button type="submit" disabled={busy || catalogState.loading || !!catalogState.error || !!dependencyError || products.length === 0 || stores.length === 0}>{t('purchase.register_title')}</Button>

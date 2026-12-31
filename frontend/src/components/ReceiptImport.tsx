@@ -4,7 +4,7 @@ import { matchesQuery, PAGE_SIZE, usePagination } from '../pagination'
 import { completeReceiptTotal, createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
 import { formatCents, itemCents } from '../services/insights'
 import {
-  equivalentUnit, normalizeReceiptDescription, pendingReason, readReceiptQr, receiptDecimalToInput, requestReceiptDraft,
+  equivalentUnit, normalizeReceiptDescription, pendingReason, readReceiptQr, receiptDecimalToInput, receiptItemTotalInput, requestReceiptDraft,
   type PendingReasonKey,
 } from '../services/receipt'
 import {
@@ -27,6 +27,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { useLanguageChange } from '../i18n/useLanguageChange'
 import { translate, type TranslationKey } from '../i18n/translate'
 import { formatMoneyPrecise } from '../i18n/format'
+import { completeProduct } from '../services/product'
 
 type Phase =
   | { name: 'idle' }
@@ -144,9 +145,19 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   const nextAutoKey = useRef(1)
   /** Sugestão da IA por descrição do rascunho, para o grupo marcado de novo depois de desmarcado. */
   const [aiByGroup, setAiByGroup] = useState<Map<string, AiSuggestion>>(new Map())
+  /** Feature 087: nome e categoria da regra local do servidor, por grupo, quando não há sugestão da IA. */
+  const [genericByGroup, setGenericByGroup] = useState<Map<string, AiSuggestion>>(new Map())
 
   function unitOf(ref: string): ProductUnit | null {
-    if (ref.startsWith('p:')) return products.find((product) => product.id === ref.slice(2))?.unit ?? null
+    if (ref.startsWith('p:')) {
+      const product = products.find((entry) => entry.id === ref.slice(2))
+      if (product?.provisional) {
+        // Feature 088: o provisório ainda não tem unidade confirmada; vale a da primeira linha ligada a ele.
+        const first = lines.find((entry) => entry.productRef === ref)
+        return first ? equivalentUnit(first.unit) : product.unit
+      }
+      return product?.unit ?? null
+    }
     if (ref.startsWith('n:')) {
       const key = ref.slice(2)
       const local = localProducts.find((product) => product.key === key)
@@ -211,11 +222,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   }
 
   /** FR-002: nome, unidade e categoria sugeridos a partir do cupom e dos produtos parecidos da família. */
-  function newAuto(line: Line, ai: AiSuggestion | null = null): AutoProduct {
+  function newAuto(line: Line, ai: AiSuggestion | null = null, generic: AiSuggestion | null = null): AutoProduct {
     const aiCategory = ai?.category && isProductCategory(ai.category) ? ai.category : null
-    const category = aiCategory ?? suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
+    const genericCategory = generic?.category && isProductCategory(generic.category) ? generic.category : null
+    const category = aiCategory ?? genericCategory ?? suggestCategory(line.description, similarProducts(line.description, existingCandidates()))
     return {
-      key: `auto-${nextAutoKey.current++}`, group: groupOf(line), name: ai ? ai.name : suggestProductName(line.description),
+      key: `auto-${nextAutoKey.current++}`, group: groupOf(line), name: ai?.name ?? generic?.name ?? suggestProductName(line.description),
       category: category ?? 'other', unit: equivalentUnit(line.unit), suggestedCategory: category, fromAi: ai !== null,
     }
   }
@@ -230,7 +242,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
   function setMarked(line: Line, marked: boolean) {
     const group = groupOf(line)
     if (marked) {
-      const auto = newAuto(line, aiByGroup.get(group) ?? null)
+      const auto = newAuto(line, aiByGroup.get(group) ?? null, genericByGroup.get(group) ?? null)
       setProductForm(null)
       setAutoProducts((current) => [...current.filter((product) => product.group !== group), auto])
       setLines((current) => current.map((entry) => groupOf(entry) === group
@@ -307,13 +319,24 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setRankDirty(true)
   }
 
-  /** Q1: quantidade e preço vêm do cupom só quando a unidade do cupom equivale à do produto. */
-  function withProduct(line: Line, ref: string, unit: ProductUnit | null): Line {
+  /**
+   * Q1: quantidade e preço vêm do cupom quando a unidade do cupom equivale à do produto. Feature 087: com unidade
+   * diferente, vêm quantidade 1 e o total do item, que a pessoa pode corrigir.
+   */
+  function withProduct(line: Line, ref: string, linkedUnit: ProductUnit | null): Line {
+    let unit = linkedUnit
+    const provisional = ref.startsWith('p:') && products.find((entry) => entry.id === ref.slice(2))?.provisional === true
+    if (provisional) {
+      // Feature 088: a primeira linha ligada ao provisório define a unidade; as seguintes seguem a regra de unidade diferente.
+      const first = lines.find((entry) => entry.id !== line.id && entry.productRef === ref)
+      unit = equivalentUnit(first ? first.unit : line.unit)
+    }
     const same = unit !== null && equivalentUnit(line.unit) === unit
+    const total = unit !== null && !same ? receiptItemTotalInput(line.quantity, line.unitPrice) : null
     return {
       ...line, productRef: ref, source: null,
-      quantityInput: same ? receiptDecimalToInput(line.quantity) : '',
-      priceInput: same ? receiptDecimalToInput(line.unitPrice) : '',
+      quantityInput: same ? receiptDecimalToInput(line.quantity) : total !== null ? '1' : '',
+      priceInput: same ? receiptDecimalToInput(line.unitPrice) : total ?? '',
     }
   }
 
@@ -356,6 +379,12 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       if (item.aiSuggestion && !ai.has(group)) ai.set(group, item.aiSuggestion)
     }
     setAiByGroup(ai)
+    const generic = new Map<string, AiSuggestion>()
+    for (const item of draft.items) {
+      const group = normalizeReceiptDescription(item.description)
+      if (item.genericName && !generic.has(group)) generic.set(group, { name: item.genericName, category: item.genericCategory })
+    }
+    setGenericByGroup(generic)
     const byName = [...products].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
     const nameLinks = new Map<string, { product: Product } | { auto: AutoProduct }>()
     setLines(draft.items.map((item, index) => {
@@ -368,13 +397,13 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       if (suggestion) return { ...withProduct(line, `p:${suggestion.product.id}`, suggestion.product.unit), source: suggestion.source }
       let link = nameLinks.get(group)
       if (!link) {
-        const key = nameKey(ai.get(group)?.name ?? suggestProductName(line.description))
+        const key = nameKey(ai.get(group)?.name ?? generic.get(group)?.name ?? suggestProductName(line.description))
         const existing = byName.find((product) => nameKey(product.name) === key)
         const sameName = autos.find((product) => nameKey(product.name) === key)
         if (existing) link = { product: existing }
         else if (sameName) link = { auto: sameName }
         else {
-          link = { auto: newAuto(line, ai.get(group) ?? null) }
+          link = { auto: newAuto(line, ai.get(group) ?? null, generic.get(group) ?? null) }
           autos.push(link.auto)
         }
         nameLinks.set(group, link)
@@ -386,6 +415,15 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setDate(draft.issueDate)
     setOpenId(null)
     setRankDirty(true)
+    // Feature 086: mercado já usado para este emitente vem selecionado; sem ele, o formulário abre com o nome da nota.
+    const known = draft.suggestedStore && stores.find((store) => store.id === draft.suggestedStore?.id)
+    if (known) {
+      setStoreRef(`s:${known.id}`)
+      setStoreForm(null)
+    } else {
+      setStoreRef('')
+      setStoreForm({ name: nameSuggestion(draft.issuerName), error: null })
+    }
     setPhase({ name: 'review', draft })
   }
 
@@ -548,9 +586,21 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setBusy(true)
     setNotice(null)
     try {
+      const provisionalRefs = [...new Set(lines.filter((line) => line.productRef.startsWith('p:')
+        && products.find((entry) => entry.id === line.productRef.slice(2))?.provisional === true).map((line) => line.productRef))]
+      const toComplete = provisionalRefs.map((ref) => ({
+        id: ref.slice(2),
+        unit: unitOf(ref)!,
+        category: suggestCategory(lines.find((line) => line.productRef === ref)!.description, []),
+      }))
       const result = await createImportedPurchase(input, products, stores)
       if (result.outcome === 'success') {
-        onImported(result.value, { store: input.newStore !== undefined, products: usedKeys.size > 0 })
+        // Feature 088: a nota confirmada corrige unidade e categoria dos provisórios; falhas são ignoradas.
+        const completed = await Promise.all(toComplete.map(async ({ id, unit, category }) => {
+          const done = await completeProduct(id, { unit, ...(category ? { category } : {}) })
+          return done.outcome === 'success'
+        }))
+        onImported(result.value, { store: input.newStore !== undefined, products: usedKeys.size > 0 || completed.some(Boolean) })
         reset()
         setNotice({ text: t('receipt.imported'), tone: 'success' })
       } else if (result.outcome === 'rejected') {

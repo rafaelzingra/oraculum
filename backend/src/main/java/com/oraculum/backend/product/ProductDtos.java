@@ -6,7 +6,7 @@ public final class ProductDtos {
     private ProductDtos() {
     }
 
-    public record ProductResponse(String id, String name, String category, String unit) {
+    public record ProductResponse(String id, String name, String category, String unit, boolean provisional) {
     }
 
     public record ErrorResponse(String error, String code) {

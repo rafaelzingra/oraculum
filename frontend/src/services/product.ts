@@ -11,6 +11,7 @@ function isProduct(value: unknown): value is Product {
     && 'name' in value && typeof value.name === 'string'
     && 'category' in value && typeof value.category === 'string'
     && 'unit' in value && typeof value.unit === 'string' && isProductUnit(value.unit)
+    && (!('provisional' in value) || typeof value.provisional === 'boolean')
 }
 
 export async function listProducts(): Promise<
@@ -57,4 +58,28 @@ export function updateProduct(id: string, name: string, category: string, unit: 
 export function deleteProduct(id: string) {
   return catalogMutation(`/families/me/products/${id}`, { method: 'DELETE' },
     (value): value is undefined => value === undefined)
+}
+
+/** Feature 088: cria (201) ou reaproveita (200) um produto provisório só pelo nome. */
+export function quickCreateProduct(name: string, category?: string) {
+  return mutate('/families/me/products/quick', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(category === undefined ? { name } : { name, category }),
+  }, isProduct, translate('product.created'))
+}
+
+/** Feature 088: pede a categoria à IA, uma vez por produto; a resposta traz o produto como ficou. */
+export function suggestProductCategory(id: string) {
+  return mutate(`/families/me/products/${id}/suggest-category`, { method: 'POST' },
+    (value): value is Product => isProduct(value) && value.id === id, '', 200)
+}
+
+/** Feature 088: confirma unidade e categoria de um produto provisório (nota confirmada). */
+export function completeProduct(id: string, fields: { unit?: ProductUnit; category?: string }) {
+  return mutate(`/families/me/products/${id}/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(fields),
+  }, (value): value is Product => isProduct(value) && value.id === id, '', 200)
 }

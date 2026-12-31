@@ -2,7 +2,7 @@
 
 Feitas na `feat/089-receipt-total-in-spending`, criada a partir da `spec/089-receipt-total-in-spending` sem esperar merge, com PR único de docs e código (`metodo/modo-autonomo.md`), um commit por task com o ID. As regras ficam na spec e o desenho no Solutions.
 
-- [x] T001 [US1] **Coluna e total da compra**: migração `V25`, gravação do `receiptTotal` na criação, `total` e `undetailed` no `PurchaseResponse`, edição que preserva o total; paridade com compras sem total ([Solutions](solutions.md#dados))
+- [x] T001 [US1] **Coluna e total da compra**: migração `V26`, gravação do `receiptTotal` na criação, `total` e `undetailed` no `PurchaseResponse`, edição que preserva o total; paridade com compras sem total ([Solutions](solutions.md#dados))
 - [x] T002 [US1] **Leitura do valor a pagar e rascunho**: parser, `receiptTotal`, `totalSource` e `completable` no rascunho, com fallback para a soma dos itens ([Solutions](solutions.md#componentes))
 - [x] T003 [US3] **Completar total de nota já importada**: endpoint por chave de acesso (novo `PurchaseRepository.findByAccessKey`; chave repetida completa a mais antiga sem total), erros 400/404/409, mensagens pt/en e isolamento por família ([Solutions](solutions.md#contrato-de-api))
 - [x] T004 [US1] **Insights pelo total da compra**: tipos e serviços do front, `purchaseCents` pelo `total`, `undetailedCents`; Painel herda; testes Vitest ([Solutions](solutions.md#componentes))

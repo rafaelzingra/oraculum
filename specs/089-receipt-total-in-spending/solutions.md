@@ -21,7 +21,7 @@ Cabeçalhos e erros como nas features 017 e 020. Valores monetários são texto 
 
 ## Dados
 
-Migração `V25__purchase_receipt_total.sql`: `ALTER TABLE purchase ADD COLUMN IF NOT EXISTS receipt_total NUMERIC(10,2)` com `CHECK (receipt_total IS NULL OR (receipt_total >= 0 AND receipt_total <= 99999999.99))`. Sem preenchimento das linhas antigas (Grill Q4). A exclusão da compra já remove a linha inteira.
+Migração `V26__purchase_receipt_total.sql`: `ALTER TABLE purchase ADD COLUMN IF NOT EXISTS receipt_total NUMERIC(10,2)` com `CHECK (receipt_total IS NULL OR (receipt_total >= 0 AND receipt_total <= 99999999.99))`. Sem preenchimento das linhas antigas (Grill Q4). A exclusão da compra já remove a linha inteira.
 
 ## Segurança
 
@@ -41,7 +41,7 @@ Toda consulta e gravação usa `family_id` (como `existsAccessKey` e `lockPurcha
 ## Testes
 
 - **Parser (unidade):** valor a pagar presente, ausente, com milhar e vírgula, e malformado (nulo, sem lançar); o fixture do `SefazStub` ganha o campo.
-- **Backend (integração):** criar com e sem `receiptTotal` (valores, `total`, `undetailed`); `receiptTotal` sem `accessKey`, negativo, acima da faixa, com 3 casas: `400`; listar; editar preserva o total; endpoint por chave: `200`, `404` (chave inexistente e de outra família), `409` (todas já têm), `400`; duas compras com a mesma chave (completa a mais antiga sem total, a segunda chamada completa a outra, a terceira dá `409`, e `completable` acompanha); nenhuma compra criada ao completar; rascunho com fallback e `completable`; compra sem `receiptTotal` com `total` idêntico ao de antes. Migração `V25` e Checkstyle.
+- **Backend (integração):** criar com e sem `receiptTotal` (valores, `total`, `undetailed`); `receiptTotal` sem `accessKey`, negativo, acima da faixa, com 3 casas: `400`; listar; editar preserva o total; endpoint por chave: `200`, `404` (chave inexistente e de outra família), `409` (todas já têm), `400`; duas compras com a mesma chave (completa a mais antiga sem total, a segunda chamada completa a outra, a terceira dá `409`, e `completable` acompanha); nenhuma compra criada ao completar; rascunho com fallback e `completable`; compra sem `receiptTotal` com `total` idêntico ao de antes. Migração `V26` e Checkstyle.
 - **Insights (unidade, Vitest):** mês com nota de total maior que os itens, com desconto, com compra manual e mista; total do mês = categorias + linha final; comparação, média, seis meses, valor por compra e mercado usam o total; sem diferença não há linha.
 - **Tela (Playwright):** revisão com item removido (total fixo, "Sem detalhe" sobe), nota sem total lido (rótulo de soma), nota já importada completável (botão, sem compra nova) e já completa (sem botão); Análises e Painel com e sem item removido; sem rolagem lateral a 360 e 1440 px; prints no PR. Paridade pt/en, `no-literal-text`, `tsc` e lint.
 - Ajustar, sem enfraquecer, os specs que montam `Purchase` ou o rascunho (`receipt-*`, `insights-*`, `dashboard-*`, `purchase-management-*`) para os campos novos.

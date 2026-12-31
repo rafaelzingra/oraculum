@@ -712,6 +712,48 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
 - **Decisões tomadas:** pedido do Rafael (2026-12-27): a lista de contas fica embaixo do "Vem aí". A lista continua abrindo recolhida, como na 057.
 - **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com a lista recolhida e aberta.
 
+### Feature 085 - Reliable Item Removal
+
+- **Problema:** o Rafael pôs uns três itens na lista de compras e foi remover um depois do outro. O primeiro saiu. Os outros dois ficaram, e cada toque em "Remover" mostrava um erro embaixo da lista. Ele não lembra o texto. No teste de 2026-12-30, com o backend real e a tela em 360 px:
+  - Remover quatro itens seguidos, com a lista em dia, funciona.
+  - O mesmo sintoma aparece quando os itens já não existem no servidor (removidos no outro celular, ou lista zerada por uma compra registrada). O servidor responde 409, a tela mostra "Item da lista não encontrado." e o item continua ali, com o mesmo erro a cada toque, até a próxima leitura automática, que roda a cada 10 s. Em `ShoppingList.tsx`, `removeItem` só atualiza a lista quando a remoção dá certo ou fica sem resposta, não quando é recusada.
+  - Com a rede lenta, os botões de remover ficam desligados até a remoção anterior e a releitura das sugestões terminarem, sem dizer por quê.
+- **Resultado esperado:** dá para remover vários itens em sequência, sem esperar um terminar para tocar no outro. Item que já não existe no servidor sai da tela, sem erro, porque o que a pessoa queria já aconteceu. Se a remoção falhar de verdade, o item volta, com uma mensagem que diz o nome dele e o que fazer.
+- **Fora de escopo:** remover sem sinal (a 077 decidiu que precisa de sinal); desfazer a remoção; mudar quais produtos são sugeridos (027 e 064).
+- **Depende de:** 025, 027, 058, 076, 077, 079.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30): testar com três ou quatro itens, removendo um depois do outro. A causa exata no celular dele não foi confirmada: o 409 é o caminho que reproduz o que ele descreveu. Os testes cobrem quatro remoções seguidas, com resposta normal, resposta lenta e itens já removidos. O mesmo cuidado vale para "Marcar como fixo" num item que já não existe. É definido no Grill se um produto removido pode reaparecer na hora em "Sugeridos", o que hoje acontece e pode parecer que ele não saiu.
+- **Interface:** sem protótipo; a lista da 058 não muda de desenho.
+
+### Feature 086 - Known Market on Receipt
+
+- **Problema:** ao ler uma nota de um mercado onde a família já comprou umas três vezes, a tela ainda pede para escolher o mercado. Não é defeito: na 017 ficou decidido que a pessoa sempre escolhe ou cria o mercado, sem preenchimento automático (Grill, Q5).
+- **Resultado esperado:** quando a nota é de um mercado que a família já usou numa nota importada, ele já vem escolhido no formulário, e a pessoa pode trocar. Vale também para as notas importadas antes desta feature. Se o mercado é novo, a tela já vem com "criar mercado" e o nome da nota preenchido, pronto para ajustar.
+- **Fora de escopo:** consultar CNPJ em serviço externo; endereço ou dados fiscais no cadastro do mercado; juntar mercados repetidos; reconhecer o mercado na compra manual.
+- **Depende de:** 013, 017, 019, 080.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30), que substitui a Q5 da 017. A chave de acesso, já gravada em cada compra importada, contém o CNPJ de quem emitiu a nota (posições 7 a 20). Com ela dá para reconhecer o mercado pelas compras que já existem, sem pedir nada à pessoa. Vale a escolha mais recente da família para aquele CNPJ. A busca é só dentro da família. É definido no Grill se outra loja da mesma rede (mesma raiz de CNPJ, filial diferente) também vem preenchida (sugestão: sim, quando a rede aponta para um mercado só).
+- **Interface:** sem protótipo; tela de revisão da 080. O PR traz prints em 360 px com mercado reconhecido e com mercado novo.
+
+### Feature 087 - Generic Product Names
+
+- **Problema:** a importação cria produtos específicos demais. Asinha de frango virou "Asinha de frango" em vez de "Frango", e um pack de refrigerante virou "Pack de refrigerante" em vez de "Refrigerante". O Rafael removeu os dois da nota, e o gasto sumiu das Análises. A instrução enviada à IA (037) manda tirar marca, tamanho e embalagem, mas não fala do corte da carne. O pack deveria ter saído sem a embalagem, e nada confere isso depois da resposta. Quando a IA não responde, o nome vem da própria descrição da nota.
+- **Resultado esperado:** ao ler uma nota, peito, asa, coxa e bandeja de frango viram "Frango", e os cortes de carne bovina viram "Carne". Embalagem e quantidade (pack, fardo, caixa, bandeja) nunca entram no nome. Vários itens da mesma nota que viram o mesmo produto ficam ligados a um produto só, cada um com sua quantidade e seu preço. A pessoa continua podendo trocar o produto antes de confirmar.
+- **Fora de escopo:** juntar ou renomear produtos já cadastrados; multiplicar a quantidade do pack pelas unidades de dentro; mudar o cadastro manual; IA paga.
+- **Depende de:** 035, 036, 037, 080.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30): "carne é carne, frango é frango", sem registro de corte. Na hora de comprar, ele sabe o que é. A regra vale também quando a IA não responde, pelo menos para carnes e embalagens. São definidos no Grill:
+  - Até onde vai o genérico fora de frango e carne bovina: porco, peixe, linguiça, queijo e leite. A 037 usou "Linguiça toscana" e "Queijo coalho" como exemplos aceitos (sugestão: porco e peixe viram "Carne de porco" e "Peixe", e os exemplos da 037 continuam).
+  - O que fazer quando o produto é em quilo e a nota traz a bandeja por unidade. Hoje a quantidade e o preço vêm vazios e a pessoa precisa digitar; com nomes genéricos isso fica mais comum (sugestão: não perder o valor pago nem travar a confirmação).
+  - Como evitar ligação errada por uma palavra só, como "Caldo de frango" ou "Ração sabor carne" virando "Frango" ou "Carne" pela semelhança da 036.
+- **Interface:** sem protótipo; a tela de revisão da 080 não muda de desenho.
+
+### Feature 088 - Quick Product by Name
+
+- **Problema:** para pôr na lista de compras algo que ainda não está no catálogo, a pessoa precisa ir a Produtos e informar nome, categoria e unidade. O Rafael acha isso muito chato e não quer informar categoria nem unidade em lugar nenhum desse caminho.
+- **Resultado esperado:** na busca da lista de compras, quando o nome digitado não existe, aparece "Adicionar «nome»". Um toque cria o produto e o põe na lista. Nada mais é perguntado. O sistema escolhe categoria e unidade, e a primeira nota importada com esse produto acerta as duas, se estiverem diferentes.
+- **Fora de escopo:** criar produto sem sinal (077); tirar categoria e unidade da tela de Produtos, onde continuam editáveis; busca com erro de digitação; IA paga.
+- **Depende de:** 034, 035, 037, 075, 077.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30): informar só o nome; ele deu dois caminhos, o sistema identificar sozinho ou completar na importação da nota. Sugestão do Claude: usar os dois. Na hora, a categoria sai do dicionário de palavras da 034, que já existe; se ele não achar, da IA gratuita da 037; se nenhum dos dois souber, fica "Outros". A unidade começa em "unidade". O produto entra na lista sem esperar a IA. Na primeira compra importada, a unidade e a categoria da nota substituem as provisórias. O que a pessoa editou à mão nunca é trocado. Nome que já existe, sem diferenciar acento nem maiúscula, usa o produto que existe. É definido no Grill se o atalho também aparece no registro de compra manual (sugestão: sim).
+- **Interface:** sem protótipo; caixa de busca da 075. O PR traz prints em 360 px da busca sem resultado e do item já na lista.
+
 ### Feature 089 - Receipt Total in Spending
 
 - **Problema:** o gasto do mês é a soma dos itens da compra. Quando a pessoa remove um item na revisão da nota, porque não quer aquele produto no catálogo, o valor dele some do mês e do mercado. Desconto da nota também não é considerado.
