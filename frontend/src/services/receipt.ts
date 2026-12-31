@@ -3,6 +3,7 @@ import type { AiSuggestion, ReceiptDraft, ReceiptDraftItem, ReceiptDraftResult }
 import { sessionStatus } from './auth'
 import { translate, type TranslationKey } from '../i18n/translate'
 import { normalizePurchaseDecimal } from './purchase'
+import { itemCents } from './insights'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -121,7 +122,24 @@ function isDraftItem(value: unknown): value is ReceiptDraftItem {
   return true
 }
 
+/** Soma dos itens lidos em centavos, cada item arredondado (meio para cima), como o backend. */
+function itemsTotal(items: ReceiptDraftItem[]): string {
+  const cents = items.reduce((sum, item) => sum + itemCents(item.quantity, item.unitPrice), 0)
+  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
+}
+
 function isDraft(value: unknown): value is ReceiptDraft {
+  const valid = isDraftShape(value)
+  if (!valid || !record(value)) return false
+  // Feature 089: rascunho sem o total vale a soma dos itens (compatível com respostas antigas).
+  if (value.receiptTotal === undefined) value.receiptTotal = itemsTotal(value.items as ReceiptDraftItem[])
+  if (value.totalSource === undefined) value.totalSource = 'items'
+  if (value.completable === undefined) value.completable = false
+  return typeof value.receiptTotal === 'string' && /^[0-9]{1,8}\.[0-9]{2}$/.test(value.receiptTotal)
+    && (value.totalSource === 'receipt' || value.totalSource === 'items') && typeof value.completable === 'boolean'
+}
+
+function isDraftShape(value: unknown): boolean {
   return record(value) && typeof value.accessKey === 'string' && /^[0-9]{44}$/.test(value.accessKey)
     && typeof value.issueDate === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value.issueDate)
     && typeof value.issuerName === 'string' && typeof value.alreadyImported === 'boolean'

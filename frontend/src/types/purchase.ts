@@ -18,8 +18,22 @@ export type ImportedPurchaseInput = {
   newStore?: { name: string }
   newProducts?: NewProductInput[]
   accessKey: string
+  /** Valor total da nota (Feature 089); o gasto usa este valor, não a soma dos itens. */
+  receiptTotal?: string
   items: ImportedPurchaseItemInput[]
 }
 export type PurchaseItem = { product: Product; quantity: string; unitPrice: string }
-/** {@code itemCount} e {@code total} vêm do backend, derivados dos itens (Feature 020). */
-export type Purchase = { id: string; date: string; store: Store; items: PurchaseItem[]; itemCount: number; total: string }
+/**
+ * {@code itemCount} e {@code total} vêm do backend (Features 020 e 089): o total é o da nota, se guardado, ou a soma
+ * dos itens. {@code undetailed} é o total menos os itens (com sinal; "0.00" sem total da nota).
+ */
+export type Purchase = {
+  id: string
+  date: string
+  store: Store
+  items: PurchaseItem[]
+  itemCount: number
+  total: string
+  receiptTotal: string | null
+  undetailed: string
+}

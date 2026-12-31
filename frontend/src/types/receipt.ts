@@ -24,6 +24,11 @@ export type ReceiptDraft = {
   issuerName: string
   alreadyImported: boolean
   items: ReceiptDraftItem[]
+  /** Total da nota: o valor a pagar lido ou a soma de todos os itens lidos (Feature 089). */
+  receiptTotal: string
+  totalSource: 'receipt' | 'items'
+  /** Há compra já importada desta nota sem o total, que o botão pode completar. */
+  completable: boolean
 }
 
 export type ReceiptDraftResult =
