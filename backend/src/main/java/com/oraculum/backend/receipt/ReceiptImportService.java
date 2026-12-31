@@ -1,5 +1,7 @@
 package com.oraculum.backend.receipt;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -32,8 +34,12 @@ public class ReceiptImportService {
                             ProductDraft suggestedProduct, String gtin, String matchSource,
                             AiSuggestion aiSuggestion) {}
 
+    /**
+     * {@code receiptTotal}: valor a pagar lido ({@code totalSource} "receipt") ou soma de todos os itens lidos
+     * ("items"); {@code completable}: há compra da família com a chave e sem total (Feature 089).
+     */
     public record Draft(String accessKey, String issueDate, String issuerName, boolean alreadyImported,
-                        List<ItemDraft> items) {}
+                        List<ItemDraft> items, String receiptTotal, String totalSource, boolean completable) {}
 
     private final FamilyRepository families;
     private final SefazClient sefaz;
@@ -126,8 +132,21 @@ public class ReceiptImportService {
                     suggestion == null ? null : draft(suggestion), gtins.get(i).orElse(null), source,
                     aiSuggestion));
         }
+        boolean read = receipt.paidTotal() != null;
         return new Draft(qr.accessKey(), receipt.issueDate().toString(), receipt.issuerName(),
-                purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items));
+                purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items),
+                read ? receipt.paidTotal() : itemsTotal(receipt.items()), read ? "receipt" : "items",
+                purchases.receiptTotalMissing(family, qr.accessKey()));
+    }
+
+    /** Soma de todos os itens lidos, cada um arredondado a 2 casas (HALF_UP), como o total da compra. */
+    private static String itemsTotal(List<SefazSpReceiptParser.Item> items) {
+        BigDecimal sum = BigDecimal.ZERO.setScale(2);
+        for (var item : items) {
+            sum = sum.add(new BigDecimal(item.quantity()).multiply(new BigDecimal(item.unitPrice()))
+                    .setScale(2, RoundingMode.HALF_UP));
+        }
+        return sum.toPlainString();
     }
 
     private static ProductDraft draft(ReceiptMappingRepository.SuggestedProduct suggestion) {
