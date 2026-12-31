@@ -24,3 +24,7 @@ Status: CONCERNS · etapa: implementacao · commit: 30d2cd8
 
 1. SefazSpReceiptParser.java (paidTotal) e frontend/src/services/receipt.ts (isDraft): o parser aceita "Valor a pagar" com 0 ou 1 casa decimal e não normaliza; o `isDraft` do front exige 2 casas e rejeita o rascunho inteiro, quebrando o R5. → Normalizar para 2 casas no parser ou em `ReceiptImportService.draft` e testar com "12" e "12,5".
 2. frontend/src/components/InsightsBlocks.tsx:96 (Categories): a linha "Não detalhado"/"Desconto da nota" aparece depois das 5 primeiras categorias, antes de "ver outras". → Renderizar depois de todas as categorias e cobrir com teste Playwright com mais de 5 categorias.
+
+## 2026-12-30 · Dev (agente, modo autônomo)
+
+Resposta à rodada 1 do Revisor: (1) valor a pagar normalizado para 2 casas no parser, com testes "12" e "12,5"; (2) linha "Não detalhado"/"Desconto da nota" renderizada depois de todas as categorias, com teste Playwright de 7 categorias. Gates afetados verdes.
