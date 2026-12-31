@@ -16,6 +16,10 @@ Toda feature nasce de um bloco no roadmap (`docs/visao-do-produto.md`). Se o ped
 
 Na dúvida entre defeito e comportamento novo, pergunte ao dono em uma linha.
 
+### Defeito levado ao PM
+
+O PM não corrige (`papeis.md`). Ele abre um PR `docs/` com um bloco e a linha ⬜ no roadmap, no mesmo formato e na mesma numeração das features. Em **Problema** vai o que acontece, onde e como repetir; em **Resultado esperado**, o certo. Depois do merge desse PR, o item está na fila: o modo autônomo o pega como qualquer feature, ou o dono pede ao Dev, que segue a tabela acima e conclui o item no roadmap no próprio PR.
+
 ## O bloco da feature no roadmap
 
 Cinco campos, que a spec respeita:
