@@ -93,7 +93,7 @@ export function Categories({ insights }: { insights: Insights }) {
             <span className="insight-note">{deltaText(t, insights, share)}</span>
           </li>
         ))}
-        {insights.undetailedCents !== 0 && <UndetailedRow insights={insights} />}
+        {expanded && insights.undetailedCents !== 0 && <UndetailedRow insights={insights} />}
       </ul>
       {others.length > 0 && (
         <button type="button" className="insight-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -101,6 +101,7 @@ export function Categories({ insights }: { insights: Insights }) {
             : t('insights.see_others', { count: others.length, value: formatCents(others.reduce((sum, share) => sum + share.cents, 0)) })}
         </button>
       )}
+      {!expanded && insights.undetailedCents !== 0 && <ul className="list"><UndetailedRow insights={insights} /></ul>}
     </Panel>
   )
 }
