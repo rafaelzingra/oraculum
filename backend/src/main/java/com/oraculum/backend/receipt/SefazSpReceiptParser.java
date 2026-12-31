@@ -78,7 +78,7 @@ public class SefazSpReceiptParser {
                 String token = rest.split("\\s")[0];
                 if (!BRAZILIAN_NUMBER.matcher(token).matches()) return null;
                 String value = number(token);
-                return PAID_VALUE.matcher(value).matches() ? value : null;
+                return PAID_VALUE.matcher(value).matches() ? new java.math.BigDecimal(value).setScale(2).toPlainString() : null;
             }
             return null;
         } catch (RuntimeException exception) {

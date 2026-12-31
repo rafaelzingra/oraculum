@@ -33,6 +33,8 @@ class SefazSpReceiptParserTest {
         assertEquals("1094.10", parse(fixture).paidTotal());
         assertEquals("1000000.50", parse(fixture.replace("1.094,10", "1.000.000,50")).paidTotal());
         assertEquals("12.30", parse(fixture.replace("1.094,10", "12,30")).paidTotal());
+        assertEquals("12.00", parse(fixture.replace("1.094,10", "12")).paidTotal());
+        assertEquals("12.50", parse(fixture.replace("1.094,10", "12,5")).paidTotal());
         assertEquals("1094.10", parse(fixture.replace("Valor a pagar R$:", "VALOR A PAGAR R$:")).paidTotal());
         assertNull(parse(fixture.replace("Valor a pagar R$:", "Total")).paidTotal());
         assertNull(parse(fixture.replace("1.094,10", "abc")).paidTotal());
