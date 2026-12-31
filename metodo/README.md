@@ -17,20 +17,20 @@ Esta pasta é **igual em todos os projetos** e não é editada dentro de um proj
 | Como os agentes trabalham sozinhos | `modo-autonomo.md` |
 | Como melhorar o método e receber melhorias | `atualizacao.md` |
 | Como começar um projeto | `guia-de-inicio.md` |
-| Como usar um projeto do Claude como revisor | `instrucoes-projeto-claude.md` |
+| Como usar um projeto do Claude como PM e revisor | `instrucoes-projeto-claude.md` |
 
 O que é **deste projeto** fica fora daqui, nos caminhos do `metodo.config.json`:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `metodo.config.json` | Nome, dono, branches, comandos de build e teste, chave de atualização |
+| `metodo.config.json` | Nome, dono, branches, comandos de build e teste, chaves de atualização e de merge na integração |
 | `docs/visao-do-produto.md` | Objetivo, limites, roadmap e a tabela de status (única fonte de status) |
 | `docs/visao-concluidas.md` | Blocos das features entregues |
 | `docs/arquitetura.md` e `docs/adr/` | Tecnologia, segurança, custo e decisões permanentes |
 | `docs/regras-de-tela.md` | Padrões de tela, celular, contraste e idioma |
 | `specs/` | Documentos de cada feature |
 
-"O dono" é a pessoa do campo `dono`: quem decide o produto e faz o merge.
+"O dono" é a pessoa do campo `dono`: quem decide o produto e faz o merge. A única exceção, que ele mesmo liga, é o merge na integração do modo autônomo.
 
 ## Se dois documentos discordarem
 

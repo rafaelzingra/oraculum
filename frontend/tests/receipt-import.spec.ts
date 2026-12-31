@@ -119,10 +119,10 @@ test.describe('US1 — import a receipt by its QR code', () => {
     await expect((await itemField(page, 2, 'quantity'))).toHaveValue('1,2345')
     await expect((await itemField(page, 2, 'quantity'))).toHaveAttribute('aria-invalid', 'true')
 
-    // Unidade não equivalente: campos vazios e o cupom como referência.
+    // Unidade não equivalente (Feature 087): quantidade 1 e total do item preenchidos, com o cupom como referência.
     await chooseProduct((await itemField(page, 3, 'product')), 'Coffee')
-    await expect((await itemField(page, 3, 'quantity'))).toHaveValue('')
-    await expect((await itemField(page, 3, 'unit price'))).toHaveValue('')
+    await expect((await itemField(page, 3, 'quantity'))).toHaveValue('1')
+    await expect((await itemField(page, 3, 'unit price'))).toHaveValue('36,91')
     await expect((await line(page, 2)).getByText(/receipt unit \(PCT\) differs/)).toBeVisible()
     await expect((await line(page, 2)).getByText('Receipt: 2 PCT × R$ 18.4567')).toBeVisible()
 
@@ -141,6 +141,7 @@ test.describe('US1 — import a receipt by its QR code', () => {
       date: '2026-12-12',
       storeId: store.id,
       accessKey,
+      receiptTotal: '1094.09',
       items: [
         { productId: rice.id, quantity: '1', unitPrice: '24.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
         { productId: banana.id, quantity: '1.234', unitPrice: '5.99', receiptDescription: 'BANANA PRATA KG' },

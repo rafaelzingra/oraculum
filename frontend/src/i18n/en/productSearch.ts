@@ -10,4 +10,8 @@ export const productSearchEn: Record<keyof typeof productSearchPt, string> = {
   'product_search.in_list_done': 'already on the list, bought',
   'product_search.new': 'new',
   'product_search.register': 'Add in Products',
+  'product_search.quick_add': 'Add «{name}»',
+  'product_search.retry': 'Try again',
+  'product_search.quick_adding': 'Adding…',
+  'product_search.quick_failed': 'Could not add right now. Try again.',
 }

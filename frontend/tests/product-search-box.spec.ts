@@ -58,7 +58,7 @@ for (const width of [360, 1440]) {
     await expect(page.getByRole('listbox')).toHaveCount(0)
 
     await box.fill('produto')
-    await expect(page.getByRole('option')).toHaveCount(8)
+    await expect(page.getByRole('option')).toHaveCount(9) // 8 products + the quick-create option (088)
     await expect(page.getByText('Type more to see the others')).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: '8 results' })).toHaveCount(1)
     await box.press('ArrowDown')

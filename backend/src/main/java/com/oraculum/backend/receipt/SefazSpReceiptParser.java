@@ -32,7 +32,12 @@ public class SefazSpReceiptParser {
 
     public record Item(String description, String quantity, String unit, String unitPrice, String code) {}
 
-    public record Receipt(String issuerName, LocalDate issueDate, List<Item> items) {}
+    /** {@code paidTotal} é o "Valor a pagar" com ponto decimal, ou nulo se não pôde ser lido (Feature 089). */
+    public record Receipt(String issuerName, LocalDate issueDate, List<Item> items, String paidTotal) {
+        public Receipt(String issuerName, LocalDate issueDate, List<Item> items) {
+            this(issuerName, issueDate, items, null);
+        }
+    }
 
     public Receipt parse(byte[] html, String charset) {
         Document document;
@@ -53,7 +58,32 @@ public class SefazSpReceiptParser {
                     required(value(row, "span.RUN")).toUpperCase(Locale.ROOT), number(value(row, "span.RvlUnit")), code(row)));
         }
         if (items.isEmpty()) throw unreadable();
-        return new Receipt(issuer, issueDate, List.copyOf(items));
+        return new Receipt(issuer, issueDate, List.copyOf(items), paidTotal(document));
+    }
+
+    private static final Pattern PAID_LABEL = Pattern.compile("valor\\s+a\\s+pagar", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PAID_VALUE = Pattern.compile("\\d{1,8}(\\.\\d{1,2})?");
+
+    /** Valor a pagar da nota; qualquer falha vira nulo e nunca invalida a página (R5). */
+    private static String paidTotal(Document document) {
+        try {
+            for (Element label : document.select("label, strong, span")) {
+                if (!PAID_LABEL.matcher(clean(label.ownText())).find()) continue;
+                Element row = label.parent();
+                if (row == null) continue;
+                String text = clean(row.text());
+                Matcher matcher = PAID_LABEL.matcher(text);
+                if (!matcher.find()) continue;
+                String rest = text.substring(matcher.end()).replaceFirst("^[\\s:]*(R\\$)?[\\s:]*", "");
+                String token = rest.split("\\s")[0];
+                if (!BRAZILIAN_NUMBER.matcher(token).matches()) return null;
+                String value = number(token);
+                return PAID_VALUE.matcher(value).matches() ? new java.math.BigDecimal(value).setScale(2).toPlainString() : null;
+            }
+            return null;
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
     private static LocalDate issueDate(Document document) {

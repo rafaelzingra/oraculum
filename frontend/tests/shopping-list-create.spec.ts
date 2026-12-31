@@ -36,7 +36,8 @@ test('adds a catalog product and avoids a duplicate list entry', async ({ page }
   const box = page.getByRole('combobox', { name: 'Product', exact: true })
   await box.fill('zzz')
   await expect(page.locator('.product-search__none')).toContainText('No product found')
-  await expect(page.getByRole('link', { name: 'Add in Products' })).toHaveAttribute('href', '#settings/products')
+  await expect(page.getByRole('link', { name: 'Add in Products' })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: 'Add «zzz»' })).toBeVisible()
   await expect(page.getByText('No shopping list items yet.')).toBeVisible()
 
   await box.fill('')

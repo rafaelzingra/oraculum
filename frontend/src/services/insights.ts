@@ -26,6 +26,8 @@ export type Insights = {
   /** Os seis meses até `month`; `null` com compras em menos de dois deles. */
   sixMonths: MonthBar[] | null
   categories: CategoryShare[]
+  /** Total do mês menos as categorias: positivo é "Não detalhado", negativo é "Desconto da nota" (Feature 089). */
+  undetailedCents: number
   markets: MarketShare[]
   products: { byCount: ProductRow[]; bySpend: ProductRow[] }
   aboveUsual: AboveUsual[]
@@ -99,8 +101,20 @@ export function formatCents(cents: number): string {
   return formatMoney(cents / 100)
 }
 
+/** Valor da compra em centavos: o total do backend (da nota ou dos itens), exato (Feature 089). */
 export function purchaseCents(purchase: Purchase): number {
-  return purchase.items.reduce((sum, item) => sum + itemCents(item.quantity, item.unitPrice), 0)
+  return signedCents(purchase.total)
+}
+
+/** Diferença da compra entre o total e os itens, em centavos com sinal. */
+export function undetailedOf(purchase: Purchase): number {
+  return signedCents(purchase.undetailed)
+}
+
+function signedCents(value: string): number {
+  const negative = value.startsWith('-')
+  const cents = Number(decimalToScaled(negative ? value.slice(1) : value, 2))
+  return negative ? -cents : cents
 }
 
 function monthPurchases(purchases: Purchase[], month: string): Purchase[] {
@@ -229,7 +243,8 @@ export function buildInsights(purchases: Purchase[], month: string, now: Date = 
     perPurchaseCents: inMonth.length > 0 ? Math.round(totalCents / inMonth.length) : null,
     monthlyAverageCents: monthlyAverage(purchases, month, now),
     sixMonths: sixMonths(purchases, month, now),
-    categories, markets, products: productRows(inMonth),
+    categories, undetailedCents: inMonth.reduce((sum, purchase) => sum + undetailedOf(purchase), 0),
+    markets, products: productRows(inMonth),
     aboveUsual: buildAboveUsual(purchases, month),
   }
 }

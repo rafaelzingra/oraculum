@@ -70,3 +70,51 @@ test('does not show price trends and the above-usual panel spans the full width'
   const box = await panel.boundingBox()
   expect(Math.round(box!.width)).toBe(Math.round(heading!.width))
 })
+
+// Feature 089: o total da nota é o gasto; a linha final das categorias fecha a diferença.
+test('closes the categories with the undetailed line and the receipt discount', async ({ page }) => {
+  const noted = (date: string, unitPrice: string, receiptTotal: string, id: string) => withSummary({
+    id: `00000000-0000-4000-8000-000000000${id}`, date, store: stores[0], receiptTotal,
+    items: [{ product: milk, quantity: '1.000', unitPrice }],
+  })
+  await open(page, [noted('2026-03-10', '80.00', '100.00', '901')])
+  const categories = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Where the money went' }) }).last()
+  await expect(categories.getByRole('listitem')).toHaveText([/Dairy, Eggs & Deli.*R\$ 80.00.*80%/, /Not detailed.*R\$ 20.00.*20%/])
+  await expect(page.locator('.insight-card').filter({ hasText: 'Spent in the month' })).toContainText('R$ 100.00')
+})
+
+test('shows the receipt discount as a negative value and hides the line without difference', async ({ page }) => {
+  const noted = (receiptTotal: string) => withSummary({
+    id: '00000000-0000-4000-8000-000000000902', date: '2026-03-10', store: stores[0], receiptTotal,
+    items: [{ product: milk, quantity: '1.000', unitPrice: '100.00' }],
+  })
+  await open(page, [noted('90.00')])
+  const categories = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Where the money went' }) }).last()
+  await expect(categories.getByRole('listitem').last()).toContainText(/Receipt discount.*-R\$ 10.00/)
+  await page.unroute('**/families/me/purchases')
+  await page.route('**/families/me/purchases', (route) => route.fulfill({ json: [noted('100.00')] }))
+  await page.reload()
+  await expect(page.getByTestId('undetailed-row')).toHaveCount(0)
+})
+
+test('keeps the undetailed line after every category, collapsed or expanded', async ({ page }) => {
+  const categories = ['bakery', 'cleaning', 'produce', 'beverages', 'pantry_staples', 'dairy_eggs_deli', 'frozen']
+  const purchases = [withSummary({
+    id: '00000000-0000-4000-8000-000000000950', date: '2026-03-10', store: stores[0], receiptTotal: '500.00',
+    items: categories.map((category, index) => ({
+      product: { id: `00000000-0000-4000-8000-0000000009${60 + index}`, name: `Item ${index}`, category, unit: 'unidade' },
+      quantity: '1.000', unitPrice: `${10 + index}.00`,
+    })),
+  })]
+  await open(page, purchases)
+  const panel = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Where the money went' }) }).last()
+  await expect(panel.getByRole('listitem')).toHaveCount(6)
+  await expect(panel.getByRole('listitem').last()).toContainText('Not detailed')
+  await expect(panel.getByRole('button', { name: /other/i })).toBeVisible()
+  const lastY = async () => (await panel.getByTestId('undetailed-row').boundingBox())!.y
+  const toggleY = (await panel.getByRole('button', { name: /other/i }).boundingBox())!.y
+  expect(await lastY()).toBeGreaterThan(toggleY)
+  await panel.getByRole('button', { name: /other/i }).click()
+  await expect(panel.getByRole('listitem')).toHaveCount(8)
+  await expect(panel.getByRole('listitem').last()).toContainText('Not detailed')
+})

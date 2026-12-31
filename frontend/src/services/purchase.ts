@@ -34,7 +34,16 @@ function validResponseDecimal(value: unknown, field: 'quantity' | 'price'): bool
     && normalizePurchaseDecimal(value.replace('.', ','), field) !== null
 }
 
+const signedMoney = /^-?[0-9]+\.[0-9]{2}$/
+
 function isPurchase(value: unknown): value is Purchase {
+  // Feature 089: campos ausentes (resposta sem total da nota) valem nulo e "0.00".
+  if (record(value)) {
+    if (value.receiptTotal === undefined) value.receiptTotal = null
+    if (value.undetailed === undefined) value.undetailed = '0.00'
+    if ((value.receiptTotal !== null && (typeof value.receiptTotal !== 'string' || !/^[0-9]+\.[0-9]{2}$/.test(value.receiptTotal)))
+      || typeof value.undetailed !== 'string' || !signedMoney.test(value.undetailed)) return false
+  }
   if (!record(value) || typeof value.id !== 'string' || !uuid.test(value.id)
     || typeof value.date !== 'string' || !validDate(value.date)
     || !record(value.store) || typeof value.store.id !== 'string' || !uuid.test(value.store.id)
@@ -168,6 +177,15 @@ export function updatePurchase(id: string, input: PurchaseInput, products: Produ
     && stores.some((store) => store.id === value.store.id && store.name === value.store.name)
     && value.items.every((item) => products.some((product) => product.id === item.product.id
       && product.name === item.product.name && product.category === item.product.category && product.unit === item.product.unit)))
+}
+
+/** Completa o total da nota de compra já importada, sem criar compra (Feature 089). */
+export function completeReceiptTotal(accessKey: string, receiptTotal: string) {
+  return catalogMutation(`/families/me/purchases/by-access-key/${accessKey}/receipt-total`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ receiptTotal }),
+  }, (value): value is Purchase => isPurchase(value) && value.receiptTotal === receiptTotal)
 }
 
 export function deletePurchase(id: string) {

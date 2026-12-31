@@ -8,7 +8,8 @@ export const BRANCH_ATUALIZACAO = 'metodo/atualizacao'
 
 const padrao = {
   projeto: '', dono: '', repositorio: '', modelo: '', atualizar_metodo: 'sim',
-  branch_principal: 'main', branch_integracao: 'main', limite_de_dados: '',
+  branch_principal: 'main', branch_integracao: 'main', merge_na_integracao: 'não', limite_de_dados: '',
+  features_em_paralelo: 1, portas: {},
   usa_docker: 'não', modelo_ia: 'sonnet', travas_extras: [], comandos: {},
 }
 

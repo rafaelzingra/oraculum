@@ -2,6 +2,7 @@ package com.oraculum.backend.receipt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.charset.StandardCharsets;
@@ -25,6 +26,21 @@ class SefazSpReceiptParserTest {
         assertEquals(new SefazSpReceiptParser.Item("BANANA PRATA KG", "1.2345", "KG", "5.99", "2000000000022"), receipt.items().get(1));
         assertEquals(new SefazSpReceiptParser.Item("CAFE TORRADO 500G", "2", "PCT", "18.4567", "7890000000031"), receipt.items().get(2));
         assertEquals("1024.90", receipt.items().get(3).unitPrice());
+    }
+
+    @Test
+    void readsThePaidTotalAndNeverFailsThePageBecauseOfIt() {
+        assertEquals("1094.10", parse(fixture).paidTotal());
+        assertEquals("1000000.50", parse(fixture.replace("1.094,10", "1.000.000,50")).paidTotal());
+        assertEquals("12.30", parse(fixture.replace("1.094,10", "12,30")).paidTotal());
+        assertEquals("12.00", parse(fixture.replace("1.094,10", "12")).paidTotal());
+        assertEquals("12.50", parse(fixture.replace("1.094,10", "12,5")).paidTotal());
+        assertEquals("1094.10", parse(fixture.replace("Valor a pagar R$:", "VALOR A PAGAR R$:")).paidTotal());
+        assertNull(parse(fixture.replace("Valor a pagar R$:", "Total")).paidTotal());
+        assertNull(parse(fixture.replace("1.094,10", "abc")).paidTotal());
+        assertNull(parse(fixture.replace("1.094,10", "1,234")).paidTotal());
+        assertNull(parse(fixture.replace("1.094,10", "")).paidTotal());
+        assertEquals(4, parse(fixture.replace("1.094,10", "abc")).items().size());
     }
 
     @Test

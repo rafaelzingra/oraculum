@@ -116,11 +116,17 @@ export function ShoppingPage({ familyId, products, onProductsChange, offline = f
       </div>
       {offline && section !== 'list' && <EmptyState>{t('offline.needs_internet')}</EmptyState>}
       {!offline && section === 'menu' && <ShoppingMenu />}
-      {section === 'list' && <SectionShell section={section}><ShoppingList key={`shopping-list-${familyId}`} products={products} familyId={familyId} /></SectionShell>}
+      {section === 'list' && <SectionShell section={section}><ShoppingList key={`shopping-list-${familyId}`} products={products} familyId={familyId}
+        onProductsChange={(next) => { onProductsChange(next); saveProducts(next) }} /></SectionShell>}
       {!offline && (section === 'receipt' || section === 'manual' || section === 'history') && (
         <SectionShell section={section}>
           <PurchaseRegistration key={`purchases-${familyId}-${section}`} section={section} catalogProducts={products} catalogState={catalogState}
             onCatalogChanged={() => void reloadCatalog()}
+            onProductCreated={(product) => {
+              const next = [...products.filter((entry) => entry.id !== product.id), product]
+              onProductsChange(next)
+              saveProducts(next)
+            }}
             onCatalogRetry={() => { setCatalogState({ loading: true, error: null }); void reloadCatalog() }} />
         </SectionShell>
       )}

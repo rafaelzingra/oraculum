@@ -228,6 +228,99 @@ class PurchaseIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
 
+    private static final String KEY = "35261212345678000195650010000001231123456784";
+
+    private String withTotal(String total) {
+        return body(store, product).replace("\"date\"", "\"accessKey\":\"" + KEY + "\"," + total + "\"date\"");
+    }
+
+    @Test
+    void storesTheReceiptTotalAndDerivesTotalAndUndetailed() throws Exception {
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(withTotal("\"receiptTotal\":\"10.00\",")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value("10.00"))
+                .andExpect(jsonPath("$.receiptTotal").value("10.00")).andExpect(jsonPath("$.undetailed").value("3.20"));
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body(store, product)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value("6.80"))
+                .andExpect(jsonPath("$.receiptTotal").isEmpty()).andExpect(jsonPath("$.undetailed").value("0.00"));
+        mockMvc.perform(get("/families/me/purchases").cookie(cookie())).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.receiptTotal == \"10.00\")].undetailed").value("3.20"));
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(withTotal("\"receiptTotal\":\"5.00\",").replace(KEY, "35" + "0".repeat(42))))
+                .andExpect(status().isBadRequest());
+        for (String invalid : new String[] {"-1.00", "100000000.00", "1.234", "abc", ""}) {
+            mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                            .content(withTotal("\"receiptTotal\":\"" + invalid + "\",")))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        }
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body(store, product).replace("\"date\"", "\"receiptTotal\":\"5.00\",\"date\"")))
+                .andExpect(status().isBadRequest());
+        assertEquals(2, count("purchase"));
+    }
+
+    @Test
+    void editKeepsTheReceiptTotalAndRecalculatesUndetailed() throws Exception {
+        String id = created(withTotal("\"receiptTotal\":\"10.00\","));
+        String edited = "{\"date\":\"2026-02-02\",\"storeId\":\"" + store + "\",\"items\":["
+                + "{\"productId\":\"" + product + "\",\"quantity\":\"2\",\"unitPrice\":\"3.10\"}]}";
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(edited))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value("10.00"))
+                .andExpect(jsonPath("$.receiptTotal").value("10.00")).andExpect(jsonPath("$.undetailed").value("3.80"));
+        assertEquals("10.00", jdbc.queryForObject("SELECT receipt_total::text FROM purchase WHERE id = ?::uuid",
+                String.class, id));
+    }
+
+    private UUID legacy(String date) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                id, family, java.time.LocalDate.parse(date), store, KEY);
+        jdbc.update("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity, unit_price)"
+                + " VALUES (?, ?, ?, ?, 0, 'unidade', 1, 1)", UUID.randomUUID(), family, id, product);
+        return id;
+    }
+
+    private org.springframework.test.web.servlet.ResultActions complete(String key, String total) throws Exception {
+        return mockMvc.perform(put("/families/me/purchases/by-access-key/" + key + "/receipt-total").cookie(cookie())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"receiptTotal\":\"" + total + "\"}"));
+    }
+
+    @Test
+    void completesTheOldestPurchaseWithoutTotalAndNeverOverwrites() throws Exception {
+        UUID newer = legacy("2026-02-01");
+        UUID older = legacy("2026-01-01");
+        complete(KEY, "5.00").andExpect(status().isOk()).andExpect(jsonPath("$.id").value(older.toString()))
+                .andExpect(jsonPath("$.total").value("5.00")).andExpect(jsonPath("$.undetailed").value("4.00"));
+        assertEquals(null, jdbc.queryForObject("SELECT receipt_total FROM purchase WHERE id = ?", java.math.BigDecimal.class, newer));
+        complete(KEY, "7.00").andExpect(status().isOk()).andExpect(jsonPath("$.id").value(newer.toString()));
+        complete(KEY, "9.00").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        assertEquals("5.00", jdbc.queryForObject("SELECT receipt_total::text FROM purchase WHERE id = ?", String.class, older));
+        assertEquals(2, count("purchase"));
+    }
+
+    @Test
+    void completingRefusesInvalidInputAndOtherFamiliesKeys() throws Exception {
+        legacy("2026-01-01");
+        complete("35" + "0".repeat(42), "5.00").andExpect(status().isBadRequest());
+        complete("abc", "5.00").andExpect(status().isBadRequest());
+        complete(KEY, "-1").andExpect(status().isBadRequest());
+        complete(KEY, "1.234").andExpect(status().isBadRequest());
+        mockMvc.perform(put("/families/me/purchases/by-access-key/" + KEY + "/receipt-total").cookie(cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"receiptTotal\":\"5.00\",\"x\":\"1\"}"))
+                .andExpect(status().isBadRequest());
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), otherFamily, java.time.LocalDate.of(2026, 1, 1), otherStore, KEY);
+        jdbc.update("DELETE FROM purchase_item WHERE family_id = ?", family);
+        jdbc.update("DELETE FROM purchase WHERE family_id = ?", family);
+        complete(KEY, "5.00").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM purchase WHERE receipt_total IS NOT NULL", Integer.class));
+        mockMvc.perform(put("/families/me/purchases/by-access-key/" + KEY + "/receipt-total")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"receiptTotal\":\"5.00\"}"))
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void listsNewestDateFirstWithCountAndTotal() throws Exception {
         for (String date : new String[] {"2026-01-05", "2026-03-01", "2026-02-01"}) {

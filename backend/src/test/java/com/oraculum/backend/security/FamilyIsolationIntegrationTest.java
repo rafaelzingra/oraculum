@@ -55,6 +55,8 @@ class FamilyIsolationIntegrationTest {
     private static final List<Case> CASES = List.of(
             new Case("PUT", "/families/me/products/{productId}", "product", "{\"name\":\"Hack\",\"category\":\"other\",\"unit\":\"litro\"}", 404),
             new Case("DELETE", "/families/me/products/{productId}", "product", null, 404),
+            new Case("POST", "/families/me/products/{productId}/suggest-category", "product", null, 404),
+            new Case("POST", "/families/me/products/{productId}/complete", "product", "{}", 404),
             new Case("PUT", "/families/me/stores/{storeId}", "store", "{\"name\":\"Hack\"}", 404),
             new Case("DELETE", "/families/me/stores/{storeId}", "store", null, 404),
             new Case("PUT", "/families/me/purchases/{id}", "purchase",
@@ -89,7 +91,7 @@ class FamilyIsolationIntegrationTest {
     private static final Map<String, String> EXCLUDED = new LinkedHashMap<>();
 
     static {
-        for (String key : List.of("GET /families/me/products", "POST /families/me/products", "GET /families/me/stores",
+        for (String key : List.of("GET /families/me/products", "POST /families/me/products", "POST /families/me/products/quick", "GET /families/me/stores",
                 "POST /families/me/stores", "GET /families/me/purchases", "GET /families/me/pantry",
                 "GET /families/me/shopping-list", "POST /families/me/shopping-list/finish",
                 "GET /families/me/shopping-list/suggestions", "GET /families/me/recipes/suggestions",
@@ -105,6 +107,8 @@ class FamilyIsolationIntegrationTest {
             EXCLUDED.put(key, SESSION_ONLY);
         }
         EXCLUDED.put("POST /families/invitations/accept", "o id é o código do convite, do próprio usuário; ver FamilyInvitationIntegrationTest");
+        EXCLUDED.put("PUT /families/me/purchases/by-access-key/{accessKey}/receipt-total",
+                "a chave de acesso é buscada só na família da sessão (404 para a de outra); ver PurchaseIntegrationTest.completingRefusesInvalidInputAndOtherFamiliesKeys");
         EXCLUDED.put("DELETE /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
         EXCLUDED.put("PUT /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
         EXCLUDED.put("PATCH /families/me/calendar/events/{eventId}/done", NO_LOCAL_ID);

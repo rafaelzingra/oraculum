@@ -163,3 +163,37 @@ test.describe('078 — edit validation per field', () => {
     await expect(form.getByText('Enter a quantity greater than zero.')).toHaveCount(0)
   })
 })
+
+test.describe('088 — quick product in the edit form', () => {
+  test('creates the product by name and chooses it for the edited item', async ({ page }) => {
+    const tomato = { id: '00000000-0000-4000-8000-000000000031', name: 'Tomate', category: 'produce', unit: 'unidade', provisional: true }
+    const quick: unknown[] = []
+    await page.route('**/families/me/products/quick', (route) => {
+      quick.push(route.request().postDataJSON())
+      return route.fulfill({ status: 201, json: tomato })
+    })
+    const { list, open, item } = await setup(page)
+    await open('01/05/2026', 'Market')
+    await item(olderLabel).getByRole('button', { name: `Edit purchase ${olderLabel}` }).click()
+    const form = list.getByRole('form', { name: `Edit purchase ${olderLabel}` })
+    const box = form.getByRole('combobox', { name: 'Edit purchase product 1', exact: true })
+    await box.fill('Tomate')
+    await form.getByRole('option', { name: 'Add «Tomate»' }).click()
+    await expect(box).toHaveValue('Tomate')
+    expect(quick).toEqual([{ name: 'Tomate', category: 'produce' }])
+  })
+})
+
+// Feature 089: o total da nota aparece como informação na edição, sem campo editável.
+test('shows the receipt total as information in the edit form and the backend total in the list', async ({ page }) => {
+  const noted = withSummary({ ...older, receiptTotal: '10.00' })
+  const { list, item, open } = await setup(page, { purchases: [noted, newer] })
+  const label = '01/05/2026 — Market — R$ 10.00'
+  await expect(list.locator('.purchase-summary').nth(1)).toContainText('R$ 10.00')
+  await open('01/05/2026', 'Market')
+  await item(label).getByRole('button', { name: `Edit purchase ${label}` }).click()
+  const form = list.getByRole('form', { name: `Edit purchase ${label}` })
+  await expect(form).toContainText('Receipt total: R$ 10.00')
+  await expect(form.getByLabel(/receipt total/i)).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
+})

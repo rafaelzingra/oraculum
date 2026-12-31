@@ -31,7 +31,7 @@ node scripts/iniciar.mjs --destino <pasta do projeto> --projeto "<nome>" --dono 
 
 Opções: `--kit <nome>` usa um dos kits de `kits/`; `--integracao develop` separa integração de produção; `--atualizar não` desliga as atualizações. Arquivo que já existe no projeto não é sobrescrito, e o script lista os que ficaram para você conciliar.
 
-Sugira `develop` só se o merge na principal for publicar em produção. Senão, uma branch basta.
+Sugira `develop` se o merge na principal for publicar em produção, ou se o dono quiser que o modo autônomo siga pela fila sem esperar cada merge (`merge_na_integracao`, em `modo-autonomo.md`). Senão, uma branch basta.
 
 ## 3. Escrever
 
@@ -50,6 +50,6 @@ Mostre ao dono um resumo de uma tela e ajuste antes de seguir.
 
 1. Commit em uma branch `docs/inicio`, push e PR.
 2. Se o dono quiser as atualizações, abra um PR no repositório modelo acrescentando `"<dono/repo>"` em `projetos.json`. Lembre-o de incluir o repo novo na chave de acesso (README do modelo). O merge desse PR vem por último: a configuração é lida da branch padrão do projeto, então, com integração separada, o PR de início precisa ter chegado também à principal.
-3. Se for usar um projeto do Claude como revisor, entregue o texto de `instrucoes-projeto-claude.md` já preenchido, para colar.
+3. Se for usar um projeto do Claude como PM e revisor, entregue o texto de `instrucoes-projeto-claude.md` já preenchido, para colar.
 
 Depois do merge, a primeira feature segue o `fluxo.md`.

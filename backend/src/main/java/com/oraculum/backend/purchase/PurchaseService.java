@@ -45,9 +45,14 @@ public class PurchaseService {
 
     /** Os campos além de data, estabelecimento e itens são opcionais e usados pela importação de cupom. */
     public record CreateRequest(String date, UUID storeId, String newStoreName, List<NewProduct> newProducts,
-                                List<ItemRequest> items, String accessKey) {
+                                List<ItemRequest> items, String accessKey, String receiptTotal) {
         public CreateRequest(String date, UUID storeId, List<ItemRequest> items) {
-            this(date, storeId, null, List.of(), items, null);
+            this(date, storeId, null, List.of(), items, null, null);
+        }
+
+        public CreateRequest(String date, UUID storeId, String newStoreName, List<NewProduct> newProducts,
+                             List<ItemRequest> items, String accessKey) {
+            this(date, storeId, newStoreName, newProducts, items, accessKey, null);
         }
     }
 
@@ -91,6 +96,11 @@ public class PurchaseService {
         return decimal(value, 2, false);
     }
 
+    static BigDecimal receiptTotal(String value) {
+        if (value == null || !value.matches("[0-9]{1,8}(\\.[0-9]{1,2})?")) throw invalid();
+        return new BigDecimal(value).setScale(2);
+    }
+
     private static BigDecimal decimal(String value, int scale, boolean positive) {
         if (value == null || !value.matches("[0-9]+(\\.[0-9]{1," + scale + "})?")) throw invalid();
         BigDecimal number = new BigDecimal(value);
@@ -116,6 +126,8 @@ public class PurchaseService {
             throw invalid();
         }
         if (request.accessKey() != null && !AccessKey.isValidSaoPauloNfce(request.accessKey())) throw invalid();
+        if (request.receiptTotal() != null && request.accessKey() == null) throw invalid();
+        BigDecimal receiptTotal = request.receiptTotal() == null ? null : receiptTotal(request.receiptTotal());
         String storeName = newStore ? null : purchases.findStore(family, request.storeId())
                 .orElseThrow(() -> new FamilyOperationException("purchase.references_unavailable", false));
         Map<String, NewProduct> newProducts = newProducts(request.newProducts());
@@ -178,13 +190,14 @@ public class PurchaseService {
                 productByGtin.put(gtins.get(i), product.id());
             }
         }
-        purchases.insertPurchase(id, family, date, storeId, request.accessKey());
+        purchases.insertPurchase(id, family, date, storeId, request.accessKey(), receiptTotal);
         for (var item : items) purchases.insertItem(item);
         mappings.upsert(family, productByDescription);
         mappings.upsertGtins(family, productByGtin);
         shoppingList.finishCycle(family);
         return new PurchaseDtos.PurchaseResponse(id.toString(), date.toString(),
-                new PurchaseDtos.StoreResponse(storeId.toString(), storeName), response);
+                new PurchaseDtos.StoreResponse(storeId.toString(), storeName), response,
+                receiptTotal == null ? null : receiptTotal.toPlainString());
     }
 
     private static Map<String, NewProduct> newProducts(List<NewProduct> requested) {
@@ -266,7 +279,26 @@ public class PurchaseService {
             throw unavailable();
         }
         return new PurchaseDtos.PurchaseResponse(id.toString(), date.toString(),
-                new PurchaseDtos.StoreResponse(request.storeId().toString(), storeName), response);
+                new PurchaseDtos.StoreResponse(request.storeId().toString(), storeName), response,
+                purchases.receiptTotal(family, id).orElse(null));
+    }
+
+    /**
+     * Completa o total da nota de compra já importada (Feature 089, R6): a mais antiga sem total da chave; nunca
+     * sobrescreve nem cria compra.
+     */
+    @Transactional
+    public PurchaseDtos.PurchaseResponse completeReceiptTotal(UUID user, String accessKey, String total) {
+        UUID family = family(user);
+        if (accessKey == null || !AccessKey.isValidSaoPauloNfce(accessKey)) throw invalid();
+        BigDecimal value = receiptTotal(total);
+        List<UUID> missing = purchases.findByAccessKey(family, accessKey);
+        if (missing.isEmpty()) {
+            if (!purchases.existsAccessKey(family, accessKey)) throw CatalogException.notFound(NOT_FOUND);
+            throw new FamilyOperationException("purchase.receipt_total_set", true);
+        }
+        purchases.setReceiptTotal(family, missing.get(0), value);
+        return purchases.find(family, missing.get(0)).orElseThrow(() -> CatalogException.notFound(NOT_FOUND));
     }
 
     /** Exclui a compra e seus itens; a chave de acesso some com a linha, liberando a reimportação. */

@@ -327,10 +327,15 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 082 | Settings Cleanup | ✅ Concluída | PR #275. |
 | 083 | Readability Polish | ✅ Concluída | PR #273. |
 | 084 | Bills Below Upcoming | ✅ Concluída | PR #278. |
+| 085 | Reliable Item Removal | ✅ Concluída | PR #288. |
+| 086 | Known Market on Receipt | ✅ Concluída | PR #289. |
+| 087 | Generic Product Names | ✅ Concluída | PR #290. |
+| 088 | Quick Product by Name | ✅ Concluída | PR #292. |
+| 089 | Receipt Total in Spending | ✅ Concluída | PR #293. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
-Atualizado em 2026-12-27.
+Atualizado em 2026-12-30.
 
 ## Limites das features
 
@@ -348,7 +353,7 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
-As features 078 a 083 vêm da revisão de UX feita com o Impeccable em 2026-12-27 (pedido do Rafael), com o app em 360 e 1440 px, nos dois temas, e dados fictícios.
+As features 085 a 089 vêm do uso real, relatado pelo Rafael em 2026-12-30.
 
 ---
 

@@ -17,7 +17,7 @@ Regras:
 - Não pule teste nem desligue gate. Não adicione dependência que o Solutions não prevê.
 - Tela nova ou alterada: gere prints de celular (e de computador, se o layout mudar) em `specs/<id>-<nome>/screenshots/`, com um script ou teste temporário que você apaga depois. Os testes da suíte não gravam arquivos.
 - Depois de gerar os prints, abra cada um (Read mostra a imagem) e monte uma tabela "pedido → print" com cada item visual do bloco da feature na visão do produto, da spec e do protótipo ou mock citado. O que não bater (lugar, espaçamento, texto colado ou cortado, sobreposição) você corrige e refaz o print antes de terminar. Inclua a tabela na resposta final.
-- Conflito de merge: mantenha o comportamento das duas partes, faça o commit do merge e rode a suíte completa. Teste de outra feature que quebrou por causa da sua (por exemplo, um teste de cobertura de endpoints) é seu para corrigir.
+- Conflito de merge: mantenha o comportamento das duas partes, faça o commit do merge e rode a suíte completa. Logo depois desse commit, compare cada arquivo que teve conflito com as duas versões (`git diff HEAD^1 HEAD -- <arquivo>` e `git diff HEAD^2 HEAD -- <arquivo>`): nenhuma linha das duas partes some sem motivo, e blocos e chaves fecham. Teste verde não basta, porque estilo quebrado passa por ele. Se o conflito tocou tela, confira a desta feature e as da outra parte. Diga no resumo final o que conferiu. Teste de outra feature que quebrou por causa da sua (por exemplo, um teste de cobertura de endpoints) é seu para corrigir.
 
 Gates locais, antes de terminar (mostre só o fim de cada saída, por exemplo com `| tail -60`):
 {{COMANDOS}}

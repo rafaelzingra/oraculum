@@ -8,4 +8,8 @@ export const productSearchPt = {
   'product_search.in_list_done': 'já na lista, comprado',
   'product_search.new': 'novo',
   'product_search.register': 'Cadastrar em Produtos',
+  'product_search.quick_add': 'Adicionar «{name}»',
+  'product_search.retry': 'Tentar de novo',
+  'product_search.quick_adding': 'Adicionando…',
+  'product_search.quick_failed': 'Não foi possível adicionar agora. Tente de novo.',
 } as const

@@ -16,7 +16,7 @@ Quando, durante o trabalho, uma regra do método precisar mudar (o dono pediu, u
 4. Desfaça a edição local: `git restore metodo` e `git clean -fd metodo`. A mudança volta pela atualização, depois do merge.
 5. Avise o dono com o link do PR.
 
-Agente do modo autônomo não propõe: anota a sugestão em "Precisa do dono" no resultado da feature.
+Agente do modo autônomo não propõe: anota a sugestão em "Para depois" no resultado da feature.
 
 Tamanho da versão: o padrão sobe o último número. Use `--menor` quando houver regra ou recurso novo, e `--maior` quando o projeto precisar fazer algo para continuar funcionando (com a linha `Ação no projeto:`, pela opção `--acao "<texto>"`).
 
