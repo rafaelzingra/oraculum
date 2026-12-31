@@ -129,10 +129,10 @@ test('an imported purchase can be edited, deleted and imported again', async ({ 
   await card.getByLabel('Edit quantity 1', { exact: true }).fill('1')
   await card.getByRole('button', { name: 'Save purchase changes' }).click()
   await expect(card.getByText('Purchase updated.')).toBeVisible()
-  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 24.90')
+  await expect(list.locator('.purchase-summary').first()).toContainText('R$ 49.80')
 
-  await card.getByRole('button', { name: 'Delete purchase 12/12/2026 — Mercado Exemplo — R$ 24.90' }).click()
-  await card.getByRole('button', { name: 'Confirm delete purchase 12/12/2026 — Mercado Exemplo — R$ 24.90' }).click()
+  await card.getByRole('button', { name: 'Delete purchase 12/12/2026 — Mercado Exemplo — R$ 49.80' }).click()
+  await card.getByRole('button', { name: 'Confirm delete purchase 12/12/2026 — Mercado Exemplo — R$ 49.80' }).click()
   await expect(list.getByText('No purchases yet.')).toBeVisible()
 
   await goToShoppingTile(page, 'Read receipt')

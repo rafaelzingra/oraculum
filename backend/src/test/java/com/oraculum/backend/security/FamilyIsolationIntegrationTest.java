@@ -105,6 +105,8 @@ class FamilyIsolationIntegrationTest {
             EXCLUDED.put(key, SESSION_ONLY);
         }
         EXCLUDED.put("POST /families/invitations/accept", "o id é o código do convite, do próprio usuário; ver FamilyInvitationIntegrationTest");
+        EXCLUDED.put("PUT /families/me/purchases/by-access-key/{accessKey}/receipt-total",
+                "a chave de acesso é buscada só na família da sessão (404 para a de outra); ver PurchaseIntegrationTest.completingRefusesInvalidInputAndOtherFamiliesKeys");
         EXCLUDED.put("DELETE /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
         EXCLUDED.put("PUT /families/me/calendar/events/{eventId}", NO_LOCAL_ID);
         EXCLUDED.put("PATCH /families/me/calendar/events/{eventId}/done", NO_LOCAL_ID);
