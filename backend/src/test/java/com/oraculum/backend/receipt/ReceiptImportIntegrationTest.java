@@ -115,6 +115,19 @@ class ReceiptImportIntegrationTest {
     }
 
     @Test
+    void draftIsCompletableOnlyWhileSomePurchaseOfTheKeyHasNoTotal() throws Exception {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                id, family, java.time.LocalDate.of(2026, 12, 12), store, KEY);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.alreadyImported").value(true))
+                .andExpect(jsonPath("$.completable").value(true));
+        draft(otherUser, STUB.qr()).andExpect(jsonPath("$.completable").value(false));
+        jdbc.update("UPDATE purchase SET receipt_total = 10 WHERE id = ?", id);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.alreadyImported").value(true))
+                .andExpect(jsonPath("$.completable").value(false));
+    }
+
+    @Test
     void buildsTheDraftWithoutPersistingAnything() throws Exception {
         draft(user, STUB.qr()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessKey").value(KEY))
