@@ -17,3 +17,10 @@ Resposta à rodada 1: regra da chave repetida definida (Grill Q8, opção A: com
 Status: PASS · etapa: solutions-plan-tasks · commit: b1fb3f6
 
 Achado da rodada 1 (chave de acesso repetida) resolvido: regra consistente no Grill Q8, spec R6/C5, Solutions e T003; `findByAccessKey` marcado como novo; V25 é a próxima migration. Sem achados novos.
+
+## 2026-12-30 · Revisor (agente, modo autônomo)
+
+Status: CONCERNS · etapa: implementacao · commit: 30d2cd8
+
+1. SefazSpReceiptParser.java (paidTotal) e frontend/src/services/receipt.ts (isDraft): o parser aceita "Valor a pagar" com 0 ou 1 casa decimal e não normaliza; o `isDraft` do front exige 2 casas e rejeita o rascunho inteiro, quebrando o R5. → Normalizar para 2 casas no parser ou em `ReceiptImportService.draft` e testar com "12" e "12,5".
+2. frontend/src/components/InsightsBlocks.tsx:96 (Categories): a linha "Não detalhado"/"Desconto da nota" aparece depois das 5 primeiras categorias, antes de "ver outras". → Renderizar depois de todas as categorias e cobrir com teste Playwright com mais de 5 categorias.
