@@ -228,6 +228,51 @@ class PurchaseIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
 
+    private static final String KEY = "35261212345678000195650010000001231123456784";
+
+    private String withTotal(String total) {
+        return body(store, product).replace("\"date\"", "\"accessKey\":\"" + KEY + "\"," + total + "\"date\"");
+    }
+
+    @Test
+    void storesTheReceiptTotalAndDerivesTotalAndUndetailed() throws Exception {
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(withTotal("\"receiptTotal\":\"10.00\",")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value("10.00"))
+                .andExpect(jsonPath("$.receiptTotal").value("10.00")).andExpect(jsonPath("$.undetailed").value("3.20"));
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body(store, product)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value("6.80"))
+                .andExpect(jsonPath("$.receiptTotal").isEmpty()).andExpect(jsonPath("$.undetailed").value("0.00"));
+        mockMvc.perform(get("/families/me/purchases").cookie(cookie())).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.receiptTotal == \"10.00\")].undetailed").value("3.20"));
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(withTotal("\"receiptTotal\":\"5.00\",").replace(KEY, "35" + "0".repeat(42))))
+                .andExpect(status().isBadRequest());
+        for (String invalid : new String[] {"-1.00", "100000000.00", "1.234", "abc", ""}) {
+            mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                            .content(withTotal("\"receiptTotal\":\"" + invalid + "\",")))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MUTATION_REJECTED"));
+        }
+        mockMvc.perform(post("/families/me/purchases").cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body(store, product).replace("\"date\"", "\"receiptTotal\":\"5.00\",\"date\"")))
+                .andExpect(status().isBadRequest());
+        assertEquals(2, count("purchase"));
+    }
+
+    @Test
+    void editKeepsTheReceiptTotalAndRecalculatesUndetailed() throws Exception {
+        String id = created(withTotal("\"receiptTotal\":\"10.00\","));
+        String edited = "{\"date\":\"2026-02-02\",\"storeId\":\"" + store + "\",\"items\":["
+                + "{\"productId\":\"" + product + "\",\"quantity\":\"2\",\"unitPrice\":\"3.10\"}]}";
+        mockMvc.perform(put("/families/me/purchases/" + id).cookie(cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content(edited))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value("10.00"))
+                .andExpect(jsonPath("$.receiptTotal").value("10.00")).andExpect(jsonPath("$.undetailed").value("3.80"));
+        assertEquals("10.00", jdbc.queryForObject("SELECT receipt_total::text FROM purchase WHERE id = ?::uuid",
+                String.class, id));
+    }
+
     @Test
     void listsNewestDateFirstWithCountAndTotal() throws Exception {
         for (String date : new String[] {"2026-01-05", "2026-03-01", "2026-02-01"}) {
