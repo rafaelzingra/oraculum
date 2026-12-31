@@ -712,6 +712,18 @@ A 017 foi antecipada e implementada antes da Fase A. As features 001 a 016 estã
 - **Decisões tomadas:** pedido do Rafael (2026-12-27): a lista de contas fica embaixo do "Vem aí". A lista continua abrindo recolhida, como na 057.
 - **Interface:** sem protótipo. O PR traz prints de antes e depois em 360 px e 1440 px, com a lista recolhida e aberta.
 
+### Feature 085 - Reliable Item Removal
+
+- **Problema:** o Rafael pôs uns três itens na lista de compras e foi remover um depois do outro. O primeiro saiu. Os outros dois ficaram, e cada toque em "Remover" mostrava um erro embaixo da lista. Ele não lembra o texto. No teste de 2026-12-30, com o backend real e a tela em 360 px:
+  - Remover quatro itens seguidos, com a lista em dia, funciona.
+  - O mesmo sintoma aparece quando os itens já não existem no servidor (removidos no outro celular, ou lista zerada por uma compra registrada). O servidor responde 409, a tela mostra "Item da lista não encontrado." e o item continua ali, com o mesmo erro a cada toque, até a próxima leitura automática, que roda a cada 10 s. Em `ShoppingList.tsx`, `removeItem` só atualiza a lista quando a remoção dá certo ou fica sem resposta, não quando é recusada.
+  - Com a rede lenta, os botões de remover ficam desligados até a remoção anterior e a releitura das sugestões terminarem, sem dizer por quê.
+- **Resultado esperado:** dá para remover vários itens em sequência, sem esperar um terminar para tocar no outro. Item que já não existe no servidor sai da tela, sem erro, porque o que a pessoa queria já aconteceu. Se a remoção falhar de verdade, o item volta, com uma mensagem que diz o nome dele e o que fazer.
+- **Fora de escopo:** remover sem sinal (a 077 decidiu que precisa de sinal); desfazer a remoção; mudar quais produtos são sugeridos (027 e 064).
+- **Depende de:** 025, 027, 058, 076, 077, 079.
+- **Decisões tomadas:** pedido do Rafael (2026-12-30): testar com três ou quatro itens, removendo um depois do outro. A causa exata no celular dele não foi confirmada: o 409 é o caminho que reproduz o que ele descreveu. Os testes cobrem quatro remoções seguidas, com resposta normal, resposta lenta e itens já removidos. O mesmo cuidado vale para "Marcar como fixo" num item que já não existe. É definido no Grill se um produto removido pode reaparecer na hora em "Sugeridos", o que hoje acontece e pode parecer que ele não saiu.
+- **Interface:** sem protótipo; a lista da 058 não muda de desenho.
+
 ### Feature 086 - Known Market on Receipt
 
 - **Problema:** ao ler uma nota de um mercado onde a família já comprou umas três vezes, a tela ainda pede para escolher o mercado. Não é defeito: na 017 ficou decidido que a pessoa sempre escolhe ou cria o mercado, sem preenchimento automático (Grill, Q5).
