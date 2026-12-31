@@ -121,6 +121,8 @@ a.brand:focus-visible { outline: 2px solid var(--color-primary); outline-offset:
 .receipt-toggle { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-weight: 600; cursor: pointer; }
 .receipt-toggle input { width: 22px; height: 22px; margin: 0; }
 .receipt-summary { margin: 0; font-weight: 600; }
+.receipt-total { display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.receipt-total p { margin: 0; font-weight: 600; }
 .receipt-similar { display: grid; gap: .5rem; }
 .receipt-similar > span { font-weight: 600; }
 .receipt-similar .button { justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; }
