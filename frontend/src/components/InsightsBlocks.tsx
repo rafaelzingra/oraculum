@@ -59,6 +59,23 @@ function deltaText(t: ReturnType<typeof useI18n>['t'], insights: Insights, share
   return `${percent} · ${t(key, { delta: signed, day: insights.cutoffDay, month: monthName(Number(insights.previousMonth.slice(5, 7)) - 1) })}`
 }
 
+/** Última linha das categorias (Feature 089): o que o total da nota tem a mais ou a menos que os itens. */
+function UndetailedRow({ insights }: { insights: Insights }) {
+  const { t } = useI18n()
+  const cents = insights.undetailedCents
+  const percent = insights.totalCents > 0 ? Math.round((Math.abs(cents) * 100) / insights.totalCents) : 0
+  return (
+    <li className="insight-row" data-testid="undetailed-row">
+      <div className="insight-row-head">
+        <span><span aria-hidden="true">🧾 </span>{cents > 0 ? t('insights.undetailed') : t('insights.receipt_discount')}</span>
+        <strong>{cents < 0 ? '-' : ''}{formatCents(Math.abs(cents))}</strong>
+      </div>
+      <div className="insight-bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
+      <span className="insight-note">{`${percent}%`}</span>
+    </li>
+  )
+}
+
 export function Categories({ insights }: { insights: Insights }) {
   const { t } = useI18n()
   const [expanded, setExpanded] = useState(false)
@@ -76,6 +93,7 @@ export function Categories({ insights }: { insights: Insights }) {
             <span className="insight-note">{deltaText(t, insights, share)}</span>
           </li>
         ))}
+        {insights.undetailedCents !== 0 && <UndetailedRow insights={insights} />}
       </ul>
       {others.length > 0 && (
         <button type="button" className="insight-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
