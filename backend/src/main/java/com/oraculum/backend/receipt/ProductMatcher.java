@@ -41,8 +41,10 @@ public final class ProductMatcher {
 
     public static Optional<Product> match(String description, List<Product> products) {
         Set<String> descriptionWords = significantWords(description);
+        boolean excluded = GenericName.isExcluded(description);
         List<Product> candidates = new ArrayList<>();
         for (Product product : products) {
+            if (excluded && GenericName.isGeneric(product.name())) continue;
             Set<String> nameWords = significantWords(product.name());
             if (nameWords.isEmpty()) continue;
             boolean all = nameWords.stream().allMatch(

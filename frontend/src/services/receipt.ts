@@ -25,6 +25,21 @@ export function receiptDecimalToInput(value: string): string {
   return value.replace('.', ',')
 }
 
+/**
+ * Feature 087: total do item (quantidade x preço unitário do cupom) com 2 casas e vírgula decimal, para a linha cuja
+ * unidade difere da do produto. Conta exata em inteiros, arredondando metade para cima; valor inválido devolve nulo.
+ */
+export function receiptItemTotalInput(quantity: string, unitPrice: string): string | null {
+  const parts = [quantity, unitPrice].map((value) => /^([0-9]+)(?:\.([0-9]+))?$/.exec(value))
+  if (parts.some((match) => match === null)) return null
+  const scale = parts.reduce((sum, match) => sum + (match![2]?.length ?? 0), 0)
+  const product = parts.reduce((total, match) => total * BigInt(match![1] + (match![2] ?? '')), BigInt(1))
+  const divisor = BigInt(10) ** BigInt(Math.max(scale - 2, 0))
+  const cents = scale >= 2 ? (product * BigInt(2) + divisor) / (divisor * BigInt(2)) : product * BigInt(10) ** BigInt(2 - scale)
+  const digits = cents.toString().padStart(3, '0')
+  return `${digits.slice(0, -2)},${digits.slice(-2)}`
+}
+
 /** Mesma normalização do backend para a descrição usada na associação com produtos. */
 export function normalizeReceiptDescription(value: string): string {
   return value.replace(/[\s\u00a0\u2007\u202f\ufeff]+/gu, ' ').trim().toUpperCase()
@@ -115,9 +130,16 @@ function isDraftItem(value: unknown): value is ReceiptDraftItem {
   if (source !== null && value.suggestedProduct === null) return false
   const ai = value.aiSuggestion ?? null
   if (!isAiSuggestion(ai) || (ai !== null && value.suggestedProduct !== null)) return false
+  // Feature 087: campos ausentes valem nulo; nome fora de 2 a 50 caracteres ou categoria diferente de meat_seafood invalida.
+  const genericName = value.genericName ?? null
+  if (genericName !== null && (typeof genericName !== 'string' || [...genericName].length < 2 || [...genericName].length > 50)) return false
+  const genericCategory = value.genericCategory ?? null
+  if (genericCategory !== null && genericCategory !== 'meat_seafood') return false
   value.gtin = gtin
   value.matchSource = source
   value.aiSuggestion = ai
+  value.genericName = genericName
+  value.genericCategory = genericCategory
   return true
 }
 

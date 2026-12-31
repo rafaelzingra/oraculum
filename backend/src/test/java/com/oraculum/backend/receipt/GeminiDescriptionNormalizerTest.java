@@ -106,6 +106,9 @@ class GeminiDescriptionNormalizerTest {
         assertEquals("Arroz", content.at("/products/0/name").asString());
         assertEquals(2, content.at("/products/0").size());
         assertFalse(bodies.get(0).contains("secret-key"));
+        String instruction = body.at("/systemInstruction/parts/0/text").asString();
+        assertTrue(instruction.contains("\"Frango\"") && instruction.contains("\"Carne de porco\"")
+                && instruction.contains("\"Peixe\"") && instruction.contains("nunca entram"));
     }
 
     @Test

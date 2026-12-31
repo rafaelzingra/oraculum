@@ -53,6 +53,14 @@ class ProductMatcherTest {
     }
 
     @Test
+    void excludedDescriptionsNeverLinkToGenericGroupProducts() {
+        assertTrue(match("CALDO DE FRANGO KNORR", "Frango").isEmpty());
+        assertTrue(match("RACAO CARNE CAES", "Carne").isEmpty());
+        assertEquals(Optional.of("Frango"), match("PEITO FRANGO KG", "Frango"));
+        assertEquals(Optional.of("Caldo de frango"), match("CALDO DE FRANGO KNORR", "Caldo de frango", "Frango"));
+    }
+
+    @Test
     void neverLinksANameMadeOnlyOfShortOrNumericWords() {
         assertTrue(match("UM 12 A1 PASCOA 100G", "Um", "12", "A1").isEmpty());
     }

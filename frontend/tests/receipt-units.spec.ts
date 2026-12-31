@@ -1,11 +1,30 @@
 import { applyLanguage } from '../src/i18n/currentLanguage'
 import { expect, test } from '@playwright/test'
-import { equivalentUnit, pendingReason, type PendingContext } from '../src/services/receipt'
+import { equivalentUnit, pendingReason, receiptItemTotalInput, type PendingContext } from '../src/services/receipt'
 
 // Feature 044: estes testes rodam fora do navegador; o padrão ali é pt, e os textos esperados estão em inglês.
 applyLanguage('en')
 
 // Unitários da unidade total da 035 (Solutions, Unidade): sem `page`.
+
+// Feature 087: total do item para unidade diferente.
+test.describe('receiptItemTotalInput', () => {
+  test('multiplies with two decimals and a decimal comma', () => {
+    expect(receiptItemTotalInput('1.2345', '5.99')).toBe('7,39')
+    expect(receiptItemTotalInput('2', '18.4567')).toBe('36,91')
+    expect(receiptItemTotalInput('3', '4')).toBe('12,00')
+    expect(receiptItemTotalInput('0.5', '0.01')).toBe('0,01')
+    expect(receiptItemTotalInput('1', '1024.9')).toBe('1024,90')
+    expect(receiptItemTotalInput('1.005', '1')).toBe('1,01')
+  })
+
+  test('returns null for invalid values', () => {
+    expect(receiptItemTotalInput('', '5.99')).toBeNull()
+    expect(receiptItemTotalInput('1,5', '5.99')).toBeNull()
+    expect(receiptItemTotalInput('abc', '1')).toBeNull()
+    expect(receiptItemTotalInput('1', '-2')).toBeNull()
+  })
+})
 
 test.describe('equivalentUnit', () => {
   const table: Array<[string[], string]> = [

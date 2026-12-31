@@ -67,7 +67,7 @@ export const receiptPt = {
   'receipt.new_product_unit': 'Unidade do novo produto',
   'receipt.create_product_button': 'Criar produto',
   'receipt.cancel_product': 'Cancelar produto',
-  'receipt.unit_differs': 'A unidade do cupom ({unit}) é diferente da unidade do produto. Informe a quantidade e o preço unitário na unidade do produto.',
+  'receipt.unit_differs': 'A unidade do cupom ({unit}) é diferente da unidade do produto. Preenchemos quantidade 1 e o total do item; corrija se precisar.',
   'receipt.quantity': 'Item do cupom {n}: quantidade',
   'receipt.quantity_hint': 'Use um número maior que zero com até 3 casas decimais.',
   'receipt.unit_price': 'Item do cupom {n}: preço unitário',

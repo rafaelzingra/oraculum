@@ -30,7 +30,7 @@ public class ReceiptImportService {
      */
     public record ItemDraft(String description, String quantity, String unit, String unitPrice,
                             ProductDraft suggestedProduct, String gtin, String matchSource,
-                            AiSuggestion aiSuggestion) {}
+                            AiSuggestion aiSuggestion, String genericName, String genericCategory) {}
 
     public record StoreDraft(String id, String name) {}
 
@@ -108,25 +108,41 @@ public class ReceiptImportService {
             var suggestion = found.get(i);
             String source = sources.get(i);
             AiSuggestion aiSuggestion = null;
+            String genericName = null;
+            String genericCategory = null;
             if (suggestion == null) {
+                var group = GenericName.group(item.description());
+                String local = GenericName.nameFor(item.description());
+                genericName = local.isEmpty() ? null : local;
+                genericCategory = group.isPresent() ? GenericName.CATEGORY : null;
                 var normalized = ai.get(ReceiptDescription.normalize(item.description()));
-                if (normalized != null) {
-                    String key = NameKey.of(normalized.name());
-                    var existing = familyProducts.stream().filter(product -> NameKey.of(product.name()).equals(key))
-                            .findFirst();
-                    if (existing.isPresent()) {
-                        var product = existing.get();
-                        suggestion = new ReceiptMappingRepository.SuggestedProduct(product.id(), product.name(),
-                                product.category(), product.unit());
-                        source = "ai";
-                    } else {
-                        aiSuggestion = new AiSuggestion(normalized.name(), normalized.category());
+                if (normalized != null && !(GenericName.isExcluded(item.description())
+                        && GenericName.isGeneric(normalized.name()))) {
+                    String name = group.orElseGet(() -> GenericName.stripPackaging(normalized.name()));
+                    String category = normalized.category() == null && group.isPresent() ? GenericName.CATEGORY
+                            : normalized.category();
+                    if (name.codePointCount(0, name.length()) >= 2) {
+                        String key = NameKey.of(name);
+                        var existing = familyProducts.stream()
+                                .filter(product -> NameKey.of(product.name()).equals(key)).findFirst();
+                        if (existing.isPresent()) {
+                            var product = existing.get();
+                            suggestion = new ReceiptMappingRepository.SuggestedProduct(product.id(), product.name(),
+                                    product.category(), product.unit());
+                            source = "ai";
+                        } else {
+                            aiSuggestion = new AiSuggestion(name, category);
+                        }
                     }
                 }
             }
+            if (suggestion != null) {
+                genericName = null;
+                genericCategory = null;
+            }
             items.add(new ItemDraft(item.description(), item.quantity(), item.unit(), item.unitPrice(),
                     suggestion == null ? null : draft(suggestion), gtins.get(i).orElse(null), source,
-                    aiSuggestion));
+                    aiSuggestion, genericName, genericCategory));
         }
         return new Draft(qr.accessKey(), receipt.issueDate().toString(), receipt.issuerName(),
                 purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items),
