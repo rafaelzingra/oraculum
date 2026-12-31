@@ -28,6 +28,8 @@ export type ReceiptDraft = {
   issuerName: string
   alreadyImported: boolean
   items: ReceiptDraftItem[]
+  /** Mercado da família já usado para este emitente (Feature 086), ou nulo. */
+  suggestedStore: { id: string; name: string } | null
 }
 
 export type ReceiptDraftResult =

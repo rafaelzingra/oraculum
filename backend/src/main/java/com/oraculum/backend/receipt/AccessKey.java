@@ -13,6 +13,16 @@ public final class AccessKey {
                 && checkDigit(value.substring(0, 43)) == value.charAt(43) - '0';
     }
 
+    /** CNPJ do emitente (posições 7 a 20 da chave). */
+    public static String cnpj(String accessKey) {
+        return accessKey.substring(6, 20);
+    }
+
+    /** Raiz do CNPJ do emitente (8 primeiros dígitos do CNPJ). */
+    public static String cnpjRoot(String accessKey) {
+        return accessKey.substring(6, 14);
+    }
+
     /** Dígito verificador módulo 11, com pesos de 2 a 9 aplicados da direita para a esquerda. */
     static int checkDigit(String first43) {
         int sum = 0;

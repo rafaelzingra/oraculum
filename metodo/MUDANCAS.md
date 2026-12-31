@@ -2,6 +2,12 @@
 
 Uma entrada por versão, da mais nova para a mais antiga. Se a versão exigir algo do projeto (campo novo na configuração, por exemplo), a entrada tem uma linha `Ação no projeto:`. O PR de atualização copia as entradas que o projeto ainda não tem.
 
+## 1.4.0
+
+O Claude que conversa com o dono é PM e revisor, e não desenvolve. Problema ou correção que o dono leva a ele vira um item no roadmap, que é a fila do Dev, e é feito no modo autônomo ou quando o dono pedir ao Dev. Antes, o método não dizia o que fazer nesse caso, e o revisor acabava corrigindo o código.
+
+Ação no projeto: se você usa um projeto do Claude, troque as instruções dele pelo texto novo de `metodo/instrucoes-projeto-claude.md`.
+
 ## 1.3.2
 
 Corrige uma parada à toa do modo autônomo. Quando outra feature entrava na integração durante a espera do CI e causava conflito, o GitHub não rodava o CI, e o agente concluía que o projeto não tinha CI e deixava o merge com o dono. Agora, sem checks, ele olha primeiro se o PR está em conflito, traz a integração, resolve e espera de novo.

@@ -32,8 +32,10 @@ public class ReceiptImportService {
                             ProductDraft suggestedProduct, String gtin, String matchSource,
                             AiSuggestion aiSuggestion, String genericName, String genericCategory) {}
 
+    public record StoreDraft(String id, String name) {}
+
     public record Draft(String accessKey, String issueDate, String issuerName, boolean alreadyImported,
-                        List<ItemDraft> items) {}
+                        List<ItemDraft> items, StoreDraft suggestedStore) {}
 
     private final FamilyRepository families;
     private final SefazClient sefaz;
@@ -143,7 +145,21 @@ public class ReceiptImportService {
                     aiSuggestion, genericName, genericCategory));
         }
         return new Draft(qr.accessKey(), receipt.issueDate().toString(), receipt.issuerName(),
-                purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items));
+                purchases.existsAccessKey(family, qr.accessKey()), List.copyOf(items),
+                suggestStore(family, qr.accessKey()));
+    }
+
+    /** Mercado já usado pela família para este emitente (CNPJ exato, depois rede); falha vira sem sugestão. */
+    private StoreDraft suggestStore(UUID family, String accessKey) {
+        try {
+            var exact = purchases.findStoreByCnpj(family, AccessKey.cnpj(accessKey));
+            if (exact.isPresent()) return new StoreDraft(exact.get().id().toString(), exact.get().name());
+            var network = purchases.findStoresByCnpjRoot(family, AccessKey.cnpjRoot(accessKey));
+            if (network.size() == 1) return new StoreDraft(network.get(0).id().toString(), network.get(0).name());
+            return null;
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
     private static ProductDraft draft(ReceiptMappingRepository.SuggestedProduct suggestion) {

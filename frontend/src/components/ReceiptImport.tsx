@@ -398,6 +398,15 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     setDate(draft.issueDate)
     setOpenId(null)
     setRankDirty(true)
+    // Feature 086: mercado já usado para este emitente vem selecionado; sem ele, o formulário abre com o nome da nota.
+    const known = draft.suggestedStore && stores.find((store) => store.id === draft.suggestedStore?.id)
+    if (known) {
+      setStoreRef(`s:${known.id}`)
+      setStoreForm(null)
+    } else {
+      setStoreRef('')
+      setStoreForm({ name: nameSuggestion(draft.issuerName), error: null })
+    }
     setPhase({ name: 'review', draft })
   }
 

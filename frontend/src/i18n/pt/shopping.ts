@@ -42,6 +42,8 @@ export const shoppingPt = {
   'shopping.svc_fixed': 'Item marcado como fixo.',
   'shopping.svc_unfixed': 'Marca de fixo removida.',
   'shopping.svc_removed': 'Item removido da lista de compras.',
+  'shopping.remove_failed': 'Não foi possível remover «{name}». Toque em Remover para tentar de novo.',
+  'shopping.removing_wait': 'Aguarde as remoções terminarem.',
   'shopping.svc_finished': 'Compras finalizadas. Os itens fixos voltam a ser necessários.',
   'shopping.svc_suggestions_failed': 'Não foi possível carregar as sugestões.',
   'shopping.svc_suggestion_removed': 'Sugestão removida.',
