@@ -72,7 +72,9 @@ test('two lines with different units for the same provisional product warn on th
   await chooseProduct(await itemField(page, 1, 'product'), 'Tomate')
   await chooseProduct(await itemField(page, 2, 'product'), 'Tomate')
   await expect(await itemField(page, 1, 'quantity')).toHaveValue('1,5')
-  await expect(await itemField(page, 2, 'quantity')).toHaveValue('')
+  // Feature 087: unidade diferente traz quantidade 1 e o total do item.
+  await expect(await itemField(page, 2, 'quantity')).toHaveValue('1')
+  await expect(await itemField(page, 2, 'unit price')).toHaveValue('16,00')
   await expect(page.getByText(/receipt unit \(UN\) differs/)).toBeVisible()
   await expect(page.getByText(/receipt unit \(KG\) differs/)).toHaveCount(0)
 })
