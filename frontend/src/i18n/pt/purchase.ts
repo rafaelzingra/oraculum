@@ -1,6 +1,7 @@
 export const purchasePt = {
   'purchase.title': 'Compras',
   'purchase.edit_aria': 'Editar compra {label}',
+  'purchase.receipt_total': 'Total da nota: {value}',
   'purchase.save_changes': 'Salvar alterações da compra',
   'purchase.save': 'Salvar',
   'purchase.cancel_changes': 'Cancelar alterações da compra',

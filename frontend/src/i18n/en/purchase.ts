@@ -3,6 +3,7 @@ import type { purchasePt } from '../pt/purchase'
 export const purchaseEn: Record<keyof typeof purchasePt, string> = {
   'purchase.title': 'Purchases',
   'purchase.edit_aria': 'Edit purchase {label}',
+  'purchase.receipt_total': 'Receipt total: {value}',
   'purchase.save_changes': 'Save purchase changes',
   'purchase.save': 'Save',
   'purchase.cancel_changes': 'Cancel purchase changes',

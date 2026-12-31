@@ -163,3 +163,17 @@ test.describe('078 — edit validation per field', () => {
     await expect(form.getByText('Enter a quantity greater than zero.')).toHaveCount(0)
   })
 })
+
+// Feature 089: o total da nota aparece como informação na edição, sem campo editável.
+test('shows the receipt total as information in the edit form and the backend total in the list', async ({ page }) => {
+  const noted = withSummary({ ...older, receiptTotal: '10.00' })
+  const { list, item, open } = await setup(page, { purchases: [noted, newer] })
+  const label = '01/05/2026 — Market — R$ 10.00'
+  await expect(list.locator('.purchase-summary').nth(1)).toContainText('R$ 10.00')
+  await open('01/05/2026', 'Market')
+  await item(label).getByRole('button', { name: `Edit purchase ${label}` }).click()
+  const form = list.getByRole('form', { name: `Edit purchase ${label}` })
+  await expect(form).toContainText('Receipt total: R$ 10.00')
+  await expect(form.getByLabel(/receipt total/i)).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
+})
