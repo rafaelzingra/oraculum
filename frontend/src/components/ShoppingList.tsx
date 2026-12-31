@@ -43,7 +43,12 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
   const [unreachable, setUnreachable] = useState(false)
   const [browserOffline, setBrowserOffline] = useState(() => !navigator.onLine)
   const [sendFailed, setSendFailed] = useState(false)
-  const items = useMemo(() => overlay(server, queue, products), [server, queue, products])
+  /** Feature 085: itens com remoção em andamento; ficam escondidos na hora e voltam se a remoção falhar. */
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(() => new Set())
+  /** Feature 085: produtos removidos nesta compra; não reaparecem em "Sugeridos" até finalizar ou recarregar. */
+  const [removedProducts, setRemovedProducts] = useState<ReadonlySet<string>>(() => new Set())
+  const items = useMemo(() => overlay(server, queue, products).filter((item) => !removing.has(item.id)), [server, queue, products, removing])
+  const removingCount = removing.size
   const offline = unreachable || browserOffline
   const [completedOpen, setCompletedOpen] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -55,13 +60,15 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
   /** Confirmação de "Finish shopping" aberta: o ciclo tira da lista tudo o que não é fixo. */
   const [confirmingFinish, setConfirmingFinish] = useState(false)
   /** Sugestões da despensa (Feature 027): a falha da carga só afeta a seção. */
-  const [suggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
+  const [allSuggestions, setSuggestions] = useState<ShoppingSuggestion[]>([])
+  const visibleSuggestions = useMemo(() => allSuggestions.filter((entry) => !removedProducts.has(entry.productId)), [allSuggestions, removedProducts])
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
   /** Feature 079: sugestões recolhidas; definido uma vez, quando a lista termina de carregar (aberto só com a lista vazia). Não é guardado. */
   const [suggestionsOpen, setSuggestionsOpen] = useState<boolean | null>(() => stored?.items != null ? stored.items.length === 0 : null)
   /** Erro de sessão (401 ou 403): para a atualização periódica da Feature 076. */
   const [authFailed, setAuthFailed] = useState(false)
   const pending = useRef(false)
+  const removingRef = useRef(new Set<string>())
   const mutations = useRef(0)
   const serverRef = useRef(server)
   const queueRef = useRef(queue)
@@ -138,12 +145,14 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
 
   async function recoverList() {
     let version: number
+    let changes: number
     let current: ShoppingListResult
     do {
-      // Um envio que resolveu entradas durante a leitura a deixou velha: lê de novo, para não desfazer o toque.
+      // Um envio que resolveu entradas (ou uma remoção que terminou) durante a leitura a deixou velha: lê de novo, para não desfazer o toque.
       version = settledVersion.current
+      changes = mutations.current
       current = await listShoppingList()
-    } while (current.ok && version !== settledVersion.current)
+    } while (current.ok && (version !== settledVersion.current || changes !== mutations.current))
     if (current.ok) {
       applyServer(current.items, current.cycle)
       setLoadError(null)
@@ -353,7 +362,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
     enabled: !loading && !authFailed,
     read: readList,
     mutationCount: () => mutations.current,
-    busy: () => pending.current,
+    busy: () => pending.current || removingRef.current.size > 0,
     onItems: applyLiveItems,
     onAuthExpired: () => {
       setAuthFailed(true)
@@ -375,7 +384,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
   async function keepAllSuggestions() {
     await runMutation(async () => {
       let failure: string | null = null
-      for (const suggestion of suggestions) {
+      for (const suggestion of visibleSuggestions) {
         const result = await addShoppingListItem(suggestion.productId, SHOPPING_TIMEOUT_MS)
         noteSignal(result)
         if (result.outcome !== 'success' && failure === null) failure = result.message
@@ -477,7 +486,11 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
       const result = await updateShoppingListItemFixed(item.id, !item.fixed)
       noteSignal(result)
       setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
-      if (result.outcome === 'success') {
+      if (result.outcome === 'rejected' && result.status === 409) {
+        // O item já não existe: sai da lista sem erro.
+        setNotice(null)
+        patchServer((current) => current.filter((entry) => entry.id !== item.id))
+      } else if (result.outcome === 'success') {
         patchServer((current) => current.map((entry) => entry.id === item.id ? { ...entry, fixed: result.value.fixed } : entry))
       } else if (result.outcome === 'unknown') {
         await recoverList()
@@ -485,22 +498,44 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
     })
   }
 
+  /** Feature 085: a remoção é um pedido independente, sem a trava de `runMutation`; o item some na hora. */
   async function removeItem(item: ShoppingListItem) {
-    await runMutation(async () => {
-      const result = await removeShoppingListItem(item.id)
-      noteSignal(result)
-      setNotice({ text: result.message, tone: result.outcome === 'success' ? 'success' : 'error' })
-      if (result.outcome === 'success') {
-        patchServer((current) => current.filter((entry) => entry.id !== item.id))
-        await refreshSuggestions()
-      } else if (result.outcome === 'unknown') {
-        await Promise.all([recoverList(), refreshSuggestions()])
-      }
-    })
+    if (removingRef.current.has(item.id)) return
+    setNotice(null)
+    removingRef.current.add(item.id)
+    setRemoving(new Set(removingRef.current))
+    mutations.current += 1
+    const stopHiding = () => {
+      mutations.current += 1
+      removingRef.current.delete(item.id)
+      if (alive.current) setRemoving(new Set(removingRef.current))
+    }
+    const result = await removeShoppingListItem(item.id)
+    if (alive.current) noteSignal(result)
+    if (result.outcome === 'success' || (result.outcome === 'rejected' && result.status === 409)) {
+      patchServer((current) => current.filter((entry) => entry.id !== item.id))
+      stopHiding()
+      if (!alive.current) return
+      if (result.outcome === 'success') setNotice({ text: result.message, tone: 'success' })
+      setRemovedProducts((current) => new Set(current).add(item.productId))
+      void refreshSuggestions({ silent: true })
+      return
+    }
+    stopHiding()
+    if (!alive.current) return
+    if (result.outcome === 'unknown' && result.authExpired) {
+      setNotice({ text: result.message, tone: 'error' })
+      return
+    }
+    await recoverList()
+    if (alive.current && serverRef.current.some((entry) => entry.id === item.id)) {
+      setNotice({ text: translate('shopping.remove_failed', { name: item.name }), tone: 'error' })
+    }
   }
 
   async function finish() {
     setConfirmingFinish(false)
+    if (removingRef.current.size > 0) return
     await runMutation(async () => {
       // As mudanças guardadas vão antes; sem sinal a compra não é finalizada.
       await requestFlush()
@@ -518,6 +553,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
         if (result.outcome === 'success') {
           // Marcação feita durante o finalizar era da lista que acabou; produto adicionado entra na lista nova.
           setQueueNow(queueRef.current.filter((entry) => entry.add))
+          setRemovedProducts(new Set())
           // A compra finalizada muda a geração da lista; até a próxima leitura trazer o ciclo novo, as mudanças vão sem ele.
           cycleRef.current = null
           patchServer(() => result.value)
@@ -564,11 +600,14 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
   /** Botões que precisam de sinal (R1): desligados sem sinal, com a linha de aviso como motivo. */
   const blocked = busy || offline
   const offlineReason = offline ? 'shopping-offline-notice' : undefined
+  /** Feature 085 (R7): com remoção em andamento, "Fixo" e "Finalizar compra" esperam; a faixa diz o motivo. */
+  const removalReason = offline || removingCount > 0 ? 'shopping-offline-notice' : undefined
 
   function renderNotice() {
     const count = queue.length
     let text: string | null = null
     if (offline) text = count === 0 ? t('shopping.offline_none') : count === 1 ? t('shopping.offline_one') : t('shopping.offline_many', { count })
+    else if (removingCount > 0) text = t('shopping.removing_wait')
     else if (sendFailed && count > 0) text = count === 1 ? t('shopping.pending_one') : t('shopping.pending_many', { count })
     return (
       <div id="shopping-offline-notice" aria-live="polite">
@@ -580,6 +619,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
   function renderSuggestions() {
     if (suggestionError && offline) return null
     if (suggestionError) return <Message tone="error">{suggestionError}</Message>
+    const suggestions = visibleSuggestions
     if (suggestions.length === 0) return null
     const open = suggestionsOpen === true
     return (
@@ -673,12 +713,12 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
             onClick={() => { if (!followsSwipe()) setOpenMenuId(open ? null : item.id) }} />
         </div>
         <div id={`item-menu-${item.id}`} className="shopping-row-menu" hidden={!open}>
-          <Button type="button" variant="secondary" disabled={blocked || local} aria-describedby={offlineReason} aria-pressed={item.fixed}
+          <Button type="button" variant="secondary" disabled={blocked || local || removingCount > 0} aria-describedby={removalReason} aria-pressed={item.fixed}
             aria-label={t(item.fixed ? 'shopping.unfix_aria' : 'shopping.fix_aria', { name: item.name })}
             onClick={() => { closeMenu(item); void changeFixed(item) }}>
             {t(item.fixed ? 'shopping.unfix' : 'shopping.fix')}
           </Button>
-          <Button type="button" variant="danger" disabled={blocked || local} aria-describedby={offlineReason}
+          <Button type="button" variant="danger" disabled={offline || local} aria-describedby={offlineReason}
             aria-label={t('shopping.remove_item_aria', { name: item.name })}
             onClick={() => { setOpenMenuId(null); void removeItem(item) }}>{t('shopping.remove')}</Button>
         </div>
@@ -716,7 +756,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
             <div className="delete-confirmation finish-shopping">
               <span>{t('shopping.finish_question')}</span>
               <div className="item-actions">
-                <Button type="button" variant="danger" disabled={blocked} aria-describedby={offlineReason} onClick={() => void finish()}>{t('shopping.finish')}</Button>
+                <Button type="button" variant="danger" disabled={blocked || removingCount > 0} aria-describedby={removalReason} onClick={() => void finish()}>{t('shopping.finish')}</Button>
                 <Button type="button" variant="secondary" disabled={busy}
                   onClick={() => { setConfirmingFinish(false); document.getElementById('finish-shopping')?.focus() }}>
                   {t('shopping.keep_shopping')}
@@ -725,7 +765,7 @@ export function ShoppingList({ products, familyId, onProductsChange }: ShoppingL
             </div>
           ) : (
             <div className="item-actions finish-shopping">
-              <Button type="button" id="finish-shopping" disabled={blocked} aria-describedby={offlineReason}
+              <Button type="button" id="finish-shopping" disabled={blocked || removingCount > 0} aria-describedby={removalReason}
                 onClick={() => { setConfirmingFinish(true); setNotice(null) }}>{t('shopping.finish_shopping')}</Button>
             </div>
           ))}

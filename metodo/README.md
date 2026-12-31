@@ -17,7 +17,7 @@ Esta pasta é **igual em todos os projetos** e não é editada dentro de um proj
 | Como os agentes trabalham sozinhos | `modo-autonomo.md` |
 | Como melhorar o método e receber melhorias | `atualizacao.md` |
 | Como começar um projeto | `guia-de-inicio.md` |
-| Como usar um projeto do Claude como revisor | `instrucoes-projeto-claude.md` |
+| Como usar um projeto do Claude como PM e revisor | `instrucoes-projeto-claude.md` |
 
 O que é **deste projeto** fica fora daqui, nos caminhos do `metodo.config.json`:
 

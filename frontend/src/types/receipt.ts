@@ -16,6 +16,10 @@ export type ReceiptDraftItem = {
   matchSource: MatchSource | null
   /** Só vem preenchida quando não há produto sugerido (Feature 037). */
   aiSuggestion: AiSuggestion | null
+  /** Nome da regra local para item sem produto sugerido, ou nulo (Feature 087). */
+  genericName: string | null
+  /** "meat_seafood" quando `genericName` é de grupo de carne, ou nulo (Feature 087). */
+  genericCategory: 'meat_seafood' | null
 }
 
 export type ReceiptDraft = {
@@ -24,6 +28,8 @@ export type ReceiptDraft = {
   issuerName: string
   alreadyImported: boolean
   items: ReceiptDraftItem[]
+  /** Mercado da família já usado para este emitente (Feature 086), ou nulo. */
+  suggestedStore: { id: string; name: string } | null
 }
 
 export type ReceiptDraftResult =
