@@ -25,6 +25,12 @@ class QrCodeTest {
     }
 
     @Test
+    void extractsTheIssuerCnpjAndItsRoot() {
+        assertEquals("12345678000195", AccessKey.cnpj(KEY));
+        assertEquals("12345678", AccessKey.cnpjRoot(KEY));
+    }
+
+    @Test
     void extractsKeyFromVersionTwoAndThreeQrCodes() {
         assertEquals(KEY, QrCode.parse(BASE + KEY + "|2|1|1|ABCDEF").accessKey());
         assertEquals(KEY, QrCode.parse(BASE + KEY + "%7C3%7C1").accessKey());

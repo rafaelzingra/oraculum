@@ -48,6 +48,8 @@ class ReceiptImportIntegrationTest {
     private static final SefazStub OUTSIDE = TestSefazConfiguration.OUTSIDE;
 
     @MockitoBean private DescriptionNormalizer normalizer;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    private com.oraculum.backend.purchase.PurchaseRepository purchaseSpy;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtService jwtService;
@@ -121,6 +123,78 @@ class ReceiptImportIntegrationTest {
         assertEquals(0, count("receipt_description_mapping"));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM store WHERE family_id = ? AND id <> ?",
                 Integer.class, family, store));
+    }
+
+    private static final String SAME_CNPJ = "35261212345678000195650010000009991999999990";
+    private static final String SAME_ROOT = "35261212345678000276650010000009991999999991";
+
+    private UUID newStore(UUID owner, String name) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO store (id, family_id, name) VALUES (?, ?, ?)", id, owner, name);
+        return id;
+    }
+
+    private void purchase(UUID owner, UUID storeId, String date, String key) {
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?::date, ?, ?)",
+                UUID.randomUUID(), owner, date, storeId, key);
+    }
+
+    @Test
+    void suggestsNoStoreWithoutImportedPurchases() throws Exception {
+        purchase(family, store, "2026-01-01", null);
+        draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.suggestedStore").isEmpty());
+    }
+
+    @Test
+    void suggestsTheStoreOfAnOlderPurchaseWithTheSameCnpj() throws Exception {
+        purchase(family, store, "2020-01-01", SAME_CNPJ);
+        draft(user, STUB.qr()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.suggestedStore.id").value(store.toString()))
+                .andExpect(jsonPath("$.suggestedStore.name").value("Mercado"))
+                .andExpect(jsonPath("$.suggestedStore.*").value(org.hamcrest.Matchers.hasSize(2)));
+    }
+
+    @Test
+    void suggestsTheStoreOfTheMostRecentPurchaseAndTheCurrentStoreName() throws Exception {
+        UUID other = newStore(family, "Outro");
+        purchase(family, store, "2026-01-01", SAME_CNPJ);
+        purchase(family, other, "2026-03-01", SAME_CNPJ);
+        jdbc.update("UPDATE store SET name = 'Renomeado' WHERE id = ?", other);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.suggestedStore.id").value(other.toString()))
+                .andExpect(jsonPath("$.suggestedStore.name").value("Renomeado"));
+    }
+
+    @Test
+    void ignoresManualPurchasesAndOtherFamilies() throws Exception {
+        UUID foreign = newStore(otherFamily, "Alheio");
+        purchase(otherFamily, foreign, "2026-02-01", SAME_CNPJ);
+        purchase(family, store, "2026-02-01", null);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.suggestedStore").isEmpty());
+    }
+
+    @Test
+    void suggestsTheNetworkStoreOnlyWhenThereIsOne() throws Exception {
+        purchase(family, store, "2026-01-01", SAME_ROOT);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.suggestedStore.id").value(store.toString()));
+        purchase(family, newStore(family, "Filial"), "2026-01-02", SAME_ROOT);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.suggestedStore").isEmpty());
+    }
+
+    @Test
+    void exactCnpjBeatsTheNetwork() throws Exception {
+        UUID exact = newStore(family, "Exato");
+        purchase(family, store, "2026-05-01", SAME_ROOT);
+        purchase(family, newStore(family, "Filial"), "2026-06-01", SAME_ROOT);
+        purchase(family, exact, "2026-01-01", SAME_CNPJ);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.suggestedStore.id").value(exact.toString()));
+    }
+
+    @Test
+    void aFailureFindingTheStoreLeavesTheDraftWithoutSuggestion() throws Exception {
+        purchase(family, store, "2026-01-01", SAME_CNPJ);
+        org.mockito.Mockito.doThrow(new IllegalStateException("boom")).when(purchaseSpy).findStoreByCnpj(any(), any());
+        draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.suggestedStore").isEmpty())
+                .andExpect(jsonPath("$.items.length()").value(4));
     }
 
     @Test

@@ -50,6 +50,24 @@ public class PurchaseRepository {
         return Boolean.TRUE.equals(exists);
     }
 
+    public record StoreRef(UUID id, String name) {}
+
+    /** Mercado da compra importada mais recente da família cujo emitente tem este CNPJ. */
+    public Optional<StoreRef> findStoreByCnpj(UUID family, String cnpj) {
+        return jdbc.query("SELECT s.id, s.name FROM purchase p JOIN store s ON s.id = p.store_id AND s.family_id = p.family_id"
+                        + " WHERE p.family_id = ? AND p.access_key IS NOT NULL AND substring(p.access_key, 7, 14) = ?"
+                        + " ORDER BY p.purchase_date DESC, p.created_at DESC LIMIT 1",
+                (rs, row) -> new StoreRef(rs.getObject("id", UUID.class), rs.getString("name")),
+                family, cnpj).stream().findFirst();
+    }
+
+    /** Mercados distintos das compras importadas da família cujo emitente tem esta raiz de CNPJ. */
+    public List<StoreRef> findStoresByCnpjRoot(UUID family, String root) {
+        return jdbc.query("SELECT DISTINCT s.id, s.name FROM purchase p JOIN store s ON s.id = p.store_id AND s.family_id = p.family_id"
+                        + " WHERE p.family_id = ? AND p.access_key IS NOT NULL AND substring(p.access_key, 7, 8) = ?",
+                (rs, row) -> new StoreRef(rs.getObject("id", UUID.class), rs.getString("name")), family, root);
+    }
+
     public void insertItem(Item item) {
         jdbc.update("INSERT INTO purchase_item (id, family_id, purchase_id, product_id, item_order, unit, quantity, unit_price)"
                         + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
