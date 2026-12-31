@@ -70,18 +70,27 @@ type MockItem = { quantity: string; unitPrice: string }
  * (Feature 020): cada item arredondado a centavos (meio para cima) antes da soma. Valores fora do formato de
  * transporte não entram na soma: o teste que os usa verifica a rejeição da resposta.
  */
-export function withSummary<T extends { items: MockItem[] }>(purchase: T): T & { itemCount: number; total: string } {
+export function withSummary<T extends { items: MockItem[]; receiptTotal?: string | null }>(
+  purchase: T,
+): T & { itemCount: number; total: string; receiptTotal: string | null; undetailed: string } {
   const scaled = (value: string, scale: number) => {
     const [whole, fraction = ''] = value.split('.')
     return BigInt(whole + fraction.padEnd(scale, '0'))
+  }
+  const money = (cents: bigint) => {
+    const abs = cents < 0n ? -cents : cents
+    return `${cents < 0n ? '-' : ''}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}`
   }
   let cents = 0n
   for (const item of purchase.items) {
     if (!/^[0-9]+(\.[0-9]{1,3})?$/.test(item.quantity) || !/^[0-9]+(\.[0-9]{1,2})?$/.test(item.unitPrice)) continue
     cents += (scaled(item.quantity, 3) * scaled(item.unitPrice, 2) + 500n) / 1000n
   }
-  const total = `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`
-  return { ...purchase, itemCount: purchase.items.length, total }
+  // Feature 089: com o total da nota, ele vale como total da compra e a diferença para os itens é o "sem detalhe".
+  const receiptTotal = purchase.receiptTotal ?? null
+  const total = receiptTotal ?? money(cents)
+  const undetailed = receiptTotal === null ? '0.00' : money(scaled(receiptTotal, 2) - cents)
+  return { ...purchase, itemCount: purchase.items.length, total, receiptTotal, undetailed }
 }
 
 export async function openRecipes(page: Page) {

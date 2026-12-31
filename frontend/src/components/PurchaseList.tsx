@@ -112,6 +112,9 @@ export function PurchaseList({ purchases, loading, error, actions, onRetry, erro
                     <PurchaseFormFields editing draft={editing.draft} stores={actions.stores} products={actions.products}
                       busy={busy} errors={validation.errors} onProductCreated={actions.onProductCreated}
                       onChange={(draft) => { validation.change(editing.draft, draft); setEditing({ id: purchase.id, draft }) }} />
+                    {purchase.receiptTotal !== null && (
+                      <p className="receipt-total-note">{t('purchase.receipt_total', { value: formatPurchaseTotal(purchase.receiptTotal) })}</p>
+                    )}
                     <div className="form-actions">
                       <Button type="submit" disabled={busy} aria-label={t('purchase.save_changes')}>{t('purchase.save')}</Button>
                       <Button type="button" variant="secondary" disabled={busy} aria-label={t('purchase.cancel_changes')}

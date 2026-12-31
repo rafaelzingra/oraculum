@@ -141,6 +141,7 @@ test.describe('US1 — import a receipt by its QR code', () => {
       date: '2026-12-12',
       storeId: store.id,
       accessKey,
+      receiptTotal: '1094.09',
       items: [
         { productId: rice.id, quantity: '1', unitPrice: '24.90', receiptDescription: 'ARROZ TIPO 1 5KG' },
         { productId: banana.id, quantity: '1.234', unitPrice: '5.99', receiptDescription: 'BANANA PRATA KG' },

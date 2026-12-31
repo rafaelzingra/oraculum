@@ -52,6 +52,8 @@ export const insightsPt = {
   'insights.nothing': 'Nada para mostrar neste mês.',
   'insights.above_usual': 'Acima do costume',
   'insights.none_above': 'Nada acima do seu usual.',
+  'insights.undetailed': 'Não detalhado',
+  'insights.receipt_discount': 'Desconto da nota',
   'insights.spent': 'Gasto no mês',
   'insights.purchases': 'Compras',
   'insights.per_purchase': 'Por compra',

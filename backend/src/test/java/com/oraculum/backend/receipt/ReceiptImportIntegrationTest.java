@@ -101,6 +101,35 @@ class ReceiptImportIntegrationTest {
     }
 
     @Test
+    void draftCarriesTheReceiptTotalOrTheSumOfAllItems() throws Exception {
+        draft(user, STUB.qr()).andExpect(status().isOk()).andExpect(jsonPath("$.receiptTotal").value("1094.10"))
+                .andExpect(jsonPath("$.totalSource").value("receipt")).andExpect(jsonPath("$.completable").value(false));
+        String page = new String(SefazStub.fixture(), java.nio.charset.StandardCharsets.UTF_8);
+        STUB.respondHtml(SefazStub.PAGE_PATH, page.replace("1.094,10", "1.000,00")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        draft(user, STUB.qr()).andExpect(jsonPath("$.receiptTotal").value("1000.00"))
+                .andExpect(jsonPath("$.totalSource").value("receipt"));
+        STUB.respondHtml(SefazStub.PAGE_PATH, page.replace("Valor a pagar", "Total")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        draft(user, STUB.qr()).andExpect(jsonPath("$.receiptTotal").value("1094.10"))
+                .andExpect(jsonPath("$.totalSource").value("items")).andExpect(jsonPath("$.completable").value(false));
+        assertEquals(0, count("purchase"));
+    }
+
+    @Test
+    void draftIsCompletableOnlyWhileSomePurchaseOfTheKeyHasNoTotal() throws Exception {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
+                id, family, java.time.LocalDate.of(2026, 12, 12), store, KEY);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.alreadyImported").value(true))
+                .andExpect(jsonPath("$.completable").value(true));
+        draft(otherUser, STUB.qr()).andExpect(jsonPath("$.completable").value(false));
+        jdbc.update("UPDATE purchase SET receipt_total = 10 WHERE id = ?", id);
+        draft(user, STUB.qr()).andExpect(jsonPath("$.alreadyImported").value(true))
+                .andExpect(jsonPath("$.completable").value(false));
+    }
+
+    @Test
     void buildsTheDraftWithoutPersistingAnything() throws Exception {
         draft(user, STUB.qr()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessKey").value(KEY))

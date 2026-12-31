@@ -111,6 +111,7 @@ test.describe('US1 — new items come ready to be registered', () => {
         { key: 'auto-3', name: 'Banana prata kg', category: 'produce', unit: 'quilograma' },
       ],
       accessKey,
+      receiptTotal: '22.35',
       items: [
         { newProductKey: 'auto-1', quantity: '1', unitPrice: '4.99', receiptDescription: 'LEITE UHT INTEGRAL 1L' },
         { newProductKey: 'auto-2', quantity: '2', unitPrice: '2.49', receiptDescription: 'DETERGENTE LIQUIDO 500ML' },

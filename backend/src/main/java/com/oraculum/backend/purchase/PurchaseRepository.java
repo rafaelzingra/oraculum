@@ -39,8 +39,43 @@ public class PurchaseRepository {
     }
 
     public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store, String accessKey) {
-        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key) VALUES (?, ?, ?, ?, ?)",
-                id, family, date, store, accessKey);
+        insertPurchase(id, family, date, store, accessKey, null);
+    }
+
+    public void insertPurchase(UUID id, UUID family, LocalDate date, UUID store, String accessKey,
+                               BigDecimal receiptTotal) {
+        jdbc.update("INSERT INTO purchase (id, family_id, purchase_date, store_id, access_key, receipt_total)"
+                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                id, family, date, store, accessKey, receiptTotal);
+    }
+
+    /** Há compra da família com a chave e sem total da nota (Feature 089). */
+    public boolean receiptTotalMissing(UUID family, String accessKey) {
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM purchase WHERE family_id = ? AND access_key = ? AND receipt_total IS NULL)",
+                Boolean.class, family, accessKey);
+        return Boolean.TRUE.equals(exists);
+    }
+
+    /** Compras da chave sem total, mais antiga primeiro; bloqueia as linhas até o fim da transação. */
+    public List<UUID> findByAccessKey(UUID family, String accessKey) {
+        return jdbc.query("SELECT id FROM purchase WHERE family_id = ? AND access_key = ? AND receipt_total IS NULL"
+                        + " ORDER BY purchase_date, id FOR UPDATE",
+                (rs, row) -> rs.getObject("id", UUID.class), family, accessKey);
+    }
+
+    public void setReceiptTotal(UUID family, UUID id, BigDecimal receiptTotal) {
+        jdbc.update("UPDATE purchase SET receipt_total = ? WHERE family_id = ? AND id = ?", receiptTotal, family, id);
+    }
+
+    public Optional<String> receiptTotal(UUID family, UUID id) {
+        return jdbc.query("SELECT receipt_total FROM purchase WHERE family_id = ? AND id = ?",
+                (rs, row) -> Optional.ofNullable(rs.getBigDecimal("receipt_total")), family, id).stream().findFirst()
+                .flatMap(value -> value).map(value -> value.setScale(2).toPlainString());
+    }
+
+    public Optional<PurchaseDtos.PurchaseResponse> find(UUID family, UUID id) {
+        return list(family).stream().filter(p -> p.id().equals(id.toString())).findFirst();
     }
 
     public boolean existsAccessKey(UUID family, String accessKey) {
@@ -76,9 +111,10 @@ public class PurchaseRepository {
     }
 
     public List<PurchaseDtos.PurchaseResponse> list(UUID family) {
-        record Header(String id, String date, PurchaseDtos.StoreResponse store, List<PurchaseDtos.ItemResponse> items) {}
+        record Header(String id, String date, PurchaseDtos.StoreResponse store, List<PurchaseDtos.ItemResponse> items,
+                      String receiptTotal) {}
         Map<UUID, Header> purchases = new LinkedHashMap<>();
-        jdbc.query("SELECT p.id AS purchase_id, p.purchase_date, s.id AS store_id, s.name AS store_name,"
+        jdbc.query("SELECT p.id AS purchase_id, p.purchase_date, p.receipt_total, s.id AS store_id, s.name AS store_name,"
                         + " pr.id AS product_id, pr.name AS product_name, pr.category, i.unit, i.quantity, i.unit_price"
                         + " FROM purchase p JOIN store s ON s.id = p.store_id AND s.family_id = p.family_id"
                         + " JOIN purchase_item i ON i.purchase_id = p.id AND i.family_id = p.family_id"
@@ -90,7 +126,9 @@ public class PurchaseRepository {
                     if (purchase == null) {
                         purchase = new Header(id.toString(), rs.getObject("purchase_date", LocalDate.class).toString(),
                                 new PurchaseDtos.StoreResponse(rs.getString("store_id"), rs.getString("store_name")),
-                                new java.util.ArrayList<>());
+                                new java.util.ArrayList<>(),
+                                rs.getBigDecimal("receipt_total") == null ? null
+                                        : rs.getBigDecimal("receipt_total").setScale(2).toPlainString());
                         purchases.put(id, purchase);
                     }
                     purchase.items().add(new PurchaseDtos.ItemResponse(
@@ -99,7 +137,7 @@ public class PurchaseRepository {
                             rs.getBigDecimal("quantity").toPlainString(), rs.getBigDecimal("unit_price").toPlainString()));
                 }, family);
         return purchases.values().stream()
-                .map(p -> new PurchaseDtos.PurchaseResponse(p.id(), p.date(), p.store(), List.copyOf(p.items())))
+                .map(p -> new PurchaseDtos.PurchaseResponse(p.id(), p.date(), p.store(), List.copyOf(p.items()), p.receiptTotal()))
                 .toList();
     }
 

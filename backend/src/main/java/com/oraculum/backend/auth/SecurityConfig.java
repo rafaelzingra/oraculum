@@ -47,6 +47,8 @@ public class SecurityConfig {
                                 "/families/me/products/*/complete").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/families/me/products/*", "/families/me/stores/*",
                                 "/families/me/purchases/*").authenticated()
+                        // Feature 089: completar o total da nota de compra já importada.
+                        .requestMatchers(HttpMethod.PUT, "/families/me/purchases/by-access-key/*/receipt-total").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/families/me/products/*", "/families/me/stores/*",
                                 "/families/me/purchases/*").authenticated()
                         // Feature 030: matchers por método; qualquer outro método ou subcaminho cai no denyAll.

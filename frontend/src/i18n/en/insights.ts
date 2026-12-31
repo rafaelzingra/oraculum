@@ -54,6 +54,8 @@ export const insightsEn: Record<keyof typeof insightsPt, string> = {
   'insights.nothing': 'Nothing to show for this month.',
   'insights.above_usual': 'Above your usual',
   'insights.none_above': 'Nothing above your usual.',
+  'insights.undetailed': 'Not detailed',
+  'insights.receipt_discount': 'Receipt discount',
   'insights.spent': 'Spent in the month',
   'insights.purchases': 'Purchases',
   'insights.per_purchase': 'Per purchase',

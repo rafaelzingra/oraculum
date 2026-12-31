@@ -331,6 +331,7 @@ Legenda: ✅ Concluída (implementação mergeada) · 🚧 Em especificação ·
 | 086 | Known Market on Receipt | ✅ Concluída | PR #289. |
 | 087 | Generic Product Names | ✅ Concluída | PR #290. |
 | 088 | Quick Product by Name | ✅ Concluída | PR #292. |
+| 089 | Receipt Total in Spending | ✅ Concluída | PR #293. |
 
 Feature sem linha nesta tabela é ⬜ Planejada; a ordem do roadmap é a dos blocos em "Próximas features". O PR de cada feature acrescenta a sua linha como ✅ Concluída, que só vale com o merge.
 
@@ -353,15 +354,6 @@ Os blocos das features entregues estão em `docs/visao-concluidas.md` e nas spec
 A ordem dos blocos abaixo é a ordem do roadmap: o modo autônomo pega a primeira feature ⬜ cujas dependências já estão ✅.
 
 As features 085 a 089 vêm do uso real, relatado pelo Rafael em 2026-12-30.
-
-### Feature 089 - Receipt Total in Spending
-
-- **Problema:** o gasto do mês é a soma dos itens da compra. Quando a pessoa remove um item na revisão da nota, porque não quer aquele produto no catálogo, o valor dele some do mês e do mercado. Desconto da nota também não é considerado.
-- **Resultado esperado:** ao importar uma nota, o valor total pago é guardado com a compra. O gasto do mês, a comparação entre meses, o valor por compra e o gasto por mercado, no Painel e em Análises, usam esse total. O que foi removido aparece em Análises como "Não detalhado", para as categorias fecharem com o total. A revisão mostra o total da nota e quanto ficou sem detalhe. Item removido continua sem entrar no catálogo, na despensa e nas sugestões. Ler de novo uma nota já importada permite completar o total daquela compra, sem criar outra.
-- **Fora de escopo:** escolher, na importação, se o valor da nota conta ou não; gasto por produto de item removido (sem produto, o valor não tem a quem pertencer; a 087 reduz a necessidade de remover); formas de pagamento e impostos; mudar o total da compra manual, que continua sendo a soma dos itens.
-- **Depende de:** 017, 020, 031, 032, 070, 080.
-- **Decisões tomadas:** pedido do Rafael (2026-12-30): ver quanto gastou por mercado e por produto mesmo removendo itens da nota. O total pago conta sempre, em toda nota, porque foi ele que pagou. Ele pensou em escolher nota a nota (compra feita para outra pessoa) e descartou pela complexidade: a importação não pergunta nada sobre isso. Revê a 017 (totais fora do rascunho) e a 020 (total sempre derivado dos itens). A página da SEFAZ-SP que o app já lê traz o valor a pagar (visto na página de exemplo dos testes, que é fictícia; confirmar na primeira nota real). Se ele não puder ser lido, a importação segue com a soma de todos os itens da nota, inclusive os removidos. São definidos no Grill: como mostrar o desconto, quando os itens somam mais que o valor pago, e o que acontece com o total quando a pessoa edita a compra depois.
-- **Interface:** `analises-celular.png` e `analises-computador.png`, com a linha "Não detalhado" no fim das categorias. O PR traz prints em 360 px e 1440 px da revisão da nota e de Análises, com e sem itens removidos.
 
 ---
 

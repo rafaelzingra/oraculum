@@ -39,9 +39,9 @@ public class PurchaseController {
         if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             if (!httpRequest.getParameterMap().isEmpty()
-                    || !hasOnly(request, Set.of("date", "items"), Set.of("storeId", "newStore", "newProducts", "accessKey"))
+                    || !hasOnly(request, Set.of("date", "items"), Set.of("storeId", "newStore", "newProducts", "accessKey", "receiptTotal"))
                     || !request.get("date").isString() || !request.get("items").isArray()
-                    || !optionalText(request, "storeId") || !optionalText(request, "accessKey")) {
+                    || !optionalText(request, "storeId") || !optionalText(request, "accessKey") || !optionalText(request, "receiptTotal")) {
                 return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
             }
             String newStoreName = null;
@@ -80,7 +80,7 @@ public class PurchaseController {
             }
             var input = new PurchaseService.CreateRequest(request.get("date").stringValue(),
                     request.has("storeId") ? parseId(request.get("storeId").stringValue()) : null, newStoreName,
-                    newProducts, items, text(request, "accessKey"));
+                    newProducts, items, text(request, "accessKey"), text(request, "receiptTotal"));
             return ResponseEntity.status(HttpStatus.CREATED).body(purchases.create(user, input));
         } catch (FamilyOperationException exception) {
             return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST, exception.getMessage());
@@ -110,6 +110,26 @@ public class PurchaseController {
             var input = new PurchaseService.UpdateRequest(request.get("date").stringValue(),
                     parseId(request.get("storeId").stringValue()), items);
             return ResponseEntity.ok(purchases.update(user, purchaseUuid(id), input));
+        } catch (CatalogException exception) {
+            return exception.response();
+        } catch (FamilyOperationException exception) {
+            return rejected(exception.conflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
+    }
+
+    @PutMapping("/by-access-key/{accessKey}/receipt-total")
+    public ResponseEntity<?> completeReceiptTotal(Authentication authentication, HttpServletRequest httpRequest,
+                                                  @PathVariable String accessKey,
+                                                  @RequestBody(required = false) JsonNode request) {
+        UUID user = authenticatedUserId(authentication);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        try {
+            if (!httpRequest.getParameterMap().isEmpty() || !hasOnly(request, Set.of("receiptTotal"), Set.of())
+                    || !allText(request, "receiptTotal")) {
+                return rejected(HttpStatus.BAD_REQUEST, "purchase.invalid");
+            }
+            return ResponseEntity.ok(purchases.completeReceiptTotal(user, accessKey,
+                    request.get("receiptTotal").stringValue()));
         } catch (CatalogException exception) {
             return exception.response();
         } catch (FamilyOperationException exception) {

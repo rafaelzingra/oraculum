@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { disambiguate } from '../labels'
 import { matchesQuery, PAGE_SIZE, usePagination } from '../pagination'
-import { createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
+import { completeReceiptTotal, createImportedPurchase, normalizePurchaseDecimal, validPurchaseDate } from '../services/purchase'
+import { formatCents, itemCents } from '../services/insights'
 import {
   equivalentUnit, normalizeReceiptDescription, pendingReason, readReceiptQr, receiptDecimalToInput, receiptItemTotalInput, requestReceiptDraft,
   type PendingReasonKey,
@@ -569,6 +570,7 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
       ...(storeRef === 'new' ? { newStore: { name: newStoreName! } } : { storeId: storeRef.slice(2) }),
       ...(newProducts.length > 0 ? { newProducts } : {}),
       accessKey: phase.draft.accessKey,
+      receiptTotal: phase.draft.receiptTotal,
       items: parsed.map(({ line, quantity, unitPrice }) => {
         const description = normalizeReceiptDescription(line.description)
         return {
@@ -607,6 +609,28 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
         setUncertain(true)
         setNotice({ text: result.message, tone: 'error' })
         onUncertain()
+      }
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  /** Feature 089: guarda o total lido na compra já importada, sem criar outra. */
+  async function saveReceiptTotal() {
+    if (pending.current || phase.name !== 'review') return
+    pending.current = true
+    setBusy(true)
+    setNotice(null)
+    try {
+      const result = await completeReceiptTotal(phase.draft.accessKey, phase.draft.receiptTotal)
+      if (result.outcome === 'success') {
+        onUncertain()
+        reset()
+        setNotice({ text: t('receipt.total_saved'), tone: 'success' })
+      } else {
+        const text = result.outcome === 'rejected' ? result.message : t('receipt.total_save_failed')
+        setNotice({ text, tone: 'error' })
       }
     } finally {
       pending.current = false
@@ -683,6 +707,14 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
     const price = normalizePurchaseDecimal(line.priceInput, 'price')
     return quantity !== null && price !== null ? sum + Number(quantity) * Number(price) : sum
   }, 0)
+  // Feature 089: o total da nota fica fixo; a diferença para os itens atuais da revisão muda ao vivo.
+  const itemsCents = lines.reduce((sum, line) => {
+    const quantity = normalizePurchaseDecimal(line.quantityInput, 'quantity')
+    const price = normalizePurchaseDecimal(line.priceInput, 'price')
+    return quantity !== null && price !== null ? sum + itemCents(quantity, price) : sum
+  }, 0)
+  const receiptCents = reviewing ? Math.round(Number(phase.draft.receiptTotal) * 100) : 0
+  const undetailedCents = receiptCents - itemsCents
   const count = (one: 'receipt.summary_items_one' | 'receipt.summary_ready_one' | 'receipt.summary_new_one',
     other: 'receipt.summary_items_other' | 'receipt.summary_ready_other' | 'receipt.summary_new_other', value: number) =>
     value === 1 ? t(one) : t(other, { count: value })
@@ -731,8 +763,17 @@ export function ReceiptImport({ products, stores, onImported, onUncertain, onMan
         <form className="form receipt-review" onSubmit={(event) => { event.preventDefault(); void confirm() }}>
           <p className="subtitle">{t('receipt.review_intro', { name: phase.draft.issuerName })}</p>
           <p className="receipt-summary">{summaryText}</p>
+          <div className="receipt-total" data-testid="receipt-total">
+            <p>{t(phase.draft.totalSource === 'receipt' ? 'receipt.total_receipt' : 'receipt.total_items', { value: formatCents(receiptCents) })}</p>
+            {undetailedCents !== 0 && (
+              <p>{t(undetailedCents > 0 ? 'receipt.undetailed' : 'receipt.discount', { value: formatCents(Math.abs(undetailedCents)) })}</p>
+            )}
+          </div>
           <span className="visually-hidden" role="status" aria-live="polite" data-testid="receipt-summary-status">{announced}</span>
           {phase.draft.alreadyImported && <Message tone="warning">{t('receipt.already_imported')}</Message>}
+          {phase.draft.completable && (
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void saveReceiptTotal()}>{t('receipt.save_total')}</Button>
+          )}
           <Field label={t('receipt.date')} type="date" value={date} aria-invalid={attempted && !validPurchaseDate(date)}
             onChange={(event) => setDate(event.target.value)} />
           <label className="field"><span>{t('receipt.store')}</span>

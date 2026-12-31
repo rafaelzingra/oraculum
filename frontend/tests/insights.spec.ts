@@ -199,3 +199,28 @@ test('ranks products by purchases and by spend, with ties by name', () => {
   const seven = purchase('2026-03-02', many.map((p) => ({ quantity: '1.000', unitPrice: '1.00', product: p })))
   expect(buildInsights([seven], '2026-03', at(2026, 12, 24)).products.byCount.map((p) => p.name)).toEqual(['P0', 'P1', 'P2', 'P3', 'P4'])
 })
+
+// Feature 089: o gasto usa o total da compra (da nota ou dos itens); as categorias seguem só dos itens.
+test('spends the receipt total and exposes what is not detailed', () => {
+  const all = [
+    purchase('2026-02-10', [{ quantity: '1.000', unitPrice: '50.00' }], { receiptTotal: '60.00' }),
+    purchase('2026-03-10', [{ quantity: '1.000', unitPrice: '80.00' }], { receiptTotal: '100.00' }),
+    purchase('2026-03-12', [{ quantity: '1.000', unitPrice: '30.00' }]),
+  ]
+  const result = buildInsights(all, '2026-03', new Date(2026, 3, 20))
+  expect(result).toMatchObject({ totalCents: 13000, previousTotalCents: 6000, undetailedCents: 2000, purchaseCount: 2 })
+  expect(result.perPurchaseCents).toBe(6500)
+  expect(result.categories.reduce((sum, share) => sum + share.cents, 0) + result.undetailedCents).toBe(result.totalCents)
+  expect(result.markets[0].cents).toBe(13000)
+  expect(result.sixMonths?.find((bar) => bar.month === '2026-03')?.cents).toBe(13000)
+  expect(result.products.bySpend[0].cents).toBe(11000)
+})
+
+test('a receipt discount is a negative difference and no difference means no line', () => {
+  const discount = buildInsights([purchase('2026-03-10', [{ quantity: '1.000', unitPrice: '100.00' }], { receiptTotal: '90.50' })], '2026-03')
+  expect(discount).toMatchObject({ totalCents: 9050, undetailedCents: -950 })
+  const plain = buildInsights([purchase('2026-03-10', [{ quantity: '1.000', unitPrice: '100.00' }])], '2026-03')
+  expect(plain.undetailedCents).toBe(0)
+  const same = buildInsights([purchase('2026-03-10', [{ quantity: '1.000', unitPrice: '100.00' }], { receiptTotal: '100.00' })], '2026-03')
+  expect(same.undetailedCents).toBe(0)
+})
